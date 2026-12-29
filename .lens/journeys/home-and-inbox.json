@@ -27,14 +27,12 @@
                 {
                   "id": "home.overview.attention.dismiss",
                   "title": "Dismiss a failed job for everyone, or take that back",
-                  "who": "Manager",
-                  "missing": "No test yet."
+                  "who": "Manager"
                 },
                 {
                   "id": "home.overview.attention.settled",
                   "title": "A failure leaves the list once a later job has translated the file",
-                  "who": "System",
-                  "missing": "No test yet."
+                  "who": "System"
                 }
               ]
             },
@@ -118,8 +116,7 @@
                 {
                   "id": "home.jobs.save.columns",
                   "title": "The view keeps its own columns too",
-                  "who": "Anyone",
-                  "missing": "No test yet."
+                  "who": "Anyone"
                 }
               ]
             },
@@ -151,20 +148,17 @@
             {
               "id": "home.jobs.sort",
               "title": "Sort a list by pressing the heading of a column",
-              "who": "Manager",
-              "missing": "No test yet."
+              "who": "Manager"
             },
             {
               "id": "home.jobs.columns",
               "title": "Resize, move and hide the columns of a list, and find them the same on another computer",
-              "who": "Anyone",
-              "missing": "No test yet."
+              "who": "Anyone"
             },
             {
               "id": "home.jobs.menu",
               "title": "Right-click a row, or several ticked ones, to change them",
-              "who": "Manager",
-              "missing": "No test yet."
+              "who": "Manager"
             }
           ]
         },
@@ -213,8 +207,7 @@
         {
           "id": "home.form",
           "title": "A form shows every mistake at once, and asks before typed text is lost",
-          "who": "Anyone",
-          "missing": "No test yet."
+          "who": "Anyone"
         }
       ]
     },

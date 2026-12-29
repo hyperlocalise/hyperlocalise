@@ -258,8 +258,7 @@
             {
               "id": "translate.file.answer",
               "title": "An answer that is not a translation is refused, and AI is asked again",
-              "who": "System",
-              "missing": "No test yet."
+              "who": "System"
             },
             {
               "id": "translate.file.glossary",
@@ -316,8 +315,7 @@
         {
           "id": "translate.incomplete",
           "title": "A few strings fail, and the file can still be downloaded, with only those tried again",
-          "who": "Manager",
-          "missing": "No test yet."
+          "who": "Manager"
         },
         {
           "id": "translate.language",

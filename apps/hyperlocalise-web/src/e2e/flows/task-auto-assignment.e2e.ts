@@ -19,6 +19,8 @@ import type { Page } from "playwright";
 import { describe, expect, it, vi } from "vite-plus/test";
 
 import { doneMarkMessages } from "@/components/ui/done-mark.messages";
+import { workloadMessages } from "@/components/ui/workload.messages";
+import { issueAssigneeMenuMessages } from "@/packages/queries/tracking-queries/issue-assignee-menu.messages";
 import { issueAssigneePickerMessages } from "@/packages/queries/tracking-queries/issue-assignee-picker.messages";
 import { jobTemplateStepsMessages } from "@/packages/jobs/creating-jobs/job-template-steps.messages";
 import { nativeJobDetailContentMessages as jobMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/projects/[projectId]/jobs/[jobId]/_components/native-job-detail-content.messages";
@@ -30,6 +32,7 @@ import { taskAudienceListMessages } from "@/packages/jobs/completing-jobs/task-a
 import { taskAudienceDialogMessages } from "@/packages/jobs/completing-jobs/task-audience-dialog.messages";
 import { jobTemplateAssignmentFieldsMessages } from "@/packages/jobs/setting-up-job-templates/step-assignment-fields.messages";
 import { taskAssignmentOptionsMessages } from "@/packages/jobs/completing-jobs/task-assignment-options.messages";
+import { choosingPeopleMessages } from "@/packages/workspace/choosing-people/choosing-people.messages";
 import { db, schema } from "@/lib/database/client";
 import type { OrganizationMembershipRole } from "@/lib/database/types";
 
@@ -84,7 +87,7 @@ import {
 import { propertyField, toggleProperties } from "../helpers/property-menu";
 import { BACKGROUND_WORK } from "../helpers/public-api";
 import { emulatorAccessToken } from "../helpers/session-cookie";
-import { uiText } from "../helpers/ui-text";
+import { languageNameText, uiText } from "../helpers/ui-text";
 
 const UI_TIMEOUT_MS = 30_000;
 /** Time for a click to reach the database. */
@@ -273,6 +276,83 @@ describe("a task given out automatically", () => {
   );
 
   // @journey assign.away
+  // @journey assign.away.workload
+  it(
+    "shows who knows the language and how much everyone has to do, whoever fits best first",
+    async () => {
+      const { page, project, admin, add } = await signIn();
+      const ana = await add("Ana", "reviewer");
+      const ben = await add("Ben", "reviewer");
+      const cleo = await add("Cleo", "reviewer");
+      // What the reports counted: Ana and Ben translated into French before, Cleo into German.
+      await db.insert(schema.reportingDailyByPerson).values(
+        [
+          { person: ana, targetLocale: "fr-FR", finishedWords: 900 },
+          { person: ben, targetLocale: "fr-FR", finishedWords: 20 },
+          { person: cleo, targetLocale: "de-DE", finishedWords: 400 },
+        ].map(({ person, ...work }) => ({
+          ...work,
+          organizationId: project.organizationId,
+          projectId: project.projectId,
+          actorUserId: person.userId,
+          sourceLocale: "en-US",
+          step: "translation" as const,
+          bucket: "new" as const,
+          day: new Date(Date.now() - 86_400_000).toISOString().slice(0, 10),
+        })),
+      );
+      const HOUR_MS = 3_600_000;
+      for (const [title, hours] of [
+        ["Ana's late task", -2],
+        ["Ana's next task", 6],
+        ["Ana's later task", 240],
+      ] as const) {
+        const dueAt = new Date(Date.now() + hours * HOUR_MS);
+        await seedOne(project, admin, { title, ownerUserId: ana.userId, dueAt });
+      }
+      const task = await seedOne(project, admin, { title: "Proofread the receipt" });
+
+      await openTask(page, project, task);
+      const option = await openAssigneeField(page);
+      const jobs = (person: Teammate, count: number) =>
+        option(person).getByText(uiText(workloadMessages.openJobs, { count }), { exact: true });
+      await jobs(ana, 3).waitFor({ timeout: UI_TIMEOUT_MS });
+      await option(ana)
+        .getByText(uiText(workloadMessages.overdue, { count: 1 }))
+        .waitFor();
+      await option(ana)
+        .getByText(uiText(workloadMessages.dueSoon, { count: 1 }))
+        .waitFor();
+      await jobs(ben, 0).waitFor();
+      await jobs(cleo, 0).waitFor();
+
+      // Ben is as good at French as Ana and has more time; Cleo is free, but never did French.
+      const french = page.getByRole("group", {
+        name: uiText(choosingPeopleMessages.knowsLanguages, {
+          languages: languageNameText("fr-FR"),
+        }),
+      });
+      const names = await french.getByRole("option").allInnerTexts();
+      expect(names).toHaveLength(2);
+      expect(names[0]).toContain(ben.displayName);
+      expect(names[1]).toContain(ana.displayName);
+      await page
+        .getByRole("group", { name: uiText(choosingPeopleMessages.otherPeople), exact: true })
+        .getByRole("option")
+        .filter({ hasText: cleo.displayName })
+        .waitFor();
+
+      // People are also found by a language they know.
+      await page
+        .getByPlaceholder(uiText(issueAssigneeMenuMessages.search), { exact: true })
+        .fill("German");
+      await option(ben).waitFor({ state: "hidden" });
+      await option(cleo).click();
+      await expectOwner(task, cleo);
+    },
+    TEST_TIMEOUT_MS,
+  );
+
   // @journey assign.away.shown
   it(
     "skips someone who said they are away, and shows it to the manager",

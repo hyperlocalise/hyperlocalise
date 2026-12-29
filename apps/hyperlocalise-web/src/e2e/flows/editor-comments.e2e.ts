@@ -34,6 +34,7 @@ import { stringsToolbarMessages } from "@/packages/content-editor/using-toolbar/
 import { contentEditorViewMenuMessages as viewMenuMessages } from "@/packages/content-editor/using-toolbar/view-menu.messages";
 import { commentsMessages } from "../../packages/content-editor/commenting-on-strings/comments.messages";
 import { stringTextActionsMessages } from "../../packages/content-editor/changing-strings/string-actions.messages";
+import { commentingMessages } from "@/packages/documents/commenting/commenting.messages";
 import { addingImagesMessages } from "@/packages/documents/editing-markdown/adding-images/adding-images.messages";
 import { mentioningMessages } from "@/packages/documents/editing-markdown/mentioning/mentioning.messages";
 import { db, schema } from "@/lib/database/client";
@@ -64,6 +65,7 @@ import {
 } from "../helpers/content-editor-fixture";
 import { chooseBulkAction } from "../helpers/editor-actions";
 import { activeFilters, clearFilters } from "../helpers/editor-filters";
+import { deleteDialog } from "../helpers/delete-dialog";
 import type { EmulatorIdentity, PersonName } from "../helpers/emulator-identity";
 import { addTeamMembers } from "../helpers/editor-glossary-tm-fixture";
 import { showInboxView } from "../helpers/inbox-fixture";
@@ -1105,6 +1107,102 @@ describe("comments, mentions and linked issues on a string", () => {
       await button(thread(page, own), threadMessages.reopen).click();
       await button(thread(page, own), threadMessages.resolve).waitFor({ timeout: UI_TIMEOUT });
       expect(await isResolved(ownId)).toBe(false);
+    },
+    TIMEOUT,
+  );
+
+  // @journey query.comment.change
+  it(
+    "lets the author change and delete their comment, a manager delete it, and nobody else",
+    async () => {
+      const fixture = await provision();
+      const { page, project, file, manager, translator, switchTo } = fixture;
+      const keyId = file.keyIds.cart!;
+      const theirs = "Use the formal form.";
+      const theirsId = await seedComment(fixture, "cart", {
+        authorUserId: manager.userId,
+        text: theirs,
+      });
+      const ownId = await seedComment(fixture, "cart", {
+        authorUserId: translator.userId,
+        text: "Is this plural?",
+      });
+      await seedComment(fixture, "cart", {
+        authorUserId: manager.userId,
+        text: "Always one cart.",
+        parentId: ownId,
+      });
+      const comment = (text: string) =>
+        page.locator("[data-inspector-comments] [data-slot=comment]").filter({ hasText: text });
+      const menuItem = async (text: string, message: MessageDescriptor) =>
+        threadMenuItem(comment(text), message);
+      const { base, headers } = await openContentEditorWithAuth(page, project, file.sourcePath);
+      const changeUrl = (id: string) =>
+        `${base}/files/detail/cat/comments/${id}?${new URLSearchParams({
+          sourcePath: file.sourcePath,
+          targetLocale: FRENCH,
+        })}`;
+      await openComments(page, CART);
+
+      // The translator can follow the manager's thread, but not change or delete it.
+      const follow = await menuItem(theirs, threadMessages.follow);
+      await follow.waitFor({ timeout: UI_TIMEOUT });
+      for (const message of [threadMessages.edit, threadMessages.delete]) {
+        expect(await page.getByRole("menuitem", { name: uiText(message) }).count()).toBe(0);
+      }
+      await follow.press("Escape");
+      const refused = [
+        await page.request.patch(changeUrl(theirsId), {
+          headers,
+          data: { text: "Anything goes.", mentionedUserIds: [] },
+        }),
+        await page.request.delete(changeUrl(theirsId), { headers }),
+      ];
+      expect(refused.map((response) => response.status())).toEqual([403, 403]);
+
+      await (await menuItem("Is this plural?", threadMessages.edit)).click();
+      const box = page.locator("[data-inspector-comments] [data-slot=comment] .ProseMirror");
+      await box.click({ timeout: UI_TIMEOUT });
+      await page.keyboard.press("ControlOrMeta+End");
+      await page.keyboard.type(" Or a count?");
+      await button(
+        page.locator("[data-inspector-comments] [data-slot=comment]"),
+        commentingMessages.save,
+      ).click();
+      const changed = "Is this plural? Or a count?";
+      await comment(changed)
+        .getByText(uiText(commentMessages.edited))
+        .waitFor({ timeout: UI_TIMEOUT });
+      const [first, own, answer] = await readComments(keyId);
+      expect(first).toMatchObject({ text: theirs, editedAt: null });
+      expect(own).toMatchObject({ id: ownId, text: changed, authorUserId: translator.userId });
+      expect(own!.editedAt).not.toBeNull();
+      expect(answer).toMatchObject({ parentId: ownId, editedAt: null });
+
+      // A manager can delete it, but not put other words in the translator's mouth.
+      await switchTo(manager);
+      await openContentEditor(page, project, file.sourcePath);
+      await openComments(page, CART);
+      const remove = await menuItem(changed, threadMessages.delete);
+      await remove.waitFor({ timeout: UI_TIMEOUT });
+      expect(
+        await page
+          .getByRole("menuitem", { name: uiText(threadMessages.edit), exact: true })
+          .count(),
+      ).toBe(0);
+      await remove.click();
+      const question = deleteDialog(page, {
+        title: uiText(threadMessages.deleteTitle, { author: fullName(TRANSLATOR) }),
+        confirm: uiText(threadMessages.deleteConfirm),
+      });
+      await question.dialog
+        .getByText(uiText(threadMessages.deleteDescription, { count: 1 }))
+        .waitFor({ timeout: UI_TIMEOUT });
+      await question.confirm.click();
+      await comment(changed).waitFor({ state: "detached", timeout: UI_TIMEOUT });
+      // The answer goes with the comment it was for, and the other thread stays.
+      expect((await readComments(keyId)).map(({ id }) => id)).toEqual([theirsId]);
+      await comment(theirs).waitFor({ timeout: UI_TIMEOUT });
     },
     TIMEOUT,
   );

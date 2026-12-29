@@ -82,6 +82,7 @@ import {
   SAVED,
   tickRows,
   typeTranslation,
+  provisionEditorFixture,
 } from "../helpers/content-editor-fixture";
 import type { NativeProjectFixture } from "../helpers/issue-sheet-fixture";
 import { readPlaywrightDownload } from "../helpers/project-files";
@@ -1006,6 +1007,65 @@ describe("quick filters, search, sort and links in the editor", () => {
         .getByText(uiText(nothingFoundTitles.strings, { query: "zzqx-nothing" }), { exact: true })
         .waitFor();
       expect(await page.getByLabel(uiText(stringListMessages.loadingSegmentsAria)).count()).toBe(0);
+    },
+    TIMEOUT,
+  );
+
+  // @journey editor.find.search > editor.find.search.marked
+  it(
+    "marks the words a search found in the source, translation and key, and shows a match in the context",
+    async () => {
+      const { page, identity } = await signIn();
+      const { project, file } = await provisionEditorFixture(identity, [
+        { key: "receipt.title", sourceText: "Your order", text: "Votre commande" },
+        { key: "cart.pay", sourceText: "Print the receipt", text: "Imprimer" },
+        {
+          key: "cart.total",
+          sourceText: "Total",
+          text: "Somme",
+          context: "The last line of the receipt, in bold",
+        },
+        { key: "cart.empty", sourceText: "Empty", text: "Vide" },
+      ]);
+      await openContentEditor(page, project, file.sourcePath);
+      const row = (source: string) => editorRow(page, source);
+      const marks = (source: string) => row(source).locator("mark");
+      await row("Empty").waitFor({ state: "visible", timeout: UI_TIMEOUT });
+      expect(await page.locator("[data-segment-row] mark").count()).toBe(0);
+
+      await searchBox(page).fill("Receipt");
+      await row("Empty").waitFor({ state: "detached", timeout: UI_TIMEOUT });
+      // The key and the source text have the word as it is written there, in any case.
+      for (const [source, word] of [
+        ["Your order", "receipt"],
+        ["Print the receipt", "receipt"],
+        ["Total", "receipt"],
+      ] as const) {
+        await marks(source).first().waitFor({ state: "visible", timeout: UI_TIMEOUT });
+        const found = await marks(source).allInnerTexts();
+        expect(
+          found.every((text) => text === word),
+          `${source}: ${found.join(", ")}`,
+        ).toBe(true);
+      }
+      // Nothing else in the row has the word, so the row shows the part of the context that does.
+      await row("Total")
+        .getByText("line of the receipt")
+        .first()
+        .waitFor({ state: "visible", timeout: UI_TIMEOUT });
+
+      await searchBox(page).fill("commande");
+      await row("Print the receipt").waitFor({ state: "detached", timeout: UI_TIMEOUT });
+      // The open row marks it in its text box, which draws its text by itself.
+      await row("Your order")
+        .locator('mark, [class*="bg-search-match"]')
+        .filter({ hasText: "commande" })
+        .first()
+        .waitFor({ state: "visible", timeout: UI_TIMEOUT });
+
+      await searchBox(page).fill("");
+      await row("Empty").waitFor({ state: "visible", timeout: UI_TIMEOUT });
+      expect(await page.locator("[data-segment-row] mark").count()).toBe(0);
     },
     TIMEOUT,
   );

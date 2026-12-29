@@ -11,6 +11,8 @@
 // - a chat message "hello" is answered "Mock reply to: hello"
 // - a file's string that contains MOCK_AI_DROP_TAGS comes back without its inline tags, every time
 // - MOCK_AI_DROP_TAGS_ONCE does so until `hl` says the reply failed its checks
+// - a file's string that contains MOCK_AI_STRAY comes back with Chinese letters at its end, every
+//   time, and MOCK_AI_STRAY_ONCE does so until the reply is said to have failed its checks
 // - a source text or chat message that contains MOCK_AI_FAIL gets an error, as a refused call would
 // - MOCK_AI_FAIL_de-DE in a file's string fails its translation to de-DE only
 // - a source text with MOCK_AI_BUSY_2 is turned away twice with 429, then translated. Each prompt is
@@ -33,7 +35,8 @@
 //   end of the line
 // - MOCK_AI_CALL_TOOL <name> <JSON input> in a prompt makes an agent call that tool, and answer with
 //   what the tool returned. Without that tool it answers "No such tool: <name>, only <names>". Several
-//   of them, each on a line of its own, are called one after another
+//   of them, each on a line of its own, are called one after another. After `react` with a heart it
+//   answers nothing, as the tool asks
 // - the public chat of an automation answers "hello" with "<automation name> replies to: hello". When
 //   the automation has knowledge files it looks "hello" up in them first, and the answer ends with
 //   the files that had something: "(from returns.md)"
@@ -262,17 +265,20 @@ const line = (text, label) => new RegExp(`^${label}: (.+)$`, "m").exec(text)?.[1
 // Inline tags reach the model as hidden tokens, such as \x1eHLHTPH_0123456789AB_0\x1f for HTML.
 const withoutTags = (text) => text.replace(/\x1e[^\x1f]*\x1f/g, "");
 
-/** Whether to drop the inline tags of this file string, as a careless model does. */
-function dropsTags(source, request) {
-  if (!source.includes("MOCK_AI_DROP_TAGS")) {
+/**
+ * Whether this file string asks for a mistake: `marker` for one in every reply, and the marker with
+ * _ONCE until the reply is said to have failed its checks.
+ */
+function makesMistake(marker, source, request) {
+  if (!source.includes(marker)) {
     return false;
   }
-  // `hl` adds this to the system prompt when it asks again.
+  // `hl` and the file translation worker add this to the system prompt when they ask again.
   const askedAgain = request.messages.some(
     (message) =>
       message.role === "system" && textOf(message).includes("Translation validation failed"),
   );
-  return !(source.includes("MOCK_AI_DROP_TAGS_ONCE") && askedAgain);
+  return !(source.includes(`${marker}_ONCE`) && askedAgain);
 }
 
 function refuse(message) {
@@ -342,6 +348,10 @@ function toldToolCall(prompt, request) {
   const answers = request.messages.slice(asked).filter(({ role }) => role === "tool");
   const next = calls[answers.length];
   if (!next) {
+    // The heart is the whole reply to a message that is only thanks.
+    if (calls.every(([, name, input]) => name === "react" && JSON.parse(input).emoji === "❤️")) {
+      return { content: "" };
+    }
     return { content: answers.map((answer) => `The tool returned: ${textOf(answer)}`).join("\n") };
   }
   const [, name, input] = next;
@@ -1321,8 +1331,13 @@ function reply(request) {
   }
   if (fileString) {
     const ending = END_MARKER.exec(system)?.[1];
-    const translation = [translate(fileString[1], source), ending].filter(Boolean).join(" ");
-    return { content: dropsTags(source, request) ? withoutTags(translation) : translation };
+    const stray = makesMistake("MOCK_AI_STRAY", source, request) ? "再见" : undefined;
+    const translation = [translate(fileString[1], source), ending, stray].filter(Boolean).join(" ");
+    return {
+      content: makesMistake("MOCK_AI_DROP_TAGS", source, request)
+        ? withoutTags(translation)
+        : translation,
+    };
   }
   if (ownPrompt) {
     const isCareless = request.model?.includes("careless");

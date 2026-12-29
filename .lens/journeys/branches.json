@@ -23,15 +23,12 @@
             {
               "id": "branch.tree",
               "title": "See which branch each one was copied from, as a tree",
-              "who": "Developer",
-              "missing": "No test yet."
+              "who": "Developer"
             },
             {
               "id": "branch.create.large",
               "title": "A large branch is made while you wait, and the page says when it is ready",
-              "who": "Developer",
-              "missing": "No test yet.",
-              "ticket": "HL-2590"
+              "who": "Developer"
             }
           ]
         },
@@ -103,9 +100,7 @@
             {
               "id": "branch.sync.large",
               "title": "A large branch is synced while you wait",
-              "who": "Developer",
-              "missing": "No test yet.",
-              "ticket": "HL-2590"
+              "who": "Developer"
             }
           ]
         }
@@ -166,22 +161,16 @@
               "id": "branch.merge.large",
               "title": "A large branch is merged while you wait",
               "who": "Developer",
-              "missing": "No test yet.",
-              "ticket": "HL-2590",
               "steps": [
                 {
                   "id": "branch.merge.large.agent",
                   "title": "A coding agent waits for it over MCP",
-                  "who": "Developer",
-                  "missing": "No test yet.",
-                  "ticket": "HL-2592"
+                  "who": "Developer"
                 },
                 {
                   "id": "branch.merge.large.stopped",
                   "title": "The work stops half way, and is picked up again",
-                  "who": "System",
-                  "missing": "No test yet.",
-                  "ticket": "HL-2591"
+                  "who": "System"
                 }
               ]
             }

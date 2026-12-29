@@ -24,6 +24,7 @@ import { overviewStateMessages as messages } from "@/packages/workspace/viewing-
 import { projectDialogMessages } from "@/packages/projects/editing-projects/project-dialog.messages";
 import { projectsPageViewMessages } from "@/packages/projects/tracking-projects/projects-page-view.messages";
 import { chatDockMessages } from "@/components/app-shell/chat-dock/chat-dock.messages";
+import { doneMarkMessages } from "@/components/ui/done-mark.messages";
 import { loadErrorMessages } from "@/components/ui/load-error.messages";
 import { db, schema } from "@/lib/database/client";
 import { WORKSPACE_FEATURE_UNAVAILABLE_REASON } from "@/lib/flags/workos-flag-entities";
@@ -38,6 +39,7 @@ import {
   useE2eBrowser,
   waitForSettledPage,
 } from "../fixtures/browser";
+import { openSecondBrowser } from "../helpers/access-fixture";
 import { seedUploadAutomation } from "../helpers/automation-fixture";
 import {
   editorRow,
@@ -46,7 +48,13 @@ import {
   seedTranslations,
   signInMember,
 } from "../helpers/content-editor-fixture";
-import { readKeyIds } from "../helpers/file-job-fixture";
+import {
+  addSourceFile,
+  readKeyIds,
+  signInToNewWorkspace,
+  startFileJob,
+  waitForFileJob,
+} from "../helpers/file-job-fixture";
 import {
   provisionNativeProjectFixture,
   type NativeProjectFixture,
@@ -70,6 +78,10 @@ import { uiPattern, uiText } from "../helpers/ui-text";
 
 const TEST_TIMEOUT_MS = 240_000;
 const UI_TIMEOUT_MS = 30_000;
+/** For tests in which AI translates files. */
+const AI_TEST_TIMEOUT_MS = 600_000;
+/** Time for the overview to say what changed, with the page opened again for each try. */
+const OVERVIEW_RELOADS = { timeout: 60_000, interval: 2_000 };
 const PAGE_TIMEOUT_MS = 60_000;
 const DAY_MS = 86_400_000;
 const FRENCH = "fr-FR";
@@ -500,6 +512,150 @@ describe("workspace overview", () => {
       }
     },
     TEST_TIMEOUT_MS,
+  );
+
+  // @journey home.overview.attention > home.overview.attention.dismiss
+  it(
+    "dismisses a failed job for the whole workspace, and brings it back with Undo",
+    async () => {
+      const { page, identity, slug, organizationId, userId } = await signInWithWorkspace();
+      const help = await provisionNativeProjectFixture(identity, "Help E2E");
+      const file = await seedCheckoutFile(help);
+      const [failedId] = await seedJobChain(help, {
+        createdByUserId: userId,
+        keyIds: Object.values(file.keyIds),
+        steps: [{ kind: "agent", status: "failed", title: "Help center translation" }],
+      });
+      // A late task that nobody dismisses keeps the section open for both people.
+      const [overdue] = await seedPersonTasks(help, userId, [
+        { title: "Spring sale review", dueAt: daysFromNow(-2) },
+      ]);
+      const colleague = await addTeammate(identity, organizationId, "admin", {
+        firstName: "Cora",
+        lastName: "Colleague",
+      });
+      const failedTitle = `Help center translation · ${languageName(FRENCH)}`;
+      const overdueTitle = `${overdue!.title} · ${languageName(FRENCH)}`;
+      const dismissButton = (of: Page, action: MessageDescriptor) =>
+        row(of, failedTitle).getByRole("button", {
+          name: uiText(messages.actionLabel, { action: uiText(action), title: failedTitle }),
+          exact: true,
+        });
+      const readDismissedAt = async () => {
+        const [job] = await db
+          .select({
+            dismissedAt: schema.jobs.failureDismissedAt,
+            status: schema.jobs.status,
+          })
+          .from(schema.jobs)
+          .where(eq(schema.jobs.id, failedId!));
+        return job!;
+      };
+      /** Opens the overview and waits until these rows, and no others, ask for attention. */
+      const expectAttention = async (of: Page, titles: readonly string[]) => {
+        await openOverview(of, slug);
+        await vi.waitFor(
+          async () => expect(await rowTitles(of, messages.attentionLabel)).toEqual(titles),
+          { timeout: UI_TIMEOUT_MS, interval: 250 },
+        );
+      };
+
+      const second = await openSecondBrowser(page);
+      try {
+        await switchTo(second.page, colleague);
+        await expectAttention(second.page, [overdueTitle, failedTitle]);
+        await expectAttention(page, [overdueTitle, failedTitle]);
+
+        await dismissButton(page, messages.dismiss).click();
+        await row(page, failedTitle)
+          .getByText(uiText(messages.dismissed), { exact: true })
+          .waitFor({ state: "visible", timeout: UI_TIMEOUT_MS });
+        // The job still failed: only its call for attention is gone.
+        const dismissed = await readDismissedAt();
+        expect(dismissed.dismissedAt).not.toBeNull();
+        expect(dismissed.status).toBe("failed");
+        await expectAttention(second.page, [overdueTitle]);
+
+        await dismissButton(page, doneMarkMessages.undo).click();
+        await dismissButton(page, messages.dismiss).waitFor({
+          state: "visible",
+          timeout: UI_TIMEOUT_MS,
+        });
+        expect((await readDismissedAt()).dismissedAt).toBeNull();
+        await expectAttention(second.page, [overdueTitle, failedTitle]);
+      } finally {
+        await second.close();
+      }
+    },
+    TEST_TIMEOUT_MS,
+  );
+
+  // @journey translate.file > home.overview.attention.settled
+  it(
+    "takes a failed job off the list once later jobs have translated its file into every language",
+    async () => {
+      const page = getE2ePage();
+      const workspace = await signInToNewWorkspace();
+      const slug = workspace.identity.organizationSlug;
+      const file = await addSourceFile(workspace, {
+        strings: { "checkout.pay": "Pay now", "checkout.back": "Back to the cart" },
+        targetLocales: [FRENCH, GERMAN],
+      });
+      const { userId } = await localIds(workspace.identity);
+      const uploaded = await db
+        .select({ versionId: schema.repositorySourceFileVersions.id })
+        .from(schema.repositorySourceFileVersions)
+        .where(eq(schema.repositorySourceFileVersions.storedFileId, file.fileId));
+      expect(uploaded).toHaveLength(1);
+      const failedId = `job_${randomUUID()}`;
+      await insertJobs(db, {
+        values: {
+          id: failedId,
+          organizationId: file.organizationId,
+          projectId: file.projectId,
+          createdByUserId: userId,
+          kind: "translation",
+          status: "failed",
+          createdAt: daysFromNow(-1),
+          updatedAt: daysFromNow(-1),
+          inputPayload: {
+            sourceFileId: file.fileId,
+            fileFormat: file.fileFormat,
+            sourceLocale: file.sourceLocale,
+            targetLocales: file.targetLocales,
+            metadata: { title: "First translation" },
+          },
+        },
+      });
+      await db.insert(schema.translationJobDetails).values({
+        jobId: failedId,
+        type: "file",
+        sourceFileVersionId: uploaded[0]!.versionId,
+      });
+      const failedRow = page.getByRole("listitem", { name: /^First translation · / });
+      const openAndCount = async () => {
+        await openOverview(page, slug);
+        await waitForSettledPage(page);
+        return failedRow.count();
+      };
+      await vi.waitFor(async () => expect(await openAndCount()).toBe(1), OVERVIEW_RELOADS);
+
+      // French alone is not enough: the failed job was for German too.
+      const french = await waitForFileJob(await startFileJob({ ...file, targetLocales: [FRENCH] }));
+      expect(french.status).toBe("succeeded");
+      expect(await openAndCount()).toBe(1);
+
+      const german = await waitForFileJob(await startFileJob({ ...file, targetLocales: [GERMAN] }));
+      expect(german.status).toBe("succeeded");
+      await vi.waitFor(async () => expect(await openAndCount()).toBe(0), OVERVIEW_RELOADS);
+      // The job is not rewritten: its page still says that it failed.
+      const [failed] = await db
+        .select({ status: schema.jobs.status, dismissedAt: schema.jobs.failureDismissedAt })
+        .from(schema.jobs)
+        .where(eq(schema.jobs.id, failedId));
+      expect(failed).toEqual({ status: "failed", dismissedAt: null });
+    },
+    AI_TEST_TIMEOUT_MS,
   );
 
   // @journey home.overview.own

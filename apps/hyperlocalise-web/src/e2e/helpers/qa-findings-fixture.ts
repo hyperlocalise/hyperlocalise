@@ -217,6 +217,8 @@ export async function readRunFindings(runId: string) {
       id: schema.translationQaFindings.id,
       key: schema.translationQaFindings.key,
       checkType: schema.translationQaFindings.checkType,
+      category: schema.translationQaFindings.category,
+      relatedTokens: schema.translationQaFindings.relatedTokens,
       severity: schema.translationQaFindings.severity,
       status: schema.translationQaFindings.status,
       ignoreReason: schema.translationQaFindings.ignoreReason,
