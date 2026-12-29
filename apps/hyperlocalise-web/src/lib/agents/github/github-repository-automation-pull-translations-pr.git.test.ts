@@ -126,7 +126,7 @@ function setUp(input: { base: Record<string, string>; pullRequest: Record<string
   return { origin, baseSha: git(sandbox.dir, "rev-parse", "HEAD") };
 }
 
-function run(baseSha: string, files: Record<string, string>) {
+function run(baseSha: string, files: Record<string, string>, commitMessage?: string) {
   return commitPushAndCreatePullTranslationsPullRequest({
     sandboxId: "sbx",
     installationId: "1",
@@ -146,6 +146,7 @@ function run(baseSha: string, files: Record<string, string>) {
     })),
     linkedTranslationJobIds: [],
     reuseBranch: true,
+    commitMessage,
   });
 }
 
@@ -184,6 +185,18 @@ describe("reused sync branch against real git", () => {
 
     expect(result.pushed).toBe(true);
     expect(git(origin, "show", `${BRANCH}:locales/fr.json`)).toBe("fr2");
+  });
+
+  it("pushes the same change again only when the commit message set for it is another one", async () => {
+    const files = { "locales/fr.json": "fr\n" };
+    const { origin, baseSha } = setUp({ base: { "locales/fr.json": "old\n" }, pullRequest: files });
+
+    // The open pull request's commit says "sync".
+    expect((await run(baseSha, files, "sync")).pushed).toBe(false);
+    git(sandbox.dir, "reset", "-q", "--hard", baseSha);
+
+    expect((await run(baseSha, files, "WEB-12 Texts")).pushed).toBe(true);
+    expect(git(origin, "log", "-1", "--format=%B", BRANCH)).toBe("WEB-12 Texts");
   });
 
   it("pushes when the pull request still carries a file this run no longer changes", async () => {

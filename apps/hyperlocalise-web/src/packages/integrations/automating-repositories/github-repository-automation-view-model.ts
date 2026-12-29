@@ -31,6 +31,7 @@ export type GithubRepositoryAutomationFormState = {
   pushSourceProjectId: string;
   pullTranslationsEnabled: boolean;
   pullTranslationsProjectId: string;
+  pullTranslationsCommitMessage: string;
   validationEnabled: boolean;
   validationBlockOnFailure: boolean;
   triggerMode: GithubAutomationTriggerMode;
@@ -111,6 +112,7 @@ export function createDefaultAutomationFormState(): GithubRepositoryAutomationFo
     pushSourceProjectId: defaults.workflows.pushSource.projectId ?? "",
     pullTranslationsEnabled: defaults.workflows.pullTranslations.enabled,
     pullTranslationsProjectId: defaults.workflows.pullTranslations.projectId ?? "",
+    pullTranslationsCommitMessage: defaults.workflows.pullTranslations.commitMessage ?? "",
     validationEnabled: defaults.workflows.validation.enabled,
     validationBlockOnFailure: defaults.workflows.validation.blockOnFailure,
     triggerMode: "none",
@@ -142,6 +144,7 @@ export function createAutomationFormStateFromSettings(
     pushSourceProjectId: settings.workflows.pushSource.projectId ?? "",
     pullTranslationsEnabled: settings.workflows.pullTranslations.enabled,
     pullTranslationsProjectId: settings.workflows.pullTranslations.projectId ?? "",
+    pullTranslationsCommitMessage: settings.workflows.pullTranslations.commitMessage ?? "",
     validationEnabled: settings.workflows.validation.enabled,
     validationBlockOnFailure: settings.workflows.validation.blockOnFailure,
     triggerMode,
@@ -200,6 +203,8 @@ export function formStateToAutomationSettings(
         ...(form.pullTranslationsProjectId.trim()
           ? { projectId: form.pullTranslationsProjectId.trim() }
           : {}),
+        // Sent when empty too, which goes back to ours.
+        commitMessage: form.pullTranslationsCommitMessage.trim(),
       },
       validation: {
         enabled: form.validationEnabled,

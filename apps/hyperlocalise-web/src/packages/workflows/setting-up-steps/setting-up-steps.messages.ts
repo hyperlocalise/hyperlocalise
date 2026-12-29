@@ -651,6 +651,11 @@ export const settingUpStepsMessages = defineMessages({
     id: "UwEjMjlBD5",
     description: "Path template setting on the content sync action",
   },
+  contentSyncCommitMessage: {
+    defaultMessage: "Commit message",
+    id: "9H7fJmq5iM",
+    description: "Setting on the content sync action for the message of its commits",
+  },
   localizationProjectId: {
     defaultMessage: "Project",
     id: "TIsJES82SW",

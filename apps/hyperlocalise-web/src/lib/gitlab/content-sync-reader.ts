@@ -112,7 +112,12 @@ export function createGitLabContentSyncReader(input: {
     const parents = Array.isArray(commit?.parent_ids)
       ? commit.parent_ids.filter((id): id is string => typeof id === "string")
       : [];
-    return ok({ branch, commitSha, parentCommitShas: parents });
+    return ok({
+      branch,
+      commitSha,
+      parentCommitShas: parents,
+      ...(typeof commit?.message === "string" ? { message: commit.message } : {}),
+    });
   }
 
   async function listFiles(options: {

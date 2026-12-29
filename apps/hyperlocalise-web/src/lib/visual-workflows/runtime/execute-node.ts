@@ -11,6 +11,7 @@
  * Version 2.0 or later.
  */
 import { validateContentSyncConfig } from "@/lib/agents/content-sync/content-sync-config";
+import { SYNC_COMMIT_MESSAGE_MAX_LENGTH } from "@/lib/agents/content-sync/content-sync-types";
 import { executeContentSyncConfig } from "@/lib/agents/content-sync/execute-content-sync";
 import { AI_DISABLED_CODE, aiDisabledMessage } from "@/lib/ai/ai-disabled";
 import {
@@ -665,6 +666,11 @@ export async function executeVisualWorkflowNode(input: {
         branch: text(node.config.branch ?? "").trim(),
         // `{{locale}}` is the sync's own placeholder, not a workflow expression: taken as written.
         pathTemplate: (node.config.pathTemplate ?? "").trim(),
+        // What an earlier step filled in can hold line breaks, or be long.
+        commitMessage: text(node.config.commitMessage ?? "")
+          .replace(/[\s\p{Cc}]+/gu, " ")
+          .trim()
+          .slice(0, SYNC_COMMIT_MESSAGE_MAX_LENGTH),
       });
       if (isErr(syncValidation)) {
         return {

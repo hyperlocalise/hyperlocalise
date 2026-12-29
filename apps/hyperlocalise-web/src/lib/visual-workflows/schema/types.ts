@@ -422,6 +422,8 @@ export type VisualNodeConfig =
       branch?: string;
       /** Git providers: where each language's files sit, with `{{locale}}` for the code. */
       pathTemplate?: string;
+      /** Git providers: the message of the step's commits and pull requests; ours when empty. */
+      commitMessage?: string;
       onError?: VisualNodeErrorBehavior;
     }
   | {
