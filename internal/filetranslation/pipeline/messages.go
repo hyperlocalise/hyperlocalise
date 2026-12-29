@@ -43,7 +43,8 @@ type ChunkMessage struct {
 	RunID   string `json:"workflowRunId"`
 }
 
-// FinishMessage asks for a job whose chunks have all settled to be finished.
+// FinishMessage asks for a job whose chunks have all settled to be finished. For a job that still
+// translates, it asks for the strings finished so far to be saved to the project.
 type FinishMessage struct {
 	Version int    `json:"version"`
 	JobID   string `json:"jobId"`

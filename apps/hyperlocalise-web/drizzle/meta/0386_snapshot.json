@@ -1,5 +1,5 @@
 {
-  "id": "b5828866-eb73-43e8-bff9-a96eb1b99674",
+  "id": "cd1bedae-730c-4859-84eb-77c2fec65357",
   "prevId": "400d929f-23ab-4699-85ff-be876af4a760",
   "version": "7",
   "dialect": "postgresql",
@@ -3610,13 +3610,6 @@
           "primaryKey": false,
           "notNull": true,
           "default": false
-        },
-        "live_preview_urls": {
-          "name": "live_preview_urls",
-          "type": "jsonb",
-          "primaryKey": false,
-          "notNull": true,
-          "default": "'[]'::jsonb"
         },
         "cat_grouping_revision": {
           "name": "cat_grouping_revision",
@@ -51798,6 +51791,12 @@
           "primaryKey": false,
           "notNull": false
         },
+        "project_saved": {
+          "name": "project_saved",
+          "type": "boolean",
+          "primaryKey": false,
+          "notNull": false
+        },
         "examples": {
           "name": "examples",
           "type": "jsonb",
@@ -51851,6 +51850,28 @@
             }
           ],
           "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "idx_file_translation_segments_unsaved": {
+          "name": "idx_file_translation_segments_unsaved",
+          "columns": [
+            {
+              "expression": "job_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "locale",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "where": "\"file_translation_segments\".\"project_saved\" is null and \"file_translation_segments\".\"status\" in ('prefilled', 'accepted', 'review')",
           "concurrently": false,
           "method": "btree",
           "with": {}

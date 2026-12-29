@@ -230,6 +230,41 @@ describe("file translation pipeline", () => {
       TEST_TIMEOUT,
     );
 
+    // @journey translate.file.early
+    it(
+      "saves finished strings to the project while other strings still wait",
+      async () => {
+        // The first 40 strings are one chunk. The busy string is in the second, which waits for its
+        // next delivery (see the test of a message that comes back).
+        const strings = {
+          ...numberedStrings(40, (index) => `Early bird ${index}`),
+          ...busyStrings(16),
+        };
+        const file = await addSourceFile(workspace, { strings });
+        const jobId = await startFileJob(file);
+        const early = await vi.waitFor(
+          async () => {
+            const translations = await readTranslations(file.projectId, "fr-FR");
+            expect(Object.keys(translations).length).toBeGreaterThan(0);
+            return translations;
+          },
+          { timeout: 120_000, interval: 250 },
+        );
+        const running = await readFileJob(jobId);
+        expect(running.status).toBe("running");
+        expect(running.runId).toMatch(PIPELINE_RUN);
+        expect(early).not.toHaveProperty("busy");
+
+        expect(await waitForFileJob(jobId)).toMatchObject({ status: "succeeded", lastError: null });
+        expect(await readTranslations(file.projectId, "fr-FR")).toEqual(
+          mockTranslations(strings, "fr-FR"),
+        );
+        expect(await countEvents(jobId, "locale_completed")).toBe(1);
+        expect(await readBilling(jobId)).toEqual(BILLED_ONCE);
+      },
+      TEST_TIMEOUT,
+    );
+
     // @journey translate.file.structure
     it(
       "keeps the structure of a YAML file",

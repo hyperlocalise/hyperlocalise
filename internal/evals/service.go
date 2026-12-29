@@ -35,8 +35,8 @@ const (
 	publishTimeout = 10 * time.Second
 )
 
-// modelPattern is an AI Gateway model name, such as "openai/gpt-6-luna".
-var modelPattern = regexp.MustCompile(`^[a-z0-9-]+/[a-z0-9][a-z0-9._-]*$`)
+// modelPattern is an AI Gateway model name, such as "openai/gpt-6-luna", or an engine's (IsEngine).
+var modelPattern = regexp.MustCompile(`^[a-z0-9_-]+/[a-z0-9][a-z0-9._-]*$`)
 
 // Codes of a Refusal that callers tell apart.
 const (
@@ -269,6 +269,9 @@ func (v NewVersion) clean() (NewVersion, error) {
 	if utf8.RuneCountInString(v.BasePrompt) > promptMaxLength || utf8.RuneCountInString(v.Instructions) > promptMaxLength {
 		return v, invalid("prompt_too_long", "A prompt has at most "+strconv.Itoa(promptMaxLength)+" characters")
 	}
+	if IsEngine(v.Model) && (v.BasePrompt != "" || v.Instructions != "" || v.ExampleCount != 0) {
+		return v, invalid("engine_takes_no_prompt", "A translation engine takes no prompt, instructions or examples")
+	}
 	if v.ExampleCount < 0 || v.ExampleCount > MaxExamples {
 		return v, invalid("invalid_example_count", "Send between 0 and "+strconv.Itoa(MaxExamples)+" examples with a string")
 	}
@@ -428,6 +431,9 @@ func chooseJudge(judge, baselineModel, candidateModel string) (string, error) {
 	judge, err := cleanModel(judge)
 	if err != nil {
 		return "", err
+	}
+	if IsEngine(judge) {
+		return "", invalid("engine_cannot_judge", "Choose an AI model as the judge, not a translation engine")
 	}
 	if !IndependentJudge(judge, baselineModel, candidateModel) {
 		return "", invalid("judge_not_independent", "Choose a judge from another provider than both versions' models")

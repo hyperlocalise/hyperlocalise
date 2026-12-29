@@ -109,8 +109,16 @@ func DefaultJudge(baselineModel, candidateModel string) string {
 	return judges[0]
 }
 
-// IndependentJudge reports whether the judge's provider differs from both versions'.
+// IndependentJudge reports whether the judge comes from another company than both versions.
 func IndependentJudge(judge, baselineModel, candidateModel string) bool {
-	provider := ModelProvider(judge)
-	return provider != ModelProvider(baselineModel) && provider != ModelProvider(candidateModel)
+	company := modelCompany(judge)
+	return company != modelCompany(baselineModel) && company != modelCompany(candidateModel)
+}
+
+// modelCompany is a model's provider, with Google Translate as Google's.
+func modelCompany(model string) string {
+	if model == googleTranslate {
+		return "google"
+	}
+	return ModelProvider(model)
 }

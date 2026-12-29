@@ -17,6 +17,7 @@ import {
   EVAL_NAME_MAX_LENGTH,
   EVAL_PROMPT_MAX_LENGTH,
   type EvalTestSet,
+  isTranslationEngine,
   type EvalVersion,
   type NewEval,
 } from "./eval";
@@ -67,12 +68,16 @@ export function versionsOf({ subject, models, prompts }: EvalDraft): {
   baseline: VersionDraft;
   candidate: VersionDraft;
 } {
+  const version = (model: string, prompt: PromptDraft): VersionDraft => ({
+    model,
+    prompt: isTranslationEngine(model) ? EMPTY_PROMPT : prompt,
+  });
   return {
-    baseline: { model: models.baseline, prompt: prompts.baseline },
+    baseline: version(models.baseline, prompts.baseline),
     candidate:
       subject === "models"
-        ? { model: models.candidate, prompt: prompts.baseline }
-        : { model: models.baseline, prompt: prompts.candidate },
+        ? version(models.candidate, prompts.baseline)
+        : version(models.baseline, prompts.candidate),
   };
 }
 
