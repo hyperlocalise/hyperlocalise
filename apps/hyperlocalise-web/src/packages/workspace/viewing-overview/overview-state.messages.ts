@@ -506,21 +506,6 @@ export const overviewStateMessages = defineMessages({
     id: "z7T9Dg32zA",
     description: "Setup step button",
   },
-  reviewedPercent: {
-    defaultMessage: "{percent}% approved",
-    id: "l3Ddrs+nua",
-    description: "Share of a project that is reviewed",
-  },
-  awaitingPercent: {
-    defaultMessage: "{percent}% to review",
-    id: "4E5IJ5HOXW",
-    description: "Share of a project that is translated but not reviewed",
-  },
-  untranslatedPercent: {
-    defaultMessage: "{percent}% untranslated",
-    id: "2bkfmxsRMt",
-    description: "Share of a project with no translation",
-  },
   progressLabel: {
     defaultMessage: "{reviewed}% approved, {awaiting}% to review, {untranslated}% untranslated",
     id: "8/DL1kUXzJ",
@@ -530,17 +515,6 @@ export const overviewStateMessages = defineMessages({
     defaultMessage: "{count, plural, one {# language} other {# languages}}",
     id: "1UowTSjECl",
     description: "How many languages a project has",
-  },
-  languagesAwaiting: {
-    defaultMessage:
-      "{count, plural, one {# language needs review} other {# languages need review}}",
-    id: "uf4QfE1j90",
-    description: "How many languages of a project wait for review",
-  },
-  updatedAgo: {
-    defaultMessage: "Updated {time}",
-    id: "Gzhr1noMVG",
-    description: "When a project last changed; time is relative, such as 12 minutes ago",
   },
   projectReviewed: {
     defaultMessage: "Approved",

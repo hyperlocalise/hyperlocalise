@@ -10,6 +10,8 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { Row } from "@/components/ui/layout/row";
+import { LanguageList } from "@/components/ui/language";
 import { IconTile } from "@/components/ui/icon-tile";
 import type { Icon } from "@phosphor-icons/react";
 import { useId, type ReactNode } from "react";
@@ -21,6 +23,7 @@ import { Box } from "@/components/ui/layout/box";
 import { Rows } from "@/components/ui/layout/rows";
 import { Text, Title } from "@/components/ui/typography";
 
+import { VISIBLE_LANGUAGES } from "../overview-format";
 import type { OverviewLinkRenderer } from "../overview-links";
 import { overviewStateMessages as messages } from "../overview-state.messages";
 
@@ -46,6 +49,8 @@ export function OverviewActionRow({
   icon: RowIcon,
   tone,
   title,
+  name = title,
+  languages,
   detail,
   status,
   statusTone = tone,
@@ -58,6 +63,10 @@ export function OverviewActionRow({
   icon: Icon;
   tone: OverviewRowTone;
   title: string;
+  /** The title for a button, when it needs more words to tell two rows apart. */
+  name?: string;
+  /** Beside the title, with their flags. */
+  languages?: readonly string[];
   detail: ReactNode;
   status?: ReactNode;
   statusTone?: OverviewRowTone;
@@ -80,29 +89,47 @@ export function OverviewActionRow({
           action.variant === "link" && "h-8 px-3",
         ),
         // Rows share button texts, so the name also says which row this is.
-        ariaLabel: intl.formatMessage(messages.actionLabel, { action: action.label, title }),
+        ariaLabel: intl.formatMessage(messages.actionLabel, { action: action.label, title: name }),
       }
     : null;
 
   return (
     <li
       aria-labelledby={titleId}
-      className="flex flex-col gap-3 rounded-xl border border-border bg-card px-3.5 py-3 sm:flex-row sm:flex-wrap sm:items-center sm:gap-3.5"
+      className="flex flex-col gap-3 px-3.5 py-3 sm:flex-row sm:flex-wrap sm:items-center sm:gap-3.5"
     >
       <div className="flex min-w-0 flex-1 items-center gap-3.5">
         <IconTile tone={tone === "neutral" ? "subtle" : tone}>
           <RowIcon className="size-4" aria-hidden />
         </IconTile>
         <Rows spacing="0.25u" minWidth="0">
-          <Title
-            tagName="h2"
-            id={titleId}
-            typographyRole="row-title"
-            breakBehavior="anywhere"
-            tone="content"
+          <Row
+            spacing="1.5u"
+            spacingY="0.25u"
+            alignY="center"
+            wrap="wrap"
+            constrainChildren={false}
           >
-            {title}
-          </Title>
+            <Title
+              tagName="h3"
+              id={titleId}
+              typographyRole="row-title"
+              breakBehavior="anywhere"
+              tone="content"
+            >
+              {title}
+            </Title>
+            {languages?.length ? (
+              <Text tagName="span" size="small">
+                <Box tagName="span" hideBelow="small">
+                  <LanguageList locales={languages} limit={VISIBLE_LANGUAGES} />
+                </Box>
+                <Box tagName="span" hideAbove="small">
+                  <LanguageList locales={languages} show="code" limit={VISIBLE_LANGUAGES} />
+                </Box>
+              </Text>
+            ) : null}
+          </Row>
           {mark}
           {detail ? (
             <Text size="small" wrapStyle="pretty" breakBehavior="anywhere" tone="subtle">

@@ -18,16 +18,16 @@ import { Box } from "@/components/ui/layout/box";
 import { Row } from "@/components/ui/layout/row";
 import { Rows } from "@/components/ui/layout/rows";
 import { Skeleton } from "@/components/ui/skeleton";
-import { TypographyP } from "@/components/ui/typography";
+import { Title, TypographyP } from "@/components/ui/typography";
 
 import { useKeptHeight } from "../kept-room";
 import type { OverviewLinkRenderer } from "../overview-links";
 
 export function OverviewSectionLabel({ children }: { children: string }) {
   return (
-    <TypographyP size="small" weight="medium" tone="subtle" capitalization="uppercase">
+    <Title tagName="h2" typographyRole="section-title">
       {children}
-    </TypographyP>
+    </Title>
   );
 }
 
