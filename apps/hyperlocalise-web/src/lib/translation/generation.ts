@@ -474,7 +474,7 @@ export { resolveProviderLanguageModel } from "@/lib/providers/language-model";
  * An engine a workspace chose, ready to translate. Null for Lara where our own key is not set, and
  * for an engine whose key the workspace removed.
  */
-async function loadMachineTranslationBackend(
+export async function loadMachineTranslationBackend(
   organizationId: string,
   choice: MachineTranslationChoice,
 ): Promise<MachineTranslationBackend | null> {

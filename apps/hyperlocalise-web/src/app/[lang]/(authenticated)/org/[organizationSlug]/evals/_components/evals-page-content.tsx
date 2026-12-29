@@ -24,7 +24,7 @@ import { formatLocaleDisplayName } from "@/lib/i18n/locale-display-names.message
 import { EvalList } from "@/packages/ai/comparing-versions/eval-list";
 import { NewEvalDialog } from "@/packages/ai/comparing-versions/new-eval-dialog";
 
-import { EVAL_START_MODELS, evalModelGroups, modelInUse } from "./eval-models";
+import { EVAL_START_MODELS, evalEngineGroups, evalModelGroups, modelInUse } from "./eval-models";
 import { evalQueryKeys, useEvalRunsQuery } from "./eval-queries";
 import { EvalStarter } from "./start-eval";
 
@@ -64,6 +64,7 @@ export function EvalsPageContent({ organizationSlug }: { organizationSlug: strin
   });
   const settings = useModelSettings(organizationSlug, open).data;
   const models = useMemo(() => evalModelGroups(intl, settings), [intl, settings]);
+  const engines = useMemo(() => evalEngineGroups(intl, settings), [intl, settings]);
   const pageOf = (path: string) => `/org/${organizationSlug}/evals/${path}`;
 
   return (
@@ -83,6 +84,7 @@ export function EvalsPageContent({ organizationSlug }: { organizationSlug: strin
         testSets={testSetsQuery.data ?? []}
         versions={versionsQuery.data ?? []}
         models={models}
+        engines={engines}
         startModels={EVAL_START_MODELS}
         modelInUse={(locale) => settings && modelInUse(settings.preferences, locale)}
         languageName={(locale) => formatLocaleDisplayName(intl, locale)}

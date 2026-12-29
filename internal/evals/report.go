@@ -25,14 +25,15 @@ type Costs struct {
 const costWords = 1000
 
 // LoadCosts gives the costs of a finished run that compares two models, or nil. Versions with the
-// same model differ in their prompt only, and past work doesn't say what a prompt adds.
+// same model differ in their prompt only, and past work doesn't say what a prompt adds. Engines are
+// charged by the character, and those on the workspace's own key not by us.
 func (s *Service) LoadCosts(ctx context.Context, organizationID string, run Run, versions []SavedVersion) (*Costs, error) {
 	models := map[string]string{}
 	for _, version := range versions {
 		models[version.ID] = version.Model
 	}
 	baseline, candidate := models[run.BaselineVersionID], models[run.CandidateVersionID]
-	if run.Status != RunDone || baseline == candidate {
+	if run.Status != RunDone || baseline == candidate || IsEngine(baseline) || IsEngine(candidate) {
 		return nil, nil
 	}
 	rates, err := s.pastRates(ctx, organizationID, []string{baseline, candidate})

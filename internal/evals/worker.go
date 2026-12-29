@@ -29,6 +29,8 @@ type Worker struct {
 	Pool *pgxpool.Pool
 	// Translate calls a model of the AI Gateway (translator.Tool.Translate).
 	Translate chunktranslate.Func
+	// Engine calls a translation engine (WebEngine). Without it, runs with one are refused.
+	Engine EngineFunc
 	// Autumn and Guidelines get a project's guidelines the way file translation jobs do.
 	Autumn     *autumn.Client
 	Guidelines promptctx.GuidelineRetriever
@@ -53,6 +55,11 @@ func (w *Worker) Prepare(ctx context.Context, runID string) (chunkIDs []string, 
 	}
 	if disabledBy != aipolicy.On {
 		return nil, aipolicy.CodeDisabled, w.store().failPreparing(ctx, runID, aipolicy.CodeDisabled)
+	}
+	if code, err := w.checkEngines(ctx, r); err != nil {
+		return nil, "", err
+	} else if code != "" {
+		return nil, code, w.store().failPreparing(ctx, runID, code)
 	}
 	if r.Context, err = w.runContext(ctx, r); err != nil {
 		return nil, "", err
@@ -281,7 +288,16 @@ func (c *comparison) translateWith(
 	if len(pending) == 0 {
 		return nil, nil
 	}
-	translated := chunktranslate.Run(ctx, c.call(usage), chunktranslate.Work{
+	answers, reasons = map[string]Answer{}, map[string]string{}
+	translate := c.call(usage)
+	if IsEngine(version.Model) {
+		asked := c.askEngine(ctx, version, usage, pending)
+		// What came back is checked the way a model's answer is.
+		translate, pending = asked.translate, asked.answered
+		maps.Copy(answers, asked.failed)
+		maps.Copy(reasons, asked.unanswered)
+	}
+	translated := chunktranslate.Run(ctx, translate, chunktranslate.Work{
 		Locale: c.run.TargetLocale, SourceLocale: c.run.SourceLocale, Model: version.Model,
 		StrictTerminology: c.run.Context.StrictTerminology,
 		Prompt: promptctx.ChunkPrompt{
@@ -291,9 +307,10 @@ func (c *comparison) translateWith(
 		},
 	}, pending, c.worker.Concurrency)
 
-	answers, reasons = map[string]Answer{}, map[string]string{}
 	for key := range byKey {
-		reasons[key] = CodeNoAnswer
+		if _, failed := answers[key]; !failed && reasons[key] == "" {
+			reasons[key] = CodeNoAnswer
+		}
 	}
 	maps.Copy(reasons, translated.UnansweredCodes)
 	for _, decision := range translated.Decisions {

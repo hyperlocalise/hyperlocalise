@@ -106,6 +106,14 @@ describe("a new eval", () => {
     });
   });
 
+  it("sends a translation engine no prompt", () => {
+    const engine = { ...models, models: { baseline: LUNA, candidate: "deepl/deepl" } };
+    expect(newEvalFrom(engine, names, [])).toMatchObject({
+      baseline: { exampleCount: 3 },
+      candidate: { model: "deepl/deepl", instructions: "", exampleCount: 0 },
+    });
+  });
+
   it("of prompts runs both on the same model, under different names", () => {
     expect(newEvalFrom(prompts, names, [])).toMatchObject({
       baseline: { name: LUNA, model: LUNA, instructions: "", exampleCount: 3 },

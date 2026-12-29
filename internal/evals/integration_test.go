@@ -622,3 +622,76 @@ func TestPrepareFailureEndsTheRun(t *testing.T) {
 	require.NoError(t, f.worker.FailPrepare(t.Context(), runID))
 	require.Equal(t, CodePrepareFailed, f.runColumn(t, runID, "failure_code"))
 }
+
+func TestEnginesTranslateTheTextAlone(t *testing.T) {
+	f := seed(t, 30)
+	f.candidateID = f.version(t, "deepl/deepl", "", 0)
+	exec(t, f.pool, `update eval_test_strings set source_text = 'Order {number}' where test_set_id = $1::uuid and key = 'key.0'`, f.testSetID)
+	var requests []EngineRequest
+	busy := true
+	f.worker.Engine = func(_ context.Context, request EngineRequest) ([]EngineAnswer, error) {
+		requests = append(requests, request)
+		answers := make([]EngineAnswer, len(request.Texts))
+		for i, text := range request.Texts {
+			switch {
+			case text == "Order number 1":
+				answers[i].Cause = "provider_quota_exhausted"
+			case text == "Order number 2" && busy:
+				answers[i].Cause = "model_rate_limited"
+				busy = false
+			case text == "Order {number}":
+				answers[i].Text = "gut Order"
+			default:
+				answers[i].Text = "gut " + text
+			}
+		}
+		return answers, nil
+	}
+	runID := f.run(t, 1000)
+	chunks := f.prepare(t, runID)
+	require.Len(t, requests, 1)
+	require.Empty(t, requests[0].Texts, "only asks whether the engine can be used")
+
+	var summary *Summary
+	for _, chunk := range chunks {
+		for settled := false; !settled; {
+			result, err := f.worker.Chunk(t.Context(), runID, chunk, false)
+			require.NoError(t, err)
+			settled = result.Settled
+			if result.Summary != nil {
+				summary = result.Summary
+			}
+		}
+	}
+	require.NotNil(t, summary)
+	require.Equal(t, 29, summary.Compared, "all but the one that the key's limit refused")
+	require.Equal(t, 1, summary.FailureCodes["provider_quota_exhausted"])
+	require.Equal(t, 28, summary.Candidate.Wins)
+	require.Equal(t, 1, summary.Candidate.Broken, "it lost a placeholder, as our checks say")
+	require.Equal(t, 31, summary.Candidate.Usage.Calls, "30 strings, and one again")
+	require.Zero(t, summary.Candidate.Usage.InputTokens)
+	require.Empty(t, f.models.to("deepl/deepl"))
+}
+
+func TestRunWithAnEngineThatCannotBeUsedIsRefused(t *testing.T) {
+	f := seed(t, 30)
+	f.candidateID = f.version(t, "lara/lara", "", 0)
+	for name, test := range map[string]struct {
+		engine EngineFunc
+		code   string
+	}{
+		"not set up": {nil, CodeEngineUnavailable},
+		"language": {func(context.Context, EngineRequest) ([]EngineAnswer, error) {
+			return nil, &EngineRefusal{Code: CodeEngineLanguage}
+		}, CodeEngineLanguage},
+	} {
+		t.Run(name, func(t *testing.T) {
+			f.worker.Engine = test.engine
+			runID := f.run(t, 1000)
+			_, code, err := f.worker.Prepare(t.Context(), runID)
+			require.NoError(t, err)
+			require.Equal(t, test.code, code)
+			require.Equal(t, RunFailed, f.runColumn(t, runID, "status"))
+		})
+	}
+}

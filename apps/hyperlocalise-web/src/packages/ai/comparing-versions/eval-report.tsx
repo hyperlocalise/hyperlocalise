@@ -44,6 +44,7 @@ import { Text } from "@/components/ui/typography";
 import {
   isEvalWorking,
   isMissingStrings,
+  isTranslationEngine,
   isWinningModel,
   isWinningPrompt,
   type EvalJudgeCheck,
@@ -67,6 +68,8 @@ const FAILURE_MESSAGES: Partial<Record<string, (typeof messages)[keyof typeof me
   prepare_timed_out: messages.prepare_timed_out,
   stalled: messages.stalled,
   call_limit_reached: messages.call_limit_reached,
+  engine_unavailable: messages.engine_unavailable,
+  model_language_unsupported: messages.model_language_unsupported,
 };
 
 /** One eval: which version did better, what that rests on, and how far it is. */
@@ -466,7 +469,11 @@ function VersionTable({
       key: "prompt",
       value: ({ version }) => (
         <FormattedMessage
-          {...(version.basePrompt === null ? messages.standardPrompt : messages.ownPrompt)}
+          {...(isTranslationEngine(version.model)
+            ? messages.noPrompt
+            : version.basePrompt === null
+              ? messages.standardPrompt
+              : messages.ownPrompt)}
         />
       ),
     },

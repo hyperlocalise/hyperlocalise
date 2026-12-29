@@ -30,7 +30,7 @@ import {
 import { ProjectIconTile } from "@/packages/projects/choosing-project-icons/project-icon-tile";
 import { formatFullDay } from "@/lib/time-zone/format-timestamp";
 
-import type { EvalTestSet, EvalVersion, NewEval } from "./eval";
+import { isTranslationEngine, type EvalTestSet, type EvalVersion, type NewEval } from "./eval";
 import { newEvalDialogMessages as messages } from "./new-eval-dialog.messages";
 import {
   EMPTY_PROMPT,
@@ -69,6 +69,8 @@ export type NewEvalDialogProps = {
   versions: readonly EvalVersion[];
   /** Keyed by the ID of the AI Gateway. */
   models: ModelGroup[];
+  /** Translation engines, keyed the same way. They take no prompt, so only models can be compared. */
+  engines?: ModelGroup[];
   /** The keys of the models that the two versions start with. */
   startModels: { baseline: string; candidate: string };
   /**
@@ -102,7 +104,8 @@ function NewEvalForm({
   projectsFailed,
   testSets,
   versions,
-  models,
+  models: aiModels,
+  engines = [],
   startModels,
   modelInUse,
   languageName,
@@ -124,14 +127,20 @@ function NewEvalForm({
   const [pending, setPending] = useState(false);
   const [failureReason, setFailureReason] = useState<string | null>(null);
   const inUse = modelInUse && sharedModelInUse(languagesOf(chosen, testSets), modelInUse);
+  const models = chosen.subject === "models" ? [...aiModels, ...engines] : aiModels;
+  const listed = (key: string | undefined) => (key && findModel(models, key) ? key : undefined);
   const draft: EvalDraft = {
     ...chosen,
     models: modelsOf(
-      chosen.models,
+      { baseline: listed(chosen.models.baseline), candidate: listed(chosen.models.candidate) },
       startModels,
-      inUse && findModel(models, inUse) ? inUse : undefined,
+      listed(inUse),
     ),
   };
+  // The models that read the prompt which both versions share. An engine reads none.
+  const promptReaders = [draft.models.baseline, draft.models.candidate].filter(
+    (model) => !isTranslationEngine(model),
+  );
   const change = (changes: Partial<EvalDraft>) => setDraft((now) => ({ ...now, ...changes }));
 
   const project = projects?.find(({ id }) => id === draft.projectId);
@@ -241,7 +250,13 @@ function NewEvalForm({
       <OptionRow
         label={<FormattedMessage {...messages.compare} />}
         help={
-          <FormattedMessage {...(comparesPrompts ? messages.promptsHelp : messages.modelsHelp)} />
+          <FormattedMessage
+            {...(comparesPrompts
+              ? messages.promptsHelp
+              : promptReaders.length === 2
+                ? messages.modelsHelp
+                : messages.enginesHelp)}
+          />
         }
       >
         <Box paddingStart="1u" paddingBottom="0.5u">
@@ -424,12 +439,20 @@ function NewEvalForm({
             {modelRow("baseline", intl.formatMessage(messages.currentModel))}
             {modelRow("candidate", intl.formatMessage(messages.newModel))}
           </OptionSection>
-          <PromptFields
-            title={intl.formatMessage(messages.sharedPrompt)}
-            draft={draft.prompts.baseline}
-            onChange={(changes) => changePrompt("baseline", changes)}
-            versions={versions}
-          />
+          {promptReaders.length > 0 ? (
+            <PromptFields
+              title={
+                promptReaders.length === 2
+                  ? intl.formatMessage(messages.sharedPrompt)
+                  : intl.formatMessage(messages.promptOf, {
+                      model: findModel(models, promptReaders[0]!)?.name ?? promptReaders[0]!,
+                    })
+              }
+              draft={draft.prompts.baseline}
+              onChange={(changes) => changePrompt("baseline", changes)}
+              versions={versions}
+            />
+          ) : null}
         </>
       )}
     </FormDialog>
