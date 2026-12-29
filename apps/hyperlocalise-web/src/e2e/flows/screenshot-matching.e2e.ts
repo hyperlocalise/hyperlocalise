@@ -46,6 +46,7 @@ import {
   type Line,
   link,
   type Link,
+  openDetails,
   openEditMode,
   openScreenshotsPage,
   readLinks,
@@ -202,7 +203,7 @@ describe("matching a screenshot to its strings", () => {
         match: true,
       });
       await card(page, "Checkout")
-        .getByText(uiText(messages.autoCount, { count: 3 }), { exact: true })
+        .getByText(uiText(messages.toReview, { count: 3 }), { exact: true })
         .waitFor({ timeout: BACKGROUND_WORK.timeout });
       await expectLinks(projectId, [
         link("checkout.cart", "auto", around(CART_LINE.at)),
@@ -494,7 +495,7 @@ describe("matching a screenshot to its strings", () => {
       await openScreenshotsPage(page, project);
       const dialog = await openDialog(
         page,
-        button(card(page, "Checkout"), messages.openViewer, { name: "Checkout" }),
+        button(await openDetails(page, "Checkout"), messages.panelFullSize),
         "Checkout",
       );
       await dialog

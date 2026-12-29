@@ -39,6 +39,7 @@ function capture(
     inherited: false,
     createdAt: "",
     updatedAt: "",
+    createdBy: null,
     latest: {
       id: `${id}-r1`,
       revision: 1,

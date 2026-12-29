@@ -682,25 +682,35 @@ func editorCatInlineTagsSQL(inlineTags string) string {
 	}
 }
 
-// editorCatScreenshotsSQL keeps the keys in one visual-context coverage state. A manual
-// binding covers a key (accepting an automatic match makes it manual); a key with only
-// automatic bindings waits for review. The lookups use idx_project_visual_context_bindings_key.
+// editorCatScreenshotsSQL keeps the keys in one visual-context coverage state, as
+// visualContextCoverageSQL counts them. A manual binding covers a key (accepting an automatic
+// match makes it manual), and so does the latest ready revision of a capture that shows it. A
+// key with only automatic bindings waits for review. The lookups use the key indexes of the
+// bindings and the occurrences.
 func editorCatScreenshotsSQL(state string, orgN, projectN int) string {
+	scope := func(alias string) string {
+		return alias + `.organization_id=$` + strconv.Itoa(orgN) + ` and ` + alias + `.project_id=$` +
+			strconv.Itoa(projectN) + ` and ` + alias + `.translation_key_id=k.id`
+	}
 	binding := func(source string) string {
-		sql := `exists (select 1 from project_visual_context_bindings vb where vb.organization_id=$` +
-			strconv.Itoa(orgN) + ` and vb.project_id=$` + strconv.Itoa(projectN) + ` and vb.translation_key_id=k.id`
+		sql := `exists (select 1 from project_visual_context_bindings vb where ` + scope("vb")
 		if source != "" {
 			sql += ` and vb.source='` + source + `'`
 		}
 		return sql + `)`
 	}
+	captured := `exists (select 1 from project_visual_context_occurrences vo
+        join project_visual_context_asset_revisions vv on vv.id = vo.revision_id and vv.status = 'ready'
+        where ` + scope("vo") + ` and not exists (
+            select 1 from project_visual_context_asset_revisions newer
+            where newer.capture_id = vv.capture_id and newer.status = 'ready' and newer.revision > vv.revision))`
 	switch state {
 	case "with":
-		return ` and ` + binding("manual")
+		return ` and (` + binding("manual") + ` or ` + captured + `)`
 	case "without":
-		return ` and not ` + binding("")
+		return ` and not ` + binding("") + ` and not ` + captured
 	case "auto_only":
-		return ` and ` + binding("auto") + ` and not ` + binding("manual")
+		return ` and ` + binding("auto") + ` and not ` + binding("manual") + ` and not ` + captured
 	default:
 		return ""
 	}
