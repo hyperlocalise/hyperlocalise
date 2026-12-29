@@ -43,6 +43,7 @@ import { Text } from "@/components/ui/typography";
 import {
   isEvalWorking,
   isMissingStrings,
+  isWinningModel,
   type EvalJudgeCheck,
   type EvalSummary,
   type NamedEvalRun,
@@ -50,6 +51,7 @@ import {
 import { EvalBadge } from "./eval-badges";
 import { evalListMessages } from "./eval-list.messages";
 import { evalReportMessages as messages } from "./eval-report.messages";
+import { UseWinningModel, type WinningModel } from "./use-winning-model";
 
 const FAILURE_MESSAGES: Partial<Record<string, (typeof messages)[keyof typeof messages]>> = {
   queue_unavailable: messages.queue_unavailable,
@@ -68,6 +70,7 @@ export function EvalReport({
   formatModel,
   reviewLink,
   reviewUrl,
+  winner,
   children,
 }: {
   /** Undefined while it loads. */
@@ -81,6 +84,8 @@ export function EvalReport({
   reviewLink: ReactElement;
   /** The whole address of the same page, to send to people who can approve the translations. */
   reviewUrl: string;
+  /** Lets people use the new model. Left out while that isn't known, or when it isn't possible. */
+  winner?: WinningModel;
   /** The `EvalStrings`, once there are some. */
   children?: ReactNode;
 }) {
@@ -178,6 +183,14 @@ export function EvalReport({
             }
           >
             <JudgeCheck check={judgeCheck} judge={formatModel(run.judgeModel)} />
+            {winner && isWinningModel(loaded) ? (
+              <UseWinningModel
+                model={formatModel(candidate.model)}
+                locale={testSet.targetLocale}
+                emphasis={judgeCheck.status === "trusted"}
+                winner={winner}
+              />
+            ) : null}
           </Section>
           <VersionTable evalRun={loaded} summary={run.summary} formatModel={formatModel} />
         </>

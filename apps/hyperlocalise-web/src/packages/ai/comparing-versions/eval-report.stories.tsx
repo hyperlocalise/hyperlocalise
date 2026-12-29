@@ -41,6 +41,12 @@ const meta = {
     formatModel: (model) => model,
     reviewLink: <a href="#review" />,
     reviewUrl: "https://app.example.com/org/acme/evals/1/review",
+    winner: {
+      status: "ready",
+      company: "Anthropic",
+      onUse: fn(async () => {}),
+      settingsLink: <a href="#settings" />,
+    },
     children: (
       <EvalStrings
         results={stringResults}
@@ -59,7 +65,7 @@ export default meta;
 type Story = StoryObj<typeof meta>;
 
 export const Default: Story = {
-  play: async ({ canvas }) => {
+  play: async ({ canvas, args, userEvent }) => {
     await expect(canvas.getByText("Claude Sonnet 4.6, 3 examples is better")).toBeInTheDocument();
     await expect(canvas.getByText(/compare 38 more strings/)).toBeInTheDocument();
     await expect(canvas.getByRole("link", { name: "Compare them yourself" })).toBeInTheDocument();
@@ -67,6 +73,8 @@ export const Default: Story = {
       canvas.getByRole("button", { name: "Copy link for reviewers" }),
     ).toBeInTheDocument();
     await expect(canvas.getByText(/2 people took part/)).toBeInTheDocument();
+    await userEvent.click(canvas.getByRole("button", { name: "Use this model" }));
+    await expect(args.winner?.onUse).toHaveBeenCalledOnce();
     await expect(canvas.getByText(/Based on 214 strings/)).toBeInTheDocument();
     await expect(canvas.getByText(/AI draft, approved without changes/)).toBeInTheDocument();
   },
@@ -80,6 +88,7 @@ export const JudgeNotTrusted: Story = {
   args: { loaded: report({}, { status: "not_trusted", choices: 54, agreement: 0.52 }) },
   play: async ({ canvas }) => {
     await expect(canvas.getByText(/Don't rely on this result/)).toBeInTheDocument();
+    await expect(canvas.queryByRole("button", { name: "Use this model" })).not.toBeInTheDocument();
   },
 };
 

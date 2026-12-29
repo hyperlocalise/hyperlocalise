@@ -32,7 +32,15 @@ import { EvalsPageContent } from "./evals-page-content";
 const base = "*/v1/orgs/:organizationSlug/evals";
 const parts = { versions: [candidateVersion, baselineVersion], testSets: [testSet] };
 
+const modelsByLanguage = {
+  de: { source: "managed", provider: "openai", id: "gpt-6-astra" },
+};
+let saved: Record<string, object> = modelsByLanguage;
+
 const meta = {
+  beforeEach: () => {
+    saved = modelsByLanguage;
+  },
   title: "App/Evals/Pages",
   component: EvalsPageContent,
   parameters: {
@@ -61,6 +69,13 @@ const meta = {
             ],
           }),
         ),
+        http.put("/api/orgs/:organizationSlug/provider-credential/models", async ({ request }) => {
+          const { locale, choice } = (await request.json()) as { locale: string; choice: object };
+          saved = { [locale]: choice };
+          return HttpResponse.json({
+            preferences: { ...initialPreferences(), translationByLocale: saved },
+          });
+        }),
         http.get("/api/orgs/:organizationSlug/provider-credential/models", () =>
           HttpResponse.json({
             models: {
@@ -70,9 +85,7 @@ const meta = {
               machineTranslationEngines: [],
               preferences: {
                 ...initialPreferences(),
-                translationByLocale: {
-                  de: { source: "managed", provider: "openai", id: "gpt-6-astra" },
-                },
+                translationByLocale: saved,
               },
             },
           }),
@@ -130,6 +143,11 @@ export const Report: Story = {
   ),
   play: async ({ canvas, userEvent }) => {
     await expect(await canvas.findByText("checkout.cta")).toBeInTheDocument();
+    // The winner is saved for the language, and the page says that files use it now.
+    await userEvent.click(await canvas.findByRole("button", { name: "Use this model" }));
+    await expect(
+      await canvas.findByText("New file translations into this language use Claude Sonnet 4.6."),
+    ).toBeInTheDocument();
     await userEvent.click(canvas.getByRole("radio", { name: "Not compared" }));
     await waitFor(() => expect(canvas.queryByText("checkout.cta")).not.toBeInTheDocument());
     await expect(await canvas.findByText("returns.policy_summary")).toBeInTheDocument();
