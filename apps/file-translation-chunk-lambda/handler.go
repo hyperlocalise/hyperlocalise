@@ -49,7 +49,8 @@ type batchResponse struct {
 type chunkHandler struct {
 	logger *slog.Logger
 	store  chunkStore
-	// finish is the finish queue, sent to once the job's last chunk settles.
+	// finish is the finish queue, sent to when the job has more finished strings to save, and once
+	// its last chunk settles.
 	finish      pipeline.Queue
 	translate   translateFunc
 	concurrency int
@@ -184,12 +185,13 @@ func (h *chunkHandler) handleRecord(ctx context.Context, record events.SQSMessag
 		"progress_events", result.ProgressEvents,
 		"retry_events", result.RetryEvents,
 		"finish_requested", result.FinishRequested,
+		"save_requested", result.SaveRequested,
 	)
 	if !settles {
 		// Answers so far are saved; the next delivery asks only for the rest.
 		return chunkFailed("translate", "unanswered", nil).AgainUnless(false)
 	}
-	if result.FinishRequested {
+	if result.FinishRequested || result.SaveRequested {
 		h.sendFinish(ctx, work.JobID, message.RunID, result.OrganizationID)
 	}
 	if result.ChunkFailed {
@@ -306,13 +308,16 @@ func noteModelFailure(ctx context.Context, answers chunkResult) {
 	}
 }
 
+// sendFinish asks the finish Lambda to look at the job: it saves what is finished so far, or
+// finishes the job once its run says so.
 func (h *chunkHandler) sendFinish(ctx context.Context, jobID, runID, organizationID string) {
 	body, err := pipeline.Encode(pipeline.FinishMessage{Version: pipeline.MessageVersion, JobID: jobID, RunID: runID})
 	if err == nil {
 		err = h.finish.Send(context.WithoutCancel(ctx), organizationID, []string{body})
 	}
 	if err != nil {
-		// The finish request is saved: the sweeper sends it again.
+		// The finish request is saved: the sweeper sends it again. A lost request to save is made up
+		// for by the next one, or when the job finishes.
 		h.logger.WarnContext(ctx, "file_translation.run.finish_send_failed", "error_code", "sqs")
 	}
 }

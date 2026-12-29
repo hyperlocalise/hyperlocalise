@@ -201,7 +201,16 @@ Every write runs in `withNativeProject`, which tags the API key's user.
 | `backfillTranslationOrigins` | translations (`origin`) | system | n/a | n/a. Writes no revision |
 | `seed-local-db.ts`, `sync-log-drizzle-writer.ts` (dev and tests only) | keys, translations | system | n/a | n/a |
 
-No other Lambda writes synced tables.
+### File translation Lambda (`apps/file-translation-finish-lambda`)
+
+It saves with `internal/filetranslation/projecttm`, while a job is translating and again when it finishes.
+
+| Writer | Tables | Actor | Locks | Source rule |
+| --- | --- | --- | --- | --- |
+| `PersistProjectTranslations` | translations, only those that change | agent | Checked in each batch's transaction | Skips strings whose source text waits for review |
+| `lockApprovedTranslations` (job auto-lock of exact matches) | segment locks | system | n/a | n/a |
+
+No other Lambda writes synced tables, apart from the undo above.
 
 ### Database triggers
 

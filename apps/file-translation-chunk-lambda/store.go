@@ -100,7 +100,10 @@ type settleResult struct {
 	ProgressEvents  int
 	RetryEvents     int
 	FinishRequested bool
-	OrganizationID  string
+	// SaveRequested is true when the job's project file can take strings finished since the last
+	// time: a message to the finish Lambda saves them.
+	SaveRequested  bool
+	OrganizationID string
 }
 
 type chunkStore interface {
@@ -265,17 +268,19 @@ func (s *postgresStore) Settle(ctx context.Context, outcome chunkOutcome) (settl
 			progressStep, stringCount        int
 			reportedRaw                      []byte
 			jobStatus, jobRunID              string
+			projectFile                      bool
 		)
 		err := tx.QueryRow(ctx, `
 select r.workflow_run_id, r.status, r.organization_id::text,
        r.progress_step, r.string_count, r.progress_reported,
-       coalesce(j.status::text, ''), coalesce(j.workflow_run_id, '')
+       coalesce(j.status::text, ''), coalesce(j.workflow_run_id, ''),
+       coalesce(r.plan->>'repositorySourcePath', '') <> ''
 from file_translation_runs r
 left join jobs j on j.id = r.job_id
 where r.job_id = $1
 for update of r`, outcome.JobID).Scan(
 			&runID, &runStatus, &organizationID, &progressStep, &stringCount, &reportedRaw,
-			&jobStatus, &jobRunID,
+			&jobStatus, &jobRunID, &projectFile,
 		)
 		if errors.Is(err, pgx.ErrNoRows) {
 			return nil
@@ -428,6 +433,8 @@ returning chunks_settled, chunks_total`, outcome.JobID, failedIncrement).Scan(&r
 			}
 			result.FinishRequested = requested
 		}
+		// As often as the job page hears of progress, so that a job asks a few hundred times at most.
+		result.SaveRequested = projectFile && events > 0 && !result.FinishRequested
 		return nil
 	})
 	return result, err

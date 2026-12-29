@@ -1,0 +1,2 @@
+ALTER TABLE "file_translation_segments" ADD COLUMN "project_saved" boolean;--> statement-breakpoint
+CREATE INDEX "idx_file_translation_segments_unsaved" ON "file_translation_segments" USING btree ("job_id","locale") WHERE "file_translation_segments"."project_saved" is null and "file_translation_segments"."status" in ('prefilled', 'accepted', 'review');
