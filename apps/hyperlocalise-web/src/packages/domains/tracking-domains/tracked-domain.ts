@@ -18,7 +18,7 @@ export type TrackedDomain = {
   domainKey: string;
   status: DomainStatus;
   /** The countries and languages it is researched in. */
-  locales: readonly { id: string; label: string }[];
+  locales: readonly { id: string; label: string; locale: string }[];
   /** The score of its localisation audit, when it had one. */
   score: number | null;
 };

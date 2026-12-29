@@ -12,17 +12,51 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
-import type { ComponentProps } from "react";
+import { createContext, type ReactNode, useContext, useState } from "react";
+import { createPortal } from "react-dom";
 
+import { Row } from "@/components/ui/layout/row";
 import { PageHeader } from "@/components/ui/page-header";
 
-import styles from "./domain-page-header.module.css";
+import { DomainTile } from "./domain-tile";
 
-/** The title of a domains page, on the seafoam artwork. */
-export function DomainPageHeader(props: ComponentProps<typeof PageHeader>) {
+/** The place at the end of the title. `null` until it is on the page, `undefined` without a header. */
+const DomainHeaderEndContext = createContext<HTMLElement | null | undefined>(undefined);
+
+/** The top of a domain's pages: its name and status, and room for what the page below can do. */
+export function DomainPageHeader({
+  domainKey,
+  badge,
+  children,
+}: {
+  domainKey: string;
+  /** Beside the name: a `DomainStatusBadge`. */
+  badge?: ReactNode;
+  /** The page. What it puts in `DomainHeaderEnd` shows at the end of the title. */
+  children?: ReactNode;
+}) {
+  const [end, setEnd] = useState<HTMLElement | null>(null);
   return (
-    <div className={styles.header}>
-      <PageHeader {...props} />
-    </div>
+    <DomainHeaderEndContext value={end}>
+      <PageHeader
+        titleVisibility="visible"
+        title={
+          <Row tagName="span" spacing="1u" alignY="center" width="auto">
+            <DomainTile domainKey={domainKey} large />
+            {domainKey}
+          </Row>
+        }
+        badge={badge}
+        controls={<div ref={setEnd} className="contents" />}
+      />
+      {children}
+    </DomainHeaderEndContext>
   );
+}
+
+/** Puts something at the end of the domain's title, such as when it was measured. */
+export function DomainHeaderEnd({ children }: { children: ReactNode }) {
+  const end = useContext(DomainHeaderEndContext);
+  if (end === undefined) return children;
+  return end ? createPortal(children, end) : null;
 }

@@ -10,7 +10,14 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
-import { keepPreviousData, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { AUDIT_FINDINGS_PAGE_SIZE } from "@/packages/domains/auditing-domains/domain-audit-run";
+import {
+  keepPreviousData,
+  useMutation,
+  useInfiniteQuery,
+  useQuery,
+  useQueryClient,
+} from "@tanstack/react-query";
 
 import { goSvcErrorMessage } from "@/lib/go-svc/go-svc-error";
 import { useGoSvcClient } from "@/lib/go-svc/use-go-svc-client";
@@ -59,10 +66,10 @@ export function useDomainDeepAuditDetail(input: {
   organizationSlug: string;
   linkedDomainId: string;
   runId: string | null;
-  query: LocalisationDeepAuditFindingQuery;
+  query: Omit<LocalisationDeepAuditFindingQuery, "limit" | "offset">;
 }) {
   const { client } = useGoSvcClient();
-  return useQuery({
+  return useInfiniteQuery({
     queryKey: [
       ...domainDeepAuditsQueryKey(input.organizationSlug, input.linkedDomainId),
       input.runId,
@@ -70,17 +77,22 @@ export function useDomainDeepAuditDetail(input: {
     ] as const,
     enabled: input.runId !== null,
     placeholderData: keepPreviousData,
-    queryFn: async () => {
+    initialPageParam: 0,
+    queryFn: async ({ pageParam }) => {
       try {
         return await client.domains.getDeepAudit(
           input.organizationSlug,
           input.linkedDomainId,
           input.runId!,
-          input.query,
+          { ...input.query, limit: AUDIT_FINDINGS_PAGE_SIZE, offset: pageParam },
         );
       } catch (error) {
         throw new Error(goSvcErrorMessage(error, "Couldn't load the deep audit."));
       }
+    },
+    getNextPageParam: (page, _pages, offset) => {
+      const next = offset + page.findings.length;
+      return page.findings.length > 0 && next < page.findingsTotal ? next : undefined;
     },
   });
 }

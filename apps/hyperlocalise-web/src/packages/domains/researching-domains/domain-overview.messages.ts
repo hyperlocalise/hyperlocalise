@@ -46,13 +46,13 @@ export const domainOverviewMessages = defineMessages({
     description: "Overview traffic column",
   },
   capturedAt: {
-    defaultMessage: "Captured {date}",
-    id: "NyfIu9clsR",
+    defaultMessage: "Measured {date}",
+    id: "Tk6wWeWD3p",
     description: "Overview snapshot timestamp",
   },
   refresh: {
-    defaultMessage: "Refresh data",
-    id: "UxD7Hy8Ypk",
+    defaultMessage: "Refresh",
+    id: "T5vA6cqYXf",
     description: "Refresh provider-backed Overview",
   },
   refreshing: {
@@ -61,13 +61,13 @@ export const domainOverviewMessages = defineMessages({
     description: "Provider-backed Overview refresh in progress",
   },
   noSnapshot: {
-    defaultMessage: "No Overview snapshot yet. Refresh to capture this market.",
-    id: "+BP6ejutVt",
+    defaultMessage: "Not measured yet",
+    id: "Bmea0GzR67",
     description: "Overview has no cached provider snapshot",
   },
   loadError: {
-    defaultMessage: "Couldn't load the Overview snapshot.",
-    id: "pZxnm3kzHw",
+    defaultMessage: "Couldn't measure this language.",
+    id: "F8OkkNfR2s",
     description: "Overview load error",
   },
   trafficSource: {

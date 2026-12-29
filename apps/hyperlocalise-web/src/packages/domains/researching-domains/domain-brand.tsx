@@ -12,13 +12,13 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { useId } from "react";
+import { Rows } from "@/components/ui/layout/rows";
+import { RankedBars } from "@/components/ui/ranked-bars";
+import { StatusBadge, type StatusKind } from "@/components/ui/status-badge";
 import { FormattedMessage, useIntl } from "react-intl";
 
-import { Stat } from "@/components/ui/stat";
-import { Badge } from "@/components/ui/badge";
-import { Card, CardContent } from "@/components/ui/card";
 import { Grid } from "@/components/ui/layout/grid";
-import { Box } from "@/components/ui/layout/box";
 import {
   Table,
   TableBody,
@@ -28,7 +28,7 @@ import {
   TableRow,
   TableRowHeader,
 } from "@/components/ui/table";
-import { Title } from "@/components/ui/typography";
+import { Text, Title } from "@/components/ui/typography";
 
 import { domainBrandMessages as messages } from "./domain-brand.messages";
 import type { AiEngine, BrandCompetitor } from "./domain-research";
@@ -36,6 +36,12 @@ import { DomainResearchEmpty } from "./domain-research-empty";
 import { aiEngineName } from "./naming-engines/ai-engine-name";
 
 const ENGINES: AiEngine[] = ["chatgpt", "claude", "gemini", "perplexity"];
+
+const SENTIMENT_STATUS = {
+  positive: "done",
+  mixed: "problem",
+  negative: "failed",
+} satisfies Record<BrandCompetitor["sentiment"], StatusKind>;
 
 function sentimentMessage(sentiment: BrandCompetitor["sentiment"]) {
   switch (sentiment) {
@@ -58,6 +64,7 @@ export function DomainBrand({
   competitors: readonly BrandCompetitor[];
 }) {
   const intl = useIntl();
+  const id = useId();
 
   if (!engineMentions) {
     return (
@@ -69,74 +76,76 @@ export function DomainBrand({
   }
 
   return (
-    <Box display="grid" spacing="3u">
-      <Box tagName="section" display="grid" spacing="1.5u">
-        <Title tagName="h2" typographyRole="section-title">
-          <FormattedMessage {...messages.enginesHeading} />
-        </Title>
-        <Grid columns={{ small: 2, extraLarge: 4, base: 1 }} spacing="1.5u">
-          {ENGINES.map((engine) => (
-            <Card key={engine} size="sm" background="muted">
-              <CardContent>
-                <Stat
-                  featured
-                  label={aiEngineName(intl, engine)}
-                  value={intl.formatNumber(engineMentions[engine] / 100, {
-                    style: "percent",
-                  })}
-                />
-              </CardContent>
-            </Card>
-          ))}
-        </Grid>
-      </Box>
+    <Grid columns={{ base: 1, large: 2 }} spacingX="4u" spacingY="3u">
+      <Rows tagName="section" spacing="1.5u" aria-labelledby={`${id}-engines`}>
+        <Rows spacing="0.5u">
+          <Title tagName="h2" typographyRole="section-title" id={`${id}-engines`}>
+            <FormattedMessage {...messages.enginesHeading} />
+          </Title>
+          <Text size="small" tone="subtle">
+            <FormattedMessage {...messages.enginesDescription} />
+          </Text>
+        </Rows>
+        <RankedBars
+          label={intl.formatMessage(messages.enginesHeading)}
+          rows={ENGINES.toSorted((a, b) => engineMentions[b] - engineMentions[a]).map((engine) => ({
+            key: engine,
+            label: aiEngineName(intl, engine),
+            value: engineMentions[engine],
+            valueLabel: intl.formatNumber(engineMentions[engine] / 100, { style: "percent" }),
+          }))}
+        />
+      </Rows>
 
       {competitors.length > 0 ? (
-        <Table
-          stickyFirstColumn
-          frame="outline"
-          layout="fixed"
-          minWidth="small"
-          aria-label={intl.formatMessage(messages.competitorsTable)}
-        >
-          <TableHeader background="muted">
-            <TableRow>
-              <TableHead>
-                <FormattedMessage {...messages.columnCompetitor} />
-              </TableHead>
-              <TableHead numeric width="narrow">
-                <FormattedMessage {...messages.columnMentions} />
-              </TableHead>
-              <TableHead>
-                <FormattedMessage {...messages.columnSentiment} />
-              </TableHead>
-            </TableRow>
-          </TableHeader>
-          <TableBody>
-            {competitors.map((row) => (
-              <TableRow key={row.id}>
-                <TableRowHeader overflow="truncate">{row.name}</TableRowHeader>
-                <TableCell numeric tone="subtle">
-                  {intl.formatNumber(row.mentions)}
-                </TableCell>
-                <TableCell>
-                  <Badge
-                    variant={
-                      row.sentiment === "positive"
-                        ? "success"
-                        : row.sentiment === "negative"
-                          ? "destructive"
-                          : "outline"
-                    }
-                  >
-                    <FormattedMessage {...sentimentMessage(row.sentiment)} />
-                  </Badge>
-                </TableCell>
+        <Rows tagName="section" spacing="1.5u">
+          <Rows spacing="0.5u">
+            <Title tagName="h2" typographyRole="section-title" id={`${id}-competitors`}>
+              <FormattedMessage {...messages.competitorsTable} />
+            </Title>
+            <Text size="small" tone="subtle">
+              <FormattedMessage {...messages.competitorsDescription} />
+            </Text>
+          </Rows>
+          <Table
+            stickyFirstColumn
+            frame="outline"
+            layout="fixed"
+            aria-labelledby={`${id}-competitors`}
+          >
+            <TableHeader background="muted">
+              <TableRow>
+                <TableHead>
+                  <FormattedMessage {...messages.columnCompetitor} />
+                </TableHead>
+                <TableHead numeric width="narrow">
+                  <FormattedMessage {...messages.columnMentions} />
+                </TableHead>
+                <TableHead>
+                  <FormattedMessage {...messages.columnSentiment} />
+                </TableHead>
               </TableRow>
-            ))}
-          </TableBody>
-        </Table>
+            </TableHeader>
+            <TableBody>
+              {competitors
+                .toSorted((a, b) => b.mentions - a.mentions)
+                .map((row) => (
+                  <TableRow key={row.id}>
+                    <TableRowHeader overflow="truncate">{row.name}</TableRowHeader>
+                    <TableCell numeric tone="subtle">
+                      {intl.formatNumber(row.mentions)}
+                    </TableCell>
+                    <TableCell>
+                      <StatusBadge status={SENTIMENT_STATUS[row.sentiment]}>
+                        <FormattedMessage {...sentimentMessage(row.sentiment)} />
+                      </StatusBadge>
+                    </TableCell>
+                  </TableRow>
+                ))}
+            </TableBody>
+          </Table>
+        </Rows>
       ) : null}
-    </Box>
+    </Grid>
   );
 }

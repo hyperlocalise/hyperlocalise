@@ -12,15 +12,15 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { wordsMatcher } from "@/components/ui/search-match-ranges";
+import { SearchMatch, SearchMatchProvider } from "@/components/ui/search-match";
+import { List, ListItem } from "@/components/ui/list";
+import { StatusBadge } from "@/components/ui/status-badge";
 import { FormattedMessage, useIntl } from "react-intl";
 
-import { Badge } from "@/components/ui/badge";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Grid } from "@/components/ui/layout/grid";
-import { Box } from "@/components/ui/layout/box";
-import { Row } from "@/components/ui/layout/row";
 import { Rows } from "@/components/ui/layout/rows";
-import { Title, TypographyP } from "@/components/ui/typography";
+import { Text, Title } from "@/components/ui/typography";
 
 import { domainPromptsMessages as messages } from "./domain-prompts.messages";
 import type { PromptAnswer } from "./domain-research";
@@ -31,10 +31,13 @@ import { aiEngineName } from "./naming-engines/ai-engine-name";
 /** What each AI assistant answers to a prompt, and whether the answer names the brand. */
 export function DomainPrompts({
   prompt,
+  brand,
   answers,
 }: {
   /** The prompt that the answers belong to. */
   prompt: string;
+  /** The name that is marked in the answers. */
+  brand: string;
   answers: readonly PromptAnswer[];
 }) {
   const intl = useIntl();
@@ -49,37 +52,49 @@ export function DomainPrompts({
   }
 
   return (
-    <Box display="grid" spacing="3u">
+    <Rows spacing="2u">
       <Rows spacing="0.5u">
         <Title tagName="h2" typographyRole="section-title">
-          <FormattedMessage {...messages.promptLabel} />
+          <FormattedMessage {...messages.promptTitle} values={{ prompt }} />
         </Title>
-        <TypographyP size="small">{prompt}</TypographyP>
+        <Text size="small" tone="subtle">
+          <FormattedMessage
+            {...messages.mentionCount}
+            values={{
+              mentioned: answers.filter(({ mentioned }) => mentioned).length,
+              total: answers.length,
+            }}
+          />
+        </Text>
       </Rows>
 
-      <Grid tagName="section" columns={{ medium: 2, base: 1 }} spacing="1.5u">
-        {answers.map((answer) => (
-          <Card key={answer.engine} size="sm" background="muted">
-            <CardHeader>
-              <Row spacing="1.5u" alignX="spaceBetween" alignY="center" width="auto">
-                <CardTitle>{aiEngineName(intl, answer.engine)}</CardTitle>
-                <Badge variant={answer.mentioned ? "success" : "outline"}>
+      <SearchMatchProvider matcher={wordsMatcher(brand)}>
+        <List variant="divided" frame="none" aria-label={intl.formatMessage(messages.answersLabel)}>
+          {answers.map((answer) => (
+            <ListItem key={answer.engine}>
+              <Grid
+                columns={{ base: 1, medium: ["7rem", "8rem", "fill"] }}
+                spacingX="2u"
+                spacingY="0.5u"
+              >
+                <Text size="small" weight="medium">
+                  {aiEngineName(intl, answer.engine)}
+                </Text>
+                <StatusBadge status={answer.mentioned ? "done" : "stopped"}>
                   <FormattedMessage
                     {...(answer.mentioned
                       ? aiEngineMessages.mentioned
                       : aiEngineMessages.notMentioned)}
                   />
-                </Badge>
-              </Row>
-            </CardHeader>
-            <CardContent>
-              <TypographyP size="small" tone="subtle">
-                {answer.excerpt}
-              </TypographyP>
-            </CardContent>
-          </Card>
-        ))}
-      </Grid>
-    </Box>
+                </StatusBadge>
+                <Text size="small" dir="auto" lang="">
+                  <SearchMatch text={answer.excerpt} />
+                </Text>
+              </Grid>
+            </ListItem>
+          ))}
+        </List>
+      </SearchMatchProvider>
+    </Rows>
   );
 }

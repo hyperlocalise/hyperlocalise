@@ -216,11 +216,6 @@ export const domainAuditMessages = defineMessages({
     id: "BsMxufX661",
     description: "Heading of the deep audit findings list",
   },
-  findingsCount: {
-    defaultMessage: "{count, plural, one {# issue} other {# issues}}",
-    id: "MHGgvnCeaP",
-    description: "Number of deep audit findings matching the filters",
-  },
   filterSeverity: {
     defaultMessage: "Severity",
     id: "n3askuKeVY",
@@ -305,21 +300,6 @@ export const domainAuditMessages = defineMessages({
     defaultMessage: "Evidence",
     id: "hJ9zYcTEyA",
     description: "Label before the evidence on a deep audit finding",
-  },
-  previousPage: {
-    defaultMessage: "Previous",
-    id: "GaI70g/j4P",
-    description: "Button that shows the previous page of deep audit findings",
-  },
-  nextPage: {
-    defaultMessage: "Next",
-    id: "fyGsiwzZTm",
-    description: "Button that shows the next page of deep audit findings",
-  },
-  pageRange: {
-    defaultMessage: "{from}–{to} of {total}",
-    id: "xFt1TKRrap",
-    description: "Range of deep audit findings shown on this page",
   },
   runsTitle: {
     defaultMessage: "Audit history",
