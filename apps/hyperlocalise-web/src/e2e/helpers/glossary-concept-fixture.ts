@@ -20,7 +20,7 @@ import { db, schema } from "@/lib/database/client";
 
 import { organizationPath } from "../constants";
 import { openDialog, openPage } from "../fixtures/browser";
-import { uiText } from "./ui-text";
+import { uiPattern, uiText } from "./ui-text";
 
 const messages = glossaryDetailPageContentMessages;
 
@@ -281,6 +281,19 @@ export function localeGroup(page: Page, locale: string) {
 /** The text box of the first term in a locale's box. */
 export function termText(page: Page, locale: string) {
   return localeGroup(page, locale).getByRole("textbox").first();
+}
+
+/** Picks "Delete concept" from the menu in the header of the concept page, which asks first. */
+export async function pickDeleteConcept(page: Page) {
+  await page
+    .getByRole("button", { name: uiPattern(glossaryConceptEditorMessages.moreActions) })
+    .click();
+  await page
+    .getByRole("menuitem", {
+      name: uiText(glossaryConceptEditorMessages.deleteConcept),
+      exact: true,
+    })
+    .click();
 }
 
 /** A labelled concept field on the concept page, such as the subject. */

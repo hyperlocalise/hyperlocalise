@@ -84,8 +84,12 @@ const TREE_PADDING_PX = 8;
  */
 const PAGE_SCROLL_ROWS = 100;
 
-function treeHeight(layout: ProjectFilesTreeLayout, rowCount: number) {
-  const height = `${rowCount * TREE_ROW_HEIGHT_PX[layout] + TREE_PADDING_PX}px`;
+/** The search field above the rows, and the space below it. */
+const TREE_SEARCH_PX = 40;
+
+function treeHeight(layout: ProjectFilesTreeLayout, rowCount: number, hasSearch: boolean) {
+  const rows = rowCount * TREE_ROW_HEIGHT_PX[layout] + TREE_PADDING_PX;
+  const height = `${rows + (hasSearch ? TREE_SEARCH_PX : 0)}px`;
   return layout === "phone" && rowCount <= PAGE_SCROLL_ROWS
     ? height
     : `min(${height}, ${TREE_MAX_HEIGHT[layout]})`;
@@ -720,7 +724,7 @@ export function ProjectFilesTree<File extends BrowsedFile>({
         if (!path || !rows.has(path) || wantsNativeMenu(event)) event.stopPropagation();
       }}
       className={cn("flex w-full min-w-0 flex-col gap-2", fillHeight && "h-full min-h-0")}
-      style={fillHeight ? undefined : { height: treeHeight(layout, rowCount) }}
+      style={fillHeight ? undefined : { height: treeHeight(layout, rowCount, !hasExternalSearch) }}
     >
       {hasExternalSearch ? null : (
         <SearchField

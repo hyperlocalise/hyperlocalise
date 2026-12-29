@@ -104,6 +104,11 @@ export const listEndTotals = defineMessages({
     id: "fWtyWOy+6I",
     description: "Below a list that shows all of its entries: how many there are",
   },
+  terms: {
+    defaultMessage: "{total, plural, one {# term} other {# terms}}",
+    id: "0wDLLI8bvz",
+    description: "Below a list that shows all of its terms: how many there are",
+  },
   concepts: {
     defaultMessage: "{total, plural, one {# concept} other {# concepts}}",
     id: "RLui8mKZy0",
@@ -178,6 +183,11 @@ export const listEndTotals = defineMessages({
     defaultMessage: "{total, plural, one {# file} other {# files}}",
     id: "4325GtMPZV",
     description: "Below a list that shows all of its files: how many there are",
+  },
+  endpoints: {
+    defaultMessage: "{total, plural, one {# endpoint} other {# endpoints}}",
+    id: "eFROvFqYwd",
+    description: "Below a list that shows all of its webhook endpoints: how many there are",
   },
   pages: {
     defaultMessage: "{total, plural, one {# page} other {# pages}}",
@@ -308,6 +318,12 @@ export const listEndParts = defineMessages({
     description:
       "Below a list that shows some of its entries: how many of them show, and how many there are",
   },
+  terms: {
+    defaultMessage: "Showing {shown, number} of {total, plural, one {# term} other {# terms}}",
+    id: "hQd3NYjv09",
+    description:
+      "Below a list that shows some of its terms: how many of them show, and how many there are",
+  },
   concepts: {
     defaultMessage:
       "Showing {shown, number} of {total, plural, one {# concept} other {# concepts}}",
@@ -404,6 +420,13 @@ export const listEndParts = defineMessages({
     id: "FeFH30MT5v",
     description:
       "Below a list that shows some of its files: how many of them show, and how many there are",
+  },
+  endpoints: {
+    defaultMessage:
+      "Showing {shown, number} of {total, plural, one {# endpoint} other {# endpoints}}",
+    id: "7b10IHqi/z",
+    description:
+      "Below a list that shows some of its webhook endpoints: how many of them show, and how many there are",
   },
   pages: {
     defaultMessage: "Showing {shown, number} of {total, plural, one {# page} other {# pages}}",

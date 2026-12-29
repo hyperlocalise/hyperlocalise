@@ -10,12 +10,14 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
-import { FormattedMessage } from "react-intl";
+import { FormattedMessage, useIntl } from "react-intl";
 
 import { Checkbox } from "@/components/ui/checkbox";
 import { Field, FieldLabel } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
+import { Rows } from "@/components/ui/layout/rows";
 import { Textarea } from "@/components/ui/textarea";
+import { Title } from "@/components/ui/typography";
 
 import { glossaryConceptEditorMessages as messages } from "../glossary-concept-editor.messages";
 import type { ConceptDraft } from "../glossary-concept-store";
@@ -23,7 +25,7 @@ import { ConceptPictureField, type UploadConceptPicture } from "./concept-pictur
 
 /** What a concept means, for all its terms. */
 export function ConceptFields({
-  primaryTerm,
+  name,
   draft,
   uploadingPicture,
   pictureUrl,
@@ -31,8 +33,8 @@ export function ConceptFields({
   onUploadingPictureChange,
   onChange,
 }: {
-  /** Follows the source term, so people can't type here. */
-  primaryTerm: string;
+  /** The source term, which names the picture. */
+  name: string;
   draft: ConceptDraft;
   uploadingPicture: boolean;
   pictureUrl: (fileId: string) => string;
@@ -41,14 +43,12 @@ export function ConceptFields({
   onUploadingPictureChange: (uploading: boolean) => void;
   onChange: (patch: Partial<ConceptDraft>) => void;
 }) {
+  const intl = useIntl();
   return (
-    <div className="flex min-w-0 flex-col gap-4 border-b border-border pb-5 lg:border-e lg:border-b-0 lg:pe-5 lg:pb-0">
-      <Field density="compact">
-        <FieldLabel>
-          <FormattedMessage {...messages.primaryTermLabel} />
-        </FieldLabel>
-        <Input value={primaryTerm} readOnly />
-      </Field>
+    <Rows tagName="section" spacing="2u" aria-label={intl.formatMessage(messages.aboutConcept)}>
+      <Title tagName="h2" typographyRole="label-title">
+        <FormattedMessage {...messages.aboutConcept} />
+      </Title>
       <Field density="compact">
         <FieldLabel>
           <FormattedMessage {...messages.subjectLabel} />
@@ -69,7 +69,7 @@ export function ConceptFields({
       </Field>
       {onUploadPicture ? (
         <ConceptPictureField
-          name={primaryTerm}
+          name={name}
           figure={draft.figure}
           uploading={uploadingPicture}
           pictureUrl={pictureUrl}
@@ -97,6 +97,6 @@ export function ConceptFields({
         </FieldLabel>
         <Input value={draft.url} onChange={(event) => onChange({ url: event.target.value })} />
       </Field>
-    </div>
+    </Rows>
   );
 }

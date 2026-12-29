@@ -19,13 +19,12 @@ import { FormattedMessage } from "react-intl";
 
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { Box } from "@/components/ui/layout/box";
 import { Column } from "@/components/ui/layout/column";
 import { Row } from "@/components/ui/layout/row";
 import { List, ListItem } from "@/components/ui/list";
-import { Title } from "@/components/ui/typography";
 import { UrgentBadge } from "@/packages/jobs/tracking-jobs/urgent-badge";
 
+import { JobFilesSection } from "./job-files-section";
 import { jobFilesMessages as messages } from "./job-files.messages";
 
 export type JobFile = {
@@ -58,20 +57,8 @@ export function JobFiles({
   const shown = showAll ? files : files.slice(0, SHOWN_FILES);
 
   return (
-    <Box
-      tagName="section"
-      display="flex"
-      flexDirection="column"
-      spacing="1u"
-      borderRadius="medium"
-      border="standard"
-      background="surface"
-      padding="2u"
-    >
-      <Title tagName="h2" typographyRole="card-title">
-        <FormattedMessage {...messages.heading} />
-      </Title>
-      <List variant="divided" density="compact" size="small">
+    <JobFilesSection title={<FormattedMessage {...messages.heading} />}>
+      <List variant="divided" frame="outline" density="compact" size="small">
         {shown.map((file) => {
           const folder = shortFolderPath(splitFilePath(file.path).folders);
           return (
@@ -115,6 +102,6 @@ export function JobFiles({
           <FormattedMessage {...messages.showAll} values={{ count: files.length }} />
         </Button>
       ) : null}
-    </Box>
+    </JobFilesSection>
   );
 }
