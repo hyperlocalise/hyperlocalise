@@ -72,7 +72,7 @@ export function projectFileTranslatedShare({ phrases, translationProgress }: Fil
  * file with one string and one with nine thousand. Returns null when there is nothing to count.
  */
 export function projectFileWorkLeft(
-  file: BrowsedFile,
+  file: Pick<BrowsedFile, "isHidden">,
   progress: FileProgress | null,
   intl: IntlShape,
 ): ProjectFileStatus | null {
@@ -126,7 +126,10 @@ const barPercent = (percent: number) => {
 };
 
 /** The bar of a file, or null when there is nothing to count. */
-export function projectFileBar(file: BrowsedFile, progress: FileProgress | null): TreeBar | null {
+export function projectFileBar(
+  file: Pick<BrowsedFile, "isHidden">,
+  progress: FileProgress | null,
+): TreeBar | null {
   if (file.isHidden || !progress || progress.phrases.total === 0) return null;
   const translated = projectFileTranslatedShare(progress);
   const approved =

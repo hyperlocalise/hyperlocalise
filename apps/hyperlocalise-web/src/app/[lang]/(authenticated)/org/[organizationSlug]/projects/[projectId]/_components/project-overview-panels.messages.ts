@@ -301,30 +301,20 @@ export const projectOverviewPanelsMessages = defineMessages({
     id: "7+gTziCdqM",
     description: "Project overview sheet: button that starts agent translation for one language",
   },
-  filesWithWork: {
-    defaultMessage: "Files with work remaining",
-    id: "4A6RDQ2Uy/",
-    description: "Project overview sheet: heading of the expanded language row",
+  wordsLeft: {
+    defaultMessage: "{count, plural, one {# word left} other {# words left}}",
+    id: "nX8IHn/ves",
+    description: "Project overview: words of one language that are not translated yet",
   },
-  fileStrings: {
-    defaultMessage: "{translated} of {total} strings",
-    id: "97zYrnJtL8",
-    description: "Project overview sheet: file progress",
+  wordsToReview: {
+    defaultMessage: "{count, plural, one {# word to review} other {# words to review}}",
+    id: "nWHFWiBMM8",
+    description: "Project overview: translated words of one language that wait for approval",
   },
-  noFilesWithWork: {
-    defaultMessage: "Every file is translated.",
-    id: "aD/eAUOMx4",
-    description: "Project overview sheet: expanded row when nothing is left",
-  },
-  loadingFiles: {
-    defaultMessage: "Loading files…",
-    id: "+QEJ8JxGDO",
-    description: "Project overview sheet: expanded row loading",
-  },
-  languageSummary: {
-    defaultMessage: "{approved} approved · {awaiting} to review · {untranslated} untranslated",
-    id: "oN0+/2xyXf",
-    description: "Project overview sheet: expanded row summary",
+  wordsApproved: {
+    defaultMessage: "{count, plural, one {# word approved} other {# words approved}}",
+    id: "fIARMT2K8S",
+    description: "Project overview: approved words of one language",
   },
   collapse: {
     defaultMessage: "Collapse",

@@ -10,6 +10,7 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { projectFilesSample } from "@/packages/files/browsing-files/project-files-samples.fixture";
 import { toProgressPercent } from "@/lib/projects/locale-progress/project-locale-progress";
 import type { ApiJob } from "../../../jobs/_components/job-row";
 import type { ProjectListRow } from "@/packages/projects/tracking-projects/project-list";
@@ -89,6 +90,14 @@ export const projectOverviewLocaleProgressFixture: ProjectLocaleProgressRow[] = 
     lastActivityAt: null,
   },
 ];
+
+/** The files of the French row above: together they have its strings. */
+export const projectOverviewFrenchFilesFixture = projectFilesSample([
+  ["marketing/home.json", 8, 8, 8],
+  ["marketing/pricing.json", 12, 7, 2],
+  ["marketing/partners.docx", 12, 12, 0],
+  ["app/mobile/en.xcstrings", 8, 0, 0],
+]).fileProgress;
 
 export const projectOverviewJobsFixture: ApiJob[] = [
   {

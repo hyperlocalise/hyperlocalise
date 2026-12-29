@@ -894,6 +894,7 @@ export function ProjectOverviewPageContent({
             projectId={projectId}
             row={model.row}
             branch={selectedBranch}
+            linkBranch={linkBranch}
             mode={mode}
             action={languageRowAction(model.status, model.row.locale, mode)}
             onAction={handleLanguageAction}
@@ -938,6 +939,10 @@ export function ProjectOverviewPageContent({
       <LanguageSheet
         open={languageRow !== null}
         onOpenChange={(open) => !open && setLanguageRow(null)}
+        organizationSlug={organizationSlug}
+        projectId={projectId}
+        branch={selectedBranch}
+        linkBranch={linkBranch}
         row={languageRow}
         jobs={openJobs}
         mode={mode}
