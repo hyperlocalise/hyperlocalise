@@ -11,17 +11,12 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
-import { CheckCircleIcon } from "@phosphor-icons/react";
-import { useState, type ReactElement } from "react";
-import { FormattedMessage, useIntl } from "react-intl";
+import type { ReactElement } from "react";
+import { FormattedMessage } from "react-intl";
 
-import { Button } from "@/components/ui/button";
-import { useFailureNotice } from "@/components/ui/failure-notice";
 import { Language } from "@/components/ui/language";
-import { Row } from "@/components/ui/layout/row";
-import { Rows } from "@/components/ui/layout/rows";
-import { Text } from "@/components/ui/typography";
 
+import { UseWinner } from "./use-winner";
 import { useWinningModelMessages as messages } from "./use-winning-model.messages";
 
 /** What it takes to translate files with the model that won. */
@@ -53,67 +48,23 @@ export function UseWinningModel({
   emphasis: boolean;
   winner: WinningModel;
 }) {
-  const intl = useIntl();
-  const failure = useFailureNotice();
-  const [saving, setSaving] = useState(false);
-
-  async function use() {
-    failure.clear();
-    setSaving(true);
-    try {
-      await onUse();
-    } catch (error) {
-      failure.show(intl.formatMessage(messages.failed), error);
-    } finally {
-      setSaving(false);
-    }
-  }
-
-  const settings = (label: keyof Pick<typeof messages, "openSettings" | "addKey">) => (
-    <Button variant="outline" render={settingsLink}>
-      <FormattedMessage {...messages[label]} />
-    </Button>
-  );
+  const settings = (label: keyof Pick<typeof messages, "openSettings" | "addKey">) => ({
+    label: <FormattedMessage {...messages[label]} />,
+    link: settingsLink,
+  });
   return (
-    <Rows spacing="1u">
-      <Row spacing="1.5u" alignY="center" wrap="wrap">
-        <Text tagName="span" size="small">
-          <Language locale={locale} show="name" />
-        </Text>
-        {status === "inUse" ? (
-          <>
-            <Row spacing="0.5u" alignY="center" role="status">
-              <CheckCircleIcon weight="fill" />
-              <Text size="small">
-                <FormattedMessage {...messages.inUse} values={{ model }} />
-              </Text>
-            </Row>
-            {settings("openSettings")}
-          </>
-        ) : status === "needsKey" ? (
-          <>
-            <Text size="small">
-              <FormattedMessage {...messages.needsKey} values={{ model, company }} />
-            </Text>
-            {settings("addKey")}
-          </>
-        ) : (
-          <>
-            <Text size="small">
-              <FormattedMessage {...messages.ready} values={{ model }} />
-            </Text>
-            <Button
-              type="button"
-              variant={emphasis ? "default" : "outline"}
-              pending={saving}
-              onClick={() => void use()}
-            >
-              <FormattedMessage {...messages.use} />
-            </Button>
-          </>
-        )}
-      </Row>
-      {failure.notice}
-    </Rows>
+    <UseWinner
+      subject={<Language locale={locale} show="name" />}
+      done={status === "inUse"}
+      emphasis={emphasis}
+      onUse={status === "ready" ? onUse : undefined}
+      useLabel={<FormattedMessage {...messages.use} />}
+      failedTitle={messages.failed}
+      settings={
+        status === "ready" ? undefined : settings(status === "inUse" ? "openSettings" : "addKey")
+      }
+    >
+      <FormattedMessage {...messages[status]} values={{ model, company }} />
+    </UseWinner>
   );
 }

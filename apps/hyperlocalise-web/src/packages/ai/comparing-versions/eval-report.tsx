@@ -19,6 +19,7 @@ import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { CopyButton } from "@/components/ui/copy-button";
+import { Estimate } from "@/components/ui/estimate";
 import { useFailureNotice } from "@/components/ui/failure-notice";
 import { LanguageRoute } from "@/components/ui/language";
 import { Rows } from "@/components/ui/layout/rows";
@@ -44,14 +45,21 @@ import {
   isEvalWorking,
   isMissingStrings,
   isWinningModel,
+  isWinningPrompt,
   type EvalJudgeCheck,
+  type EvalProblem,
   type EvalSummary,
   type NamedEvalRun,
 } from "./eval";
 import { EvalBadge } from "./eval-badges";
 import { evalListMessages } from "./eval-list.messages";
 import { evalReportMessages as messages } from "./eval-report.messages";
+import { evalProblemMessages } from "./eval-problems.messages";
 import { UseWinningModel, type WinningModel } from "./use-winning-model";
+import { UseWinningPrompt, type WinningPrompt } from "./use-winning-prompt";
+
+/** Two digits that count, because a model may cost less than a cent. */
+const COST_FORMAT = { style: "currency", currency: "USD", maximumSignificantDigits: 2 } as const;
 
 const FAILURE_MESSAGES: Partial<Record<string, (typeof messages)[keyof typeof messages]>> = {
   queue_unavailable: messages.queue_unavailable,
@@ -71,6 +79,8 @@ export function EvalReport({
   reviewLink,
   reviewUrl,
   winner,
+  winningPrompt,
+  languagesLink,
   children,
 }: {
   /** Undefined while it loads. */
@@ -86,6 +96,10 @@ export function EvalReport({
   reviewUrl: string;
   /** Lets people use the new model. Left out while that isn't known, or when it isn't possible. */
   winner?: WinningModel;
+  /** Lets people use the new prompt. Left out like `winner`. */
+  winningPrompt?: WinningPrompt;
+  /** Leads to the languages that were compared together. Left out for an eval of one language. */
+  languagesLink?: ReactElement;
   /** The `EvalStrings`, once there are some. */
   children?: ReactNode;
 }) {
@@ -115,6 +129,13 @@ export function EvalReport({
           candidate: candidate.name,
           baseline: baseline.name,
         })}
+        actions={
+          languagesLink ? (
+            <Button variant="outline" render={languagesLink}>
+              <FormattedMessage {...messages.allLanguages} />
+            </Button>
+          ) : undefined
+        }
         // The result has a heading of its own.
         badge={run.status === "done" ? undefined : <EvalBadge run={run} />}
         meta={
@@ -191,6 +212,9 @@ export function EvalReport({
                 winner={winner}
               />
             ) : null}
+            {winningPrompt && isWinningPrompt(loaded) ? (
+              <UseWinningPrompt emphasis={judgeCheck.status === "trusted"} winner={winningPrompt} />
+            ) : null}
           </Section>
           <VersionTable evalRun={loaded} summary={run.summary} formatModel={formatModel} />
         </>
@@ -228,8 +252,12 @@ function EvalProgress({
     <Card>
       <CardContent spacing="1.5u">
         <OperationProgress
-          key={run.status}
-          label={<FormattedMessage {...(preparing ? messages.preparing : messages.progress)} />}
+          key={run.waiting ? "waiting" : run.status}
+          label={
+            <FormattedMessage
+              {...messages[run.waiting ? "waiting" : preparing ? "preparing" : "progress"]}
+            />
+          }
           completed={preparing ? undefined : run.chunksSettled}
           total={preparing ? undefined : run.chunksTotal}
           slowHint={<FormattedMessage {...messages.progressHint} />}
@@ -331,8 +359,29 @@ function JudgeCheck({ check, judge }: { check: EvalJudgeCheck; judge: string }) 
   );
 }
 
+/** Why a version lost, the most frequent reason first. */
+function Problems({ counts }: { counts: Partial<Record<EvalProblem, number>> }) {
+  const problems = (Object.keys(evalProblemMessages) as EvalProblem[])
+    .map((problem) => ({ problem, count: counts[problem] ?? 0 }))
+    .filter(({ count }) => count > 0)
+    .sort((a, b) => b.count - a.count);
+  if (problems.length === 0) return <FormattedMessage {...messages.none} />;
+  return (
+    <Rows spacing="0">
+      {problems.map(({ problem, count }) => (
+        <Text size="small" key={problem}>
+          <FormattedMessage
+            {...messages.problemCount}
+            values={{ kind: <FormattedMessage {...evalProblemMessages[problem]} />, count }}
+          />
+        </Text>
+      ))}
+    </Rows>
+  );
+}
+
 function VersionTable({
-  evalRun: { baseline, candidate },
+  evalRun: { baseline, candidate, costs },
   summary,
   formatModel,
 }: {
@@ -348,26 +397,69 @@ function VersionTable({
   type Role = (typeof roles)[number];
 
   const { references } = summary;
-  const rows: {
+  type MeasureRow = {
     key: keyof typeof messages;
     note?: ReactNode;
     value: (role: Role) => ReactNode;
-  }[] = [
-    { key: "wins", value: ({ result }) => intl.formatNumber(result.wins) },
-    { key: "broken", value: ({ result }) => intl.formatNumber(result.broken) },
+  };
+  const measured = (value: ReactNode) =>
+    references === 0 ? <FormattedMessage {...messages.notMeasured} /> : value;
+  /** Older evals have it in place of the editing effort. */
+  const closeness: MeasureRow = {
+    key: "similarity",
+    note:
+      references === undefined ? undefined : (
+        <FormattedMessage {...messages.similarityNote} values={{ count: references }} />
+      ),
+    value: ({ result }) => measured(percent(intl, result.similarity / 100)),
+  };
+  const editing: MeasureRow[] = [
     {
-      key: "similarity",
-      note:
-        references === undefined ? undefined : (
-          <FormattedMessage {...messages.similarityNote} values={{ count: references }} />
-        ),
+      key: "editEffort",
+      note: <FormattedMessage {...messages.editEffortNote} values={{ count: references ?? 0 }} />,
+      value: ({ result }) => measured(percent(intl, (result.editEffort ?? 0) / 100)),
+    },
+    {
+      key: "unedited",
       value: ({ result }) =>
-        references === 0 ? (
-          <FormattedMessage {...messages.notMeasured} />
-        ) : (
-          percent(intl, result.similarity / 100)
+        measured(
+          <FormattedMessage
+            {...messages.uneditedOf}
+            values={{ unedited: result.unedited ?? 0, count: references ?? 0 }}
+          />,
         ),
     },
+  ];
+  const rows: MeasureRow[] = [
+    { key: "wins", value: ({ result }) => intl.formatNumber(result.wins) },
+    { key: "broken", value: ({ result }) => intl.formatNumber(result.broken) },
+    ...(summary.baseline.editEffort === undefined ? [closeness] : editing),
+    ...(costs
+      ? [
+          {
+            key: "cost" as const,
+            note: <FormattedMessage {...messages.costNote} />,
+            value: ({ role }: Role) => {
+              const cost = costs[role];
+              return cost === null ? (
+                <FormattedMessage {...messages.costUnknown} />
+              ) : (
+                <Estimate value={cost} precision="exact" format={COST_FORMAT} />
+              );
+            },
+          },
+        ]
+      : []),
+    // Older evals didn't ask the judge why.
+    ...(summary.baseline.problems && summary.candidate.problems
+      ? [
+          {
+            key: "problems" as const,
+            note: <FormattedMessage {...messages.problemsNote} />,
+            value: ({ result }: Role) => <Problems counts={result.problems ?? {}} />,
+          },
+        ]
+      : []),
     { key: "model", value: ({ version }) => formatModel(version.model) },
     { key: "examples", value: ({ version }) => intl.formatNumber(version.exampleCount) },
     {

@@ -14,6 +14,11 @@
 import { defineMessages } from "react-intl";
 
 export const evalBadgesMessages = defineMessages({
+  waiting: {
+    defaultMessage: "Waiting",
+    id: "7xGUv+YZg2",
+    description: "Status of an eval that starts when another one ends",
+  },
   preparing: {
     defaultMessage: "Preparing",
     id: "OUuKEuBYhp",

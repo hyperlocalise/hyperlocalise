@@ -26,10 +26,12 @@ import {
 } from "@/packages/ai/comparing-versions/comparing-versions.fixture";
 
 import { BlindReviewPageContent } from "./blind-review-page-content";
+import { EvalBatchPageContent } from "./eval-batch-page-content";
 import { EvalPageContent } from "./eval-page-content";
 import { EvalsPageContent } from "./evals-page-content";
 
 const base = "*/v1/orgs/:organizationSlug/evals";
+const behaviorPath = "*/v1/orgs/:organizationSlug/projects/:projectId/content-editor-behavior";
 const parts = { versions: [candidateVersion, baselineVersion], testSets: [testSet] };
 
 const modelsByLanguage = {
@@ -37,9 +39,20 @@ const modelsByLanguage = {
 };
 let saved: Record<string, object> = modelsByLanguage;
 
+const promptRun = { ...doneRun, id: "prompt" };
+const plainProject = { translationContext: "Our own shop.", memoryExamples: false };
+let project = plainProject;
+const projectBehavior = () => ({
+  contentEditorBehavior: {
+    canManage: true,
+    pretranslation: { memoryExamples: project.memoryExamples },
+  },
+});
+
 const meta = {
   beforeEach: () => {
     saved = modelsByLanguage;
+    project = plainProject;
   },
   title: "App/Evals/Pages",
   component: EvalsPageContent,
@@ -90,6 +103,38 @@ const meta = {
             },
           }),
         ),
+        http.get(`${base}/batches/:batchId`, () =>
+          HttpResponse.json({
+            batch: { id: "batch_1", projectId: testSet.projectId, skippedLocales: ["fr-FR"] },
+            runs: [{ ...doneRun, batchId: "batch_1" }],
+            judgeChecks: { [doneRun.id]: unchecked },
+            ...parts,
+          }),
+        ),
+        http.get("*/v1/orgs/:organizationSlug/projects/:projectId", () =>
+          HttpResponse.json({ project: { translationContext: project.translationContext } }),
+        ),
+        http.patch("*/v1/orgs/:organizationSlug/projects/:projectId", async ({ request }) => {
+          project = { ...project, ...((await request.json()) as object) };
+          return HttpResponse.json({ project });
+        }),
+        http.get(behaviorPath, () => HttpResponse.json(projectBehavior())),
+        http.patch(behaviorPath, async ({ request }) => {
+          const { pretranslation } = (await request.json()) as {
+            pretranslation: { memoryExamples: boolean };
+          };
+          project = { ...project, ...pretranslation };
+          return HttpResponse.json(projectBehavior());
+        }),
+        // Two prompts on one model.
+        http.get(`${base}/runs/${promptRun.id}`, () =>
+          HttpResponse.json({
+            run: promptRun,
+            judgeCheck: unchecked,
+            versions: [{ ...candidateVersion, model: baselineVersion.model }, baselineVersion],
+            testSets: [testSet],
+          }),
+        ),
         http.get(`${base}/runs/:runId`, () =>
           HttpResponse.json({ run: doneRun, judgeCheck: unchecked, ...parts }),
         ),
@@ -129,7 +174,7 @@ export const List: Story = {
 
     // The model that translates German in this workspace is the current one.
     await userEvent.click(website);
-    await userEvent.click(await dialog.findByRole("button", { name: /^Language/ }));
+    await userEvent.click(await dialog.findByRole("button", { name: /^Languages/ }));
     await userEvent.click(await screen.findByRole("option", { name: /German/ }));
     await waitFor(() =>
       expect(dialog.getByRole("combobox", { name: /^Current/ })).toHaveTextContent("GPT-6 Astra"),
@@ -151,6 +196,37 @@ export const Report: Story = {
     await userEvent.click(canvas.getByRole("radio", { name: "Not compared" }));
     await waitFor(() => expect(canvas.queryByText("checkout.cta")).not.toBeInTheDocument());
     await expect(await canvas.findByText("returns.policy_summary")).toBeInTheDocument();
+  },
+};
+
+export const PromptWon: Story = {
+  render: ({ organizationSlug }) => (
+    <EvalPageContent organizationSlug={organizationSlug} runId={promptRun.id} />
+  ),
+  play: async ({ canvas, userEvent }) => {
+    await userEvent.click(await canvas.findByRole("button", { name: "Use this prompt" }));
+    await expect(
+      await canvas.findByText("New file translations use this prompt."),
+    ).toBeInTheDocument();
+    await expect(project).toEqual({
+      translationContext:
+        "Our own shop.\n\nOnly when translating into de-DE:\nAddress the reader informally.",
+      memoryExamples: true,
+    });
+  },
+};
+
+export const Languages: Story = {
+  render: ({ organizationSlug }) => (
+    <EvalBatchPageContent organizationSlug={organizationSlug} batchId="batch_1" />
+  ),
+  play: async ({ canvas }) => {
+    await expect(await canvas.findByText(/is better in 1 of 1 language/)).toBeInTheDocument();
+    await expect(canvas.getByText(/^Not compared: French/)).toBeInTheDocument();
+    await expect(canvas.getByRole("link", { name: /German/ })).toHaveAttribute(
+      "href",
+      `/org/acme/evals/${doneRun.id}`,
+    );
   },
 };
 

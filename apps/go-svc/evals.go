@@ -63,9 +63,13 @@ func (api *evalAPI) register(mux *http.ServeMux, verifier SessionVerifier, h *ha
 	route("POST /versions", api.createVersion)
 	route("GET /runs", api.listRuns)
 	route("POST /runs", api.createRun)
+	route("POST /batches", api.createBatch)
+	route("GET /batches/{batchId}", api.getBatch)
+	route("POST /batches/{batchId}/cancel", api.cancelBatch)
 	route("GET /runs/{runId}", api.getRun)
 	route("POST /runs/{runId}/cancel", api.cancelRun)
 	route("GET /runs/{runId}/results", api.listResults)
+	route("GET /runs/{runId}/export", api.exportRun)
 	reviewRoute("GET /runs/{runId}/blind-pairs", api.listBlindPairs)
 	reviewRoute("PUT /runs/{runId}/choices/{stringId}", api.saveChoice)
 }
@@ -103,16 +107,48 @@ func (api *evalAPI) listRuns(r *http.Request, actor workspaceActor) (any, int, e
 	if err != nil {
 		return nil, 0, err
 	}
+	answer, err := api.describeRuns(r, actor, runs)
+	return answer, http.StatusOK, err
+}
+
+// describeRuns gives runs with what a page needs to show them.
+func (api *evalAPI) describeRuns(r *http.Request, actor workspaceActor, runs []evals.Run) (map[string]any, error) {
 	ids := make([]string, len(runs))
 	for i, run := range runs {
 		ids[i] = run.ID
 	}
 	checks, err := evals.LoadJudgeChecks(r.Context(), api.pool, ids)
 	if err != nil {
-		return nil, 0, err
+		return nil, err
 	}
 	versions, sets, err := api.evals.RunParts(r.Context(), actor.organizationID, runs)
-	return map[string]any{"runs": runs, "judgeChecks": checks, "versions": versions, "testSets": sets}, http.StatusOK, err
+	return map[string]any{"runs": runs, "judgeChecks": checks, "versions": versions, "testSets": sets}, err
+}
+
+func (api *evalAPI) createBatch(r *http.Request, actor workspaceActor) (any, int, error) {
+	var body evals.NewBatch
+	if err := decodeWorkspaceBody(r, &body); err != nil {
+		return nil, 0, err
+	}
+	batch, err := api.evals.CreateBatch(r.Context(), actor.organizationID, actor.userID, body)
+	return map[string]any{"batch": batch}, http.StatusAccepted, err
+}
+
+func (api *evalAPI) getBatch(r *http.Request, actor workspaceActor) (any, int, error) {
+	batch, runs, err := api.evals.Batch(r.Context(), actor.organizationID, r.PathValue("batchId"))
+	if err != nil {
+		return nil, 0, err
+	}
+	answer, err := api.describeRuns(r, actor, runs)
+	if err != nil {
+		return nil, 0, err
+	}
+	answer["batch"] = batch
+	return answer, http.StatusOK, nil
+}
+
+func (api *evalAPI) cancelBatch(r *http.Request, actor workspaceActor) (any, int, error) {
+	return nil, http.StatusNoContent, api.evals.CancelBatch(r.Context(), actor.organizationID, r.PathValue("batchId"))
 }
 
 func (api *evalAPI) createRun(r *http.Request, actor workspaceActor) (any, int, error) {
@@ -134,7 +170,16 @@ func (api *evalAPI) getRun(r *http.Request, actor workspaceActor) (any, int, err
 		return nil, 0, err
 	}
 	versions, sets, err := api.evals.RunParts(r.Context(), actor.organizationID, []evals.Run{run})
-	return map[string]any{"run": run, "judgeCheck": check, "versions": versions, "testSets": sets}, http.StatusOK, err
+	if err != nil {
+		return nil, 0, err
+	}
+	costs, err := api.evals.LoadCosts(r.Context(), actor.organizationID, run, versions)
+	return map[string]any{"run": run, "judgeCheck": check, "costs": costs, "versions": versions, "testSets": sets}, http.StatusOK, err
+}
+
+func (api *evalAPI) exportRun(r *http.Request, actor workspaceActor) (any, int, error) {
+	body, filename, err := api.evals.ExportCSV(r.Context(), actor.organizationID, r.PathValue("runId"))
+	return interchangeDownload{contentType: "text/csv; charset=utf-8", filename: filename, body: body}, http.StatusOK, err
 }
 
 func (api *evalAPI) cancelRun(r *http.Request, actor workspaceActor) (any, int, error) {

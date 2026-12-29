@@ -30,6 +30,7 @@ type evalWorker interface {
 	FailPrepare(ctx context.Context, runID string) error
 	Chunk(ctx context.Context, runID, chunkID string, final bool) (evals.ChunkResult, error)
 	Sweep(ctx context.Context) (evals.Swept, error)
+	StartWaiting(ctx context.Context) ([]evals.Message, error)
 }
 
 type evalHandler struct {
@@ -90,11 +91,13 @@ func (h *evalHandler) prepare(ctx context.Context, message evals.Message, final 
 			if failErr := h.worker.FailPrepare(context.WithoutCancel(ctx), message.RunID); failErr != nil {
 				h.logger.WarnContext(ctx, "eval.prepare.fail_run_failed", append([]any{"error_code", "database"}, servicelog.ErrorAttrs(failErr)...)...)
 			}
+			h.startWaiting(ctx)
 		}
 		// The error's text may quote customer content.
 		return lambdalog.FailedCode("eval.prepare.failed", "prepare", evals.CodePrepareFailed, err).AgainUnless(final)
 	}
 	if refusedCode != "" {
+		h.startWaiting(ctx)
 		return lambdalog.Refused("eval.prepare.failed", "prepare", refusedCode)
 	}
 	if len(chunkIDs) == 0 {
@@ -131,10 +134,23 @@ func (h *evalHandler) chunk(ctx context.Context, message evals.Message, final bo
 		// The answers so far are saved; the next delivery asks only for the rest.
 		return lambdalog.FailedCode("eval.chunk.failed", "models", "unanswered", nil).AgainUnless(false)
 	case result.Summary != nil:
+		h.startWaiting(ctx)
 		return lambdalog.Completed("eval.run.completed",
 			"result", result.Summary.Outcome, "run_strings", result.Summary.Strings, "run_compared", result.Summary.Compared)
 	}
 	return lambdalog.Completed("eval.chunk.completed")
+}
+
+// startWaiting lets the runs that waited for the one that just ended begin. The sweep finds those it
+// misses.
+func (h *evalHandler) startWaiting(ctx context.Context) {
+	ctx = context.WithoutCancel(ctx)
+	messages, err := h.worker.StartWaiting(ctx)
+	if err != nil {
+		h.logger.WarnContext(ctx, "eval.waiting.start_failed", append([]any{"error_code", "database"}, servicelog.ErrorAttrs(err)...)...)
+		return
+	}
+	h.send(ctx, messages)
 }
 
 func (h *evalHandler) sweep(ctx context.Context) error {
@@ -152,21 +168,21 @@ func (h *evalHandler) sweep(ctx context.Context) error {
 	return err
 }
 
-// send queues chunks, grouped by run so that one workspace's run does not hold up another's.
+// send queues messages, grouped by run so that one workspace's run does not hold up another's.
 // Chunks that could not be sent are found by a later sweep.
 func (h *evalHandler) send(ctx context.Context, messages []evals.Message) {
 	bodies := map[string][]string{}
 	for _, message := range messages {
 		body, err := message.Encode()
 		if err != nil {
-			h.logger.WarnContext(ctx, "eval.chunk.send_failed", "run_id", message.RunID, "error_code", "encode")
+			h.logger.WarnContext(ctx, "eval.message.send_failed", "run_id", message.RunID, "error_code", "encode")
 			continue
 		}
 		bodies[message.RunID] = append(bodies[message.RunID], body)
 	}
 	for runID, group := range bodies {
 		if err := h.queue.Send(ctx, runID, group); err != nil {
-			h.logger.WarnContext(ctx, "eval.chunk.send_failed", "run_id", runID, "chunks", len(group), "error_code", "sqs")
+			h.logger.WarnContext(ctx, "eval.message.send_failed", "run_id", runID, "messages", len(group), "error_code", "sqs")
 		}
 	}
 }

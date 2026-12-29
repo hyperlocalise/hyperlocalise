@@ -80,10 +80,20 @@ export const newEvalDialogMessages = defineMessages({
     id: "OIZe6+LlrF",
     description: "Help text of the test set field",
   },
-  language: {
-    defaultMessage: "Language",
-    id: "KnUqGjV2Bd",
-    description: "Field: the language to translate into",
+  languages: {
+    defaultMessage: "Languages",
+    id: "6yzGMv8i4c",
+    description: "Field: the languages to translate into",
+  },
+  languagesHelp: {
+    defaultMessage: "Each language gets a result of its own",
+    id: "IDHn4gcJmn",
+    description: "Under the field with the languages of a new eval",
+  },
+  languageCount: {
+    defaultMessage: "{count, plural, one {# language} other {# languages}}",
+    id: "Jt0paAEQFk",
+    description: "Value of the field when several languages are chosen",
   },
   chooseLanguage: {
     defaultMessage: "Choose a language",
@@ -186,16 +196,15 @@ export const newEvalDialogMessages = defineMessages({
     description: "Error when an eval would compare a model with itself",
   },
   samePrompt: {
-    defaultMessage:
-      "Both prompts are the same. Change the prompt, instructions or examples of one.",
-    id: "8fJOFHtG+n",
+    defaultMessage: "Both prompts are the same. Change the instructions or examples of one.",
+    id: "eMZgwzPDH2",
     description: "Error when an eval would compare a prompt with itself",
   },
   nameSecond: {
     defaultMessage: "{name}, new",
-    id: "dLKSqHqfMJ",
+    id: "JIZex4Afl8",
     description:
-      "Name of the new version when it would have the same name as the current one: GPT-6 Luna, own prompt, new",
+      "Name of the new version when it would have the same name as the current one: GPT-6 Luna, with instructions, new",
   },
   model: {
     defaultMessage: "Model",
@@ -237,31 +246,16 @@ export const newEvalDialogMessages = defineMessages({
     id: "RdXMw6Y/Xf",
     description: "Option: the version uses the prompt that translates files",
   },
-  ownPrompt: {
-    defaultMessage: "My own",
-    id: "k7Q4GcPeeV",
-    description: "Option: people write the prompt themselves",
-  },
-  promptPlaceholder: {
-    defaultMessage: "Write the prompt",
-    id: "0OV/Wsk1uG",
-    description: "Placeholder of the prompt text, and its error when it is empty",
-  },
   name: { defaultMessage: "Name", id: "Zzd//EPMTI", description: "Field: the name of a version" },
   nameTooLong: {
     defaultMessage: "Use at most {max, plural, one {# character} other {# characters}}",
-    id: "72NJ4p6Ezq",
-    description: "Error for a name or prompt that is too long",
+    id: "dsJ8rbeahA",
+    description: "Error for a name or instructions that are too long",
   },
   nameExamples: {
     defaultMessage: "{count, plural, one {# example} other {# examples}}",
     id: "yLxzCLSz93",
     description: "Part of the name of a version, after its model: GPT-6 Luna, 3 examples",
-  },
-  nameOwnPrompt: {
-    defaultMessage: "own prompt",
-    id: "1nuTUg5Flf",
-    description: "Part of the name of a version, after its model: GPT-6 Luna, own prompt",
   },
   nameInstructions: {
     defaultMessage: "with instructions",
