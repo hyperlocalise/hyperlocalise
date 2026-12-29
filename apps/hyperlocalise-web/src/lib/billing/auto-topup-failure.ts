@@ -10,8 +10,9 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
-import type { IntlShape } from "@formatjs/intl";
-import { defineMessages } from "react-intl";
+// From @formatjs/intl, not react-intl: emails use these messages on the server, and react-intl's
+// defineMessages is client-only there.
+import { defineMessages, type IntlShape } from "@formatjs/intl";
 
 /** Why more AI credit wasn't bought, as far as people can do something about it. */
 export type AutoTopupFailure =
