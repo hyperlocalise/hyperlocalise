@@ -17,7 +17,7 @@ import { Rows } from "@/components/ui/layout/rows";
 
 import { EMPTY_HISTORY_FILTERS } from "./release-comparisons";
 import { historyFixture, releaseFixture } from "./release-comparisons.fixture";
-import { ReleaseHistory, ReleaseName } from "./release-history";
+import { ReleaseHistory, ReleaseStatusBadge } from "./release-history";
 
 const meta = {
   title: "Packages/Releases/Comparing releases/History",
@@ -56,12 +56,12 @@ export const NoMatches: Story = {
   },
 };
 
-export const Names: Story = {
+export const Statuses: Story = {
   render: () => (
     <Rows spacing="1u">
-      <ReleaseName release={releaseFixture(24)} />
-      <ReleaseName release={releaseFixture(23)} />
-      <ReleaseName release={releaseFixture(22, { status: "failed" })} />
+      <ReleaseStatusBadge release={releaseFixture(24)} />
+      <ReleaseStatusBadge release={releaseFixture(23)} />
+      <ReleaseStatusBadge release={releaseFixture(22, { status: "failed" })} />
     </Rows>
   ),
 };

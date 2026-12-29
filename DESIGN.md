@@ -619,6 +619,18 @@ These rules are for phones, below 640px. Between 640 and 1024px only side panels
   Example: the Right Click and Right Click On Selected stories in [`job-list.stories.tsx`](apps/hyperlocalise-web/src/packages/jobs/tracking-jobs/job-list.stories.tsx).
   <!-- 2026-12-28: "Work on a design language for a right click panel across the app, including web and desktop. Can exist in many places not just editor", then chose "A. Values" from three mock-ups, approved with "Write all" (HL-2629) -->
 
+- **A list that people put in order looks and works the same everywhere: six dots at the start of each row to drag it by, and an up and a down arrow in the row. Pressing the dots opens Move up, down, to top and to bottom. Alt+↑ or Alt+↓ anywhere in a row moves it one place, with Shift to the top or bottom.** Where the order decides something, such as which glossary wins, each row shows its number after the dots.
+  - **While dragging:** a copy of the row follows the pointer, its empty place stays grey, and the other rows slide apart. Tall rows fold to one line, so people see where a row will land. Escape puts it back.
+  - **Motion:** rows slide for `duration-move`. A key press moves them at once.
+  - **Can't change it:** no dots and no arrows, but the numbers stay.
+
+  Use [`SortableList`](apps/hyperlocalise-web/src/components/ui/sortable-list.tsx) with `SortableHandle` at the start of the row and `SortableArrows` before its other buttons.
+  Why: dragging is the quickest way to move a row far, the arrows are exact and always in sight, and people who can't drag need a way that is just as good.
+  Not for: the columns of a table, which move by their headings.
+  Lint: `hyperlocalise/no-hand-made-reorder`.
+  Example: the stories of [`sortable-list.stories.tsx`](apps/hyperlocalise-web/src/components/ui/sortable-list.stories.tsx).
+  <!-- 2026-12-29: "ok work on them separately", then chose "C. Grip and arrows" from three mock-ups (HL-2686) -->
+
 - **A list to choose a person from says who can do the work and who has time. The first line is the name and the flags of the languages they have worked in, the second their open jobs, what is overdue or due soon, and their time off. People who have worked in the languages of the work come first, whoever has the least to do before the others, and people who are away last. Typing a language finds who knows it.**
   Give a `PropertyMenu` the groups of [`peopleGroups`](apps/hyperlocalise-web/src/packages/workspace/choosing-people/people-options.tsx) and the `locales` of the work, or use `PeopleMenu` for several people. Leave out what is not known, never guess it. Someone who is away can still be chosen.
   Why: a list of names leaves people to remember who speaks what and to ask who is free.

@@ -117,6 +117,21 @@ func TestSummarize(t *testing.T) {
 	})
 }
 
+func TestEditEffortCountsLongStringsForMore(t *testing.T) {
+	answer := func(text string, similarity int) *Answer {
+		return &Answer{Text: text, Status: promptctx.SegmentAccepted, Similarity: similarity}
+	}
+	summary := summarize(3, []result{
+		{Baseline: answer("ab", 0), Candidate: answer("abc", 100), Winner: Candidate, ReferenceLength: 10},
+		{Baseline: answer(strings.Repeat("é", 90), 90), Candidate: answer("a", 100), Winner: Candidate, ReferenceLength: 80},
+		{Baseline: answer("a", 0), Candidate: answer("a", 0), Winner: Tie, ReferenceLength: 500, ReferenceFromAI: true},
+	}, ChunkUsage{})
+	require.InDelta(t, 19, summary.Baseline.EditEffort, 0.001)
+	require.InDelta(t, 45, summary.Baseline.Similarity, 0.001)
+	require.Equal(t, []any{0, 2, 0.0, 2}, []any{summary.Baseline.Unedited, summary.Candidate.Unedited, summary.Candidate.EditEffort, summary.References})
+	require.Zero(t, summarize(1, nil, ChunkUsage{}).Baseline.EditEffort)
+}
+
 func TestCheckJudge(t *testing.T) {
 	require.Equal(t, JudgeUnchecked, checkJudge(200, 49, 49).Status)
 	require.Equal(t, JudgeTrusted, checkJudge(200, 50, 35).Status)
@@ -130,18 +145,29 @@ func TestCheckJudge(t *testing.T) {
 	require.False(t, checkJudge(19, 0, 0).Possible)
 }
 
-func TestParsePick(t *testing.T) {
+func TestParseVerdict(t *testing.T) {
 	for raw, want := range map[string]string{
 		`{"winner":"first"}`:                     pickFirst,
 		"```json\n{\"winner\": \"Second\"}\n```": pickSecond,
 		`I think {"winner":"tie"}.`:              Tie,
 	} {
-		pick, err := parsePick(raw)
+		answer, err := parseVerdict(raw)
 		require.NoError(t, err, raw)
-		require.Equal(t, want, pick)
+		require.Equal(t, verdict{pick: want}, answer)
+	}
+	for raw, want := range map[string]verdict{
+		`{"problem":"Terminology","reason":" \"Konto\" is {not} the term. ","winner":"first"}`: {pickFirst, ProblemTerminology, `"Konto" is {not} the term.`},
+		`{"problem":"tone","reason":"Too casual","winner":"second"}`:                           {pickSecond, "", "Too casual"},
+		`{"problem":["meaning"],"reason":null,"winner":"second"}`:                              {pickSecond, "", ""},
+		`{"problem":"style","reason":"Equal","winner":"tie"}`:                                  {Tie, "", ""},
+		`{"reason":"` + strings.Repeat("é", 400) + `","winner":"first"}`:                       {pickFirst, "", strings.Repeat("é", reasonMaxLength) + "…"},
+	} {
+		answer, err := parseVerdict(raw)
+		require.NoError(t, err, raw)
+		require.Equal(t, want, answer)
 	}
 	for _, raw := range []string{"", "first", `{"winner":"baseline"}`, `}{`, `{"winner":1}`} {
-		_, err := parsePick(raw)
+		_, err := parseVerdict(raw)
 		require.ErrorIs(t, err, errJudgeUnreadable, raw)
 	}
 	require.Equal(t, Baseline, winnerOf(pickFirst, true))
@@ -152,14 +178,14 @@ func TestParsePick(t *testing.T) {
 
 func TestAskTriesAgainOnlyWhenItMayHelp(t *testing.T) {
 	calls := 0
-	pick, err := ask(t.Context(), func(context.Context, translator.Request) (string, error) {
+	answer, err := ask(t.Context(), func(context.Context, translator.Request) (string, error) {
 		if calls++; calls == 1 {
 			return "no idea", nil
 		}
 		return `{"winner":"first"}`, nil
 	}, translator.Request{})
 	require.NoError(t, err)
-	require.Equal(t, pickFirst, pick)
+	require.Equal(t, pickFirst, answer.pick)
 	require.Equal(t, 2, calls)
 
 	calls = 0
@@ -178,6 +204,20 @@ func TestJudgeRequestDoesNotNameTheVersions(t *testing.T) {
 	sent := strings.ToLower(request.SystemPrompt + request.UserPrompt)
 	require.NotContains(t, sent, "baseline")
 	require.NotContains(t, sent, "candidate")
+}
+
+func TestJudgeSeesOnlyTheStringsTerms(t *testing.T) {
+	yes, no := true, false
+	prompt := promptctx.SandboxContext{GlossaryTerms: []promptctx.GlossaryTerm{
+		{SourceTerm: "account", TargetTerm: "Kundenkonto", TargetLocale: "de", Forbidden: &no, AcceptedTargetTerms: []string{"Konto"}},
+		{SourceTerm: "account", TargetTerm: "Account", TargetLocale: "de", Forbidden: &yes, Description: "Not German"},
+		{SourceTerm: "order", TargetTerm: "Bestellung", TargetLocale: "de", Forbidden: &no},
+	}}
+	require.Equal(t, []judgeTerm{
+		{Source: "account", Translation: "Kundenkonto", Accepted: []string{"Konto"}},
+		{Source: "account", Translation: "Account", Forbidden: true, Note: "Not German"},
+	}, judgeTerms(prompt, "de-DE", "Open an account"))
+	require.Empty(t, judgeTerms(promptctx.SandboxContext{}, "de-DE", "Open an account"))
 }
 
 func TestDefaultJudgeComesFromAnotherProvider(t *testing.T) {

@@ -2,6 +2,7 @@ package evals
 
 import (
 	"context"
+	"encoding/csv"
 	"errors"
 	"fmt"
 	"strings"
@@ -283,6 +284,112 @@ where k.id = t.translation_key_id and k.key = o.key and t.project_id = $1`, f.pr
 	require.Equal(t, "29", queryText(t, f.pool, `select summary ->> 'references' from eval_runs where id = $1::uuid`, runID))
 }
 
+func TestJudgeFollowsTheProjectsRulesAndSaysWhy(t *testing.T) {
+	f := seed(t, 30)
+	f.models.judge = func(prompt string) (string, error) {
+		answer, err := preferCandidate(prompt)
+		if strings.Contains(prompt, `"sourceText":"Order number 1"`) {
+			answer = `{"winner":"first"}`
+		}
+		return strings.Replace(answer, "{", `{"problem":"terminology","reason":"Uses \"ok\" for \"order\"",`, 1), err
+	}
+	runID := f.run(t, 1000)
+	chunks := f.prepare(t, runID)
+	exec(t, f.pool, `
+update eval_runs set context = jsonb_set(jsonb_set(context, '{prompt,knowledgeMemory}', '"Say du"'), '{prompt,glossaryTerms}',
+  '[{"sourceTerm":"number 7","targetTerm":"Nummer 7","targetLocale":"de-DE","forbidden":null}]')
+where id = $1::uuid`, runID)
+	for _, chunk := range chunks {
+		_, err := f.worker.Chunk(t.Context(), runID, chunk, false)
+		require.NoError(t, err)
+	}
+	for _, request := range f.models.to(judgeModel) {
+		require.Contains(t, request.UserPrompt, `"guidelines":"Say du"`)
+		require.Equal(t, strings.Contains(request.UserPrompt, `"sourceText":"Order number 7"`), strings.Contains(request.UserPrompt, "Nummer 7"))
+	}
+	// The pair the judge contradicted itself on is a tie, without a reason.
+	require.Equal(t, `{"terminology": 29}`, queryText(t, f.pool, `select (summary #> '{baseline,problems}')::text from eval_runs where id = $1::uuid`, runID))
+	require.Equal(t, `{}`, queryText(t, f.pool, `select (summary #> '{candidate,problems}')::text from eval_runs where id = $1::uuid`, runID))
+	service := &Service{DB: f.pool}
+	lost, _, err := service.Results(t.Context(), f.orgID, runID, ResultFilter{Winner: Candidate, Limit: 1})
+	require.NoError(t, err)
+	require.Equal(t, `Uses "ok" for "order"`, *lost[0].Reason)
+	require.Equal(t, ProblemTerminology, *lost[0].Problem)
+	ties, _, err := service.Results(t.Context(), f.orgID, runID, ResultFilter{Winner: Tie, Limit: 1})
+	require.NoError(t, err)
+	require.Nil(t, ties[0].Reason)
+	require.Nil(t, ties[0].Problem)
+}
+
+func TestCostsComeFromTheWorkspacesPastJobs(t *testing.T) {
+	f := seed(t, 30)
+	service := &Service{DB: f.pool}
+	runID := f.run(t, 1000)
+	costs := func() *Costs {
+		t.Helper()
+		run, err := service.Run(t.Context(), f.orgID, runID)
+		require.NoError(t, err)
+		versions, _, err := service.RunParts(t.Context(), f.orgID, []Run{run})
+		require.NoError(t, err)
+		costs, err := service.LoadCosts(t.Context(), f.orgID, run, versions)
+		require.NoError(t, err)
+		return costs
+	}
+	require.Nil(t, costs(), "not before the run is done")
+	exec(t, f.pool, `update eval_runs set status = 'done' where id = $1::uuid`, runID)
+	require.Equal(t, &Costs{}, costs())
+
+	// One job wrote key.0, 14 characters, for $0.0014. Another, with a second model, tells nothing.
+	exec(t, f.pool, `
+with job as (
+  insert into jobs (id, organization_id, project_id, kind, input_payload)
+  select id, $1::uuid, $2, 'translation', '{}' from (values ('one_' || $2), ('mixed_' || $2)) j(id) returning id
+), written as (
+  insert into project_translation_revisions (organization_id, project_id, translation_id, translation_key_id, target_locale, text, status, provenance, source_job_id, actor_kind, origin)
+  select $1::uuid, $2, t.id, k.id, 'de-DE', 'x', 'draft', p.provenance, job.id, 'system', 'machine'
+  from job, project_translation_keys k join project_translations t on t.translation_key_id = k.id,
+    (select provenance from project_translation_revisions union all select (enum_range(null::project_translation_provenance))[1] limit 1) p
+  where k.project_id = $2 and k.key = 'key.0'
+)
+insert into usage_events (organization_id, feature_id, status, operation_key, source, credential_source, amount_usd, job_id, model_id)
+select $1::uuid, 'ai_tokens', 'tracking_succeeded', gen_random_uuid()::text, 'translation_job_complete', 'gateway', c.amount, c.job || $2, c.model
+from (values ('one_', 'openai/baseline', 0.0014), ('mixed_', 'openai/baseline', 5), ('mixed_', 'openai/candidate', 5)) c(job, model, amount), (select count(*) from job) made`,
+		f.orgID, f.projectID)
+	got := costs()
+	require.Nil(t, got.Candidate)
+	// The set has 90 words of 440 characters.
+	require.InDelta(t, 0.0001*440/90*1000, *got.Baseline, 1e-9)
+}
+
+func TestExportHoldsEveryString(t *testing.T) {
+	f := seed(t, 30)
+	exec(t, f.pool, `update eval_test_strings set reference_text = '=1+1' where test_set_id = $1::uuid and key = 'key.3'`, f.testSetID)
+	f.models.judge = func(prompt string) (string, error) {
+		answer, err := preferCandidate(prompt)
+		return strings.Replace(answer, "{", `{"problem":"style","reason":"Too long, \"ok\" is enough",`, 1), err
+	}
+	runID := f.run(t, 1000)
+	for _, chunk := range f.prepare(t, runID) {
+		_, err := f.worker.Chunk(t.Context(), runID, chunk, false)
+		require.NoError(t, err)
+	}
+	body, filename, err := (&Service{DB: f.pool}).ExportCSV(t.Context(), f.orgID, runID)
+	require.NoError(t, err)
+	require.Regexp(t, `^eval-de-DE-\d{4}-\d\d-\d\d\.csv$`, filename)
+	text, marked := strings.CutPrefix(string(body), "\ufeff")
+	require.True(t, marked)
+	rows, err := csv.NewReader(strings.NewReader(text)).ReadAll()
+	require.NoError(t, err)
+	require.Len(t, rows, 31)
+	for _, row := range rows {
+		if row[0] == "key.3" {
+			require.Equal(t, []string{"key.3", "Order number 3", "'=1+1", "No", "ok Order number 3", "gut Order number 3", "New", "AI judge", "Style", `Too long, "ok" is enough`}, row)
+			return
+		}
+	}
+	t.Fatal("key.3 is missing")
+}
+
 func TestJudgeThatPrefersThePlaceDecidesNothing(t *testing.T) {
 	f := seed(t, 30)
 	f.models.judge = func(string) (string, error) { return `{"winner":"first"}`, nil }
@@ -446,7 +553,7 @@ func TestSweepFindsWhatWasLost(t *testing.T) {
 	require.NoError(t, err)
 	exec(t, f.pool, `update eval_runs set last_progress_at = now() - interval '46 minutes' where id = $1::uuid`, lost)
 	exec(t, f.pool, `update eval_runs set last_progress_at = now() - interval '3 hours' where id = $1::uuid`, unprepared)
-	exec(t, f.pool, `update eval_runs set created_at = now() - interval '25 hours' where id = $1::uuid`, stalled)
+	exec(t, f.pool, `update eval_runs set started_at = now() - interval '25 hours' where id = $1::uuid`, stalled)
 
 	swept, err := f.worker.Sweep(t.Context())
 	require.NoError(t, err)
@@ -469,6 +576,39 @@ func TestSweepFindsWhatWasLost(t *testing.T) {
 	for _, message := range swept.Resend {
 		require.NotEqual(t, lost, message.RunID)
 	}
+}
+
+func TestRunsOverTheLimitWaitForTheirTurn(t *testing.T) {
+	f := seed(t, 30)
+	working := []string{f.run(t, 1000), f.run(t, 1000)}
+	var waiting []string
+	for i := range 3 {
+		id := f.run(t, 1000)
+		// Waiting for days is no reason to fail a run.
+		exec(t, f.pool, `
+update eval_runs set started_at = null, last_progress_at = now() - interval '3 days', created_at = now() - interval '3 days' + $2 * interval '1 minute'
+where id = $1::uuid`, id, i)
+		waiting = append(waiting, id)
+	}
+	claimed := func() []string {
+		t.Helper()
+		messages, err := f.worker.StartWaiting(t.Context())
+		require.NoError(t, err)
+		var ids []string
+		for _, message := range messages {
+			require.Equal(t, KindPrepare, message.Kind)
+			ids = append(ids, message.RunID)
+		}
+		return ids
+	}
+	require.Equal(t, waiting[:1], claimed())
+	require.Empty(t, claimed())
+	exec(t, f.pool, `update eval_runs set status = 'done' where id = $1::uuid`, working[0])
+	swept, err := f.worker.Sweep(t.Context())
+	require.NoError(t, err)
+	require.Contains(t, swept.Resend, Message{Kind: KindPrepare, RunID: waiting[1]})
+	require.Equal(t, RunPreparing, f.runColumn(t, waiting[2], "status"))
+	require.Empty(t, claimed())
 }
 
 func TestPrepareFailureEndsTheRun(t *testing.T) {

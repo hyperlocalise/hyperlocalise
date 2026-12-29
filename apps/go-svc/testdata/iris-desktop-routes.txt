@@ -449,6 +449,7 @@ GET /v1/orgs/{}/projects/{}/files/detail/cat/visual-context/captures/revisions/{
 DELETE /v1/orgs/{}/projects/{}/files/detail/cat/visual-context/captures/{}
 PUT /v1/orgs/{}/projects/{}/files/detail/cat/visual-context/captures/{}/captions
 GET /v1/orgs/{}/projects/{}/files/detail/cat/visual-context/coverage
+GET /v1/orgs/{}/projects/{}/files/detail/cat/visual-context/library
 GET /v1/orgs/{}/projects/{}/files/detail/cat/visual-context/processes/{}
 GET /v1/orgs/{}/projects/{}/files/detail/cat/visual-context/screenshots
 POST /v1/orgs/{}/projects/{}/files/detail/cat/visual-context/screenshots

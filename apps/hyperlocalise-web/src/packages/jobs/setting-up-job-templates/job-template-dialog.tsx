@@ -14,8 +14,6 @@
 
 import { useState, type ReactNode } from "react";
 import {
-  ArrowDownIcon,
-  ArrowUpIcon,
   CalendarBlankIcon,
   FileDashedIcon,
   FloppyDiskIcon,
@@ -38,7 +36,12 @@ import { InboxIcon } from "@/components/ui/app-icons";
 import { Button } from "@/components/ui/button";
 import { FormDialog, FormDialogName, FormDialogText } from "@/components/ui/form-dialog";
 import { Row } from "@/components/ui/layout/row";
-import { List, ListItem } from "@/components/ui/list";
+import {
+  SortableArrows,
+  SortableDetails,
+  SortableHandle,
+  SortableList,
+} from "@/components/ui/sortable-list";
 import {
   OptionCheckbox,
   OptionInput,
@@ -58,7 +61,6 @@ import {
   MAX_CLAIM_WITHIN_HOURS,
   MAX_DUE_IN_HOURS,
   MAX_JOB_TEMPLATE_FORM_STEPS,
-  moveStep,
   newStepDraft,
   toJobTemplateBody,
   type JobTemplateDifferentReviewer,
@@ -372,10 +374,18 @@ function JobTemplateForm({
         </OptionCheckbox>
       </OptionRow>
 
-      <List ordered spacing="1.5u">
-        {values.steps.map((step, index) => (
+      <SortableList
+        folds
+        readOnly={readOnly}
+        disabled={disabled}
+        spacing="1.5u"
+        items={values.steps}
+        keyOf={(step) => step.key}
+        nameOf={(step) => step.title.trim() || intl.formatMessage(STEP_KINDS[step.step].label)}
+        onReorder={(steps) => setValues((current) => ({ ...current, steps }))}
+      >
+        {(step, index) => (
           <JobTemplateStepEditor
-            key={step.key}
             step={step}
             index={index}
             count={values.steps.length}
@@ -385,12 +395,6 @@ function JobTemplateForm({
             errors={errors.stepErrors?.[step.key]}
             assigneeOptions={assigneeOptions}
             onChange={(patch) => updateStep(step.key, patch)}
-            onMove={(direction) =>
-              setValues((current) => ({
-                ...current,
-                steps: moveStep(current.steps, step.key, direction),
-              }))
-            }
             onRemove={() =>
               setValues((current) => ({
                 ...current,
@@ -398,8 +402,8 @@ function JobTemplateForm({
               }))
             }
           />
-        ))}
-      </List>
+        )}
+      </SortableList>
       {readOnly ? null : (
         <Row spacing="1u" wrap="wrap" constrainChildren={false} width="auto">
           {(
@@ -436,7 +440,6 @@ function JobTemplateStepEditor({
   errors,
   assigneeOptions,
   onChange,
-  onMove,
   onRemove,
 }: {
   step: JobTemplateStepDraft;
@@ -449,7 +452,6 @@ function JobTemplateStepEditor({
   errors?: JobTemplateStepErrors;
   assigneeOptions: StepAssigneeOptions;
   onChange: (patch: Partial<JobTemplateStepDraft>) => void;
-  onMove: (direction: -1 | 1) => void;
   onRemove: () => void;
 }) {
   const intl = useIntl();
@@ -463,52 +465,42 @@ function JobTemplateStepEditor({
     "proofread",
   ];
   const label = (message: MessageDescriptor) => intl.formatMessage(message);
-  const buttons = [
-    { icon: <ArrowUpIcon />, name: messages.moveUp, off: index === 0, run: () => onMove(-1) },
-    {
-      icon: <ArrowDownIcon />,
-      name: messages.moveDown,
-      off: index === count - 1,
-      run: () => onMove(1),
-    },
-    { icon: <TrashIcon />, name: messages.removeStep, off: count <= 1, run: onRemove },
-  ];
-
   return (
-    <ListItem aria-label={intl.formatMessage(messages.stepHeading, { index: position })}>
-      <OptionSection
-        title={<FormattedMessage {...messages.stepHeading} values={{ index: position }} />}
-        value={
-          <OptionSelect
-            label={label(messages.stepKindLabel)}
-            value={step.step}
-            options={kinds.map((kind) => ({
-              value: kind,
-              label: label(STEP_KINDS[kind].label),
-              icon: STEP_KINDS[kind].icon,
-            }))}
-            disabled={disabled}
-            onValueChange={(kind) => onChange({ step: kind })}
-          />
-        }
-        actions={
-          readOnly
-            ? null
-            : buttons.map(({ icon, name, off, run }) => (
-                <Button
-                  key={name.id}
-                  type="button"
-                  variant="ghost"
-                  size="icon-sm"
-                  disabled={disabled || off}
-                  aria-label={intl.formatMessage(name, { index: position })}
-                  onClick={run}
-                >
-                  {icon}
-                </Button>
-              ))
-        }
-      >
+    <OptionSection
+      start={<SortableHandle />}
+      title={<FormattedMessage {...messages.stepHeading} values={{ index: position }} />}
+      value={
+        <OptionSelect
+          label={label(messages.stepKindLabel)}
+          value={step.step}
+          options={kinds.map((kind) => ({
+            value: kind,
+            label: label(STEP_KINDS[kind].label),
+            icon: STEP_KINDS[kind].icon,
+          }))}
+          disabled={disabled}
+          onValueChange={(kind) => onChange({ step: kind })}
+        />
+      }
+      actions={
+        readOnly ? null : (
+          <>
+            <SortableArrows />
+            <Button
+              type="button"
+              variant="ghost"
+              size="icon-sm"
+              disabled={disabled || count <= 1}
+              aria-label={intl.formatMessage(messages.removeStep, { index: position })}
+              onClick={onRemove}
+            >
+              <TrashIcon />
+            </Button>
+          </>
+        )
+      }
+    >
+      <SortableDetails>
         <OptionRow
           label={<FormattedMessage {...messages.stepTitleLabel} />}
           error={errors?.title ? label(messages.nameTooLong) : null}
@@ -588,7 +580,7 @@ function JobTemplateStepEditor({
             />
           </OptionRow>
         ) : null}
-      </OptionSection>
-    </ListItem>
+      </SortableDetails>
+    </OptionSection>
   );
 }

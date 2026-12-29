@@ -112,21 +112,6 @@ export const memoryProjectsDialogMessages = defineMessages({
     id: "PIFHVkjV9m",
     description: "Marks the translation memory being edited in the order",
   },
-  drag: {
-    defaultMessage: "Drag {name} to a new place",
-    id: "g5VwXXvWi/",
-    description: "Tooltip of the drag handle of a translation memory",
-  },
-  moveUp: {
-    defaultMessage: "Move {name} up",
-    id: "nzWYo+m+GC",
-    description: "Accessible label of the button that raises a translation memory's priority",
-  },
-  moveDown: {
-    defaultMessage: "Move {name} down",
-    id: "CYTlhU1DY/",
-    description: "Accessible label of the button that lowers a translation memory's priority",
-  },
   newProject: {
     defaultMessage: "Added when you save",
     id: "4FDYYOWyqD",

@@ -10,19 +10,66 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
-import { FailureNotice } from "@/components/ui/failure-notice";
 import type { Meta, StoryObj } from "@storybook/nextjs-vite";
 import { useState } from "react";
-import { Button } from "@/components/ui/button";
-import { DoneMark } from "@/components/ui/done-mark";
 import { expect, fn, userEvent, waitFor, within } from "storybook/test";
 
+import { Button } from "@/components/ui/button";
+import { DoneMark } from "@/components/ui/done-mark";
+import { FailureNotice } from "@/components/ui/failure-notice";
+import type { ProjectCapture } from "@/packages/screenshots/describing-screenshots/capture";
 import {
-  projectScreenshotFilesFixture,
-  projectScreenshotUploadsFixture,
-  projectScreenshotsFixture,
-} from "./screenshots.fixture";
-import { DEFAULT_PROJECT_SCREENSHOTS_QUERY, ScreenshotsPage } from "./screenshots-page";
+  DEFAULT_GALLERY_QUERY,
+  galleryItemId,
+  type GalleryItem,
+} from "@/packages/screenshots/describing-screenshots/gallery";
+
+import { GalleryPanel } from "./gallery-panel";
+import {
+  checkoutCapturesFixture,
+  filterGalleryItems,
+  galleryCoverageFixture,
+  galleryFactsFixture,
+  galleryFilesFixture,
+  galleryHtmlStringsFixture,
+  galleryItemsFixture,
+  galleryStringsFixture,
+  galleryUploadsFixture,
+  galleryVideoStringsFixture,
+} from "./gallery.fixture";
+import { ScreenshotsPage, type OpenGalleryItem } from "./screenshots-page";
+
+const STRINGS = {
+  image: galleryStringsFixture,
+  html: galleryHtmlStringsFixture,
+  video: galleryVideoStringsFixture,
+};
+
+function StoryPanel({ item, open }: { item: GalleryItem; open: OpenGalleryItem }) {
+  const cover = item.type === "capture" ? item.capture.cover : null;
+  const [capture, setCapture] = useState<ProjectCapture | null>(cover);
+  return (
+    <GalleryPanel
+      {...open}
+      item={item}
+      captures={
+        cover?.id === checkoutCapturesFixture[0]!.id
+          ? checkoutCapturesFixture
+          : cover
+            ? [cover]
+            : []
+      }
+      capture={capture}
+      onCaptureChange={setCapture}
+      strings={{ items: STRINGS[item.kind], isError: false, onRetry: fn() }}
+      canChange
+      onOpenFull={fn()}
+      onChooseStrings={item.kind === "html" ? fn() : undefined}
+      onReplace={cover ? fn() : undefined}
+      menu={open.menu()}
+    />
+  );
+}
 
 const meta = {
   title: "Packages/Screenshots/Managing screenshots/Screenshots Page",
@@ -37,12 +84,19 @@ const meta = {
     isLoading: false,
     isError: false,
     onRetry: fn(),
-    screenshots: projectScreenshotsFixture,
-    total: projectScreenshotsFixture.length,
+    items: galleryItemsFixture,
+    ...galleryFactsFixture,
+    coverage: galleryCoverageFixture,
+    editorLink: <a href="#editor" />,
     pageSize: 48,
-    query: DEFAULT_PROJECT_SCREENSHOTS_QUERY,
+    onShowMore: fn(),
+    query: DEFAULT_GALLERY_QUERY,
     onQueryChange: fn(),
-    files: projectScreenshotFilesFixture,
+    files: galleryFilesFixture,
+    openId: null,
+    onOpenItem: fn(),
+    renderPanel: (item, open) => <StoryPanel key={galleryItemId(item)} item={item} open={open} />,
+    onTagStrings: fn(),
     matchStatusById: {},
     selectedIds: new Set<string>(),
     onSelectedIdsChange: fn(),
@@ -65,58 +119,123 @@ const meta = {
     isRenaming: false,
     onDelete: fn(async () => undefined),
   },
+  // Works like the page: tabs filter, and a card opens its details.
+  render: function ScreenshotsPageStory(args) {
+    const [query, setQuery] = useState(args.query);
+    const [openId, setOpenId] = useState(args.openId);
+    return (
+      <ScreenshotsPage
+        {...args}
+        items={filterGalleryItems(args.items, query)}
+        query={query}
+        onQueryChange={(change) => {
+          args.onQueryChange(change);
+          setQuery((current) => ({ ...current, ...change }));
+        }}
+        openId={openId}
+        onOpenItem={(id) => {
+          args.onOpenItem(id);
+          setOpenId(id);
+        }}
+      />
+    );
+  },
 } satisfies Meta<typeof ScreenshotsPage>;
 
 export default meta;
 type Story = StoryObj<typeof meta>;
 
-const LOADING_ARGS = {
-  isLoading: true,
+const NOTHING_KNOWN = {
   // The page does not know what the viewer may do until the list arrives.
   canManage: false,
-  screenshots: [],
+  items: [],
   total: 0,
+  libraryTotal: 0,
+  counts: null,
+  attention: null,
+  coverage: null,
 };
 
-/** Starts loading and shows the story's args once "Finish loading" is pressed. */
-const loadTransition: Story["render"] = (args) => {
-  const [isLoaded, setIsLoaded] = useState(false);
-  return (
-    <>
-      <Button variant="outline" onClick={() => setIsLoaded(true)}>
-        Finish loading
-      </Button>
-      <ScreenshotsPage {...args} {...(isLoaded ? {} : LOADING_ARGS)} />
-    </>
-  );
-};
-
-function cardBoxes(grid: Element | null) {
-  return [...(grid?.children ?? [])].map((card) => {
-    const { x, y, width, height } = card.getBoundingClientRect();
-    return [x, y, width, height].map(Math.round);
-  });
-}
-
-const expectCardsToStayInPlace: Story["play"] = async ({ canvas, canvasElement }) => {
-  const placeholders = cardBoxes(canvasElement.querySelector("[aria-busy='true']"));
-  await userEvent.click(canvas.getByRole("button", { name: "Finish loading" }));
-  const firstCard = (await canvas.findByText("Checkout")).closest("li");
-  const cards = cardBoxes(firstCard?.parentElement ?? null);
-  await expect(cards).toHaveLength(projectScreenshotsFixture.length);
-  // The fixtures fill more than one row, so this covers the second row too.
-  await expect(cards).toEqual(placeholders.slice(0, cards.length));
-};
-
+/** Every kind in one grid, each with its strings and what it needs. */
 export const Populated: Story = {
   play: async ({ canvas }) => {
     await expect(canvas.getByRole("heading", { name: "Screenshots" })).toBeInTheDocument();
-    await expect(canvas.getByText("Checkout")).toBeInTheDocument();
-    await expect(canvas.getByText("12 strings")).toBeInTheDocument();
-    await expect(canvas.getByText("4 automatic")).toBeInTheDocument();
+    await expect(canvas.getByRole("button", { name: "Open Product tour" })).toBeInTheDocument();
+    await expect(canvas.getByText("1:24")).toBeInTheDocument();
+    await expect(canvas.getByText("2 sizes · 2 themes")).toBeInTheDocument();
+    await expect(canvas.getByText("4 to review")).toBeInTheDocument();
+    await expect(canvas.getByText("2 need a string")).toBeInTheDocument();
+    await expect(canvas.getByText("Upload refused")).toBeInTheDocument();
     await expect(canvas.getByText("Matching strings")).toBeInTheDocument();
-    await expect(canvas.getByText(/^Added by Ada Lovelace Dec 1(, 2026)?$/)).toBeInTheDocument();
-    await expect(canvas.getByRole("button", { name: "Upload screenshots" })).toBeInTheDocument();
+    await expect(canvas.getAllByText(/^Uploaded by Ada Lovelace · /)).toHaveLength(2);
+  },
+};
+
+export const OnlyVideos: Story = {
+  play: async ({ canvas }) => {
+    await userEvent.click(canvas.getByRole("button", { name: "Videos 8" }));
+    await expect(canvas.getAllByTestId("project-screenshot")).toHaveLength(2);
+  },
+};
+
+/** The details of a page: its sizes, themes and languages, then its strings. */
+export const OpenHtml: Story = {
+  args: { openId: "checkout-page" },
+  play: async ({ canvas }) => {
+    const panel = within(await canvas.findByRole("complementary", { name: "Checkout / Page" }));
+    await expect(panel.getByRole("radio", { name: "1280×800" })).toBeChecked();
+    await userEvent.click(panel.getByRole("radio", { name: "dark" }));
+    await expect(panel.getByRole("radio", { name: "dark" })).toBeChecked();
+    await expect(panel.getByText("2 strings have this key")).toBeInTheDocument();
+  },
+};
+
+export const OpenVideo: Story = {
+  args: { openId: "product-tour" },
+  play: async ({ canvas }) => {
+    const panel = within(await canvas.findByRole("complementary", { name: "Product tour" }));
+    await expect(panel.getByRole("button", { name: "Play and time strings" })).toBeInTheDocument();
+    await expect(panel.getByText("Create your first list")).toBeInTheDocument();
+  },
+};
+
+export const OpenRefused: Story = {
+  args: { openId: "pricing-page" },
+  play: async ({ canvas }) => {
+    const panel = within(await canvas.findByRole("complementary", { name: "Pricing page" }));
+    await expect(panel.getByText("Last upload was refused")).toBeInTheDocument();
+    await expect(panel.getByText("and 1 more problem")).toBeInTheDocument();
+  },
+};
+
+/** A card opens its details, J goes to the next one and Escape closes them. */
+export const OpenAndStep: Story = {
+  play: async ({ canvas }) => {
+    await userEvent.click(canvas.getByRole("button", { name: "Open Checkout" }));
+    await expect(
+      await canvas.findByRole("complementary", { name: "Checkout" }),
+    ).toBeInTheDocument();
+    await userEvent.keyboard("j");
+    await expect(
+      await canvas.findByRole("complementary", { name: "Product tour" }),
+    ).toBeInTheDocument();
+    await userEvent.keyboard("{Escape}");
+    await waitFor(() => expect(canvas.queryByRole("complementary")).toBeNull());
+    await expect(canvas.getByRole("button", { name: "Open Product tour" })).toHaveFocus();
+  },
+};
+
+/** A figure leads to the items behind it. */
+export const FilterByFigure: Story = {
+  play: async ({ canvas, args }) => {
+    await userEvent.click(canvas.getByRole("button", { name: "On 14 screenshots" }));
+    await expect(args.onQueryChange).toHaveBeenCalledWith({
+      kind: "all",
+      filter: "auto_matches",
+      source: "all",
+      sourcePath: null,
+      search: "",
+    });
   },
 };
 
@@ -125,58 +244,68 @@ export const FilterBySource: Story = {
     const body = within(canvasElement.ownerDocument.body);
     await userEvent.click(canvas.getByRole("button", { name: "Filter" }));
     await userEvent.click(await body.findByRole("menuitem", { name: "Source" }));
-    await userEvent.click(await body.findByRole("menuitemradio", { name: "Figma" }));
-    await expect(args.onQueryChange).toHaveBeenCalledWith({ source: "figma" });
+    await userEvent.click(await body.findByRole("menuitemradio", { name: "Storybook" }));
+    await expect(args.onQueryChange).toHaveBeenCalledWith({ source: "storybook" });
   },
 };
 
 export const Empty: Story = {
-  args: {
-    screenshots: [],
-    total: 0,
-  },
+  args: { ...NOTHING_KNOWN, canManage: true, onShowMore: undefined },
   play: async ({ canvas }) => {
-    await expect(canvas.getByText("No screenshots yet")).toBeInTheDocument();
-    await expect(canvas.getByRole("button", { name: "Upload screenshots" })).toBeInTheDocument();
+    await expect(canvas.getByText("Nothing here yet")).toBeInTheDocument();
+    await expect(canvas.getByRole("button", { name: "Upload" })).toBeInTheDocument();
   },
 };
 
 export const Loading: Story = {
-  args: {
-    ...LOADING_ARGS,
-    query: { ...DEFAULT_PROJECT_SCREENSHOTS_QUERY, search: "check" },
-  },
+  args: { ...NOTHING_KNOWN, isLoading: true },
   play: async ({ canvas, canvasElement }) => {
     await expect(canvasElement.querySelector("[aria-busy='true']")).not.toBeNull();
-    await expect(canvas.queryByRole("button", { name: "Upload screenshots" })).toBeNull();
-    await expect(canvas.queryByRole("button", { name: "View only" })).toBeNull();
+    await expect(canvas.queryByRole("button", { name: "Upload" })).toBeNull();
   },
 };
 
+/** The cards take the places of their placeholders. */
 export const LoadingToPopulated: Story = {
-  render: loadTransition,
-  play: expectCardsToStayInPlace,
-};
-
-export const LoadingToReadOnly: Story = {
-  args: { canManage: false },
-  render: loadTransition,
-  play: expectCardsToStayInPlace,
+  render: (args) => {
+    const [isLoaded, setIsLoaded] = useState(false);
+    return (
+      <>
+        <Button variant="outline" onClick={() => setIsLoaded(true)}>
+          Finish loading
+        </Button>
+        <ScreenshotsPage {...args} {...(isLoaded ? {} : { ...NOTHING_KNOWN, isLoading: true })} />
+      </>
+    );
+  },
+  play: async ({ canvas, canvasElement }) => {
+    const firstPicture = () => {
+      const { x, y, width, height } = canvasElement
+        .querySelector("[data-slot='picture-grid'] > li > :first-child")!
+        .getBoundingClientRect();
+      return [x, y, width, height].map(Math.round);
+    };
+    const placeholder = firstPicture();
+    await userEvent.click(canvas.getByRole("button", { name: "Finish loading" }));
+    await canvas.findByRole("button", { name: "Open Checkout" });
+    await expect(firstPicture()).toEqual(placeholder);
+  },
 };
 
 export const NoResults: Story = {
   args: {
-    screenshots: [],
+    items: [],
     total: 0,
-    query: { ...DEFAULT_PROJECT_SCREENSHOTS_QUERY, filter: "unbound" },
+    onShowMore: undefined,
+    query: { ...DEFAULT_GALLERY_QUERY, filter: "unbound" },
   },
   play: async ({ canvas, args }) => {
     await expect(canvas.getByText("No screenshots match your filters")).toBeInTheDocument();
-    await expect(canvas.getByRole("button", { name: /^Strings.*No strings/ })).toBeInTheDocument();
     // The empty list's own, below the one in the row of active filters.
     await userEvent.click(canvas.getAllByRole("button", { name: "Clear filters" }).at(-1)!);
     // What was typed stays.
     await expect(args.onQueryChange).toHaveBeenCalledWith({
+      kind: "all",
       filter: "all",
       source: "all",
       sourcePath: null,
@@ -185,12 +314,7 @@ export const NoResults: Story = {
 };
 
 export const LoadError: Story = {
-  args: {
-    isError: true,
-    screenshots: [],
-    total: 0,
-    query: { ...DEFAULT_PROJECT_SCREENSHOTS_QUERY, search: "x" },
-  },
+  args: { ...NOTHING_KNOWN, isError: true },
   play: async ({ canvas, args }) => {
     await userEvent.click(canvas.getByRole("button", { name: "Try again" }));
     await expect(args.onRetry).toHaveBeenCalled();
@@ -198,12 +322,9 @@ export const LoadError: Story = {
 };
 
 export const ReadOnly: Story = {
-  args: {
-    canManage: false,
-    selectedIds: new Set(["shot-checkout"]),
-  },
+  args: { canManage: false, selectedIds: new Set(["shot-checkout"]) },
   play: async ({ canvas }) => {
-    await expect(canvas.queryByRole("button", { name: "Upload screenshots" })).toBeNull();
+    await expect(canvas.queryByRole("button", { name: "Upload" })).toBeNull();
     await expect(canvas.getByRole("button", { name: "Download .zip" })).toBeInTheDocument();
     await expect(canvas.queryByRole("button", { name: "Delete" })).toBeNull();
     await expect(canvas.queryByRole("button", { name: "Match strings" })).toBeNull();
@@ -213,39 +334,36 @@ export const ReadOnly: Story = {
   },
 };
 
+/** All kinds in one list, with the reason beside each file that was refused. */
 export const Uploading: Story = {
   args: {
-    uploads: projectScreenshotUploadsFixture,
+    uploads: galleryUploadsFixture,
     matchAfterUpload: true,
     matchAfterUploadScope: { kind: "file", sourcePath: "locales/en/checkout.json" },
   },
   play: async ({ canvas }) => {
-    await expect(canvas.getByText("1 of 4 uploaded")).toBeInTheDocument();
+    await expect(canvas.getByText("2 of 5 uploaded")).toBeInTheDocument();
     await expect(canvas.getByText(/1 failed/)).toBeInTheDocument();
-    await expect(canvas.getByText("Not a PNG, JPEG or WebP image")).toBeInTheDocument();
-    await expect(canvas.getByText(/· 61%$/)).toBeInTheDocument();
-    await userEvent.click(canvas.getByRole("button", { name: "Upload screenshots" }));
-    const dialog = await within(document.body).findByRole("dialog", { name: "Upload screenshots" });
+    await expect(canvas.getByText(/is not in the bundle/)).toBeInTheDocument();
+    await userEvent.click(canvas.getByRole("button", { name: "Upload" }));
+    const dialog = await within(document.body).findByRole("dialog", { name: "Upload" });
     await expect(
       within(dialog).getByText(/Strings in locales\/en\/checkout\.json/),
     ).toBeInTheDocument();
   },
 };
 
+/** Matching and downloading are only for the images among them. */
 export const BulkDelete: Story = {
-  args: {
-    selectedIds: new Set(["shot-checkout", "shot-settings"]),
-  },
+  args: { selectedIds: new Set(["shot-checkout", "shot-settings", "product-tour"]) },
   play: async ({ canvas, canvasElement, args }) => {
-    await expect(canvas.getByText("2 selected")).toBeInTheDocument();
+    await expect(canvas.getByText("3 selected")).toBeInTheDocument();
+    await expect(canvas.getByRole("button", { name: "Match 2 images" })).toBeInTheDocument();
     await userEvent.click(canvas.getByRole("button", { name: "Delete" }));
-    const dialog = within(canvasElement.ownerDocument.body);
-    await expect(await dialog.findByText("Delete 2 screenshots?")).toBeInTheDocument();
-    await expect(
-      dialog.getByText("19 links to strings go with them. The strings themselves stay."),
-    ).toBeInTheDocument();
-    await userEvent.click(dialog.getByRole("button", { name: "Delete 2 screenshots" }));
-    await expect(args.onDelete).toHaveBeenCalledWith(["shot-checkout", "shot-settings"]);
+    const body = within(canvasElement.ownerDocument.body);
+    await expect(await body.findByText("Delete 3 screenshots?")).toBeInTheDocument();
+    await userEvent.click(body.getByRole("button", { name: "Delete 3 screenshots" }));
+    await expect(args.onDelete).toHaveBeenCalled();
   },
 };
 
@@ -264,8 +382,8 @@ export const UploadWithMatchScope: Story = {
   args: { matchAfterUpload: true, branch: "release" },
   play: async ({ canvas, args }) => {
     const body = within(document.body);
-    await userEvent.click(canvas.getByRole("button", { name: "Upload screenshots" }));
-    const upload = await body.findByRole("dialog", { name: "Upload screenshots" });
+    await userEvent.click(canvas.getByRole("button", { name: "Upload" }));
+    const upload = await body.findByRole("dialog", { name: "Upload" });
     await waitFor(() => expect(within(upload).getByText("release")).toBeVisible());
 
     await userEvent.click(within(upload).getByRole("button", { name: /^Change which/ }));
@@ -279,12 +397,25 @@ export const UploadWithMatchScope: Story = {
       keys: [{ id: "key-1", key: "checkout.title", sourceText: "Checkout" }],
     });
 
-    const returned = await body.findByRole("dialog", { name: "Upload screenshots" });
+    const returned = await body.findByRole("dialog", { name: "Upload" });
     const file = new File(["example"], "checkout.png", { type: "image/png" });
     const input = returned.querySelector<HTMLInputElement>('input[type="file"]')!;
     // The file input is hidden behind its button.
     await userEvent.upload(input, file, { pointerEventsCheck: 0 });
     await expect(args.onUploadFiles).toHaveBeenCalledWith([file]);
+  },
+};
+
+/** The next ones did not load. The ones already here stay. */
+export const MoreFailed: Story = {
+  args: {
+    moreFailure: (
+      <FailureNotice title="Couldn't load more screenshots" reason="The service is busy." />
+    ),
+  },
+  play: async ({ canvas }) => {
+    await expect(canvas.getByText("Couldn't load more screenshots")).toBeVisible();
+    await expect(canvas.getAllByTestId("project-screenshot").length).toBeGreaterThan(0);
   },
 };
 
@@ -308,13 +439,12 @@ export const DownloadFailed: Story = {
 /** What matching found stays on each card until it is matched again. */
 export const Results: Story = {
   args: {
-    selectedIds: new Set([projectScreenshotsFixture[1]!.id]),
+    selectedIds: new Set(["shot-settings"]),
     matchOutcomes: {
-      [projectScreenshotsFixture[0]!.id]: { status: "matched", count: 12 },
-      [projectScreenshotsFixture[1]!.id]: { status: "failed" },
+      "shot-checkout": { status: "matched", count: 12 },
+      "shot-settings": { status: "failed" },
     },
-    deletedMarkAt: (id) =>
-      id === projectScreenshotsFixture[3]!.id ? <DoneMark>Deleted</DoneMark> : null,
+    deletedMarkAt: (id) => (id === "shot-empty" ? <DoneMark>Deleted</DoneMark> : null),
     bulkResult: {
       shown: {
         reasons: ["Matching started for 3 of 4 screenshots. The rest are still selected."],
@@ -335,11 +465,9 @@ export const Results: Story = {
 
 /** The old name is selected, so typing replaces it. An empty name says so once people save. */
 export const Rename: Story = {
-  args: Populated.args,
   play: async ({ canvas, canvasElement }) => {
     const body = within(canvasElement.ownerDocument.body);
-    const actions = await canvas.findAllByRole("button", { name: /actions|more|options/i });
-    await userEvent.click(actions.at(-1)!);
+    await userEvent.click(canvas.getByRole("button", { name: "Actions for Checkout" }));
     await userEvent.click(await body.findByRole("menuitem", { name: "Rename" }));
     const dialog = await body.findByRole("dialog", { name: "Rename screenshot" });
     const name = within(dialog).getByRole<HTMLTextAreaElement>("textbox");

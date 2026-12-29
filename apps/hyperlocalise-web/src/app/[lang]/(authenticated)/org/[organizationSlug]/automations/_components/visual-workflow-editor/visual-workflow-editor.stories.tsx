@@ -1388,7 +1388,7 @@ export const SequenceOutputs: Story = {
     await expect(await canvas.findByRole("textbox", { name: "Output 1" })).toHaveValue("Prepare");
     await expect(canvas.getByRole("textbox", { name: "Output 2" })).toHaveValue("Notify");
     await expect(canvas.getByRole("textbox", { name: "Output 3" })).toHaveValue("Audit");
-    await expect(canvas.getByRole("button", { name: "Move output 2 up" })).toBeEnabled();
+    await expect(canvas.getByRole("button", { name: "Move Notify up" })).toBeEnabled();
     await expect(canvas.getByRole("button", { name: "Add output" })).toBeEnabled();
   },
 };

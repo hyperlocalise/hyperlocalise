@@ -50,7 +50,7 @@ import { matchesWords, wordsMatcher } from "@/components/ui/search-match-ranges"
 
 type LibraryItem = { id: string; updatedAt: string; usage?: HyperlabUsage };
 
-type FilterField = "state" | "kind";
+type FilterField = "use" | "state" | "kind";
 
 type Filters = { query: string; state: string | null; kind: string | null };
 
@@ -69,6 +69,9 @@ export function HyperlabLibrary<T extends LibraryItem>({
   columns,
   createAction,
   footer,
+  views,
+  note,
+  instead,
 }: {
   /** For `useTableLayout`. */
   listId: string;
@@ -81,7 +84,13 @@ export function HyperlabLibrary<T extends LibraryItem>({
   searchLabel: MessageDescriptor;
   columns: readonly GroupedTableColumn<T>[];
   createAction: ReactNode;
-  footer: ReactNode;
+  footer?: ReactNode;
+  /** The views of the page around it. The library's own views are then in the filter menu. */
+  views?: ReactNode;
+  /** Below the line above the list, such as who else uses it. */
+  note?: ReactNode;
+  /** Takes the place of the list while there is none, such as while it loads. */
+  instead?: ReactNode;
 }) {
   const intl = useIntl();
   const [view, setView] = useState("workspace");
@@ -105,7 +114,17 @@ export function HyperlabLibrary<T extends LibraryItem>({
       );
     })
     .sort((left, right) => right.updatedAt.localeCompare(left.updatedAt));
+  const uses = [
+    ...(projectId === undefined
+      ? []
+      : [{ value: "project", label: intl.formatMessage(messages.viewProject) }]),
+    { value: "unused", label: intl.formatMessage(messages.viewUnused) },
+  ];
+  const isUseFiltered = views !== undefined && view !== "workspace";
   const categories: ViewToolbarFilterCategory<FilterField>[] = [
+    ...(views === undefined
+      ? []
+      : [{ id: "use" as const, label: intl.formatMessage(messages.filterUse), options: uses }]),
     {
       id: "state",
       label: intl.formatMessage(messages.filterState),
@@ -139,7 +158,8 @@ export function HyperlabLibrary<T extends LibraryItem>({
         ]
       : []),
     ...categories.flatMap((category) => {
-      const option = category.options.find((item) => item.value === filters[category.id]);
+      const chosen = category.id === "use" ? view : filters[category.id];
+      const option = category.options.find((item) => item.value === chosen);
       return option
         ? [
             {
@@ -158,85 +178,111 @@ export function HyperlabLibrary<T extends LibraryItem>({
       <SearchMatchProvider matcher={wordsMatcher(filters.query)}>
         <ListToolbar
           views={
-            <ViewToolbarViews
-              views={[
-                {
-                  id: "workspace",
-                  label: intl.formatMessage(messages.viewWorkspace),
-                  kind: "system",
-                },
-                ...(projectId === undefined
-                  ? []
-                  : [
-                      {
-                        id: "project",
-                        label: intl.formatMessage(messages.viewProject),
-                        kind: "system" as const,
-                      },
-                    ]),
-                { id: "unused", label: intl.formatMessage(messages.viewUnused), kind: "system" },
-              ]}
-              selectedViewId={view}
-              onSelectView={setView}
-            />
-          }
-          search={{
-            value: filters.query,
-            onChange: (query) => updateFilters({ query }),
-            label: intl.formatMessage(searchLabel),
-            placeholder: intl.formatMessage(searchLabel),
-          }}
-          controls={
-            <>
-              <ViewToolbarFilterMenu
-                categories={categories}
-                selectedValues={{
-                  ...(filters.state ? { state: [filters.state] } : {}),
-                  ...(filters.kind ? { kind: [filters.kind] } : {}),
-                }}
-                onToggleValue={(field, value) =>
-                  updateFilters({ [field]: filters[field] === value ? null : value })
-                }
-                activeCount={(filters.state ? 1 : 0) + (filters.kind ? 1 : 0)}
+            views ??
+            (instead ? undefined : (
+              <ViewToolbarViews
+                views={[
+                  {
+                    id: "workspace",
+                    label: intl.formatMessage(messages.viewWorkspace),
+                    kind: "system",
+                  },
+                  ...uses.map(({ value, label }) => ({
+                    id: value,
+                    label,
+                    kind: "system" as const,
+                  })),
+                ]}
+                selectedViewId={view}
+                onSelectView={setView}
               />
-              <TableColumnsMenu columns={columns} table={table} />
-            </>
+            ))
           }
-          actions={createAction}
+          search={
+            instead
+              ? undefined
+              : {
+                  value: filters.query,
+                  onChange: (query) => updateFilters({ query }),
+                  label: intl.formatMessage(searchLabel),
+                  placeholder: intl.formatMessage(searchLabel),
+                }
+          }
+          controls={
+            instead ? undefined : (
+              <>
+                <ViewToolbarFilterMenu
+                  categories={categories}
+                  selectedValues={{
+                    ...(isUseFiltered ? { use: [view] } : {}),
+                    ...(filters.state ? { state: [filters.state] } : {}),
+                    ...(filters.kind ? { kind: [filters.kind] } : {}),
+                  }}
+                  onToggleValue={(field, value) =>
+                    field === "use"
+                      ? setView(view === value ? "workspace" : value)
+                      : updateFilters({ [field]: filters[field] === value ? null : value })
+                  }
+                  activeCount={
+                    (isUseFiltered ? 1 : 0) + (filters.state ? 1 : 0) + (filters.kind ? 1 : 0)
+                  }
+                />
+                <TableColumnsMenu columns={columns} table={table} />
+              </>
+            )
+          }
+          actions={instead ? undefined : createAction}
         >
           <ViewToolbarActiveFilters
             variant="page"
             filters={activeFilters}
-            onRemove={(field) => updateFilters({ [field]: field === "query" ? "" : null })}
-            onClearAll={() => updateFilters(NO_FILTERS)}
+            onRemove={(field) =>
+              field === "use"
+                ? setView("workspace")
+                : updateFilters({ [field]: field === "query" ? "" : null })
+            }
+            onClearAll={() => {
+              if (isUseFiltered) setView("workspace");
+              updateFilters(NO_FILTERS);
+            }}
           />
         </ListToolbar>
       </SearchMatchProvider>
-      {visible.length === 0 ? (
-        <NothingFound
-          things={things}
-          query={filters.query}
-          isFiltered={view !== "workspace" || filters.state !== null || filters.kind !== null}
-          onClearSearch={() => updateFilters({ query: "" })}
-          onClearFilters={() => {
-            setView("workspace");
-            updateFilters({ ...NO_FILTERS, query: filters.query });
-          }}
-        />
-      ) : (
-        <ListTable
-          ariaLabel={ariaLabel}
-          columns={columns}
-          table={table}
-          rows={visible}
-          things="libraryItems"
-          resetKey={JSON.stringify([view, filters])}
-          getRowId={(item) => item.id}
-        />
+      {note}
+      {instead ??
+        (visible.length === 0 ? (
+          <NothingFound
+            things={things}
+            query={filters.query}
+            isFiltered={view !== "workspace" || filters.state !== null || filters.kind !== null}
+            onClearSearch={() => updateFilters({ query: "" })}
+            onClearFilters={() => {
+              setView("workspace");
+              updateFilters({ ...NO_FILTERS, query: filters.query });
+            }}
+          />
+        ) : (
+          <ListTable
+            ariaLabel={ariaLabel}
+            columns={columns}
+            table={table}
+            rows={visible}
+            things="libraryItems"
+            resetKey={JSON.stringify([view, filters])}
+            getRowId={(item) => item.id}
+          />
+        ))}
+      {instead || !footer ? null : (
+        <Row
+          spacing="1u"
+          alignX="spaceBetween"
+          alignY="center"
+          wrap="wrap"
+          constrainChildren={false}
+        >
+          {footer}
+        </Row>
       )}
-      <Row spacing="1u" alignX="spaceBetween" alignY="center" wrap="wrap" constrainChildren={false}>
-        {footer}
-      </Row>
     </Rows>
   );
 }

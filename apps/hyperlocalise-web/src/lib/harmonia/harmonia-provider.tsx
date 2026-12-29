@@ -30,7 +30,7 @@ import { ScopeKind, ScopeSchema } from "./gen/harmonia/v1/subscribe_pb";
 import { HarmoniaClient, type EditsState, type ScopePeer, type ScopeView } from "./harmonia-client";
 import { HARMONIA_DATABASE, IndexedDbReplica, MAX_WEB_ROWS_BYTES } from "./indexed-db-replica";
 import type { EditContext, EditIntent, Outcome, Owner, Pending } from "./replica";
-import { clearSavedRows, onSignOut } from "./saved-rows";
+import { clearSavedEdits, clearSavedRows, hasSignedOut, onSignOut } from "./saved-rows";
 import { tokenSubject } from "./token-subject";
 
 /** The sync service, apps/harmonia. It is not go-svc. */
@@ -156,6 +156,7 @@ export function HarmoniaProvider({
   // What an earlier person, or this one in another workspace, left in this browser.
   useEffect(() => {
     void clearSavedRows({ userId, organizationId }).catch(() => {});
+    void clearSavedEdits({ userId }).catch(() => {});
   }, [userId, organizationId]);
   return (
     <HarmoniaOffContext.Provider value={offOwner}>
@@ -197,7 +198,10 @@ function HarmoniaConnection({
         owner,
         version: WEB_CLIENT_VERSION,
         baseUrl: env.NEXT_PUBLIC_HARMONIA_BASE_URL ?? DEFAULT_HARMONIA_BASE_URL,
-        replica: new IndexedDbReplica(HARMONIA_DATABASE, { maxBytes: MAX_WEB_ROWS_BYTES }),
+        replica: new IndexedDbReplica(HARMONIA_DATABASE, {
+          maxBytes: MAX_WEB_ROWS_BYTES,
+          hasEnded: hasSignedOut,
+        }),
         session: async (renew) => {
           const token = await (renew ? tokens.current.refresh() : tokens.current.getAccessToken());
           // Another tab can sign in as someone else, which changes this tab's token too.
@@ -231,7 +235,7 @@ function HarmoniaConnection({
     // Edits left from an earlier visit are sent without waiting for the editor to open.
     let disposed = false;
     if (typeof indexedDB !== "undefined") {
-      void new IndexedDbReplica()
+      void new IndexedDbReplica(HARMONIA_DATABASE, { hasEnded: hasSignedOut })
         .queue(owner)
         .then(({ edits: unsent }) => {
           if (!disposed && unsent.length > 0) connected();

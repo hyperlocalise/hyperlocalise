@@ -17,8 +17,7 @@ import { type ReactNode, useCallback, useEffect, useEffectEvent, useState } from
 import { useDoneMark } from "@/components/ui/done-mark";
 import { doneMarkMessages } from "@/components/ui/done-mark.messages";
 import { useFailureNotice } from "@/components/ui/failure-notice";
-import { Column } from "@/components/ui/layout/column";
-import { ArrowDownIcon, ArrowUpIcon, PlusIcon, TrashIcon } from "@phosphor-icons/react";
+import { PlusIcon, TrashIcon } from "@phosphor-icons/react";
 import { FormattedMessage, useIntl } from "react-intl";
 
 import { Empty, EmptyDescription, EmptyHeader, EmptyTitle } from "@/components/ui/empty";
@@ -41,7 +40,7 @@ import { Row } from "@/components/ui/layout/row";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Text, TypographyP } from "@/components/ui/typography";
-import { List, ListItem } from "@/components/ui/list";
+import { SortableArrows, SortableHandle, SortableList } from "@/components/ui/sortable-list";
 import { TextSettingField } from "@/components/settings/text-setting";
 import { useTextSetting } from "@/components/settings/use-text-setting";
 import { useAction } from "@/hooks/use-action";
@@ -178,18 +177,13 @@ export function LinkedRepositoriesPanel({
     });
   }
 
-  function move(key: string, offset: -1 | 1) {
+  function reorder(next: LinkedRepository[], moved: LinkedRepository) {
+    const keys = next.map(repositoryKey);
+    const placeOf = (repository: LinkedRepository) => keys.indexOf(repositoryKey(repository));
     removed.clear();
     saving.start({
-      edit: (repositories) => {
-        const index = repositories.findIndex((repository) => repositoryKey(repository) === key);
-        const target = index + offset;
-        if (index < 0 || target < 0 || target >= repositories.length) return repositories;
-        const next = [...repositories];
-        [next[index], next[target]] = [next[target]!, next[index]!];
-        return next;
-      },
-      onDone: () => done.show(intl.formatMessage(doneMarkMessages.moved), key),
+      edit: (repositories) => repositories.toSorted((a, b) => placeOf(a) - placeOf(b)),
+      onDone: () => done.show(intl.formatMessage(doneMarkMessages.moved), repositoryKey(moved)),
     });
   }
 
@@ -332,27 +326,32 @@ export function LinkedRepositoriesPanel({
           </EmptyHeader>
         </Empty>
       ) : (
-        <List ordered variant="divided">
-          {rows.map((repository, index) => {
+        <SortableList
+          numbered
+          readOnly={!editable}
+          variant="divided"
+          items={rows}
+          keyOf={repositoryKey}
+          nameOf={(repository) => repository.fullName}
+          isFixed={(repository) => removed.markAt(repositoryKey(repository)) !== null}
+          onReorder={reorder}
+        >
+          {(repository) => {
             const key = repositoryKey(repository);
             return (
               <RepositoryRow
-                key={key}
                 repository={repository}
-                place={changes.value.findIndex((other) => repositoryKey(other) === key)}
-                count={changes.value.length}
                 editable={editable}
                 done={done.markAt(key)}
                 removedMark={removed.markAt(key)}
-                onMove={(offset) => move(key, offset)}
                 onRemove={() => remove(repository)}
-                onUndoRemove={() => undoRemove(repository, index)}
+                onUndoRemove={() => undoRemove(repository, rows.indexOf(repository))}
                 onSaveText={(change) => saveText(key, change)}
                 onDirtyChange={setRowDirty}
               />
             );
-          })}
-        </List>
+          }}
+        </SortableList>
       )}
 
       {rows.length > 0 ? (
@@ -373,27 +372,20 @@ export function LinkedRepositoriesPanel({
 /** A repository with its label and file patterns, which are each saved by themselves. */
 function RepositoryRow({
   repository,
-  place,
-  count,
   editable,
   done,
   removedMark,
-  onMove,
   onRemove,
   onUndoRemove,
   onSaveText,
   onDirtyChange,
 }: {
   repository: LinkedRepository;
-  /** From 0, in the order of the search. */
-  place: number;
-  count: number;
   editable: boolean;
   /** What just worked, beside the name. */
   done: ReactNode;
   /** Set while the repository is gone and can still come back. */
   removedMark: ReactNode;
-  onMove: (offset: -1 | 1) => void;
   onRemove: () => void;
   onUndoRemove: () => void;
   onSaveText: (change: RepositoryTextChange) => Promise<unknown>;
@@ -422,21 +414,11 @@ function RepositoryRow({
   const texts = [repository.label, repository.pathHint].filter(Boolean);
 
   return (
-    <ListItem>
+    <>
       <Box display="flex" flexDirection="column" spacing="1u">
         <Box display="flex" alignY="center" spacing="1u" collapseBelow="small">
           <Row spacing="1u" alignY="center" minWidth="0">
-            <Column
-              tagName="span"
-              width="1.25rem"
-              alignY="center"
-              textAlign="center"
-              textNumeric="tabular"
-              textSize="xsmall"
-              textTone="subtle"
-            >
-              {removedMark ? null : place + 1}
-            </Column>
+            <SortableHandle />
             <RepositoryProviderIcon provider={repository.provider} className="size-4 shrink-0" />
             <Text tagName="span" minWidth="0" size="small" weight="medium">
               <MiddleCutText>{repository.fullName}</MiddleCutText>
@@ -449,28 +431,7 @@ function RepositoryRow({
             </Button>
           ) : editable ? (
             <Box display="flex" flexSize="fixed" alignY="center">
-              <Button
-                type="button"
-                variant="ghost"
-                size="icon-sm"
-                disabled={place === 0}
-                focusableWhenDisabled
-                aria-label={intl.formatMessage(messages.moveUp, names)}
-                onClick={() => onMove(-1)}
-              >
-                <ArrowUpIcon />
-              </Button>
-              <Button
-                type="button"
-                variant="ghost"
-                size="icon-sm"
-                disabled={place === count - 1}
-                focusableWhenDisabled
-                aria-label={intl.formatMessage(messages.moveDown, names)}
-                onClick={() => onMove(1)}
-              >
-                <ArrowDownIcon />
-              </Button>
+              <SortableArrows />
               <Button
                 type="button"
                 variant="ghost"
@@ -511,6 +472,6 @@ function RepositoryRow({
           </Box>
         ) : null}
       </Box>
-    </ListItem>
+    </>
   );
 }

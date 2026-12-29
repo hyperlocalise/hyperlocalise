@@ -10,7 +10,7 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
-import { clearSavedRowsForSignOut } from "@/lib/harmonia/saved-rows";
+import { clearSavedDataForSignOut, hasSavedEdits } from "@/lib/harmonia/saved-rows";
 
 const SIGN_OUT_PATH = "/auth/sign-out";
 export const SIGN_OUT_HREF = `${SIGN_OUT_PATH}?returnTo=/`;
@@ -23,12 +23,13 @@ function wouldAskBeforeLeaving() {
 }
 
 /**
- * Drops what this browser saved of the project, then signs out. Live sync ends for good, so a
- * page with unsaved work is asked about first, with `confirmLeave`, and not again by the browser.
+ * Drops what this browser saved of the project, then signs out. Live sync ends for good, and edits
+ * that were not sent or were refused are deleted, in every file and workspace. So `confirmLeave` asks
+ * first when there are any, or when the page has unsaved work. The browser does not ask again.
  */
 export async function signOut(confirmLeave: () => boolean) {
-  if (wouldAskBeforeLeaving() && !confirmLeave()) return;
-  await clearSavedRowsForSignOut();
+  if ((wouldAskBeforeLeaving() || (await hasSavedEdits())) && !confirmLeave()) return;
+  await clearSavedDataForSignOut();
   window.addEventListener("beforeunload", (event) => event.stopImmediatePropagation(), {
     capture: true,
   });

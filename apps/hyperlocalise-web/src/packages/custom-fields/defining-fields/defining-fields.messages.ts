@@ -289,16 +289,6 @@ export const definingFieldsMessages = defineMessages({
     id: "Or/weEzFiE",
     description: "How many choices of a custom field are left out of the line under its name",
   },
-  moveUp: {
-    defaultMessage: "Move {name} up",
-    id: "QOP33+a21S",
-    description: "Button that moves a custom field one place up",
-  },
-  moveDown: {
-    defaultMessage: "Move {name} down",
-    id: "DV2WlE+MgU",
-    description: "Button that moves a custom field one place down",
-  },
   editNamed: {
     defaultMessage: "Edit {name}",
     id: "Hq2s2kbWVi",

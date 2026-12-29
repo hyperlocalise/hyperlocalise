@@ -21,25 +21,17 @@ export const RELEASES_TABS = [
 
 export type ReleasesTab = (typeof RELEASES_TABS)[number];
 
-/** Distributions and Activity belong to this project; Hyperlab resources are shared by the workspace. */
-export const RELEASES_TAB_SCOPE = {
-  distributions: "project",
-  experiments: "workspace",
-  audiences: "workspace",
-  flags: "workspace",
-  activity: "project",
-} as const satisfies Record<ReleasesTab, "project" | "workspace">;
-
 export const RELEASES_TAB_SEARCH_PARAM = "tab";
 
 export function parseReleasesTab(value: string | null | undefined): ReleasesTab {
   return RELEASES_TABS.find((tab) => tab === value) ?? "distributions";
 }
 
-/** What the Distributions tab has open. In the URL, so other pages can link to a release. */
+/** What the list of distributions has open. In the URL, so other pages can link to a release. */
 export type DistributionLocation = {
   distributionId: string | null;
-  view: "overview" | "history" | "delivery" | "mapping" | "integration";
+  /** `overview` is the page of the distribution, and the others are pages under it. */
+  view: "overview" | "history" | "mapping" | "integration";
   /** The release compared with the one before it; only within `history`. */
   releaseId: string | null;
 };
@@ -57,12 +49,13 @@ export function readDistributionLocation(params: URLSearchParams): DistributionL
   const distributionId = params.get(DISTRIBUTION_LOCATION_PARAMS.distribution) || null;
   const releaseId = params.get(DISTRIBUTION_LOCATION_PARAMS.release) || null;
   const view = params.get(DISTRIBUTION_LOCATION_PARAMS.view);
-  if (distributionId && view === "history") {
+  if (distributionId && view === "history" && releaseId) {
     return { distributionId, view, releaseId };
   }
-  if (distributionId && (view === "delivery" || view === "mapping" || view === "integration")) {
+  if (distributionId && (view === "mapping" || view === "integration")) {
     return { distributionId, view, releaseId: null };
   }
+  // Also for old links to the history and the languages, which are on this page.
   return { distributionId, view: "overview", releaseId: null };
 }
 

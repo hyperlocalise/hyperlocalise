@@ -118,6 +118,8 @@ export type GroupedTableColumn<T> = {
   loadingShape?: TableLoadingColumn["loadingShape"];
   /** A column of buttons. It stays last, and people can't move, hide or resize it. */
   actions?: boolean;
+  /** With `table`: off until somebody turns it on in the `TableColumnsMenu` above the list. */
+  optional?: boolean;
   /** The label as plain text, for menus and screen readers. Needed when `label` isn't a string. */
   name?: string;
   /** With `table`: what the figures mean, for a heading that needs a sentence. */

@@ -456,16 +456,6 @@ export const settingUpStepsMessages = defineMessages({
     id: "rb6qeVq4O7",
     description: "Fallback value field label",
   },
-  moveTextEntryUp: {
-    defaultMessage: "Move {label} up",
-    id: "6lpT4pRjNb",
-    description: "Accessible label for moving a text entry up",
-  },
-  moveTextEntryDown: {
-    defaultMessage: "Move {label} down",
-    id: "7WssYa0TO4",
-    description: "Accessible label for moving a text entry down",
-  },
   removeTextEntry: {
     defaultMessage: "Remove {label}",
     id: "Zitgadw6n2",

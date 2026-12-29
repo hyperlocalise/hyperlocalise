@@ -15,14 +15,14 @@
 import {
   PROJECT_SCREENSHOT_FILTERS,
   PROJECT_SCREENSHOT_SORTS,
-  PROJECT_SCREENSHOT_SOURCES,
 } from "@/packages/screenshots/describing-screenshots/screenshot";
-import type { SavedViewFormat } from "@/packages/workspace/saving-views/saved-view";
-
 import {
-  DEFAULT_PROJECT_SCREENSHOTS_QUERY,
-  type ProjectScreenshotsQueryState,
-} from "./screenshots-page";
+  DEFAULT_GALLERY_QUERY,
+  GALLERY_KINDS,
+  GALLERY_SOURCES,
+  type GalleryQuery,
+} from "@/packages/screenshots/describing-screenshots/gallery";
+import type { SavedViewFormat } from "@/packages/workspace/saving-views/saved-view";
 
 /** The saved value when the list still knows it, or the list's default. */
 function known<T extends string>(values: readonly T[], saved: unknown, fallback: T): T {
@@ -33,13 +33,12 @@ function known<T extends string>(values: readonly T[], saved: unknown, fallback:
  * Views are for every project of the workspace, but a file belongs to one, so a view of a file
  * remembers its project and doesn't show in the others.
  */
-export function screenshotsViewFormat(
-  projectId: string,
-): SavedViewFormat<ProjectScreenshotsQueryState> {
-  const defaults = DEFAULT_PROJECT_SCREENSHOTS_QUERY;
+export function screenshotsViewFormat(projectId: string): SavedViewFormat<GalleryQuery> {
+  const defaults = DEFAULT_GALLERY_QUERY;
   return {
-    write: ({ search, sort, filter, source, sourcePath }) => ({
+    write: ({ search, kind, sort, filter, source, sourcePath }) => ({
       ...(search.trim() ? { search: search.trim() } : {}),
+      ...(kind !== defaults.kind ? { kind } : {}),
       ...(sort !== defaults.sort ? { sort } : {}),
       ...(filter !== defaults.filter ? { filter } : {}),
       ...(source !== defaults.source ? { source } : {}),
@@ -50,9 +49,10 @@ export function screenshotsViewFormat(
       if (sourcePath && saved.projectId !== projectId) return null;
       return {
         search: typeof saved.search === "string" ? saved.search : "",
+        kind: known(["all", ...GALLERY_KINDS], saved.kind, defaults.kind),
         sort: known(PROJECT_SCREENSHOT_SORTS, saved.sort, defaults.sort),
         filter: known(["all", ...PROJECT_SCREENSHOT_FILTERS], saved.filter, defaults.filter),
-        source: known(["all", ...PROJECT_SCREENSHOT_SOURCES], saved.source, defaults.source),
+        source: known(["all", ...GALLERY_SOURCES], saved.source, defaults.source),
         sourcePath,
       };
     },

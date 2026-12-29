@@ -110,6 +110,11 @@ afterEach(() => {
   searchParamsMock.value = new URLSearchParams();
 });
 
+async function openKinds(user: ReturnType<typeof userEvent.setup>) {
+  await user.click(screen.getByRole("button", { name: /^Filter/ }));
+  await user.click(await screen.findByRole("menuitem", { name: /^Kind of activity/ }));
+}
+
 describe("ReleasesActivityTab", () => {
   it("shows who did what, with links to the release, distribution and experiment", async () => {
     activityMock.mockResolvedValue(page([RELEASED, MOVED, EXPERIMENT]));
@@ -129,8 +134,10 @@ describe("ReleasesActivityTab", () => {
   it("offers the experiments filter only to members who can read them", async () => {
     activityMock.mockResolvedValue(page([RELEASED], { experimentsIncluded: false }));
     renderTab();
-    expect(await screen.findByRole("radio", { name: "Publishing" })).toBeTruthy();
-    expect(screen.queryByRole("radio", { name: "Experiments" })).toBeNull();
+    await screen.findByText("4 translations changed · 2 languages");
+    await openKinds(userEvent.setup());
+    expect(await screen.findByRole("menuitemcheckbox", { name: "Publishing" })).toBeTruthy();
+    expect(screen.queryByRole("menuitemcheckbox", { name: "Experiments" })).toBeNull();
   });
 
   it("filters on the server and can clear filters that match nothing", async () => {
@@ -142,7 +149,9 @@ describe("ReleasesActivityTab", () => {
     renderTab();
     await screen.findByText("4 translations changed · 2 languages");
     expect(activityMock.mock.lastCall?.[0].query.distributionId).toBe("dist_1");
-    await user.click(screen.getByRole("radio", { name: "Distributions" }));
+    await openKinds(user);
+    await user.click(await screen.findByRole("menuitemcheckbox", { name: "Distributions" }));
+    await user.keyboard("{Escape}{Escape}");
     await user.click(await screen.findByRole("button", { name: "Clear filters" }));
     expect(await screen.findByText("4 translations changed · 2 languages")).toBeTruthy();
     expect(activityMock.mock.lastCall?.[0].query).not.toHaveProperty("distributionId");

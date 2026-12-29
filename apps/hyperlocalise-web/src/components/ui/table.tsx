@@ -156,6 +156,8 @@ const STACK_BELOW_CLASS_NAMES = {
     "max-sm:[&>tbody>tr>*]:h-auto max-sm:[&>tbody>tr>*]:w-auto max-sm:[&>tbody>tr>*]:max-w-none max-sm:[&>tbody>tr>*]:overflow-visible max-sm:[&>tbody>tr>*]:whitespace-normal",
     "max-sm:[&>tbody>tr>*:not([data-slot=table-state])]:p-0 max-sm:[&>tbody>tr>*:empty]:hidden",
     "max-sm:[&_[data-slot=table-cell-stack]]:flex max-sm:[&_[data-slot=table-cell-label]]:block max-sm:[&_[data-slot=table-cell-value]]:block",
+    // Chips take the width they are given, so the value has to take what the label leaves.
+    "max-sm:[&_[data-slot=table-cell-value]:has([data-slot=chip-stack])]:grow max-sm:[&_[data-slot=table-cell-value]_[data-slot=chip-stack]]:justify-end",
   ),
   medium: cn(
     "max-md:block max-md:min-w-0 max-md:[--table-menu-cell-line:0px] max-md:[--table-menu-row-line:2px]",
@@ -170,6 +172,8 @@ const STACK_BELOW_CLASS_NAMES = {
     "max-md:[&>tbody>tr>*]:h-auto max-md:[&>tbody>tr>*]:w-auto max-md:[&>tbody>tr>*]:max-w-none max-md:[&>tbody>tr>*]:overflow-visible max-md:[&>tbody>tr>*]:whitespace-normal",
     "max-md:[&>tbody>tr>*:not([data-slot=table-state])]:p-0 max-md:[&>tbody>tr>*:empty]:hidden",
     "max-md:[&_[data-slot=table-cell-stack]]:flex max-md:[&_[data-slot=table-cell-label]]:block max-md:[&_[data-slot=table-cell-value]]:block",
+    // Chips take the width they are given, so the value has to take what the label leaves.
+    "max-md:[&_[data-slot=table-cell-value]:has([data-slot=chip-stack])]:grow max-md:[&_[data-slot=table-cell-value]_[data-slot=chip-stack]]:justify-end",
   ),
 } as const;
 

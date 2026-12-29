@@ -12,12 +12,15 @@
  * Version 2.0 or later.
  */
 import { contentLang } from "@/lib/i18n/content-language";
+import { DownloadSimpleIcon } from "@phosphor-icons/react";
+import { useState } from "react";
 import { FormattedMessage, useIntl } from "react-intl";
 
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { DescriptionItem, DescriptionList } from "@/components/ui/description-list";
 import { Empty, EmptyHeader, EmptyTitle } from "@/components/ui/empty";
+import { useFailureNotice } from "@/components/ui/failure-notice";
 import { Row } from "@/components/ui/layout/row";
 import { Rows } from "@/components/ui/layout/rows";
 import { List, ListItem } from "@/components/ui/list";
@@ -28,6 +31,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { Text } from "@/components/ui/typography";
 import { MessageText } from "@/packages/strings/showing-messages/message-text";
 
+import { evalProblemMessages } from "./eval-problems.messages";
 import type { EvalAnswer, EvalStringFilter, EvalStringResult, EvalTestSet } from "./eval";
 import { evalStringsMessages as messages } from "./eval-strings.messages";
 
@@ -44,6 +48,7 @@ export function EvalStrings({
   onFilterChange,
   onMore,
   loadingMore,
+  onExport,
 }: {
   /** Undefined while they load. */
   results: readonly EvalStringResult[] | undefined;
@@ -56,10 +61,41 @@ export function EvalStrings({
   /** Left out when every string is shown. */
   onMore?: () => void;
   loadingMore: boolean;
+  /** Saves every string as a file for spreadsheets. */
+  onExport: () => Promise<void>;
 }) {
   const intl = useIntl();
+  const failure = useFailureNotice();
+  const [exporting, setExporting] = useState(false);
+
+  async function exportAll() {
+    failure.clear();
+    setExporting(true);
+    try {
+      await onExport();
+    } catch (cause) {
+      failure.show(intl.formatMessage(messages.exportFailed), cause);
+    } finally {
+      setExporting(false);
+    }
+  }
+
   return (
-    <Section title={<FormattedMessage {...messages.title} />}>
+    <Section
+      title={<FormattedMessage {...messages.title} />}
+      actions={
+        <Button
+          type="button"
+          variant="outline"
+          pending={exporting}
+          onClick={() => void exportAll()}
+        >
+          <DownloadSimpleIcon />
+          <FormattedMessage {...messages.export} />
+        </Button>
+      }
+    >
+      {failure.notice}
       <SegmentedControl
         variant="pill"
         size="compact"
@@ -119,6 +155,7 @@ function EvalString({
   testSet: Pick<EvalTestSet, "sourceLocale" | "targetLocale">;
 }) {
   const { winner, decidedBy, sourceText } = result;
+  const loser = winner === "candidate" ? "baseline" : winner === "baseline" ? "candidate" : null;
   const why =
     decidedBy === "checks"
       ? messages.byChecks
@@ -159,6 +196,7 @@ function EvalString({
             }
           >
             <Answer answer={result[role]} source={sourceText} locale={targetLocale} />
+            {role === loser ? <Verdict result={result} /> : null}
           </DescriptionItem>
         ))}
         <DescriptionItem label={<FormattedMessage {...messages.reference} />}>
@@ -182,6 +220,32 @@ function EvalString({
   );
 }
 
+/** What the judge found wrong with a translation. */
+function Verdict({ result: { problem, reason } }: { result: EvalStringResult }) {
+  const intl = useIntl();
+  const kind = problem ? intl.formatMessage(evalProblemMessages[problem]) : null;
+  if (!kind && !reason) return null;
+  return (
+    <Text size="xsmall" tone="subtle" breakBehavior="anywhere">
+      {kind && reason ? (
+        <FormattedMessage
+          {...messages.verdict}
+          values={{ kind, reason: <ReasonText key="reason" text={reason} /> }}
+        />
+      ) : (
+        (kind ?? <ReasonText text={reason!} />)
+      )}
+    </Text>
+  );
+}
+
+/** The judge writes in English, whatever the app's language is. */
+const ReasonText = ({ text }: { text: string }) => (
+  <Text tagName="span" size="xsmall" tone="subtle" lang="en" dir="auto">
+    {text}
+  </Text>
+);
+
 function Answer({
   answer,
   source,
@@ -204,7 +268,7 @@ function Answer({
         <MessageText text={answer.text} source={source} />
       </Text>
       {answer.status === ACCEPTED ? null : (
-        <Badge size="xs" appearance="muted" intent="destructive">
+        <Badge appearance="muted" intent="destructive">
           <FormattedMessage {...messages.broken} />
         </Badge>
       )}

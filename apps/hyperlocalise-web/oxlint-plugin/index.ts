@@ -29,6 +29,7 @@ import smallText from "./rules/small-text.ts";
 import noHandMadeHistory from "./rules/no-hand-made-history.ts";
 import noHandMadeListTable from "./rules/no-hand-made-list-table.ts";
 import noLoadingWords from "./rules/no-loading-words.ts";
+import noHandMadeReorder from "./rules/no-hand-made-reorder.ts";
 import noHandMadeScrollList from "./rules/no-hand-made-scroll-list.ts";
 import noHandMadeSelectionBar from "./rules/no-hand-made-selection-bar.ts";
 import noHardCodedText from "./rules/no-hard-coded-text.ts";
@@ -88,6 +89,7 @@ export default definePlugin({
     "no-hand-made-history": noHandMadeHistory,
     "no-hand-made-list-table": noHandMadeListTable,
     "no-loading-words": noLoadingWords,
+    "no-hand-made-reorder": noHandMadeReorder,
     "no-hand-made-scroll-list": noHandMadeScrollList,
     "no-hand-made-selection-bar": noHandMadeSelectionBar,
     "ai-button-cost": aiButtonCost,

@@ -12,14 +12,7 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
-import {
-  CaretDownIcon,
-  CaretUpIcon,
-  PencilSimpleIcon,
-  PlusIcon,
-  TrashIcon,
-} from "@phosphor-icons/react";
-import type { MouseEvent } from "react";
+import { PencilSimpleIcon, PlusIcon, TrashIcon } from "@phosphor-icons/react";
 import { FormattedMessage, useIntl } from "react-intl";
 
 import { SettingsItem } from "@/components/settings/settings-item";
@@ -30,11 +23,11 @@ import { useDoneMark } from "@/components/ui/done-mark";
 import { doneMarkMessages } from "@/components/ui/done-mark.messages";
 import { Empty, EmptyDescription, EmptyHeader, EmptyTitle } from "@/components/ui/empty";
 import { useFailureNotice } from "@/components/ui/failure-notice";
-import { Box } from "@/components/ui/layout/box";
 import { Row } from "@/components/ui/layout/row";
 import { LoadError } from "@/components/ui/load-error";
 import { LoadingRows } from "@/components/ui/loading-shapes";
 import { PageHeader } from "@/components/ui/page-header";
+import { SortableArrows, SortableHandle, SortableList } from "@/components/ui/sortable-list";
 import { Text } from "@/components/ui/typography";
 import { useAction } from "@/hooks/use-action";
 import { useRemovedRow } from "@/hooks/use-removed-row";
@@ -44,7 +37,6 @@ import type { CustomField } from "./custom-field";
 import { definingFieldsMessages as messages } from "./defining-fields.messages";
 import { fieldTypes } from "./field-type";
 import { useFieldDialogs, type CustomFieldActions } from "./use-field-dialogs";
-import { useMovedRows } from "./use-moved-rows";
 
 /** The choices named under a field. The dialog has the rest. */
 const NAMED_CHOICES = 6;
@@ -77,7 +69,6 @@ export function CustomFieldsPageView({
   const done = useDoneMark();
   const listFailure = useFailureNotice();
   const removed = useRemovedRow(fields ?? NO_FIELDS, fieldKey);
-  const movedRows = useMovedRows(removed.rows.map(fieldKey).join());
   const dialogs = useFieldDialogs({
     fields: fields ?? NO_FIELDS,
     usedOn: NEW_FIELD_USED_ON,
@@ -91,22 +82,12 @@ export function CustomFieldsPageView({
   });
   const reorder = useAction({
     onStart: listFailure.clear,
-    run: actions.reorder,
-    onFail: (_input, error) => {
-      // The app puts the old order back, so the rows go back the way they came.
-      movedRows.beforeMove();
-      listFailure.show(intl.formatMessage(messages.orderFailed), error);
-    },
+    run: ({ fieldIds }: { fieldIds: string[]; movedId: string }) => actions.reorder(fieldIds),
+    onDone: (_result, { movedId }) =>
+      done.show(intl.formatMessage(doneMarkMessages.moved), movedId),
+    // The app puts the old order back, so the rows go back the way they came.
+    onFail: (_input, error) => listFailure.show(intl.formatMessage(messages.orderFailed), error),
   });
-  const ids = (fields ?? NO_FIELDS).map(fieldKey);
-  const move = (field: CustomField, by: -1 | 1, event: MouseEvent) => {
-    // A press of a key has no click count. Its result shows at once.
-    if (event.detail > 0) {
-      movedRows.beforeMove();
-    }
-    const others = ids.filter((id) => id !== field.id);
-    reorder.start(others.toSpliced(ids.indexOf(field.id) + by, 0, field.id));
-  };
 
   return (
     <SettingsPageBody data-testid="page-custom-fields">
@@ -144,73 +125,61 @@ export function CustomFieldsPageView({
           description={<FormattedMessage {...messages.sectionDescription} />}
         >
           {listFailure.notice}
-          <Box role="list" ref={movedRows.ref}>
-            {removed.rows.map((field) => {
+          <SortableList
+            readOnly={!canManage}
+            spacing="0"
+            items={removed.rows}
+            keyOf={fieldKey}
+            nameOf={(field) => field.name}
+            isFixed={(field) => removed.markAt(field.id) !== null}
+            onReorder={(next, moved) =>
+              reorder.start({ fieldIds: next.map(fieldKey), movedId: moved.id })
+            }
+          >
+            {(field) => {
               const removedMark = removed.markAt(field.id);
               return (
-                <Box role="listitem" key={field.id}>
-                  <SettingsItem
-                    done={removedMark ?? done.markAt(field.id)}
-                    label={<FieldName field={field} />}
-                    description={
-                      <Text tagName="span" size="inherit" tone="subtle" breakBehavior="anywhere">
-                        <FieldSummary field={field} />
-                      </Text>
-                    }
-                    // Under the name on a phone, where four buttons leave no room beside it.
-                    control="select"
-                  >
-                    {canManage && !removedMark ? (
-                      <Row spacing="0" alignY="center" width="auto">
-                        <Button
-                          type="button"
-                          size="icon-sm"
-                          variant="ghost"
-                          aria-label={intl.formatMessage(messages.moveUp, { name: field.name })}
-                          disabled={ids[0] === field.id}
-                          focusableWhenDisabled
-                          onClick={(event) => move(field, -1, event)}
-                        >
-                          <CaretUpIcon />
-                        </Button>
-                        <Button
-                          type="button"
-                          size="icon-sm"
-                          variant="ghost"
-                          aria-label={intl.formatMessage(messages.moveDown, { name: field.name })}
-                          disabled={ids.at(-1) === field.id}
-                          focusableWhenDisabled
-                          onClick={(event) => move(field, 1, event)}
-                        >
-                          <CaretDownIcon />
-                        </Button>
-                        <Button
-                          type="button"
-                          size="icon-sm"
-                          variant="ghost"
-                          aria-label={intl.formatMessage(messages.editNamed, { name: field.name })}
-                          onClick={() => dialogs.edit(field)}
-                        >
-                          <PencilSimpleIcon />
-                        </Button>
-                        <Button
-                          type="button"
-                          size="icon-sm"
-                          variant="ghost"
-                          aria-label={intl.formatMessage(messages.deleteNamed, {
-                            name: field.name,
-                          })}
-                          onClick={() => dialogs.askToDelete(field)}
-                        >
-                          <TrashIcon />
-                        </Button>
-                      </Row>
-                    ) : null}
-                  </SettingsItem>
-                </Box>
+                <SettingsItem
+                  start={<SortableHandle />}
+                  done={removedMark ?? done.markAt(field.id)}
+                  label={<FieldName field={field} />}
+                  description={
+                    <Text tagName="span" size="inherit" tone="subtle" breakBehavior="anywhere">
+                      <FieldSummary field={field} />
+                    </Text>
+                  }
+                  // Under the name on a phone, where four buttons leave no room beside it.
+                  control="select"
+                >
+                  {canManage && !removedMark ? (
+                    <Row spacing="0" alignY="center" width="auto">
+                      <SortableArrows />
+                      <Button
+                        type="button"
+                        size="icon-sm"
+                        variant="ghost"
+                        aria-label={intl.formatMessage(messages.editNamed, { name: field.name })}
+                        onClick={() => dialogs.edit(field)}
+                      >
+                        <PencilSimpleIcon />
+                      </Button>
+                      <Button
+                        type="button"
+                        size="icon-sm"
+                        variant="ghost"
+                        aria-label={intl.formatMessage(messages.deleteNamed, {
+                          name: field.name,
+                        })}
+                        onClick={() => dialogs.askToDelete(field)}
+                      >
+                        <TrashIcon />
+                      </Button>
+                    </Row>
+                  ) : null}
+                </SettingsItem>
               );
-            })}
-          </Box>
+            }}
+          </SortableList>
         </SettingsSection>
       )}
       {dialogs.element}

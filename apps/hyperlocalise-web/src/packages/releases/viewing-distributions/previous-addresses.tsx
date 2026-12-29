@@ -130,12 +130,12 @@ export function PreviousAddresses({
                     </Badge>
                   ))
                 ) : location.connectionRemoved ? (
-                  <Badge variant="outline">
+                  <Text tagName="span" size="inherit">
                     <FormattedMessage
                       {...distributionDetailMessages.connectionRemoved}
                       values={{ bucket: location.bucket ?? "" }}
                     />
-                  </Badge>
+                  </Text>
                 ) : (
                   <Badge intent="warning" appearance="muted">
                     <FormattedMessage

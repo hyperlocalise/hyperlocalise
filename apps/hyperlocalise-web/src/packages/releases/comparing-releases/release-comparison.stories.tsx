@@ -26,7 +26,6 @@ const meta = {
     distribution: liveDistribution,
     comparison: comparisonFixture,
     instead: null,
-    onBack: fn(),
   },
 } satisfies Meta<typeof ReleaseComparison>;
 
@@ -48,4 +47,4 @@ export const Loading: Story = {
   args: { comparison: undefined, instead: <ReleasesLoadingRows /> },
 };
 
-export const NotFound: Story = { render: ({ onBack }) => <ReleaseNotFound onBack={onBack} /> };
+export const NotFound: Story = { render: () => <ReleaseNotFound onBack={fn()} /> };

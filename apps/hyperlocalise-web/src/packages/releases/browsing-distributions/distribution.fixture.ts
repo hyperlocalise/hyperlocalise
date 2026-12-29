@@ -29,3 +29,35 @@ export const liveDistribution: Distribution = {
   unreleasedChanges: ["languageMapping"],
   retiredLocations: [],
 };
+
+/** One of each status, with a long name. */
+export const distributionsFixture: Distribution[] = [
+  liveDistribution,
+  {
+    ...liveDistribution,
+    id: "dist_2",
+    name: "Northwind mobile app, checkout and onboarding for returning customers",
+    format: "android_xml",
+    branchName: "feature/checkout-redesign-for-the-spring-campaign",
+    destinationId: "dest_1",
+    destinationName: "Northwind production bucket",
+    latestRelease: null,
+    manifestUrl: null,
+    unreleasedChanges: [],
+  },
+  {
+    ...liveDistribution,
+    id: "dist_3",
+    name: "iOS",
+    format: "ios_strings",
+    latestRelease: { ...liveDistribution.latestRelease!, status: "failed" },
+    unreleasedChanges: [],
+  },
+  {
+    ...liveDistribution,
+    id: "dist_4",
+    name: "Old website",
+    manifestUrl: null,
+    revokedAt: "2026-12-02T10:00:00.000Z",
+  },
+];

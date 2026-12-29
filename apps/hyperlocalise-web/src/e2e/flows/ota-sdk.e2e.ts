@@ -37,6 +37,7 @@ import { createDevice, startOtaApp } from "../helpers/ota-app";
 import {
   changeTranslation,
   createLiveDistribution,
+  distributionAction,
   openReleases,
   openReview,
   provisionReleasesFixture,
@@ -55,14 +56,14 @@ const LIVE = { greeting: "Bonjour", farewell: "Au revoir" };
 /** Shipped inside the app. `save` is never approved, so no release has it. */
 const BUNDLED_FRENCH = { greeting: "Bonjour (app)", save: "Enregistrer (app)" };
 
-/** The public hash on a distribution's open page, as someone copies it into their app. */
+/** The public hash in the address on a distribution's open page. */
 async function readPublicHash(page: Page) {
-  const hash = await page
+  const address = await page
     .getByTestId("distribution-detail")
-    .getByRole("region", { name: uiText(detailMessages.publicAccess) })
-    .getByText(/^[0-9a-f]{32}$/)
+    .getByRole("region", { name: uiText(detailMessages.details) })
+    .getByText(/[0-9a-f]{32}\/manifest\.json$/)
     .textContent();
-  return hash!.trim();
+  return address!.match(/([0-9a-f]{32})\/manifest\.json$/)![1]!;
 }
 
 describe("An app with the JavaScript SDK", () => {
@@ -125,7 +126,7 @@ describe("An app with the JavaScript SDK", () => {
 
       const revoke = await openDialog(
         page,
-        page.getByRole("button", { name: uiText(detailMessages.revoke), exact: true }),
+        await distributionAction(page, "Web app", detailMessages.revoke),
         uiText(changeMessages.revokeTitle, { name: "Web app" }),
       );
       await revoke.getByRole("button", { name: uiText(changeMessages.revokeConfirm) }).click();
@@ -211,7 +212,7 @@ describe("An app with the JavaScript SDK", () => {
 
       const rotate = await openDialog(
         page,
-        page.getByRole("button", { name: uiText(changeMessages.rotate), exact: true }),
+        await distributionAction(page, "Rotated", changeMessages.rotate),
         uiText(changeMessages.rotateTitle),
       );
       await rotate

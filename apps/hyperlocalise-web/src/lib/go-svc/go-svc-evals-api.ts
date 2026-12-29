@@ -13,6 +13,8 @@
 import type {
   BlindChoice,
   BlindPair,
+  EvalBatch,
+  EvalCosts,
   EvalJudgeCheck,
   EvalRun,
   EvalStringFilter,
@@ -88,11 +90,46 @@ export class GoSvcEvalsApi {
     });
   }
 
+  /** Starts an eval for each language. Those over the limit wait for their turn. */
+  startBatch(
+    organizationSlug: string,
+    body: {
+      projectId: string;
+      size: number;
+      languages: { targetLocale: string; name: string }[];
+      baselineVersionId: string;
+      candidateVersionId: string;
+    },
+    options: GoSvcRequestOptions = {},
+  ) {
+    return this.request.json<{ batch: EvalBatch }>(orgPath(organizationSlug, "evals", "batches"), {
+      method: "POST",
+      body,
+      ...options,
+    });
+  }
+
+  getBatch(organizationSlug: string, batchId: string, options: GoSvcRequestOptions = {}) {
+    return this.request.json<
+      {
+        batch: EvalBatch;
+        runs: EvalRun[];
+        judgeChecks: Record<string, EvalJudgeCheck>;
+      } & EvalRunParts
+    >(orgPath(organizationSlug, "evals", "batches", batchId), options);
+  }
+
+  cancelBatch(organizationSlug: string, batchId: string, options: GoSvcRequestOptions = {}) {
+    return this.request.empty(orgPath(organizationSlug, "evals", "batches", batchId, "cancel"), {
+      method: "POST",
+      ...options,
+    });
+  }
+
   getRun(organizationSlug: string, runId: string, options: GoSvcRequestOptions = {}) {
-    return this.request.json<{ run: EvalRun; judgeCheck: EvalJudgeCheck } & EvalRunParts>(
-      orgPath(organizationSlug, "evals", "runs", runId),
-      options,
-    );
+    return this.request.json<
+      { run: EvalRun; judgeCheck: EvalJudgeCheck; costs?: EvalCosts | null } & EvalRunParts
+    >(orgPath(organizationSlug, "evals", "runs", runId), options);
   }
 
   cancelRun(organizationSlug: string, runId: string, options: GoSvcRequestOptions = {}) {
@@ -112,6 +149,14 @@ export class GoSvcEvalsApi {
     return this.request.json<{ results: EvalStringResult[]; nextOffset: number | null }>(
       orgPath(organizationSlug, "evals", "runs", runId, "results"),
       { query, ...options },
+    );
+  }
+
+  /** A CSV file with every string. */
+  exportRun(organizationSlug: string, runId: string, options: GoSvcRequestOptions = {}) {
+    return this.request.download(
+      orgPath(organizationSlug, "evals", "runs", runId, "export"),
+      options,
     );
   }
 

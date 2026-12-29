@@ -111,7 +111,18 @@ type ReplicaOptions = {
    * chose to keep. Asked once for every save.
    */
   exempt?: () => (key: string) => boolean;
+  /**
+   * Whether the person has signed out. The queues are stored no more from then on, so that a change
+   * on its way does not bring back the ones that signing out deleted.
+   */
+  hasEnded?: () => boolean;
 };
+
+/** The keys of everyone's queues but this person's, whose own stay in every workspace. */
+const queuesOfOthers = (userId: string) => [
+  IDBKeyRange.upperBound([userId], true),
+  IDBKeyRange.lowerBound([userId, []], true),
+];
 
 /** Adds the edits of a queue that is no longer stored to the one that took its place. */
 function putBack(queue: Queue, lost: Queue) {
@@ -133,6 +144,7 @@ export class IndexedDbReplica implements Replica {
   private readonly rows: BrowserDatabase;
   private readonly maxBytes: number;
   private readonly exempt: NonNullable<ReplicaOptions["exempt"]>;
+  private readonly hasEnded: NonNullable<ReplicaOptions["hasEnded"]>;
   /**
    * What is stored of the caches this replica loaded or stored, by their `keys`: a new snapshot
    * has other maps, and is stored whole.
@@ -151,6 +163,7 @@ export class IndexedDbReplica implements Replica {
   constructor(name = HARMONIA_DATABASE, options: ReplicaOptions = {}) {
     this.maxBytes = options.maxBytes ?? Infinity;
     this.exempt = options.exempt ?? (() => () => false);
+    this.hasEnded = options.hasEnded ?? (() => false);
     this.queues = new BrowserDatabase(name, QUEUE_VERSION, (db) => {
       // Rows can be read again from the server. Unsent edits exist nowhere else.
       for (const store of OLD_ROWS)
@@ -356,6 +369,33 @@ export class IndexedDbReplica implements Replica {
     else await this.deleteAllRows();
   }
 
+  /** Whether anyone's edits wait here, or were refused and not dealt with yet. */
+  hasEdits(): Promise<boolean> {
+    return this.queues.run([QUEUES], "readonly", (tx) => {
+      const stored: IDBRequest<Queue[]> = tx.objectStore(QUEUES).getAll();
+      return () =>
+        stored.result.some(({ edits, rejected }) => edits.length > 0 || Boolean(rejected?.length));
+    });
+  }
+
+  /**
+   * Drops the unsent and refused edits of everyone, or of everyone but this person. They exist
+   * nowhere else. A refused one also holds what someone else wrote, and their name.
+   */
+  async clearQueues(exceptUserId?: string): Promise<void> {
+    if (exceptUserId === undefined) {
+      this.lastQueues.clear();
+      await this.queues.close();
+      await deleteIndexedDb(this.queues.name);
+      return;
+    }
+    // The database stays, since this person's edits can be on their way into it.
+    await this.queues.run([QUEUES], "readwrite", (tx) => {
+      for (const range of queuesOfOthers(exceptUserId)) tx.objectStore(QUEUES).delete(range);
+      return () => {};
+    });
+  }
+
   /** Deletes the scopes in these ranges, and the database when that leaves nothing in it. */
   private async deleteRows(ranges: IDBKeyRange[]): Promise<void> {
     const isEmptied = await this.rows.run([SCOPES, CHUNKS], "readwrite", (tx) => {
@@ -389,6 +429,7 @@ export class IndexedDbReplica implements Replica {
       const request: IDBRequest<Queue | undefined> = store.get(key);
       let queue: Queue;
       request.onsuccess = () => {
+        if (this.hasEnded()) return tx.abort();
         const known = this.lastQueues.get(last);
         // Made from this tab's copy when the browser cleared its storage. That copy can lack edits
         // of other tabs, so it gets another `storedId`, which tells them to put theirs back.

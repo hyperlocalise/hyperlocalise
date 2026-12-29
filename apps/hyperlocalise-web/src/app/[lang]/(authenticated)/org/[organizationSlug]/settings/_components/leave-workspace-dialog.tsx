@@ -16,7 +16,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 
 import { finishLeavingWorkspaceAction } from "@/app/auth/leave-workspace/actions";
 import { GoSvcClientError } from "@/lib/go-svc/go-svc-client";
-import { clearSavedRowsForSignOut } from "@/lib/harmonia/saved-rows";
+import { clearSavedDataForSignOut } from "@/lib/harmonia/saved-rows";
 import { useGoSvcClient } from "@/lib/go-svc/use-go-svc-client";
 
 import { LeaveDialog } from "@/packages/workspace/managing-members/leave-dialog";
@@ -82,7 +82,7 @@ export function LeaveWorkspaceDialog({
         // The dashboard finds the person's next workspace on its own.
       }
       // A full load: memberships and the session cookie have changed under this page.
-      if (redirectTo.startsWith("/auth/sign-out")) await clearSavedRowsForSignOut();
+      if (redirectTo.startsWith("/auth/sign-out")) await clearSavedDataForSignOut();
       window.location.assign(redirectTo);
     },
   });

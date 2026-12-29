@@ -7,11 +7,13 @@ load("//tools/itest:defs.bzl", "go_integration_test")
 go_library(
     name = "evals",
     srcs = [
+        "batch.go",
         "create.go",
         "evals.go",
         "examples.go",
         "judge.go",
         "publisher.go",
+        "report.go",
         "service.go",
         "store.go",
         "summary.go",
@@ -22,11 +24,13 @@ go_library(
     deps = [
         "//internal/aipolicy",
         "//internal/autumn",
+        "//internal/csvsafe",
         "//internal/filetranslation/chunktranslate",
         "//internal/filetranslation/joblifecycle",
         "//internal/filetranslation/pipeline",
         "//internal/filetranslation/projecttm",
         "//internal/filetranslation/promptctx",
+        "//internal/filetranslation/reportcapture",
         "//internal/i18n/memoryinterchange",
         "//internal/i18n/translator",
         "@com_github_aws_aws_sdk_go_v2_config//:config",

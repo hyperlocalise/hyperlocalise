@@ -12,7 +12,8 @@ The distributions of a project: which ones there are and whether apps get them.
 <DistributionList
   distributions={distributions}
   canManage
-  onOpen={open}
+  views={views}
+  distributionLink={(distribution) => <Link href={hrefOf(distribution)} />}
   onReview={review}
   {...rest}
 />

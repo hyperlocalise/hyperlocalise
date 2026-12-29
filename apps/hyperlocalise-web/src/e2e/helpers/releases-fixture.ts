@@ -14,6 +14,7 @@ import { distributionsMessages } from "@/packages/releases/browsing-distribution
 import { CreateBucketCommand, S3Client } from "@aws-sdk/client-s3";
 import { and, eq } from "drizzle-orm";
 import type { Page } from "playwright";
+import type { MessageDescriptor } from "react-intl";
 import { expect } from "vite-plus/test";
 
 import { DEFAULT_APP_LOCALE, type AppLocale } from "@/lib/app-i18n/locales";
@@ -298,8 +299,6 @@ export async function openReview(page: Page, name: string, options: { isFirst?: 
       ),
       exact: true,
     })
-    // The header has this button, and the setup steps below may repeat it.
-    .first()
     .click();
   const dialog = page.getByRole("dialog", {
     name: uiText(releaseReviewDialogMessages.title, { name }),
@@ -308,6 +307,23 @@ export async function openReview(page: Page, name: string, options: { isFirst?: 
     .getByRole("group", { name: uiText(releaseReviewDialogMessages.changeFilterLabel) })
     .waitFor({ state: "visible", timeout: RELEASE_TIMEOUT_MS });
   return dialog;
+}
+
+/** Opens the "…" menu of a distribution's row, or of its own page, and returns one of its actions. */
+export async function distributionAction(
+  page: Page,
+  name: string,
+  action: MessageDescriptor,
+  on: "list" | "page" = "page",
+) {
+  await distributionMenu(page, name, on).click();
+  return page.getByRole("menuitem", { name: uiText(action), exact: true });
+}
+
+export function distributionMenu(page: Page, name: string, on: "list" | "page" = "page") {
+  const label =
+    on === "list" ? distributionsMessages.rowMenu : distributionDetailMessages.moreActions;
+  return page.getByRole("button", { name: uiText(label, { name }), exact: true });
 }
 
 type SeededVariant = {

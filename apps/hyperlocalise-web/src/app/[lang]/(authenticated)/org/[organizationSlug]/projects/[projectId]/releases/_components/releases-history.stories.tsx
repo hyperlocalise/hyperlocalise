@@ -21,6 +21,11 @@ import type {
   OtaReleaseHistoryPage,
 } from "@/lib/ota/release-history";
 
+import { distributionsFixture } from "@/packages/releases/browsing-distributions/distribution.fixture";
+import { deliveryFixture } from "@/packages/releases/delivering-languages/distribution-delivery.fixture";
+import { nextReleaseFixture } from "@/packages/releases/reviewing-releases/release-review.fixture";
+
+import { hyperlabPopulatedMswHandlers } from "../../../../hyperlab/_components/hyperlab-msw-handlers";
 import { ReleasesOverviewPageContent } from "./releases-overview-page-content";
 
 const API = "*/api/orgs/acme/projects/project_1/ota-distributions";
@@ -179,6 +184,8 @@ const handlers = [
   http.get(`${API}/activity`, () => HttpResponse.json(activity)),
   http.get(`${API}/dist_1/releases`, () => HttpResponse.json(history)),
   http.get(`${API}/dist_1/releases/release_24/comparison`, () => HttpResponse.json({ comparison })),
+  http.get(`${API}/dist_1/delivery`, () => HttpResponse.json({ delivery: deliveryFixture })),
+  http.get(`${API}/dist_1/review`, () => HttpResponse.json({ review: nextReleaseFixture })),
   http.get(`${API}/dist_1/impact`, () =>
     HttpResponse.json({ impact: { live: null, experiments: [] } }),
   ),
@@ -210,11 +217,30 @@ const meta = {
 export default meta;
 type Story = StoryObj<typeof meta>;
 
-export const History: Story = {
-  parameters: at({ distribution: "dist_1", view: "history" }),
+/** The page as it opens, on its list. */
+export const Distributions: Story = {
+  parameters: {
+    ...at({}),
+    msw: {
+      handlers: [
+        http.get(API, () => HttpResponse.json({ ...list, distributions: distributionsFixture })),
+        ...handlers,
+        ...hyperlabPopulatedMswHandlers,
+      ],
+    },
+  },
   play: async ({ canvas }) => {
-    await expect(await canvas.findByText("Release 24")).toBeInTheDocument();
-    await expect(canvas.getByText("24 releases")).toBeInTheDocument();
+    await expect(
+      await canvas.findByRole("link", { name: "Website production" }),
+    ).toBeInTheDocument();
+  },
+};
+
+export const History: Story = {
+  parameters: at({ distribution: "dist_1" }),
+  play: async ({ canvas }) => {
+    await expect((await canvas.findAllByText("Release 24"))[0]).toBeInTheDocument();
+    await expect(await canvas.findByText("24 releases")).toBeInTheDocument();
   },
 };
 

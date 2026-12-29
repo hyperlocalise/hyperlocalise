@@ -119,21 +119,6 @@ export const glossaryProjectsDialogMessages = defineMessages({
     id: "RpEDXsm1Ya",
     description: "Marks the glossary being edited in the order",
   },
-  drag: {
-    defaultMessage: "Drag {name} to a new place",
-    id: "CkvkYyTjcn",
-    description: "Accessible label of the drag handle of a glossary",
-  },
-  moveUp: {
-    defaultMessage: "Move {name} up",
-    id: "1tMsRVCHsc",
-    description: "Accessible label of the button that raises a glossary’s priority",
-  },
-  moveDown: {
-    defaultMessage: "Move {name} down",
-    id: "WESJpV4NY6",
-    description: "Accessible label of the button that lowers a glossary’s priority",
-  },
   remove: {
     defaultMessage: "Remove",
     id: "NMEH+kRxRB",

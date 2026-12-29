@@ -31,15 +31,21 @@ describe("distribution location", () => {
   it.each([
     { distributionId: null, view: "overview", releaseId: null },
     { distributionId: "a", view: "overview", releaseId: null },
-    { distributionId: "a", view: "history", releaseId: null },
     { distributionId: "a", view: "history", releaseId: "r1" },
-    { distributionId: "a", view: "delivery", releaseId: null },
     { distributionId: "a", view: "mapping", releaseId: null },
     { distributionId: "a", view: "integration", releaseId: null },
   ] as const)("survives the URL: %o", (location) => {
     expect(
       readDistributionLocation(new URLSearchParams(distributionLocationSearch(location))),
     ).toEqual(location);
+  });
+
+  it.each(["history", "delivery"])("opens the page itself for an old link to %s", (view) => {
+    expect(readDistributionLocation(new URLSearchParams({ distribution: "a", view }))).toEqual({
+      distributionId: "a",
+      view: "overview",
+      releaseId: null,
+    });
   });
 
   it("clears an open release and leaves other params alone", () => {

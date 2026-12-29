@@ -20,11 +20,6 @@ export const distributionIntegrationMessages = defineMessages({
     id: "otxmjBpacg",
     description: "Tab on a distribution page with setup steps for apps",
   },
-  title: {
-    defaultMessage: "Connect your app",
-    id: "4UwZAU53Do",
-    description: "Heading of the integration tab",
-  },
   documentation: {
     defaultMessage: "SDK documentation",
     id: "OCktuUta4F",
@@ -380,5 +375,10 @@ export const distributionIntegrationMessages = defineMessages({
     defaultMessage: "Its URLs answer 404. Connect your app to another distribution.",
     id: "vcuZPLRFTT",
     description: "Text of the integration tab after a revoke",
+  },
+  title: {
+    defaultMessage: "What your app needs",
+    id: "FJDWu0q/QT",
+    description: "Heading above the public addresses of a distribution",
   },
 });
