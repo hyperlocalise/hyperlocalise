@@ -327,6 +327,7 @@ export const ContentEditorSideBySideVirtualList = observer(
     focusedSegmentId,
     dirtySegmentIds,
     canEdit,
+    focusedNeedsReviewer = false,
     loadingSegmentIds,
     isApproving = false,
     isSavingDraft = false,
@@ -389,6 +390,8 @@ export const ContentEditorSideBySideVirtualList = observer(
     focusedSegmentId: string;
     dirtySegmentIds?: ReadonlySet<string>;
     canEdit: boolean;
+    /** The focused string is approved, and the person cannot approve in its language. */
+    focusedNeedsReviewer?: boolean;
     loadingSegmentIds?: ReadonlySet<string>;
     isApproving?: boolean;
     isSavingDraft?: boolean;
@@ -739,6 +742,7 @@ export const ContentEditorSideBySideVirtualList = observer(
                     }
                     pluralForms={pluralForms}
                     canEdit={canEdit}
+                    needsReviewer={isFocused && focusedNeedsReviewer}
                     isTargetLoading={loadingSegmentIds?.has(segment.id) ?? false}
                     isApproving={isApproving && isFocused}
                     isSavingDraft={isSavingDraft && isFocused}

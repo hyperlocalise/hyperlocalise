@@ -639,7 +639,7 @@ func TestEditorCatImageUploadValidation(t *testing.T) {
 }
 
 func TestEditorCatImageUrlTranslationRegenerateFetchAndApprovedLock(t *testing.T) {
-	api, scope := editorCatTestAPI(t, "translator")
+	api, scope := editorCatTestAPI(t, "developer")
 	meter := &stubIrisMeter{features: true, tokens: true}
 	api.ai = &irisGenerationAPI{provider: &stubIrisProvider{outputs: []irisProviderOutput{{Bytes: []byte("png")}}}, meter: meter}
 	fileID := mustEditorCatSourceFile(t, scope, "locales/en.json")
@@ -813,6 +813,7 @@ func TestEditorCatImageUrlTranslationUploadRecordsRevisionAndRespectsKeyLock(t *
 	api.objects = visualContextObjectRegistry(t)
 	fileID := mustEditorCatSourceFile(t, scope, "locales/en.json")
 	keyID := mustEditorCatKey(t, scope, fileID, "hero", "https://cdn.example/hero.png")
+	editorCatGiveTask(t, scope, "fr-FR")
 	png := mustVisualContextPNG(t, 4, 4)
 	upload := func() *httptest.ResponseRecorder {
 		return editorCatMultipartScope(t, api, scope, http.MethodPost, editorCatPathFor(scope, "/files/detail/cat/images/upload"), map[string]string{

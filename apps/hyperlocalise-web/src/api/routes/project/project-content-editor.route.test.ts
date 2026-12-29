@@ -850,6 +850,58 @@ describe("project file CAT routes", () => {
     },
   );
 
+  it.each(["translator", "developer"] as const)(
+    "holds a %s's image upload for a string to the editor's job rule",
+    async (role) => {
+      const { identity, project, organization } = await projectFixture.createStoredProjectFixture();
+      const member = projectFixture.createWorkosIdentityForOrganization(
+        identity.organization,
+        role,
+      );
+      const headers = await projectFixture.authHeadersFor(member);
+      const userId = globalThis.__testApiAuthContext!.user.localUserId;
+      await db
+        .insert(schema.teamMemberships)
+        .values({ teamId: project.teamId!, userId, role: "member" })
+        .onConflictDoNothing();
+      const sourcePath = "locales/en.json";
+      const sourceFile = await ensureRepositorySourceFile({
+        organizationId: organization.id,
+        projectId: project.id,
+        sourcePath,
+      });
+      await upsertProjectTranslationKeysFromEntries({
+        organizationId: organization.id,
+        projectId: project.id,
+        repositorySourceFileId: sourceFile.id,
+        entries: [{ key: "hero", text: "https://cdn.example/hero.png", context: null }],
+      });
+      const [key] = await db
+        .select({ id: schema.projectTranslationKeys.id })
+        .from(schema.projectTranslationKeys)
+        .where(eq(schema.projectTranslationKeys.repositorySourceFileId, sourceFile.id));
+      const form = new FormData();
+      form.set("sourcePath", sourcePath);
+      form.set("targetLocale", "fr-FR");
+      form.set("externalStringId", key!.id);
+      form.set(
+        "file",
+        new File([Uint8Array.from([137, 80, 78, 71])], "a.png", { type: "image/png" }),
+      );
+      const response = await app.request(
+        `/api/orgs/${encodeURIComponent(identity.organization.slug ?? "missing-slug")}/projects/${encodeURIComponent(project.id)}/files/detail/cat/images/upload`,
+        { method: "POST", headers, body: form },
+      );
+      const { error } = (await response.json()) as { error?: string };
+      if (role === "translator") {
+        expect([response.status, error]).toEqual([403, "outside_assigned_task"]);
+      } else {
+        expect(error).not.toBe("outside_assigned_task");
+        expect(response.status).not.toBe(403);
+      }
+    },
+  );
+
   it.each(["developer", "reviewer"] as const)(
     "holds a %s's change of an approved image to the editor's approval rule",
     async (role) => {

@@ -97,6 +97,28 @@ describe("ContentEditorFileViewPanel", () => {
     expect(screen.queryByText("Ada Lovelace is on this string")).not.toBeInTheDocument();
   });
 
+  it.each(["image", "video", "docx"] as const)(
+    "asks for a reviewer once at an approved %s, without the buttons that replace it",
+    (viewerId) => {
+      render(
+        <ContentEditorTestProviders>
+          <ContentEditorFileViewPanel
+            segment={imageSegment({ status: "reviewed" })}
+            viewerId={viewerId}
+            canEdit={false}
+            canApprove={false}
+            needsReviewer
+            onUpload={vi.fn()}
+            onRegenerate={vi.fn()}
+            onEditImage={vi.fn()}
+          />
+        </ContentEditorTestProviders>,
+      );
+      expect(screen.getAllByText(/Ask a reviewer to change it/)).toHaveLength(1);
+      expect(screen.queryByRole("button", { name: /upload|regenerate|localise/i })).toBeNull();
+    },
+  );
+
   it("shows everyone in a document edited as a whole", () => {
     vi.stubGlobal(
       "fetch",

@@ -28,6 +28,7 @@ import {
 import { PlanWayOutButton } from "@/components/ui/plan-limit";
 import { Button } from "@/components/ui/button";
 import { LockedNote } from "@/components/ui/locked";
+import { AskReviewerNote } from "@/packages/content-editor/translating-media/ask-reviewer-note";
 import { Box } from "@/components/ui/layout/box";
 import { Row } from "@/components/ui/layout/row";
 import { Rows } from "@/components/ui/layout/rows";
@@ -91,6 +92,8 @@ export function ContentEditorVideoWorkspace(props: {
   targetLocale: string;
   sourcePaneVisible: boolean;
   canEdit: boolean;
+  /** `canEdit` is false because the translation is approved and the person cannot approve it. */
+  needsReviewer?: boolean;
   isBusy: boolean;
   isLoading: boolean;
   actions: ReactNode;
@@ -582,9 +585,13 @@ export function ContentEditorVideoWorkspace(props: {
         <>
           {props.canEdit ? null : (
             <Box padding="2u" paddingBottom="0">
-              <LockedNote kind="viewOnly">
-                <FormattedMessage {...messages.askToChange} />
-              </LockedNote>
+              {props.needsReviewer ? (
+                <AskReviewerNote />
+              ) : (
+                <LockedNote kind="viewOnly">
+                  <FormattedMessage {...messages.askToChange} />
+                </LockedNote>
+              )}
             </Box>
           )}
           {refinements.status === "loading" ? (

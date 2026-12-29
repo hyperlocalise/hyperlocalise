@@ -1313,6 +1313,26 @@ function approvedTranslationResponse(c: Context<{ Variables: AuthVariables }>) {
   );
 }
 
+/** A refusal when no open job of a translator covers the string, as for a save of its text. */
+async function outsideAssignedTaskResponse(
+  c: Context<{ Variables: AuthVariables }>,
+  input: { projectId: string; translationKeyId: string; targetLocale: string },
+) {
+  const inOwnTask = await taskRuleAllowsStringWrite({
+    ...input,
+    organizationId: c.var.auth.organization.localOrganizationId,
+    userId: c.var.auth.user.localUserId,
+    role: c.var.auth.membership.role,
+  });
+  return inOwnTask
+    ? null
+    : sharedForbiddenResponse(
+        c,
+        "outside_assigned_task",
+        "This string is not part of an open job of yours in this language",
+      );
+}
+
 function mediaVariantMutationErrorResponse(
   c: Context<{ Variables: AuthVariables }>,
   code: string,
@@ -1725,20 +1745,13 @@ export function createProjectRoutes(options: CreateProjectRoutesOptions = {}) {
           ) {
             return projectForbiddenResponse(c);
           }
-          const inOwnTask = await taskRuleAllowsStringWrite({
-            organizationId: c.var.auth.organization.localOrganizationId,
+          const outsideTask = await outsideAssignedTaskResponse(c, {
             projectId: params.projectId,
-            userId: c.var.auth.user.localUserId,
-            role,
             translationKeyId: body.externalStringId,
             targetLocale: body.targetLocale,
           });
-          if (!inOwnTask) {
-            return sharedForbiddenResponse(
-              c,
-              "outside_assigned_task",
-              "This string is not part of an open job of yours in this language",
-            );
+          if (outsideTask) {
+            return outsideTask;
           }
 
           const translation = await saveNativeProjectContentEditorTranslation({
@@ -2937,6 +2950,15 @@ export function createProjectRoutes(options: CreateProjectRoutesOptions = {}) {
           );
         }
 
+        const outsideTask = await outsideAssignedTaskResponse(c, {
+          projectId: params.projectId,
+          translationKeyId: body.externalStringId,
+          targetLocale: body.targetLocale,
+        });
+        if (outsideTask) {
+          return outsideTask;
+        }
+
         const translationKey = await getNativeContentEditorTranslationKey({
           organizationId,
           projectId: params.projectId,
@@ -3580,6 +3602,15 @@ export function createProjectRoutes(options: CreateProjectRoutesOptions = {}) {
             "external_string_id_required",
             "externalStringId is required for URL-backed image upload",
           );
+        }
+
+        const outsideTask = await outsideAssignedTaskResponse(c, {
+          projectId: params.projectId,
+          translationKeyId: externalStringId,
+          targetLocale,
+        });
+        if (outsideTask) {
+          return outsideTask;
         }
 
         const translationKey = await getNativeContentEditorTranslationKey({

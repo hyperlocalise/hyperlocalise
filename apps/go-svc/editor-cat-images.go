@@ -570,6 +570,9 @@ func (api *editorCatAPI) regenerateImageUrlTranslation(
 	if err != nil {
 		return nil, 0, err
 	}
+	if err := requireTranslatorTaskKeys(r.Context(), api.Pool, actor, project.ID, targetLocale, []string{translationKeyID}); err != nil {
+		return nil, 0, err
+	}
 	var existingStatus string
 	err = api.Pool.QueryRow(r.Context(), `
         select status from project_translations
@@ -691,6 +694,9 @@ func (api *editorCatAPI) replaceImageUrlTranslationBytes(
 		return nil, 0, editorCatFailure(400, "translation_key_not_found", "Translation key not found")
 	}
 	if err != nil {
+		return nil, 0, err
+	}
+	if err := requireTranslatorTaskKeys(r.Context(), api.Pool, actor, project.ID, targetLocale, []string{translationKeyID}); err != nil {
 		return nil, 0, err
 	}
 	var existingStatus string

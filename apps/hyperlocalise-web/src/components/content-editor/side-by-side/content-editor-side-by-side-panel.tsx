@@ -114,6 +114,7 @@ export const ContentEditorSideBySidePanel = observer(function ContentEditorSideB
   dirtySegmentIds,
   loadingSegmentIds,
   canEditTranslations,
+  focusedNeedsReviewer,
   isPostingComment,
   isLookingUpContext,
   isApproving = false,
@@ -183,6 +184,7 @@ export const ContentEditorSideBySidePanel = observer(function ContentEditorSideB
   dirtySegmentIds?: ReadonlySet<string>;
   loadingSegmentIds?: ReadonlySet<string>;
   canEditTranslations: boolean;
+  focusedNeedsReviewer?: boolean;
   isPostingComment: boolean;
   isLookingUpContext: boolean;
   isApproving?: boolean;
@@ -346,6 +348,7 @@ export const ContentEditorSideBySidePanel = observer(function ContentEditorSideB
                 focusedSegmentId={focusedSegmentId}
                 dirtySegmentIds={dirtySegmentIds}
                 canEdit={canEditTranslations}
+                focusedNeedsReviewer={focusedNeedsReviewer}
                 loadingSegmentIds={loadingSegmentIds}
                 isApproving={isApproving}
                 isSavingDraft={isSavingDraft}

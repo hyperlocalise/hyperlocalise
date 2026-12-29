@@ -410,6 +410,7 @@ func TestEditorCatApprovedImageNeedsApproveRight(t *testing.T) {
 				stringFileID := mustEditorCatSourceFile(t, scope, "a.json")
 				keyID := mustEditorCatKey(t, scope, stringFileID, "hero", "https://cdn.example/hero.png")
 				mustEditorCatTranslation(t, scope, keyID, "fr", "https://cdn.example/old.png", "approved")
+				editorCatGiveTask(t, scope, "fr")
 
 				images := editorCatPathFor(scope, "/files/detail/cat/images/")
 				fields := map[string]string{"sourcePath": "hero.png", "targetLocale": "fr", "force": "true"}
