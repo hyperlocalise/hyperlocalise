@@ -1125,6 +1125,38 @@ func TestPresenceHidesOthersFromVendors(t *testing.T) {
 	require.ElementsMatch(t, []string{"ada", "teammate"}, users)
 }
 
+// A refresh sends the scope's peers to every subscription in presenceLocal, so a vendor's must have
+// its team before it is there.
+func TestJoinPresenceSetsTheVendorTeamFirst(t *testing.T) {
+	h, _, _ := presenceHarnessFor(t, fakePeople{Person{Name: "Ada Lovelace", VendorTeamID: "team-1"}}, 0)
+	ctx, cancel := context.WithCancel(t.Context())
+	sub := &subscription{
+		c:           &connection{g: h.gateway, id: "vendor"},
+		scope:       testScope,
+		presenceKey: "another file",
+		ctx:         ctx,
+		cancel:      cancel,
+	}
+	isListed := func() bool {
+		h.gateway.mu.Lock()
+		defer h.gateway.mu.Unlock()
+		return len(h.gateway.presenceLocal[sub.presenceKey]) > 0
+	}
+	// Holds the subscription where it is about to get its team.
+	sub.mu.Lock()
+	joined := make(chan struct{})
+	go func() {
+		defer close(joined)
+		sub.joinPresence()
+	}()
+	require.Never(t, isListed, 100*time.Millisecond, 5*time.Millisecond, "listed before its vendor team was known")
+	cancel() // so that it sends nothing on a connection that is not open
+	sub.mu.Unlock()
+	<-joined
+	require.True(t, isListed())
+	require.Equal(t, "team-1", sub.peer.VendorTeamID)
+}
+
 func TestQuietClientLeavesPresence(t *testing.T) {
 	_, presence, c := presenceHarnessFor(t, fakePeople{}, 80*time.Millisecond)
 	scope := scopeKey(testScope)
