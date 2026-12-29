@@ -47,6 +47,15 @@ func editorCatVariantBoundToOtherSourceFile(boundFileID, requestedFileID string)
 	return bound != "" && requested != "" && bound != requested
 }
 
+// rejectApprovedEditorCatFile refuses to replace an approved file or image without force, and for
+// someone who cannot approve in its locale even with it.
+func rejectApprovedEditorCatFile(actor editorCatActor, targetLocale, status string, force bool) error {
+	if status == "approved" && !force {
+		return editorCatFailure(400, "approved_locked", "Approved variants cannot be changed without force")
+	}
+	return rejectEditorCatApproved(actor, &editorCatTranslationSnapshot{Status: status}, targetLocale)
+}
+
 func editorCatVariantBranchConflict() error {
 	return editorCatFailure(http.StatusConflict, "variant_branch_conflict", "This localized file belongs to another version branch.")
 }
@@ -332,8 +341,8 @@ func (api *editorCatAPI) editImage(r *http.Request, actor editorCatActor, projec
 	if baseFileID := editorCatBaseFileID(form.Value); baseFileID != nil && *baseFileID != storedFileID {
 		return nil, 0, editorCatStaleFile(actor, project, storedFileID)
 	}
-	if variantStatus == "approved" && !force {
-		return nil, 0, editorCatFailure(400, "approved_locked", "Approved variants cannot be changed without force")
+	if err := rejectApprovedEditorCatFile(actor, targetLocale, variantStatus, force); err != nil {
+		return nil, 0, err
 	}
 	edited, usage, err := api.runEditorCatImageEdit(r, actor, project, sourcePath, targetLocale, request, imageBytes, imageType, maskBytes, references)
 	if err != nil {
@@ -476,8 +485,8 @@ func (api *editorCatAPI) replaceVideoVariantBytes(
 	if editorCatVariantBoundToOtherSourceFile(boundFileID, sourceFileID) {
 		return nil, 0, editorCatVariantBranchConflict()
 	}
-	if status == "approved" && !force {
-		return nil, 0, editorCatFailure(400, "approved_locked", "Approved variants cannot be changed without force")
+	if err := rejectApprovedEditorCatFile(actor, targetLocale, status, force); err != nil {
+		return nil, 0, err
 	}
 	if baseFileID != nil && *baseFileID != currentFileID {
 		same, err := api.sameEditorCatStoredContent(r.Context(), actor.OrganizationID, currentFileID, content)
@@ -521,8 +530,8 @@ func (api *editorCatAPI) regenerateFileBackedImageVariant(
 	if editorCatVariantBoundToOtherSourceFile(boundFileID, sourceFileID) {
 		return nil, 0, editorCatVariantBranchConflict()
 	}
-	if status == "approved" && !force {
-		return nil, 0, editorCatFailure(400, "approved_locked", "Approved variants cannot be changed without force")
+	if err := rejectApprovedEditorCatFile(actor, targetLocale, status, force); err != nil {
+		return nil, 0, err
 	}
 	sourceBytes, sourceType, sourceName, err := api.loadEditorCatRepositoryImageBytes(r, actor, project, sourceFileID)
 	if err != nil {
@@ -570,8 +579,8 @@ func (api *editorCatAPI) regenerateImageUrlTranslation(
 	if err != nil && !errors.Is(err, pgx.ErrNoRows) {
 		return nil, 0, err
 	}
-	if existingStatus == "approved" && !force {
-		return nil, 0, editorCatFailure(400, "approved_locked", "Approved variants cannot be changed without force")
+	if err := rejectApprovedEditorCatFile(actor, targetLocale, existingStatus, force); err != nil {
+		return nil, 0, err
 	}
 	imageBytes, contentType, filename, err := editorCatFetchImageURL(r.Context(), strings.TrimSpace(sourceText))
 	if err != nil {
@@ -633,8 +642,8 @@ func (api *editorCatAPI) replaceImageVariantBytes(
 	if editorCatVariantBoundToOtherSourceFile(boundFileID, sourceFileID) {
 		return nil, 0, editorCatVariantBranchConflict()
 	}
-	if status == "approved" && !force {
-		return nil, 0, editorCatFailure(400, "approved_locked", "Approved variants cannot be changed without force")
+	if err := rejectApprovedEditorCatFile(actor, targetLocale, status, force); err != nil {
+		return nil, 0, err
 	}
 	if baseFileID != nil && *baseFileID != currentFileID {
 		same, err := api.sameEditorCatStoredContent(r.Context(), actor.OrganizationID, currentFileID, content)
@@ -693,8 +702,8 @@ func (api *editorCatAPI) replaceImageUrlTranslationBytes(
 	if err != nil && !errors.Is(err, pgx.ErrNoRows) {
 		return nil, 0, err
 	}
-	if existingStatus == "approved" && !force {
-		return nil, 0, editorCatFailure(400, "approved_locked", "Approved variants cannot be changed without force")
+	if err := rejectApprovedEditorCatFile(actor, targetLocale, existingStatus, force); err != nil {
+		return nil, 0, err
 	}
 	storedID, assetURL, err := api.insertEditorCatStoredOutput(r, actor, project, filename, content, contentType, map[string]any{
 		"imageLocalizationManualUpload": true,
@@ -1041,19 +1050,21 @@ func (api *editorCatAPI) updateEditorCatImageVariantStored(
             or repository_source_file_id = nullif($8, '')::uuid
           )
           and ($9::text is null or stored_file_id is not distinct from nullif($9::text, ''))
+          and ($10::boolean or status <> 'approved')
         returning id, status`,
-		actor.OrganizationID, project.ID, sourcePath, targetLocale, storedFileID, status, provenance, strings.TrimSpace(sourceFileID), baseFileID,
+		actor.OrganizationID, project.ID, sourcePath, targetLocale, storedFileID, status, provenance, strings.TrimSpace(sourceFileID), baseFileID, actor.CanApproveLocale(targetLocale),
 	).Scan(&id, &variantStatus)
 	if errors.Is(err, pgx.ErrNoRows) {
-		if baseFileID != nil {
-			// Someone else's save landed after this one was checked.
-			_, currentFileID, _, stateErr := api.editorCatImageVariantState(r, actor, project, sourcePath, targetLocale)
-			if stateErr != nil {
-				return nil, 0, stateErr
-			}
-			if currentFileID != *baseFileID {
-				return nil, 0, editorCatStaleFile(actor, project, currentFileID)
-			}
+		// Someone else's save or approval landed after this one was checked.
+		currentStatus, currentFileID, _, stateErr := api.editorCatImageVariantState(r, actor, project, sourcePath, targetLocale)
+		if stateErr != nil {
+			return nil, 0, stateErr
+		}
+		if baseFileID != nil && currentFileID != *baseFileID {
+			return nil, 0, editorCatStaleFile(actor, project, currentFileID)
+		}
+		if err := rejectApprovedEditorCatFile(actor, targetLocale, currentStatus, true); err != nil {
+			return nil, 0, err
 		}
 		return nil, 0, editorCatFailure(400, "variant_not_found", "File variant not found")
 	}
@@ -1120,19 +1131,21 @@ func (api *editorCatAPI) updateEditorCatVideoVariantStored(
             or repository_source_file_id = nullif($8, '')::uuid
           )
           and ($9::text is null or stored_file_id is not distinct from nullif($9::text, ''))
+          and ($10::boolean or status <> 'approved')
         returning id, status`,
-		actor.OrganizationID, project.ID, sourcePath, targetLocale, storedFileID, status, provenance, strings.TrimSpace(sourceFileID), baseFileID,
+		actor.OrganizationID, project.ID, sourcePath, targetLocale, storedFileID, status, provenance, strings.TrimSpace(sourceFileID), baseFileID, actor.CanApproveLocale(targetLocale),
 	).Scan(&id, &variantStatus)
 	if errors.Is(err, pgx.ErrNoRows) {
-		if baseFileID != nil {
-			// Someone else's save landed after this one was checked.
-			_, currentFileID, _, stateErr := api.editorCatVideoVariantState(r, actor, project, sourcePath, targetLocale)
-			if stateErr != nil {
-				return nil, 0, stateErr
-			}
-			if currentFileID != *baseFileID {
-				return nil, 0, editorCatStaleFile(actor, project, currentFileID)
-			}
+		// Someone else's save or approval landed after this one was checked.
+		currentStatus, currentFileID, _, stateErr := api.editorCatVideoVariantState(r, actor, project, sourcePath, targetLocale)
+		if stateErr != nil {
+			return nil, 0, stateErr
+		}
+		if baseFileID != nil && currentFileID != *baseFileID {
+			return nil, 0, editorCatStaleFile(actor, project, currentFileID)
+		}
+		if err := rejectApprovedEditorCatFile(actor, targetLocale, currentStatus, true); err != nil {
+			return nil, 0, err
 		}
 		return nil, 0, editorCatFailure(400, "variant_not_found", "File variant not found")
 	}
@@ -1359,6 +1372,9 @@ func (api *editorCatAPI) upsertImageUrlTranslation(
 		}
 		if locked[canonicalEditorCatID(translationKeyID)] {
 			return editorCatFailure(409, "cat_segment_locked", "This string is locked")
+		}
+		if err := rejectEditorCatApproved(actor, before, targetLocale); err != nil {
+			return err
 		}
 		if _, err := tx.Exec(r.Context(), `
             update project_translation_keys set metadata=$4::jsonb, updated_at=now()

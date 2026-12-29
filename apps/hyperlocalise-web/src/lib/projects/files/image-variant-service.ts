@@ -180,6 +180,8 @@ export async function updateImageVariantStatus(input: {
   status: ProjectImageVariantStatus;
   actorUserId?: string | null;
   repositorySourceFileId?: string | null;
+  /** The caller cannot approve: an approved file stays as it is. */
+  keepApproved?: boolean;
   db?: typeof db;
 }): Promise<Result<typeof schema.projectImageVariants.$inferSelect, ImageVariantError>> {
   const database = input.db ?? db;
@@ -203,11 +205,16 @@ export async function updateImageVariantStatus(input: {
       reviewedAt,
       updatedAt: new Date(),
     })
-    .where(eq(schema.projectImageVariants.id, existing.id))
+    .where(
+      and(
+        eq(schema.projectImageVariants.id, existing.id),
+        input.keepApproved ? ne(schema.projectImageVariants.status, "approved") : undefined,
+      ),
+    )
     .returning();
 
   if (!updated) {
-    return err({ code: "variant_not_found" });
+    return err({ code: input.keepApproved ? "approved_locked" : "variant_not_found" });
   }
 
   return ok(updated);

@@ -686,10 +686,22 @@ func (api *editorCatAPI) updateImageStatus(r *http.Request, actor editorCatActor
             or repository_source_file_id is null
             or repository_source_file_id = nullif($8, '')::uuid
           )
+          and ($9::boolean or status <> 'approved')
         returning id, status, stored_file_id`,
-		actor.OrganizationID, project.ID, sourcePath, targetLocale, body.Status, reviewedAt, reviewedBy, strings.TrimSpace(sourceFile),
+		actor.OrganizationID, project.ID, sourcePath, targetLocale, body.Status, reviewedAt, reviewedBy, strings.TrimSpace(sourceFile), actor.CanApproveLocale(targetLocale),
 	).Scan(&id, &status, &storedFileID)
 	if errors.Is(err, pgx.ErrNoRows) {
+		variantState := api.editorCatImageVariantState
+		if table == "project_video_variants" {
+			variantState = api.editorCatVideoVariantState
+		}
+		currentStatus, _, _, stateErr := variantState(r, actor, project, sourcePath, targetLocale)
+		if stateErr != nil {
+			return nil, 0, stateErr
+		}
+		if err := rejectApprovedEditorCatFile(actor, targetLocale, currentStatus, true); err != nil {
+			return nil, 0, err
+		}
 		return nil, 0, editorCatFailure(400, "variant_not_found", "File variant not found")
 	}
 	if err != nil {

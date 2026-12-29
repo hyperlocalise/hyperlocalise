@@ -20,7 +20,7 @@ Open **Settings** → **Members** → **Role permissions** for the permissions s
 
 Translators change translations only through their jobs: in the editor they can save, replace, restore or undo only the strings and languages of an open job assigned to them. They can still open and read the rest of a project they have access to: the editor shows those strings read-only, marked **Not in your job**. A save outside their jobs is refused with "This string is not part of an open job of yours in this language" (`403 outside_assigned_task`). The same rule holds for an agent signed in as them through the [hosted MCP server](/platform/developers/mcp-tools), and for saving or deleting a string's translation with their API key.
 
-Once a translation is approved, only someone who can approve in its language can change its text, send it back to review, or restore an earlier version. Everyone else is told to ask a reviewer (`409 cat_translation_approved`).
+Once a translation is approved, only someone who can approve in its language can change its text, send it back to review, or restore an earlier version. Everyone else is told to ask a reviewer (`409 cat_translation_approved`). The same holds for an approved image, video, or document: only they can replace it, edit it with AI, or change its status.
 
 Translators cannot import translation files: not with **Import translations** on **Files**, not with **Import bilingual file…** in the editor, and not through the API or the CLI. They can still download a file to work on offline. Someone in any other role that works on translations then imports it.
 

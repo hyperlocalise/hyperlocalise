@@ -325,7 +325,7 @@ func TestEditorCatImageEditMarkup(t *testing.T) {
 func TestEditorCatImageEditRefusesAStaleBase(t *testing.T) {
 	for _, status := range []string{"needs_review", "approved"} {
 		t.Run(status, func(t *testing.T) {
-			api, scope := editorCatTestAPI(t, "translator")
+			api, scope := editorCatTestAPI(t, "reviewer")
 			provider := &stubIrisProvider{outputs: []irisProviderOutput{{
 				Bytes: []byte("edited-png"), Filename: "hero-fr.png", ContentType: "image/png",
 			}}}

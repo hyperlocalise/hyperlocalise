@@ -850,6 +850,74 @@ describe("project file CAT routes", () => {
     },
   );
 
+  it.each(["developer", "reviewer"] as const)(
+    "holds a %s's change of an approved image to the editor's approval rule",
+    async (role) => {
+      const { identity, project, organization } = await projectFixture.createStoredProjectFixture();
+      const member = projectFixture.createWorkosIdentityForOrganization(
+        identity.organization,
+        role,
+      );
+      const headers = await projectFixture.authHeadersFor(member);
+      const userId = globalThis.__testApiAuthContext!.user.localUserId;
+      await db
+        .insert(schema.teamMemberships)
+        .values({ teamId: project.teamId!, userId, role: "member" })
+        .onConflictDoNothing();
+      const sourcePath = "assets/hero.png";
+      const sourceFile = await ensureRepositorySourceFile({
+        organizationId: organization.id,
+        projectId: project.id,
+        sourcePath,
+      });
+      await ensureImageVariantsForSourceFile({
+        organizationId: organization.id,
+        projectId: project.id,
+        sourcePath,
+        repositorySourceFileId: sourceFile.id,
+        targetLocales: ["fr-FR"],
+      });
+      const ofProject = eq(schema.projectImageVariants.projectId, project.id);
+      await db.update(schema.projectImageVariants).set({ status: "approved" }).where(ofProject);
+      const images = `/api/orgs/${encodeURIComponent(identity.organization.slug ?? "missing-slug")}/projects/${encodeURIComponent(project.id)}/files/detail/cat/images`;
+      const setStatus = async (status: string) => {
+        const response = await app.request(`${images}/status`, {
+          method: "PATCH",
+          headers: { ...headers, "content-type": "application/json" },
+          body: JSON.stringify({ sourcePath, targetLocale: "fr-FR", status }),
+        });
+        return [response.status, ((await response.json()) as { error?: string }).error];
+      };
+      const stored = async () => {
+        const [row] = await db
+          .select({ status: schema.projectImageVariants.status })
+          .from(schema.projectImageVariants)
+          .where(ofProject);
+        return row?.status;
+      };
+
+      if (role === "reviewer") {
+        expect(await setStatus("needs_review")).toEqual([200, undefined]);
+        expect(await setStatus("approved")).toEqual([200, undefined]);
+        return;
+      }
+      expect(await setStatus("needs_review")).toEqual([409, "cat_translation_approved"]);
+      expect(await setStatus("rejected")).toEqual([403, "forbidden"]);
+      const form = new FormData();
+      form.set("sourcePath", sourcePath);
+      form.set("targetLocale", "fr-FR");
+      form.set("force", "true");
+      form.set(
+        "file",
+        new File([Uint8Array.from([137, 80, 78, 71])], "a.png", { type: "image/png" }),
+      );
+      const upload = await app.request(`${images}/upload`, { method: "POST", headers, body: form });
+      expect(upload.status).toBe(400);
+      expect(await upload.json()).toMatchObject({ error: "approved_locked" });
+      expect(await stored()).toBe("approved");
+    },
+  );
+
   it("emits product usage analytics for native CAT draft, approve, and status updates", async () => {
     const { identity, project, organization } = await projectFixture.createStoredProjectFixture();
     const headers = await projectFixture.authHeadersFor(identity);

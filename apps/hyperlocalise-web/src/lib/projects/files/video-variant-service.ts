@@ -10,7 +10,7 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
-import { and, eq, sql } from "drizzle-orm";
+import { and, eq, ne, sql } from "drizzle-orm";
 
 import {
   VideoLocalizationError,
@@ -165,6 +165,8 @@ export async function updateVideoVariantStatus(input: {
   status: ProjectVideoVariantStatus;
   actorUserId?: string | null;
   repositorySourceFileId?: string | null;
+  /** The caller cannot approve: an approved file stays as it is. */
+  keepApproved?: boolean;
   db?: typeof db;
 }): Promise<Result<typeof schema.projectVideoVariants.$inferSelect, VideoVariantError>> {
   const database = input.db ?? db;
@@ -188,11 +190,16 @@ export async function updateVideoVariantStatus(input: {
       reviewedAt,
       updatedAt: new Date(),
     })
-    .where(eq(schema.projectVideoVariants.id, existing.id))
+    .where(
+      and(
+        eq(schema.projectVideoVariants.id, existing.id),
+        input.keepApproved ? ne(schema.projectVideoVariants.status, "approved") : undefined,
+      ),
+    )
     .returning();
 
   if (!updated) {
-    return err({ code: "variant_not_found" });
+    return err({ code: input.keepApproved ? "approved_locked" : "variant_not_found" });
   }
 
   return ok(updated);
