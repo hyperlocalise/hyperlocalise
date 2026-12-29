@@ -114,6 +114,7 @@ export function createProjectTestFixture() {
 
   return {
     authHeadersFor: authFixture.authHeadersFor,
+    authHeadersForOrganizations: authFixture.authHeadersForOrganizations,
     cleanup: authFixture.cleanup,
     createLocalWorkosIdentity: authFixture.createLocalWorkosIdentity,
     createProjectViaApi,

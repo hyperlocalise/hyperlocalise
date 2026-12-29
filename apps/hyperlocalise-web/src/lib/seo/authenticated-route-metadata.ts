@@ -22,6 +22,7 @@ export const AUTHENTICATED_PAGE_KEYS = [
   "connectCanva",
   "connectCanvaOauth",
   "connectFigmaOauth",
+  "connectMcpOauth",
   "dashboard",
   "dictionaries",
   "dictionaryDetail",
@@ -233,6 +234,18 @@ const AUTHENTICATED_ROUTE_COPY = {
       defaultMessage: "Finish connecting the Figma plugin.",
       id: "rI1EK4tB8M",
       description: "Document description for the Figma OAuth consent page",
+    },
+  },
+  connectMcpOauth: {
+    title: {
+      defaultMessage: "App authorization",
+      id: "WmPLjykHWQ",
+      description: "Document title for the MCP consent page",
+    },
+    description: {
+      defaultMessage: "Choose the workspace an app can work in.",
+      id: "KJGW0Vte7v",
+      description: "Document description for the MCP consent page",
     },
   },
   dashboard: {

@@ -38,6 +38,7 @@ import {
   MCP_CONSENT_COOKIE,
   parseMcpAuthorizationRequest,
 } from "@/api/auth/mcp";
+import { listMcpConsentWorkspaces } from "@/api/auth/mcp-consent";
 import { createMcpTestApp } from "@/api/routes/mcp/mcp.fixture";
 import { createApp } from "@/api/app";
 import { db, schema } from "@/lib/database/client";
@@ -793,7 +794,7 @@ describe("mcpRoutes", () => {
 
     expect(response.status).toBe(302);
     const location = response.headers.get("location");
-    expect(location).toContain("/mcp/consent");
+    expect(location).toContain("/connect/mcp/oauth?");
     expect(location).not.toContain("code=");
   });
 
@@ -916,50 +917,6 @@ describe("mcpRoutes", () => {
     expect(response.headers.get("location")).toContain("/auth/sign-in");
   });
 
-  it("shows the CIMD client name on the consent page", async () => {
-    const identity = fixture.createWorkosIdentity();
-    const headers = await fixture.authHeadersFor(identity);
-
-    const clientId = "https://client.example/oauth/metadata.json";
-    const redirectUri = "http://localhost:3000/callback";
-    const challenge = pkceChallenge("a".repeat(64));
-
-    resolveMcpClientMetadataMock.mockResolvedValue({
-      ok: true,
-      value: {
-        clientId,
-        clientName: "Example MCP Client",
-        redirectUris: [redirectUri],
-      },
-    });
-
-    const authRequest = createMcpAuthorizationRequest({
-      clientId,
-      clientName: "Example MCP Client",
-      redirectUri,
-      codeChallenge: challenge,
-      codeChallengeMethod: "S256",
-      scope: "mcp",
-    });
-
-    const consentUrl = new URL("http://localhost/mcp/consent");
-    consentUrl.searchParams.set("response_type", "code");
-    consentUrl.searchParams.set("client_id", clientId);
-    consentUrl.searchParams.set("redirect_uri", redirectUri);
-    consentUrl.searchParams.set("code_challenge", challenge);
-    consentUrl.searchParams.set("code_challenge_method", "S256");
-
-    const response = await app.request(consentUrl, {
-      headers: {
-        ...headers,
-        cookie: `${MCP_AUTH_REQUEST_COOKIE}=${authRequest}`,
-      },
-    });
-
-    expect(response.status).toBe(200);
-    expect(await response.text()).toContain("Example MCP Client");
-  });
-
   it("rejects authorization requests whose signed cookie would exceed browser limits", async () => {
     const clientId = `https://client.example/${"a".repeat(2_000)}`;
     const redirectUri = `https://client.example/callback?state=${"b".repeat(1_900)}`;
@@ -1008,6 +965,7 @@ describe("mcpRoutes", () => {
   describe("sign-in binding", () => {
     const verifier = "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789-._~";
     const redirectUri = "http://localhost:8787/callback";
+    const CONSENT_PAGE_PATH = "/en/connect/mcp/oauth";
 
     async function signInFixture() {
       const headers = await fixture.authHeadersFor(fixture.createWorkosIdentity());
@@ -1073,6 +1031,12 @@ describe("mcpRoutes", () => {
       return url;
     }
 
+    function postDeny(callbackUrl: URL, headers: Record<string, string>) {
+      const url = new URL(callbackUrl);
+      url.pathname = "/mcp/deny";
+      return app.request(url, { method: "POST", headers });
+    }
+
     function postToken(params: Record<string, string>, origin = "http://localhost") {
       return app.request(`${origin}/mcp/token`, {
         method: "POST",
@@ -1112,11 +1076,9 @@ describe("mcpRoutes", () => {
       const signedHeaders = { ...headers, cookie: requestCookie };
 
       const toConsent = await app.request(callbackUrl, { headers: signedHeaders });
-      const consentUrl = new URL(toConsent.headers.get("location")!);
-      expect(consentUrl.pathname).toBe("/mcp/consent");
-      const page = await (await app.request(consentUrl, { headers: signedHeaders })).text();
-      expect(page).toContain(auth.organization.name);
-      expect(page).toContain("Scope: mcp<");
+      const pageUrl = new URL(toConsent.headers.get("location")!);
+      expect(pageUrl.pathname).toBe(CONSENT_PAGE_PATH);
+      const consentUrl = consentUrlFor(pageUrl);
 
       const approved = await postConsent(
         consentUrl,
@@ -1184,8 +1146,8 @@ describe("mcpRoutes", () => {
 
         for (const response of [
           await app.request(callbackUrl, { headers: signedHeaders }),
-          await app.request(consentUrl, { headers: signedHeaders }),
           await postConsent(consentUrl, signedHeaders, auth.organization.localOrganizationId),
+          await postDeny(callbackUrl, signedHeaders),
         ]) {
           expect(response.status).toBe(400);
           await expect(response.json()).resolves.toEqual({ error: "invalid_request" });
@@ -1193,7 +1155,7 @@ describe("mcpRoutes", () => {
       });
     });
 
-    it("shows consent again when the active workspace is not the one that was shown", async () => {
+    it("shows consent again when the person cannot connect the workspace they chose", async () => {
       const { headers } = await signInFixture();
       const { callbackUrl, requestCookie } = await startSignIn();
 
@@ -1204,8 +1166,111 @@ describe("mcpRoutes", () => {
       );
 
       expect(response.status).toBe(303);
-      expect(new URL(response.headers.get("location")!).pathname).toBe("/mcp/consent");
+      expect(new URL(response.headers.get("location")!).pathname).toBe(CONSENT_PAGE_PATH);
       expect(response.headers.getSetCookie()).toEqual([]);
+    });
+
+    it("opens the consent page in the person's language", async () => {
+      const { headers } = await signInFixture();
+      const { callbackUrl, requestCookie } = await startSignIn();
+
+      const response = await app.request(callbackUrl, {
+        headers: { ...headers, cookie: requestCookie, "accept-language": "fr-FR" },
+      });
+
+      expect(new URL(response.headers.get("location")!).pathname).toBe("/fr-FR/connect/mcp/oauth");
+    });
+
+    async function twoWorkspacesFixture() {
+      const { headers } = await signInFixture();
+      const first = fixture.createWorkosIdentity();
+      const other = fixture.createWorkosIdentity();
+      const second = { ...other, user: first.user };
+      const { cookie, organizations } = await fixture.authHeadersForOrganizations([first, second]);
+      return {
+        headers: { ...headers, cookie },
+        second,
+        active: organizations[0]!,
+        inactive: organizations[1]!,
+      };
+    }
+
+    /** Approves this workspace and returns the one the client's token is for. */
+    async function connectTo(organizationId: string, headers: Record<string, string>) {
+      const { callbackUrl, requestCookie } = await startSignIn();
+      const signedHeaders = { ...headers, cookie: requestCookie };
+      const approved = await postConsent(consentUrlFor(callbackUrl), signedHeaders, organizationId);
+      const finished = await app.request(approved.headers.get("location")!, {
+        headers: {
+          ...headers,
+          cookie: `${requestCookie}; ${cookieFrom(approved, MCP_CONSENT_COOKIE)}`,
+        },
+      });
+      const code = new URL(finished.headers.get("location")!).searchParams.get("code")!;
+      const { access_token: accessToken } = await (await postToken(codeParams(code))).json();
+      const [session] = await db
+        .select({ organizationId: schema.mcpSessions.organizationId })
+        .from(schema.mcpSessions)
+        .where(eq(schema.mcpSessions.accessTokenHash, hashMcpToken(accessToken)));
+      return session?.organizationId;
+    }
+
+    it("connects the workspace the person chose, not the active one", async () => {
+      const { headers, active, inactive } = await twoWorkspacesFixture();
+
+      for (const { localOrganizationId } of [inactive, active]) {
+        expect(await connectTo(localOrganizationId, headers)).toBe(localOrganizationId);
+      }
+    });
+
+    it("lists every workspace, or only the one the request names", async () => {
+      const { active, inactive } = await twoWorkspacesFixture();
+      const userId = globalThis.__testApiAuthContext!.user.localUserId;
+      const ids = async (organizationSlug?: string) =>
+        (await listMcpConsentWorkspaces({ userId, organizationSlug })).map(
+          ({ organizationId }) => organizationId,
+        );
+
+      expect((await ids()).toSorted()).toEqual(
+        [active.localOrganizationId, inactive.localOrganizationId].toSorted(),
+      );
+      expect(await ids(inactive.slug!)).toEqual([inactive.localOrganizationId]);
+      expect(await ids("not-a-workspace-of-theirs")).toEqual([]);
+    });
+
+    it("does not offer or connect a workspace where the person is a vendor", async () => {
+      const { headers, second, active, inactive } = await twoWorkspacesFixture();
+      await fixture.joinVendorTeam(second);
+      const userId = globalThis.__testApiAuthContext!.user.localUserId;
+
+      expect(
+        (await listMcpConsentWorkspaces({ userId })).map(({ organizationId }) => organizationId),
+      ).toEqual([active.localOrganizationId]);
+      const { callbackUrl, requestCookie } = await startSignIn();
+      const response = await postConsent(
+        consentUrlFor(callbackUrl),
+        { ...headers, cookie: requestCookie },
+        inactive.localOrganizationId,
+      );
+      expect(response.status).toBe(303);
+      expect(response.headers.getSetCookie()).toEqual([]);
+    });
+
+    it("tells the client when the person denies access", async () => {
+      const { headers } = await signInFixture();
+      const { callbackUrl, requestCookie } = await startSignIn({ state: "original" });
+
+      const response = await postDeny(callbackUrl, { ...headers, cookie: requestCookie });
+
+      expect(response.status).toBe(302);
+      const clientUrl = new URL(response.headers.get("location")!);
+      expect(`${clientUrl.origin}${clientUrl.pathname}`).toBe(redirectUri);
+      expect(Object.fromEntries(clientUrl.searchParams)).toEqual({
+        error: "access_denied",
+        iss: "http://localhost",
+        state: "original",
+      });
+      expect(cookieFrom(response, MCP_AUTH_REQUEST_COOKIE)).toBe(`${MCP_AUTH_REQUEST_COOKIE}=`);
     });
 
     it.each([

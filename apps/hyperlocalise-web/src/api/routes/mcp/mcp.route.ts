@@ -82,17 +82,23 @@ import {
   MCP_AUTH_REQUEST_COOKIE,
   MCP_CONSENT_COOKIE,
   parseAuthorizationCode,
-  parseMcpAuthorizationRequest,
   parseMcpConsentGrant,
   resolveAuthoritativeMcpSessionAuth,
   verifyPkceChallenge,
   type McpAuthVariables,
   type McpAuthorizationRequestPayload,
 } from "@/api/auth/mcp";
+import {
+  listMcpConsentWorkspaces,
+  mcpAuthorizationQuerySchema,
+  mcpSignedRequestPath,
+  readSignedMcpRequest,
+} from "@/api/auth/mcp-consent";
 import { deleteCookie, getCookie, setCookie } from "hono/cookie";
+import { NextRequest } from "next/server";
 import { hasCapability } from "@/api/auth/policy";
-import { VendorAccessDeniedError } from "@/api/auth/vendor-access";
 import { resolveApiAuthContextFromSession } from "@/api/auth/workos-session";
+import { getAppLocaleFromRequest } from "@/lib/app-i18n/locales";
 import { db, schema } from "@/lib/database/client";
 import { env } from "@/lib/env";
 import { canonicalMcpResource, isCanonicalMcpResource } from "@/api/auth/mcp-resource";
@@ -200,18 +206,6 @@ const MAX_MCP_REQUEST_BODY_BYTES =
 
 const SUPPORTED_MCP_SCOPES = ["mcp"];
 
-const authorizationQuerySchema = z.object({
-  response_type: z.literal("code"),
-  client_id: z.string().min(1).max(2048),
-  redirect_uri: z.url().max(2048),
-  code_challenge: z.string().min(32).max(128),
-  code_challenge_method: z.literal("S256"),
-  scope: z.string().max(128).optional().default("mcp"),
-  resource: z.string().max(2048).optional(),
-  state: z.string().max(128).optional(),
-  organizationSlug: z.string().max(128).optional(),
-});
-
 const tokenRequestSchema = z.discriminatedUnion("grant_type", [
   z.object({
     grant_type: z.literal("authorization_code"),
@@ -309,57 +303,6 @@ function clearMcpOAuthCookies(c: Parameters<typeof deleteCookie>[0]) {
   deleteCookie(c, MCP_CONSENT_COOKIE, { path: "/" });
 }
 
-type SignedAuthRequest = Omit<McpAuthorizationRequestPayload, "expiresAt" | "nonce">;
-
-/** The query that carries a signed request between the sign-in, consent and callback pages. */
-function signedRequestQuery(
-  request: SignedAuthRequest,
-): Record<keyof z.infer<typeof authorizationQuerySchema>, string | undefined> {
-  return {
-    response_type: "code",
-    client_id: request.clientId,
-    redirect_uri: request.redirectUri,
-    code_challenge: request.codeChallenge,
-    code_challenge_method: request.codeChallengeMethod,
-    scope: request.scope,
-    resource: request.resource,
-    state: request.state,
-    organizationSlug: request.organizationSlug,
-  };
-}
-
-function signedRequestUrl(path: string, origin: string, request: SignedAuthRequest) {
-  const url = new URL(path, origin);
-  for (const [key, value] of Object.entries(signedRequestQuery(request))) {
-    if (value !== undefined) {
-      url.searchParams.set(key, value);
-    }
-  }
-  return url;
-}
-
-/**
- * The request the person started, from its signed cookie. Null when the cookie is missing or
- * expired, or when any field in the URL differs from it. Callers must use the returned values and
- * never the URL's.
- */
-function readSignedAuthRequest(
-  c: Parameters<typeof getCookie>[0],
-  query: z.infer<typeof authorizationQuerySchema>,
-) {
-  const token = getCookie(c, MCP_AUTH_REQUEST_COOKIE);
-  const request = token ? parseMcpAuthorizationRequest(token) : null;
-  if (!request) {
-    return null;
-  }
-
-  const signed = signedRequestQuery(request);
-  const matches = (Object.keys(signed) as (keyof typeof signed)[]).every(
-    (key) => signed[key] === query[key],
-  );
-  return matches ? request : null;
-}
-
 /** The scope to grant, or null when the client asks for one this server does not have. */
 function parseRequestedScope(scope: string): string | null {
   const requested = scope.split(" ").filter(Boolean);
@@ -369,51 +312,42 @@ function parseRequestedScope(scope: string): string | null {
   return SUPPORTED_MCP_SCOPES.join(" ");
 }
 
-function renderMcpConsentPage(input: {
-  clientName: string | null;
-  redirectUri: string;
-  organizationId: string;
-  organizationName: string;
-  scope: string;
-  approveAction: string;
-}) {
-  const clientLabel = input.clientName?.trim() || "Unnamed MCP client";
-  const escaped = (value: string) =>
-    value
-      .replaceAll("&", "&amp;")
-      .replaceAll("<", "&lt;")
-      .replaceAll(">", "&gt;")
-      .replaceAll('"', "&quot;");
-
-  return `<!doctype html>
-<html lang="en">
-  <head>
-    <meta charset="utf-8" />
-    <title>Authorize MCP access</title>
-  </head>
-  <body>
-    <main>
-      <h1>Authorize MCP access</h1>
-      <p><strong>${escaped(clientLabel)}</strong> is requesting access to your Hyperlocalise workspace.</p>
-      <ul>
-        <li>Organization: ${escaped(input.organizationName)}</li>
-        <li>Redirect URI: ${escaped(input.redirectUri)}</li>
-        <li>Scope: ${escaped(input.scope)}</li>
-      </ul>
-      <form method="post" action="${escaped(input.approveAction)}">
-        <input type="hidden" name="organizationId" value="${escaped(input.organizationId)}" />
-        <button type="submit">Allow access</button>
-      </form>
-      <p><a href="/">Cancel</a></p>
-    </main>
-  </body>
-</html>`;
+/** The page that asks which workspace to connect, in the person's language. */
+function consentPageUrl(
+  c: { req: { url: string; raw: Request } },
+  request: McpAuthorizationRequestPayload,
+) {
+  const locale = getAppLocaleFromRequest(
+    new NextRequest(c.req.url, { headers: c.req.raw.headers }),
+  );
+  return new URL(
+    mcpSignedRequestPath(`/${locale}/connect/mcp/oauth`, request),
+    endpointOrigin(c),
+  ).toString();
 }
 
-async function issueAuthorizationCodeRedirect(
+/** Where the client gets the answer, a code or an error, with what every answer carries. */
+function clientRedirectUrl(
+  request: McpAuthorizationRequestPayload,
+  issuer: string,
+  answer: { code: string } | { error: string },
+) {
+  const redirectUrl = new URL(request.redirectUri);
+  for (const [key, value] of Object.entries(answer)) {
+    redirectUrl.searchParams.set(key, value);
+  }
+  // RFC 9207. Without it, ChatGPT asks for a per-app redirect URI that its client document omits.
+  redirectUrl.searchParams.set("iss", issuer);
+  if (request.state !== undefined) {
+    redirectUrl.searchParams.set("state", request.state);
+  }
+  return redirectUrl.toString();
+}
+
+function issueAuthorizationCodeRedirect(
   c: { redirect: (location: string, status: 302) => Response },
   request: McpAuthorizationRequestPayload,
-  auth: NonNullable<Awaited<ReturnType<typeof resolveApiAuthContextFromSession>>>,
+  grantee: { userId: string; organizationId: string },
   server: { issuer: string; resource: string },
 ) {
   const code = createAuthorizationCode({
@@ -424,19 +358,11 @@ async function issueAuthorizationCodeRedirect(
     scope: request.scope,
     resource: request.resource ?? server.resource,
     state: request.state,
-    userId: auth.user.localUserId,
-    organizationId: auth.organization.localOrganizationId,
+    userId: grantee.userId,
+    organizationId: grantee.organizationId,
   });
 
-  const redirectUrl = new URL(request.redirectUri);
-  redirectUrl.searchParams.set("code", code);
-  // RFC 9207. Without it, ChatGPT asks for a per-app redirect URI that its client document omits.
-  redirectUrl.searchParams.set("iss", server.issuer);
-  if (request.state !== undefined) {
-    redirectUrl.searchParams.set("state", request.state);
-  }
-
-  return c.redirect(redirectUrl.toString(), 302);
+  return c.redirect(clientRedirectUrl(request, server.issuer, { code }), 302);
 }
 
 function getMcpBasePath(apiBasePath: string) {
@@ -3192,7 +3118,7 @@ async function handleMcpTransport(
 }
 
 const validateAuthorizationQuery = validator("query", (value, c) => {
-  const parsed = authorizationQuerySchema.safeParse(value);
+  const parsed = mcpAuthorizationQuerySchema.safeParse(value);
 
   if (!parsed.success) {
     return c.json({ error: "invalid_request" }, 400);
@@ -3211,18 +3137,18 @@ const validateRegisterBody = validator("json", (value, c) => {
   return parsed.data;
 });
 
-// MCP never acts for a vendor (`api/auth/vendor-access.ts`). The session function refuses one by
-// throwing, and these routes have no error handler of their own, so the refusal is answered here.
-const VENDOR_REFUSED = Symbol("vendor_refused");
-async function resolveSignInAuth(organizationSlug: string | undefined) {
-  try {
-    return await resolveApiAuthContextFromSession({ organizationSlug });
-  } catch (error) {
-    if (error instanceof VendorAccessDeniedError) {
-      return VENDOR_REFUSED;
-    }
-    throw error;
+/**
+ * The signed-in person and the workspaces they may connect. The session's own workspace does not
+ * matter here, because the person picks one. So a vendor there is let through, and
+ * `listMcpConsentWorkspaces` leaves out every workspace where they are a vendor.
+ */
+async function resolveMcpSignIn(organizationSlug: string | undefined) {
+  const auth = await resolveApiAuthContextFromSession({ allowVendor: true });
+  if (!auth) {
+    return null;
   }
+  const userId = auth.user.localUserId;
+  return { userId, workspaces: await listMcpConsentWorkspaces({ userId, organizationSlug }) };
 }
 
 export function createMcpRoutes(
@@ -3340,105 +3266,75 @@ export function createMcpRoutes(
         return c.json({ error: "invalid_request" }, 400);
       }
 
-      const callbackUrl = signedRequestUrl(
-        `${apiBasePath}/mcp/callback`,
-        endpointOrigin(c),
-        request,
-      );
       const signInUrl = new URL("/auth/sign-in", endpointOrigin(c));
-      signInUrl.searchParams.set("returnTo", `${callbackUrl.pathname}${callbackUrl.search}`);
+      signInUrl.searchParams.set(
+        "returnTo",
+        mcpSignedRequestPath(`${apiBasePath}/mcp/callback`, request),
+      );
 
       return c.redirect(signInUrl.toString(), 302);
     })
-    .get("/mcp/consent", validateAuthorizationQuery, async (c) => {
-      const authRequest = readSignedAuthRequest(c, c.req.valid("query"));
-      if (!authRequest) {
-        return c.json({ error: "invalid_request" }, 400);
-      }
-
-      const auth = await resolveSignInAuth(authRequest.organizationSlug);
-      if (auth === VENDOR_REFUSED) {
-        return c.json({ error: "access_denied" }, 403);
-      }
-
-      if (!auth) {
-        const requestUrl = new URL(c.req.url);
-        const signInUrl = new URL("/auth/sign-in", endpointOrigin(c));
-        signInUrl.searchParams.set("returnTo", `${requestUrl.pathname}${requestUrl.search}`);
-        return c.redirect(signInUrl.toString(), 302);
-      }
-
-      const consentUrl = signedRequestUrl(
-        `${apiBasePath}/mcp/consent`,
-        endpointOrigin(c),
-        authRequest,
-      );
-
-      return c.html(
-        renderMcpConsentPage({
-          clientName: authRequest.clientName ?? null,
-          redirectUri: authRequest.redirectUri,
-          organizationId: auth.organization.localOrganizationId,
-          organizationName: auth.organization.name,
-          scope: authRequest.scope,
-          approveAction: `${consentUrl.pathname}${consentUrl.search}`,
-        }),
-        200,
-      );
-    })
     .post("/mcp/consent", validateAuthorizationQuery, async (c) => {
-      const authRequest = readSignedAuthRequest(c, c.req.valid("query"));
+      // The consent page (`/connect/mcp/oauth`) posts here.
+      const authRequest = readSignedMcpRequest(
+        getCookie(c, MCP_AUTH_REQUEST_COOKIE),
+        c.req.valid("query"),
+      );
       if (!authRequest) {
         return c.json({ error: "invalid_request" }, 400);
       }
 
-      const auth = await resolveSignInAuth(authRequest.organizationSlug);
-      if (auth === VENDOR_REFUSED) {
+      const signIn = await resolveMcpSignIn(authRequest.organizationSlug);
+      if (!signIn || signIn.workspaces.length === 0) {
         return c.json({ error: "access_denied" }, 403);
       }
 
-      if (!auth) {
-        return c.json({ error: "access_denied" }, 403);
-      }
-
-      // The active workspace can change in another tab after the page was shown. Show it again
-      // rather than approve a workspace the person did not see.
+      // The person may have lost the workspace after the page was shown. Show the page again
+      // rather than approve another workspace.
       const form = await c.req.parseBody();
-      if (form.organizationId !== auth.organization.localOrganizationId) {
-        const consentUrl = signedRequestUrl(
-          `${apiBasePath}/mcp/consent`,
-          endpointOrigin(c),
-          authRequest,
-        );
-        return c.redirect(consentUrl.toString(), 303);
+      const workspace = signIn.workspaces.find(
+        ({ organizationId }) => organizationId === form.organizationId,
+      );
+      if (!workspace) {
+        return c.redirect(consentPageUrl(c, authRequest), 303);
       }
 
       const consentGrant = createMcpConsentGrant({
         requestNonce: authRequest.nonce,
-        userId: auth.user.localUserId,
-        organizationId: auth.organization.localOrganizationId,
+        userId: signIn.userId,
+        organizationId: workspace.organizationId,
       });
       storeMcpConsentCookie(c, consentGrant);
 
-      const callbackUrl = signedRequestUrl(
-        `${apiBasePath}/mcp/callback`,
-        endpointOrigin(c),
-        authRequest,
-      );
-      return c.redirect(callbackUrl.toString(), 302);
+      const callbackPath = mcpSignedRequestPath(`${apiBasePath}/mcp/callback`, authRequest);
+      return c.redirect(new URL(callbackPath, endpointOrigin(c)).toString(), 302);
     })
-    .get("/mcp/callback", validateAuthorizationQuery, async (c) => {
-      const authRequest = readSignedAuthRequest(c, c.req.valid("query"));
+    .post("/mcp/deny", validateAuthorizationQuery, (c) => {
+      const authRequest = readSignedMcpRequest(
+        getCookie(c, MCP_AUTH_REQUEST_COOKIE),
+        c.req.valid("query"),
+      );
       if (!authRequest) {
         return c.json({ error: "invalid_request" }, 400);
       }
 
-      const auth = await resolveSignInAuth(authRequest.organizationSlug);
-      if (auth === VENDOR_REFUSED) {
-        return c.json({ error: "access_denied" }, 403);
+      clearMcpOAuthCookies(c);
+      return c.redirect(
+        clientRedirectUrl(authRequest, endpointOrigin(c), { error: "access_denied" }),
+        302,
+      );
+    })
+    .get("/mcp/callback", validateAuthorizationQuery, async (c) => {
+      const authRequest = readSignedMcpRequest(
+        getCookie(c, MCP_AUTH_REQUEST_COOKIE),
+        c.req.valid("query"),
+      );
+      if (!authRequest) {
+        return c.json({ error: "invalid_request" }, 400);
       }
 
-      if (!auth) {
+      const signIn = await resolveMcpSignIn(authRequest.organizationSlug);
+      if (!signIn) {
         const requestUrl = new URL(c.req.url);
         const signInUrl = new URL("/auth/sign-in", endpointOrigin(c));
         signInUrl.searchParams.set("returnTo", `${requestUrl.pathname}${requestUrl.search}`);
@@ -3450,20 +3346,18 @@ export function createMcpRoutes(
       const hasValidConsent =
         consentGrant &&
         consentGrant.requestNonce === authRequest.nonce &&
-        consentGrant.userId === auth.user.localUserId &&
-        consentGrant.organizationId === auth.organization.localOrganizationId;
-
-      if (!hasValidConsent) {
-        const consentUrl = signedRequestUrl(
-          `${apiBasePath}/mcp/consent`,
-          endpointOrigin(c),
-          authRequest,
+        consentGrant.userId === signIn.userId &&
+        signIn.workspaces.some(
+          ({ organizationId }) => organizationId === consentGrant.organizationId,
         );
-        return c.redirect(consentUrl.toString(), 302);
+
+      // The consent page also explains when there is no workspace to connect.
+      if (!hasValidConsent) {
+        return c.redirect(consentPageUrl(c, authRequest), 302);
       }
 
       clearMcpOAuthCookies(c);
-      return issueAuthorizationCodeRedirect(c, authRequest, auth, {
+      return issueAuthorizationCodeRedirect(c, authRequest, consentGrant, {
         issuer: endpointOrigin(c),
         resource: canonicalMcpResource(c.req.url, apiBasePath),
       });
