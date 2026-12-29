@@ -14,18 +14,21 @@ import type { Page, Route } from "playwright";
 
 /**
  * Makes the page's requests to go-svc with this method and address fail, as they do when the
- * service has a problem, until `recover` is called. Call `stop` when the test ends.
+ * service has a problem, until `recover` is called. With `unreachable` they get no answer at all.
+ * Call `stop` when the test ends.
  */
 export async function failRequests(
   page: Page,
   method: "GET" | "POST" | "PATCH" | "DELETE",
   matches: (url: URL) => boolean,
+  { unreachable = false }: { unreachable?: boolean } = {},
 ) {
   let failing = true;
   let failed = 0;
   const handler = async (route: Route) => {
     if (!failing || route.request().method() !== method) return route.fallback();
     failed += 1;
+    if (unreachable) return route.abort("connectionrefused");
     await route.fulfill({
       status: 500,
       headers: { "access-control-allow-origin": "*" },
