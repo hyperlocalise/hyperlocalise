@@ -1427,7 +1427,6 @@ export function StepSettings({
                       </Grid>
                     </Row>
                     <SortableDetails>
-                      {" "}
                       <Row spacing="1u" alignY="center" width="auto">
                         <Checkbox
                           id={`vw-object-default-${field.id}`}
@@ -1806,7 +1805,6 @@ export function StepSettings({
                       </Grid>
                     </Row>
                     <SortableDetails>
-                      {" "}
                       <Row spacing="1u" alignY="center" width="auto">
                         <Checkbox
                           id={`vw-coalesce-default-${input.id}`}
@@ -5443,7 +5441,6 @@ function AssignmentRuleRow({
       </Row>
 
       <SortableDetails>
-        {" "}
         {open ? (
           <Box display="grid" spacing="1.5u" border="top" paddingTop="1.5u">
             {shownConditions.map((condition) => (
