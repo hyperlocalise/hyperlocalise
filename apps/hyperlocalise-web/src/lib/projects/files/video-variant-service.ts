@@ -455,12 +455,15 @@ export async function localizeAndStoreVideoVariant(input: {
         eq(schema.projectVideoVariants.projectId, input.projectId),
         eq(schema.projectVideoVariants.sourcePath, input.sourcePath),
         eq(schema.projectVideoVariants.targetLocale, input.targetLocale),
+        // Generating took a while: someone may have approved the video meanwhile.
+        input.force ? undefined : ne(schema.projectVideoVariants.status, "approved"),
       ),
     )
     .returning();
 
   if (!updated) {
-    return err({ code: "variant_not_found" });
+    const latest = await getVideoVariant(input);
+    return err({ code: latest?.status === "approved" ? "approved_locked" : "variant_not_found" });
   }
 
   return ok(updated);
@@ -558,17 +561,22 @@ export async function replaceVideoVariantBytes(input: {
           schema.projectVideoVariants.storedFileId,
           input.baseStoredFileId === undefined ? undefined : currentStoredFileId,
         ),
+        input.force ? undefined : ne(schema.projectVideoVariants.status, "approved"),
       ),
     )
     .returning();
 
   if (!updated) {
-    const latest = input.baseStoredFileId === undefined ? null : await getVideoVariant(input);
-    if (latest && latest.storedFileId !== currentStoredFileId) {
+    const latest = await getVideoVariant(input);
+    if (
+      latest &&
+      input.baseStoredFileId !== undefined &&
+      latest.storedFileId !== currentStoredFileId
+    ) {
       // Someone else's save landed after this one was checked.
       return err({ code: "stale_base", currentStoredFileId: latest.storedFileId });
     }
-    return err({ code: "variant_not_found" });
+    return err({ code: latest?.status === "approved" ? "approved_locked" : "variant_not_found" });
   }
 
   return ok(updated);
