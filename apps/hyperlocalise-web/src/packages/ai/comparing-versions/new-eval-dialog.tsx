@@ -142,7 +142,6 @@ function NewEvalForm({
     const parts = [
       findModel(models, model)?.name ?? model,
       exampleCount > 0 && intl.formatMessage(messages.nameExamples, { count: exampleCount }),
-      prompt.hasOwnPrompt && intl.formatMessage(messages.nameOwnPrompt),
       prompt.instructions.trim() && intl.formatMessage(messages.nameInstructions),
     ];
     return intl.formatList(
@@ -416,7 +415,6 @@ function NewEvalForm({
               onChange={(changes) => changePrompt(role, changes)}
               versions={versions}
               generatedName={versionName(drafted[role])}
-              showProblems={submitted}
             />
           ))}
         </>
@@ -431,7 +429,6 @@ function NewEvalForm({
             draft={draft.prompts.baseline}
             onChange={(changes) => changePrompt("baseline", changes)}
             versions={versions}
-            showProblems={submitted}
           />
         </>
       )}

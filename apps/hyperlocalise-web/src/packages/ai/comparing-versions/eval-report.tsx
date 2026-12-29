@@ -45,6 +45,7 @@ import {
   isEvalWorking,
   isMissingStrings,
   isWinningModel,
+  isWinningPrompt,
   type EvalJudgeCheck,
   type EvalProblem,
   type EvalSummary,
@@ -55,6 +56,7 @@ import { evalListMessages } from "./eval-list.messages";
 import { evalReportMessages as messages } from "./eval-report.messages";
 import { evalProblemMessages } from "./eval-problems.messages";
 import { UseWinningModel, type WinningModel } from "./use-winning-model";
+import { UseWinningPrompt, type WinningPrompt } from "./use-winning-prompt";
 
 /** Two digits that count, because a model may cost less than a cent. */
 const COST_FORMAT = { style: "currency", currency: "USD", maximumSignificantDigits: 2 } as const;
@@ -77,6 +79,7 @@ export function EvalReport({
   reviewLink,
   reviewUrl,
   winner,
+  winningPrompt,
   languagesLink,
   children,
 }: {
@@ -93,6 +96,8 @@ export function EvalReport({
   reviewUrl: string;
   /** Lets people use the new model. Left out while that isn't known, or when it isn't possible. */
   winner?: WinningModel;
+  /** Lets people use the new prompt. Left out like `winner`. */
+  winningPrompt?: WinningPrompt;
   /** Leads to the languages that were compared together. Left out for an eval of one language. */
   languagesLink?: ReactElement;
   /** The `EvalStrings`, once there are some. */
@@ -206,6 +211,9 @@ export function EvalReport({
                 emphasis={judgeCheck.status === "trusted"}
                 winner={winner}
               />
+            ) : null}
+            {winningPrompt && isWinningPrompt(loaded) ? (
+              <UseWinningPrompt emphasis={judgeCheck.status === "trusted"} winner={winningPrompt} />
             ) : null}
           </Section>
           <VersionTable evalRun={loaded} summary={run.summary} formatModel={formatModel} />

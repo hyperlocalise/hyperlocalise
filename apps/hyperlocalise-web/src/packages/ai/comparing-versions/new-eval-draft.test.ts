@@ -115,16 +115,13 @@ describe("a new eval", () => {
     expect(long?.candidate).toMatchObject({ name: `${"x".repeat(115)}, new` });
   });
 
-  it("uses typed names only for prompts, and a prompt only while people write their own", () => {
-    const mine = { ...EMPTY_PROMPT, name: " Mine ", basePrompt: " Be brief. " };
+  it("uses typed names only for prompts, and never replaces our prompt", () => {
+    const mine = { ...EMPTY_PROMPT, name: " Mine " };
     const withPrompt = (draft: EvalDraft, prompt: typeof mine) =>
       newEvalFrom({ ...draft, prompts: { ...draft.prompts, baseline: prompt } }, names, [])
         ?.baseline;
     expect(withPrompt(prompts, mine)).toMatchObject({ name: "Mine", basePrompt: null });
     expect(withPrompt(models, mine)).toMatchObject({ name: LUNA });
-    expect(withPrompt(prompts, { ...mine, hasOwnPrompt: true })).toMatchObject({
-      basePrompt: "Be brief.",
-    });
   });
 
   it("uses a version again that exists already", () => {
@@ -155,8 +152,7 @@ describe("a new eval", () => {
 });
 
 describe("prompts", () => {
-  it("need a text when people write their own, and short texts", () => {
-    expect([...promptProblems({ ...EMPTY_PROMPT, hasOwnPrompt: true })]).toEqual(["noPrompt"]);
+  it("need short texts", () => {
     expect([...promptProblems({ ...EMPTY_PROMPT, name: "x".repeat(121) })]).toEqual([
       "nameTooLong",
     ]);
@@ -164,12 +160,13 @@ describe("prompts", () => {
 
   it("of earlier evals are listed once, without the plain one", () => {
     const again = { ...candidateVersion, id: "again", model: LUNA };
-    expect(earlierPrompts([baselineVersion, candidateVersion, again])).toEqual([candidateVersion]);
+    const replaced = { ...candidateVersion, basePrompt: "Translate." };
+    expect(earlierPrompts([baselineVersion, replaced, candidateVersion, again])).toEqual([
+      candidateVersion,
+    ]);
     expect(promptFrom(candidateVersion)).toEqual({
       exampleCount: "3",
       instructions: "Address the reader informally.",
-      hasOwnPrompt: false,
-      basePrompt: "",
     });
   });
 });

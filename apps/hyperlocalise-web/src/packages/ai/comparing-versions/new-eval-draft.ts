@@ -23,17 +23,19 @@ import {
 
 /** How many strings to pick. go-svc takes 30 to 1,000, and fewer if fewer are approved. */
 export const SAMPLE_SIZES = ["100", "300", "1000"] as const;
-export const EXAMPLE_COUNTS = ["0", "3", "5", "10"] as const;
+/** What file translation can be set to: it sends up to 3. The API takes other counts too. */
+export const EXAMPLE_COUNTS = ["0", "3"] as const;
 
 /** What an eval changes. The rest is the same in both versions, so the result has one cause. */
 export type EvalSubject = "models" | "prompts";
 
-/** Everything that a version tells its model. */
+/**
+ * What a version tells its model besides our own prompt. File translation keeps that one, because it
+ * protects placeholders and glossary terms, so an eval doesn't offer to replace it either.
+ */
 export type PromptDraft = {
   exampleCount: (typeof EXAMPLE_COUNTS)[number];
   instructions: string;
-  hasOwnPrompt: boolean;
-  basePrompt: string;
   /** Empty for the generated name. */
   name: string;
 };
@@ -55,8 +57,6 @@ export type EvalDraft = {
 export const EMPTY_PROMPT: PromptDraft = {
   exampleCount: "0",
   instructions: "",
-  hasOwnPrompt: false,
-  basePrompt: "",
   name: "",
 };
 
@@ -79,7 +79,7 @@ export function versionsOf({ subject, models, prompts }: EvalDraft): {
 /** Everything but the name, which doesn't change what a prompt does. */
 function promptSettings(draft: PromptDraft) {
   return {
-    basePrompt: draft.hasOwnPrompt ? draft.basePrompt.trim() : null,
+    basePrompt: null,
     instructions: draft.instructions.trim(),
     exampleCount: Number(draft.exampleCount),
   };
@@ -96,23 +96,24 @@ export function isSameVersion(draft: EvalDraft) {
   );
 }
 
-export type PromptProblem = "nameTooLong" | "instructionsTooLong" | "noPrompt" | "promptTooLong";
+export type PromptProblem = "nameTooLong" | "instructionsTooLong";
 
 export function promptProblems(draft: PromptDraft): ReadonlySet<PromptProblem> {
   const problems = new Set<PromptProblem>();
   if (draft.name.trim().length > EVAL_NAME_MAX_LENGTH) problems.add("nameTooLong");
   if (draft.instructions.trim().length > EVAL_PROMPT_MAX_LENGTH)
     problems.add("instructionsTooLong");
-  if (draft.hasOwnPrompt && !draft.basePrompt.trim()) problems.add("noPrompt");
-  if (draft.hasOwnPrompt && draft.basePrompt.trim().length > EVAL_PROMPT_MAX_LENGTH)
-    problems.add("promptTooLong");
   return problems;
 }
 
-/** Earlier versions whose prompt people can start from: each prompt once, without the plain one. */
+/**
+ * Earlier versions whose prompt people can start from: each prompt once, without the plain one and
+ * those that replaced our own.
+ */
 export function earlierPrompts(versions: readonly EvalVersion[]): EvalVersion[] {
   const seen = new Set([settingsKey(promptSettings(EMPTY_PROMPT))]);
   return versions.filter((version) => {
+    if (version.basePrompt !== null) return false;
     const key = settingsKey(version);
     if (seen.has(key)) return false;
     seen.add(key);
@@ -123,12 +124,8 @@ export function earlierPrompts(versions: readonly EvalVersion[]): EvalVersion[] 
 /** The prompt of an earlier version, to use as it is or to change. */
 export function promptFrom(version: EvalVersion): Omit<PromptDraft, "name"> {
   return {
-    exampleCount:
-      EXAMPLE_COUNTS.find((count) => Number(count) === version.exampleCount) ??
-      EMPTY_PROMPT.exampleCount,
+    exampleCount: version.exampleCount > 0 ? "3" : "0",
     instructions: version.instructions,
-    hasOwnPrompt: version.basePrompt !== null,
-    basePrompt: version.basePrompt ?? "",
   };
 }
 

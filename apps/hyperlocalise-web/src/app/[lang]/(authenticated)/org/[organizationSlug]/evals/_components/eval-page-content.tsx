@@ -26,6 +26,7 @@ import { EvalStrings } from "@/packages/ai/comparing-versions/eval-strings";
 import { evalQueryKeys, useEvalRunQuery, useEvalStringsQuery } from "./eval-queries";
 import { useEvalBreadcrumb } from "./use-eval-breadcrumb";
 import { useWinningModel } from "./use-winning-model";
+import { useWinningPrompt } from "./use-winning-prompt";
 
 /** One eval with its result and its strings. */
 export function EvalPageContent({
@@ -45,6 +46,7 @@ export function EvalPageContent({
   const hasStrings = Boolean(run && !isEvalWorking(run) && run.chunksSettled > 0);
   const stringsQuery = useEvalStringsQuery(organizationSlug, runId, filter, hasStrings);
   const winner = useWinningModel(organizationSlug, runQuery.data);
+  const winningPrompt = useWinningPrompt(organizationSlug, runQuery.data);
   const reviewPath = `/org/${organizationSlug}/evals/${runId}/review`;
 
   return (
@@ -59,6 +61,7 @@ export function EvalPageContent({
       formatModel={formatModelName}
       reviewLink={<Link href={reviewPath} />}
       winner={winner}
+      winningPrompt={winningPrompt}
       languagesLink={
         run?.batchId ? (
           <Link href={`/org/${organizationSlug}/evals/batches/${run.batchId}`} />

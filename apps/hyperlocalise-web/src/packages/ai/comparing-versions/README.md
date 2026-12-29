@@ -12,6 +12,8 @@ approved. A run of such a comparison is an eval.
 - `eval-strings.tsx`: `EvalStrings`, the strings of an eval with both translations
 - `blind-review.tsx`: `BlindReview`, where people pick the better translation without knowing which version wrote it
 - `use-winning-model.tsx`: `UseWinningModel`, which makes the winning model the one of its language
+- `use-winning-prompt.tsx`: `UseWinningPrompt`, which puts the instructions and examples of the winning
+  prompt into the project. `winning-prompt.ts` knows what that changes
 - `eval-badges.tsx`: `EvalBadge`, the result of an eval, or its status while there is none
 - `eval.ts`: the types
 

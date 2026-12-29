@@ -268,7 +268,7 @@ function Answer({
         <MessageText text={answer.text} source={source} />
       </Text>
       {answer.status === ACCEPTED ? null : (
-        <Badge size="xs" appearance="muted" intent="destructive">
+        <Badge appearance="muted" intent="destructive">
           <FormattedMessage {...messages.broken} />
         </Badge>
       )}

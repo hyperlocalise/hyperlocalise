@@ -29,14 +29,15 @@ import {
   type PromptDraft,
 } from "../new-eval-draft";
 
-/** What a version tells its model: the prompt, instructions and examples. */
+const STANDARD = "standard";
+
+/** What a version tells its model besides our own prompt: instructions and examples. */
 export function PromptFields({
   title,
   draft,
   onChange,
   versions,
   generatedName,
-  showProblems,
 }: {
   title: string;
   draft: PromptDraft;
@@ -45,8 +46,6 @@ export function PromptFields({
   versions: readonly EvalVersion[];
   /** The name it gets when people type none. Left out when people can't name it. */
   generatedName?: string;
-  /** What is missing shows once people try to start the eval. */
-  showProblems: boolean;
 }) {
   const intl = useIntl();
   const problems = promptProblems(draft);
@@ -55,44 +54,27 @@ export function PromptFields({
 
   return (
     <OptionSection title={title}>
-      <OptionRow
-        label={<FormattedMessage {...messages.prompt} />}
-        error={
-          problems.has("promptTooLong")
-            ? tooLong(EVAL_PROMPT_MAX_LENGTH)
-            : showProblems && problems.has("noPrompt")
-              ? intl.formatMessage(messages.promptPlaceholder)
-              : undefined
-        }
-      >
-        <OptionSelect
-          label={intl.formatMessage(messages.prompt)}
-          value={draft.hasOwnPrompt ? "own" : "standard"}
-          options={[
-            { value: "standard", label: intl.formatMessage(messages.standardPrompt) },
-            { value: "own", label: intl.formatMessage(messages.ownPrompt) },
-            ...earlier.map(({ id, name }) => ({
-              value: id,
-              label: name,
-              description: intl.formatMessage(messages.earlierPrompt),
-            })),
-          ]}
-          onValueChange={(value) => {
-            // An earlier prompt fills in the fields, where people can change it.
-            const chosen = earlier.find(({ id }) => id === value);
-            onChange(chosen ? promptFrom(chosen) : { hasOwnPrompt: value === "own" });
-          }}
-        />
-        {draft.hasOwnPrompt ? (
-          <OptionText
-            label={intl.formatMessage(messages.promptPlaceholder)}
-            placeholder={intl.formatMessage(messages.promptPlaceholder)}
-            value={draft.basePrompt}
-            invalid={problems.has("promptTooLong")}
-            onValueChange={(basePrompt) => onChange({ basePrompt })}
+      {earlier.length > 0 ? (
+        <OptionRow label={<FormattedMessage {...messages.prompt} />}>
+          <OptionSelect
+            label={intl.formatMessage(messages.prompt)}
+            value={STANDARD}
+            options={[
+              { value: STANDARD, label: intl.formatMessage(messages.standardPrompt) },
+              ...earlier.map(({ id, name }) => ({
+                value: id,
+                label: name,
+                description: intl.formatMessage(messages.earlierPrompt),
+              })),
+            ]}
+            onValueChange={(value) => {
+              // An earlier prompt fills in the fields, where people can change it.
+              const chosen = earlier.find(({ id }) => id === value);
+              if (chosen) onChange(promptFrom(chosen));
+            }}
           />
-        ) : null}
-      </OptionRow>
+        </OptionRow>
+      ) : null}
       <OptionRow
         label={<FormattedMessage {...messages.instructions} />}
         optional

@@ -899,7 +899,7 @@ curl --fail-with-body "https://public-api.hyperlocalise.com/v1/evals" \
 | `projectId`, `targetLocale` | The project and language to take approved translations from. There must be at least 30 different strings |
 | `size` | At most how many strings to compare: 30 to 1,000, by default 300 |
 | `testSetId` | The strings of an earlier eval, instead of `projectId`, `targetLocale` and `size` |
-| `baseline`, `candidate` | The version you have and the version you try. Each has a `model`, and optionally a `prompt`, `instructions`, `exampleCount` (similar approved translations sent with a string, up to 10) and `name` |
+| `baseline`, `candidate` | The version you have and the version you try. Each has a `model`, and optionally a `prompt` (replaces ours; file translation cannot use it), `instructions`, `exampleCount` (similar approved translations sent with a string, up to 10; file translation sends up to 3) and `name` |
 | `judgeModel` | The model that picks the better translation. It must come from another provider than both versions' models. Optional |
 
 Without `prompt`, a version uses the prompt of file translation jobs. Change one thing at a time, the model or the prompt, so that the result says what made the difference.

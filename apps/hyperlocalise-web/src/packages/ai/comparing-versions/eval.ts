@@ -226,12 +226,17 @@ export const isMissingStrings = ({
   strings,
 }: Pick<EvalSummary, "compared" | "strings">) => compared < EVAL_MIN_COMPARED_SHARE * strings;
 
-/** Whether a new model won, and people haven't found the AI judge unreliable. */
-export const isWinningModel = ({ run, baseline, candidate, judgeCheck }: NamedEvalRun) =>
+/** Whether the new version won, and people haven't found the AI judge unreliable. */
+const hasWon = ({ run, judgeCheck }: NamedEvalRun) =>
   run.status === "done" &&
   run.summary?.outcome === "better" &&
-  candidate.model !== baseline.model &&
   judgeCheck?.status !== "not_trusted";
+
+export const isWinningModel = (evalRun: NamedEvalRun) =>
+  hasWon(evalRun) && evalRun.candidate.model !== evalRun.baseline.model;
+
+export const isWinningPrompt = (evalRun: NamedEvalRun) =>
+  hasWon(evalRun) && evalRun.candidate.model === evalRun.baseline.model;
 
 export const isEvalWorking = (run: Pick<EvalRun, "status">) =>
   run.status === "preparing" || run.status === "running";
