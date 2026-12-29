@@ -24,6 +24,7 @@ import { EvalStrings } from "@/packages/ai/comparing-versions/eval-strings";
 
 import { evalQueryKeys, useEvalRunQuery, useEvalStringsQuery } from "./eval-queries";
 import { useEvalBreadcrumb } from "./use-eval-breadcrumb";
+import { useWinningModel } from "./use-winning-model";
 
 /** One eval with its result and its strings. */
 export function EvalPageContent({
@@ -42,7 +43,8 @@ export function EvalPageContent({
   // A cancelled or failed eval still has the strings it got to.
   const hasStrings = Boolean(run && !isEvalWorking(run) && run.chunksSettled > 0);
   const stringsQuery = useEvalStringsQuery(organizationSlug, runId, filter, hasStrings);
-  const evalsPath = `/org/${organizationSlug}/evals`;
+  const winner = useWinningModel(organizationSlug, runQuery.data);
+  const reviewPath = `/org/${organizationSlug}/evals/${runId}/review`;
 
   return (
     <EvalReport
@@ -54,7 +56,13 @@ export function EvalPageContent({
         await queryClient.invalidateQueries({ queryKey: evalQueryKeys.all(organizationSlug) });
       }}
       formatModel={formatModelName}
-      reviewLink={<Link href={`${evalsPath}/${runId}/review`} />}
+      reviewLink={<Link href={reviewPath} />}
+      winner={winner}
+      reviewUrl={
+        typeof window === "undefined"
+          ? reviewPath
+          : new URL(reviewPath, window.location.origin).toString()
+      }
     >
       {hasStrings && runQuery.data ? (
         <EvalStrings

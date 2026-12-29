@@ -121,6 +121,8 @@ type result struct {
 	Winner              string
 	DecidedBy           string
 	FailureCode         string
+	// ReferenceFromAI means that the approved text is an AI draft nobody changed.
+	ReferenceFromAI bool
 }
 
 // settled reports whether the string needs no more work.
@@ -151,7 +153,7 @@ returning ordinal, usage`, runID, chunkID).Scan(&ordinal, &rawUsage)
 	rows, err := s.pool.Query(ctx, `
 select t.id::text, t.key, t.source_extension, t.source_text, t.reference_text,
   e.baseline, e.candidate, coalesce(e.judge_baseline_first, ''), coalesce(e.judge_candidate_first, ''),
-  coalesce(e.winner, ''), coalesce(e.decided_by, ''), coalesce(e.failure_code, '')
+  coalesce(e.winner, ''), coalesce(e.decided_by, ''), coalesce(e.failure_code, ''), `+referenceFromAI+`
 from eval_runs r
 join eval_test_strings t on t.test_set_id = r.test_set_id and t.ordinal >= $2 and t.ordinal < $3
 left join eval_results e on e.run_id = r.id and e.test_string_id = t.id
@@ -164,7 +166,7 @@ order by t.ordinal`, runID, ordinal*ChunkSize, (ordinal+1)*ChunkSize)
 		var t testString
 		err := row.Scan(&t.ID, &t.Key, &t.SourceExtension, &t.SourceText, &t.ReferenceText,
 			&t.Baseline, &t.Candidate, &t.JudgeBaselineFirst, &t.JudgeCandidateFirst,
-			&t.Winner, &t.DecidedBy, &t.FailureCode)
+			&t.Winner, &t.DecidedBy, &t.FailureCode, &t.ReferenceFromAI)
 		return t, err
 	})
 	if err != nil {
@@ -327,13 +329,15 @@ select s.string_count from eval_runs r join eval_test_sets s on s.id = r.test_se
 		return Summary{}, fmt.Errorf("read usage: %w", err)
 	}
 	rows, err = tx.Query(ctx, `
-select coalesce(winner, ''), coalesce(failure_code, ''), baseline, candidate from eval_results where run_id = $1::uuid`, runID)
+select coalesce(e.winner, ''), coalesce(e.failure_code, ''), e.baseline, e.candidate, `+referenceFromAI+`
+from eval_results e join eval_test_strings t on t.id = e.test_string_id
+where e.run_id = $1::uuid`, runID)
 	if err != nil {
 		return Summary{}, fmt.Errorf("read results: %w", err)
 	}
 	results, err := pgx.CollectRows(rows, func(row pgx.CollectableRow) (result, error) {
 		var r result
-		err := row.Scan(&r.Winner, &r.FailureCode, &r.Baseline, &r.Candidate)
+		err := row.Scan(&r.Winner, &r.FailureCode, &r.Baseline, &r.Candidate, &r.ReferenceFromAI)
 		return r, err
 	})
 	if err != nil {

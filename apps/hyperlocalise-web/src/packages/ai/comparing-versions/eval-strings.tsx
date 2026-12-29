@@ -171,6 +171,11 @@ function EvalString({
           >
             <MessageText text={result.referenceText} source={sourceText} />
           </Text>
+          {result.referenceFromAI ? (
+            <Text size="xsmall" tone="subtle">
+              <FormattedMessage {...messages.referenceFromAI} />
+            </Text>
+          ) : null}
         </DescriptionItem>
       </DescriptionList>
     </Rows>

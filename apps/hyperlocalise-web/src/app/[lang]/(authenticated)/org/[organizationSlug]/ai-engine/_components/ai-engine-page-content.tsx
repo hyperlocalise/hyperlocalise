@@ -13,14 +13,17 @@
  * Version 2.0 or later.
  */
 import { useState } from "react";
-import { useQueryClient } from "@tanstack/react-query";
+
 import Link from "next/link";
 import { useIntl } from "react-intl";
 
 import { engineNote } from "@/components/model-picker/engine-note";
 import { modelMessages as m } from "@/components/model-picker/model-picker.messages";
 import { ModelName } from "@/components/model-picker/model-name";
-import { useModelSettings } from "@/components/model-picker/use-model-settings";
+import {
+  useModelSettings,
+  useSaveModelPreference,
+} from "@/components/model-picker/use-model-settings";
 import { WorkspaceModelPicker } from "@/components/model-picker/workspace-model-picker";
 import {
   engineProviders,
@@ -36,7 +39,6 @@ import { PageHeader } from "@/components/ui/page-header";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Text } from "@/components/ui/typography";
 import { ViewOnlyFields } from "@/components/ui/view-only-fields";
-import { apiClient } from "@/lib/api-client-instance";
 import {
   hyperlocaliseImageModelId,
   hyperlocaliseTranscribeModelId,
@@ -89,28 +91,12 @@ export function AiEnginePageContent({
   canRunEvals?: boolean;
 }) {
   const { formatMessage: t } = useIntl();
-  const client = useQueryClient();
   const [provider, setProvider] = useState<KeyProvider>();
   const [openPicker, setOpenPicker] = useState<PickerId>();
   const query = useModelSettings(organizationSlug, canManageAiEngine);
   const settings = query.data;
 
-  async function savePreference(update: ModelPreferenceUpdate) {
-    try {
-      const res = await apiClient.api.orgs[":organizationSlug"]["provider-credential"].models.$put({
-        param: { organizationSlug },
-        json: update,
-      });
-      if (!res.ok) throw new Error("model_save_failed");
-      const { preferences } = await res.json();
-      client.setQueryData(["provider-credential", organizationSlug, "models"], {
-        ...settings,
-        preferences,
-      });
-    } finally {
-      void client.invalidateQueries({ queryKey: ["provider-credential", organizationSlug] });
-    }
-  }
+  const savePreference = useSaveModelPreference(organizationSlug);
 
   function describe(capability: ModelCapability) {
     const translation = settings?.preferences.translation;

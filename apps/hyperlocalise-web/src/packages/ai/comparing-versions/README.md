@@ -9,6 +9,7 @@ approved. A run of such a comparison is an eval.
 - `eval-report.tsx`: `EvalReport`, one eval: the result, what it rests on, and its progress
 - `eval-strings.tsx`: `EvalStrings`, the strings of an eval with both translations
 - `blind-review.tsx`: `BlindReview`, where people pick the better translation without knowing which version wrote it
+- `use-winning-model.tsx`: `UseWinningModel`, which makes the winning model the one of its language
 - `eval-badges.tsx`: `EvalBadge`, the result of an eval, or its status while there is none
 - `eval.ts`: the types
 

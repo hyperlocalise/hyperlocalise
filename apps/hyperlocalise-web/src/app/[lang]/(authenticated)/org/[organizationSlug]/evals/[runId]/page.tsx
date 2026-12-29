@@ -12,7 +12,10 @@
  */
 import { generateAuthenticatedPageMetadata } from "@/lib/seo/authenticated-page-metadata";
 
+import { requireAppCapability } from "@/lib/workos/app-auth";
+
 import { EvalPageContent } from "../_components/eval-page-content";
+import { evalsCapability } from "../_components/evals-capability";
 
 type EvalPageParams = Promise<{ organizationSlug: string; runId: string }>;
 
@@ -26,5 +29,6 @@ export default function EvalPage({ params }: { params: EvalPageParams }) {
 
 async function EvalPageLoader({ params }: { params: EvalPageParams }) {
   const { organizationSlug, runId } = await params;
+  await requireAppCapability(evalsCapability, { organizationSlug });
   return <EvalPageContent organizationSlug={organizationSlug} runId={runId} />;
 }

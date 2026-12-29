@@ -60,6 +60,7 @@ export const betterSummary: EvalSummary = {
   strings: 300,
   compared: 296,
   ties: 118,
+  references: 214,
   baseline: {
     wins: 62,
     broken: 9,
@@ -111,6 +112,8 @@ export const unchecked: EvalJudgeCheck = {
   choices: 12,
   agreement: 0.83,
   choicesNeeded: 50,
+  possible: true,
+  people: 2,
 };
 
 const answer = (text: string, similarity: number, status = "accepted") => ({
@@ -158,6 +161,7 @@ export const stringResults: EvalStringResult[] = [
     key: "footer.imprint",
     sourceText: "Legal notice",
     referenceText: "Impressum",
+    referenceFromAI: true,
     baseline: answer("Impressum", 100),
     candidate: answer("Impressum", 100),
     winner: "tie",
@@ -180,12 +184,14 @@ export const stringResults: EvalStringResult[] = [
 export const blindPairs: BlindPair[] = [
   {
     stringId: "00000000-0000-4000-8000-000000000003",
+    key: "account.welcome_back",
     sourceText: "Welcome back, {name}! Your saved items are waiting for you.",
     first: "Willkommen zurück, {name}! Deine gemerkten Artikel warten auf dich.",
     second: "Willkommen zurück, {name}! Ihre gespeicherten Artikel warten auf Sie.",
   },
   {
     stringId: "00000000-0000-4000-8000-000000000001",
+    key: "checkout.cta",
     sourceText: "Complete your purchase",
     first: "Kauf abschließen",
     second: "Schließe deinen Einkauf ab",
