@@ -549,7 +549,7 @@
     "defaultMessage": "Nombres de marca pronunciados correctamente"
   },
   "+RxMpuUILf": {
-    "defaultMessage": "No se pudo cambiar qué repositorios están en 国产成人"
+    "defaultMessage": "No se pudo cambiar qué repositorios están en"
   },
   "+RyGd7ZcjZ": {
     "defaultMessage": "Estado"
@@ -1740,7 +1740,7 @@
     "defaultMessage": "{name} solicita más asientos"
   },
   "/UBeiFZJjD": {
-    "defaultMessage": "Please provide the text to translate."
+    "defaultMessage": "Idioma de destino"
   },
   "/ULZF9zmPr": {
     "defaultMessage": "Experimentos de localización de Hyperlab | Hyperlocalise"
@@ -4371,7 +4371,7 @@
     "defaultMessage": "Dónde aparece esta cadena y cómo se utiliza, por ejemplo: en un botón de la página de pago."
   },
   "1tMsRVCHsc": {
-    "defaultMessage": "Sube {name}】【。"
+    "defaultMessage": "Sube {name}"
   },
   "1tNUctWLA8": {
     "defaultMessage": "Puntos por un error de {severity}"
@@ -9588,7 +9588,7 @@
     "defaultMessage": "Resultados completos"
   },
   "6ZNG5E8172": {
-    "defaultMessage": "Envíeme el texto que desea traducir."
+    "defaultMessage": "Tono: cercano, directo"
   },
   "6Zm+CuaGbZ": {
     "defaultMessage": "No se pudieron cargar los miembros."
@@ -14289,7 +14289,7 @@
     "defaultMessage": "{count, plural, one {No se pudo contar # cadena, así que se ha omitido.} other {No se pudieron contar # cadenas, así que se han omitido.}}"
   },
   "AnTkr06Fzd": {
-    "defaultMessage": "Please provide the text to translate."
+    "defaultMessage": "Conserve exactamente la sintaxis ICU."
   },
   "AnhQeO8Ylb": {
     "defaultMessage": "A la mañana siguiente"
@@ -18360,7 +18360,7 @@
     "defaultMessage": "Esta puntuación utiliza un método de evaluación anterior. Vuelva a ejecutar la auditoría para compararla con los informes actuales."
   },
   "Eatf+ZGy/T": {
-    "defaultMessage": "Revisa la primera versión#+#+#+#+"
+    "defaultMessage": "Revisa la primera versión"
   },
   "EavgCh3/dm": {
     "defaultMessage": "Creando..."
@@ -30933,7 +30933,7 @@
     "defaultMessage": "Encabezado 3"
   },
   "QOP33+a21S": {
-    "defaultMessage": "Sube {name}】【。"
+    "defaultMessage": "Sube {name}"
   },
   "QOR7T+/QJy": {
     "defaultMessage": "La variante {variant} enlaza con {distribution}, pero no tiene ninguna bandera activada. Tu sitio encuentra el contenido mediante una bandera."
@@ -33870,7 +33870,7 @@
     "defaultMessage": "En directo"
   },
   "TA5dsqcZL6": {
-    "defaultMessage": "Traduce de en-US a es-ES."
+    "defaultMessage": "Use solo letras, dígitos, espacios, apóstrofos, guiones, puntos y el signo &."
   },
   "TA6Yq+oOXe": {
     "defaultMessage": "Otros hallazgos"
@@ -36219,7 +36219,7 @@
     "defaultMessage": "Acción de memoria de traducción rechazada"
   },
   "V9FwiTxbs+": {
-    "defaultMessage": "Proporcione el texto que desea traducir."
+    "defaultMessage": "Mantenga los nombres de productos en inglés. Use textos de interfaz concisos. Prefiera un tono informal en las páginas de marketing."
   },
   "V9MdNbgEBM": {
     "defaultMessage": "Historial de importación y exportación"
@@ -45549,7 +45549,7 @@
     "defaultMessage": "Actualizando el flujo de trabajo…"
   },
   "dd+cWHDKIF": {
-    "defaultMessage": "No se ha recibido ningún archivo. Vuelve a subirlo o pega aquí el texto que quieres traducir."
+    "defaultMessage": "Archivo de origen subido"
   },
   "ddEDKei4o6": {
     "defaultMessage": "Autorice a Hyperlocalise a acceder a Sanity en su nombre."
@@ -52011,7 +52011,7 @@
     "defaultMessage": "Importar"
   },
   "jPPAiBxoff": {
-    "defaultMessage": "Elige un conjunto de datosನ್ನಡ"
+    "defaultMessage": "Elige un conjunto de datos"
   },
   "jPVRXcJx1z": {
     "defaultMessage": "Subir {repository}"
@@ -62481,7 +62481,7 @@
     "defaultMessage": "Conecte Claude Code, Codex o Cursor con un solo comando y sin infraestructura."
   },
   "sp2r08Jepe": {
-    "defaultMessage": "Traduzca del inglés (Estados Unidos) al español (España).\n\nResponda en Markdown. No supere las 200 palabras."
+    "defaultMessage": "Responda en Markdown. No supere las 200 palabras."
   },
   "sp4Q/jlxjy": {
     "defaultMessage": "Seleccionar flujo de trabajo"

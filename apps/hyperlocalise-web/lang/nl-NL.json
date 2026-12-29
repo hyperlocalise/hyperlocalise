@@ -2916,7 +2916,7 @@
     "defaultMessage": "Taak gewijzigd"
   },
   "0Y2PNYvVoj": {
-    "defaultMessage": "Nog geen videocuntegn"
+    "defaultMessage": "Nog geen video"
   },
   "0Y3Z/aNFpy": {
     "defaultMessage": "Sessietoken"
@@ -3249,7 +3249,7 @@
     "defaultMessage": "Antwoord"
   },
   "0oefDgMMaG": {
-    "defaultMessage": "Grootcuntegn"
+    "defaultMessage": "Groot"
   },
   "0pg6zXLFtI": {
     "defaultMessage": "Rolmachtigingen"
@@ -3537,7 +3537,7 @@
     "defaultMessage": "Niets"
   },
   "156JQOKaWj": {
-    "defaultMessage": "Bewaard in deze browser totdat de verbinding is hersteld、】【"
+    "defaultMessage": "Bewaard in deze browser totdat de verbinding is hersteld"
   },
   "15FkZAAWZn": {
     "defaultMessage": "Maak een duurzame vertaalopdracht aan op basis van tekst of een opgeslagen bestand."
@@ -7371,7 +7371,7 @@
     "defaultMessage": "De assistent heeft deze automatisering ingesteld."
   },
   "4XI3OOjA/o": {
-    "defaultMessage": "Taalkgroepen"
+    "defaultMessage": "Taalgroepen"
   },
   "4XXJqb2rhT": {
     "defaultMessage": "Spanje en Mexico krijgen hun eigen woordenschat en toon. Prijzen, datums en meervouden volgen de regels van elke taalregio."
@@ -9798,7 +9798,7 @@
     "defaultMessage": "Bekijk het volume, de doorlooptijd, kwaliteit en kosten per markt en team."
   },
   "6nDRuZiUYw": {
-    "defaultMessage": "Bestanden laden<lemma"
+    "defaultMessage": "Bestanden laden"
   },
   "6nUgRwRR50": {
     "defaultMessage": "Merk-, juridische en marktregels moeten worden gecontroleerd voordat er iets live gaat."
@@ -13902,7 +13902,7 @@
     "defaultMessage": "Zoeken…"
   },
   "ASj+5iGoin": {
-    "defaultMessage": "Nog geen projectenTHOOK"
+    "defaultMessage": "Nog geen projecten"
   },
   "ASkw8dFMPf": {
     "defaultMessage": "{actor} heeft de opmerkingen opgelost."
@@ -14289,7 +14289,7 @@
     "defaultMessage": "{count, plural, one {# tekenreeks} other {# tekenreeksen}} konden niet worden geteld en zijn daarom weggelaten."
   },
   "AnTkr06Fzd": {
-    "defaultMessage": "Vertaal van en-US naar nl-NL.\n\nBehoud de ICU-syntaxis exact."
+    "defaultMessage": "Behoud de ICU-syntaxis exact."
   },
   "AnhQeO8Ylb": {
     "defaultMessage": "De volgende ochtend"
@@ -17439,7 +17439,7 @@
     "defaultMessage": "Gesynchroniseerd met de spreker, met de woordenlijst toegepast."
   },
   "DmZZZy/GYL": {
-    "defaultMessage": "Vertaal van en-US naar nl-NL.\n\nVertaalgeheugen verwijderd"
+    "defaultMessage": "Vertaalgeheugen verwijderd"
   },
   "DmqIT4PbOT": {
     "defaultMessage": "Project"
@@ -18543,7 +18543,7 @@
     "defaultMessage": "Resultaat"
   },
   "Em+TT1ANqS": {
-    "defaultMessage": "Houd die van mij#+#+#+#+"
+    "defaultMessage": "Houd die van mij"
   },
   "EmSbF3Oo3c": {
     "defaultMessage": "Er is nog niets in de woordenlijst gewijzigd. Bij het importeren worden de wijzigingen toegepast op elk project dat deze gebruikt."
@@ -18657,7 +18657,7 @@
     "defaultMessage": "Geen gerelateerde varianten."
   },
   "EtMnzPdXKw": {
-    "defaultMessage": "Documenten koppelen op‍ട്ട"
+    "defaultMessage": "Documenten koppelen op"
   },
   "EtckD7Ws2X": {
     "defaultMessage": "De fout kon niet worden verwijderd. Vernieuw de pagina en probeer het opnieuw."
@@ -23001,7 +23001,7 @@
     "defaultMessage": "Niet vermeld."
   },
   "Iva3raiCa1": {
-    "defaultMessage": "Controleer je site-аudit"
+    "defaultMessage": "Controleer je site"
   },
   "Ivn09arh0q": {
     "defaultMessage": "API-sleutel verbergen"
@@ -23454,7 +23454,7 @@
     "defaultMessage": "Project"
   },
   "JIeMaFczdM": {
-    "defaultMessage": "Stuur de tekst die je wilt laten vertalen."
+    "defaultMessage": "Volledig bestand"
   },
   "JIhKGhe8Ry": {
     "defaultMessage": "Sta pop-ups toe om verbinding te maken met HubSpot."
@@ -23502,7 +23502,7 @@
     "defaultMessage": "Voeg {token} in"
   },
   "JL3JSNfNKu": {
-    "defaultMessage": "Nog geen doelgroepen%timeout"
+    "defaultMessage": "Nog geen doelgroepen"
   },
   "JLjJw9ZIns": {
     "defaultMessage": "Wordt uitgevoerd"
@@ -24228,7 +24228,7 @@
     "defaultMessage": "Audit uitvoeren"
   },
   "K1uQniZA38": {
-    "defaultMessage": "Wie het ook claimt તેનું"
+    "defaultMessage": "Wie het ook claimt"
   },
   "K22gtW3611": {
     "defaultMessage": "AI-vertaling is niet ingeschakeld voor deze werkruimte."
@@ -27114,7 +27114,7 @@
     "defaultMessage": "Vertaling van een Contentful-entry"
   },
   "ModLI3ew1I": {
-    "defaultMessage": "Nog geen woordenlijsten 马会"
+    "defaultMessage": "Nog geen woordenlijsten"
   },
   "MoqmjrTFtK": {
     "defaultMessage": "Kon de string niet taggen."
@@ -30894,7 +30894,7 @@
     "defaultMessage": "Spreek de vertaling uit in {language}"
   },
   "QMh6yY0nNA": {
-    "defaultMessage": "Vertaal van en-US naar nl-NL. Stem UI-labels en producttermen af zodat de instructies aansluiten bij de app."
+    "defaultMessage": "Stem UI-labels en producttermen af zodat de instructies aansluiten bij de app."
   },
   "QMn8WOTGBC": {
     "defaultMessage": "Bijgewerkt"
@@ -31515,7 +31515,7 @@
     "defaultMessage": "Kon de klus niet als voltooid markeren"
   },
   "R+Wku9wPRt": {
-    "defaultMessage": "Vertaal vanuit en-US naar nl-NL.\n\nVertaalopdracht: opmaakcontroles geslaagd"
+    "defaultMessage": "Vertaalopdracht: opmaakcontroles geslaagd"
   },
   "R+bkpV4onb": {
     "defaultMessage": "{translated}% vertaald, {approved}% goedgekeurd"
@@ -33072,7 +33072,7 @@
     "defaultMessage": "Wachten op je goedkeuring: {title}"
   },
   "SN+9MeccF0": {
-    "defaultMessage": "Pseudoverta ling?"
+    "defaultMessage": "Pseudovertaling"
   },
   "SN4dH4r3ct": {
     "defaultMessage": "Geef aan welke map van dit project je moet gebruiken."
@@ -33354,7 +33354,7 @@
     "defaultMessage": "Detailsvenster weergeven of verbergen"
   },
   "SeDgSJgGj2": {
-    "defaultMessage": "Help♀♀♀♀♀♀"
+    "defaultMessage": "Help"
   },
   "SeVdq9X3/y": {
     "defaultMessage": "Status"
@@ -36219,7 +36219,7 @@
     "defaultMessage": "Vertaalgeheugenactie afgewezen"
   },
   "V9FwiTxbs+": {
-    "defaultMessage": "Vertaal van en-US naar nl-NL.\n\nHoud productnamen in het Engels. Gebruik beknopte UI-tekst. Gebruik een informele toon voor marketingpagina's."
+    "defaultMessage": "Houd productnamen in het Engels. Gebruik beknopte UI-tekst. Gebruik een informele toon voor marketingpagina's."
   },
   "V9MdNbgEBM": {
     "defaultMessage": "Import-/exportgeschiedenis"
@@ -39561,7 +39561,7 @@
     "defaultMessage": "Aan"
   },
   "YEEpW1U5vg": {
-    "defaultMessage": "Vraag een beheerder 香港六合彩"
+    "defaultMessage": "Vraag een beheerder"
   },
   "YERN0OVymW": {
     "defaultMessage": "Bekijk alle openbare scores"
@@ -40005,7 +40005,7 @@
     "defaultMessage": "KB"
   },
   "Yg2qF7M7gl": {
-    "defaultMessage": "Items laden:VEVENT"
+    "defaultMessage": "Items laden"
   },
   "YgXBEI+WDA": {
     "defaultMessage": "Importeer lokalisatierichtlijnen uit SharePoint."
@@ -40236,7 +40236,7 @@
     "defaultMessage": "Eén AI-engine"
   },
   "YsnLEzyuRR": {
-    "defaultMessage": "Nog geen distributies#+#+#+#+"
+    "defaultMessage": "Nog geen distributies"
   },
   "YspwpitZs7": {
     "defaultMessage": "Toegewezen persoon selecteren"
@@ -42450,7 +42450,7 @@
     "defaultMessage": "<name>{actor}</name> <link>heeft de snaar naar je teruggestuurd</link>"
   },
   "auA819r7rs": {
-    "defaultMessage": "Vacature wordt geladenં"
+    "defaultMessage": "Vacature wordt geladen"
   },
   "auAGEXg0mH": {
     "defaultMessage": "{count, plural, one {# tekenreeks zonder vertaling is weggelaten.} other {# tekenreeksen zonder vertaling zijn weggelaten.}}"
@@ -42732,7 +42732,7 @@
     "defaultMessage": "Prompt"
   },
   "b5bAm1Fh7F": {
-    "defaultMessage": "Onderv ertaling"
+    "defaultMessage": "Ondervertaling"
   },
   "b69F3+5a0u": {
     "defaultMessage": "Terug naar de opdracht"
@@ -43869,7 +43869,7 @@
     "defaultMessage": "{files} × {locales} → {chains}, {jobs}"
   },
   "c7KonZLTYP": {
-    "defaultMessage": "Nog geen gelokaliseerde afbeelding彩票娱乐"
+    "defaultMessage": "Nog geen gelokaliseerde afbeelding"
   },
   "c7PU3mm22S": {
     "defaultMessage": "Domeinen hosten je meertalige pagina's en controleren of elke taal en elk zoekresultaatfragment naar de juiste plek verwijst, en of AI-antwoorden gestructureerde gegevens hebben om te gebruiken."
@@ -44472,7 +44472,7 @@
     "defaultMessage": "Opslaan..."
   },
   "ckJP/0JlH/": {
-    "defaultMessage": "Kon de Android-resourcenamen niet controlerenацарт"
+    "defaultMessage": "Kon de Android-resourcenamen niet controleren"
   },
   "ckRI5r2iKT": {
     "defaultMessage": "Dit experiment archiveren?"
@@ -45549,7 +45549,7 @@
     "defaultMessage": "De workflow wordt bijgewerkt…"
   },
   "dd+cWHDKIF": {
-    "defaultMessage": "Ik zie geen bronbestand. Upload het opnieuw of plak de tekst hier."
+    "defaultMessage": "Bronbestand geüpload"
   },
   "ddEDKei4o6": {
     "defaultMessage": "Geef Hyperlocalise toestemming om namens u toegang te krijgen tot Sanity."
@@ -46488,7 +46488,7 @@
     "defaultMessage": "Crowdin-bestands-ID's"
   },
   "eMHaaVsM1Z": {
-    "defaultMessage": "Als eerste claimen!*\\"
+    "defaultMessage": "Als eerste claimen"
   },
   "eMvmIwK2U9": {
     "defaultMessage": "Herstel de term"
@@ -46791,7 +46791,7 @@
     "defaultMessage": "Deze bestemming is er niet meer."
   },
   "eekYo93LGz": {
-    "defaultMessage": "Items laden glances"
+    "defaultMessage": "Items laden"
   },
   "eer2y1nbKY": {
     "defaultMessage": "Video, ondertiteling en nasynchronisatie"
@@ -49098,7 +49098,7 @@
     "defaultMessage": "Vervanging ongedaan gemaakt."
   },
   "geFmDsE0aZ": {
-    "defaultMessage": "Vertaling van het CAT-brontekstsegment hierboven"
+    "defaultMessage": "Bron:"
   },
   "geJeKohJDH": {
     "defaultMessage": "Volgende onvertaalde tekenreeks"
@@ -49431,7 +49431,7 @@
     "defaultMessage": "3 sprekers"
   },
   "gy3s/kZXTP": {
-    "defaultMessage": "Grootcuntegn"
+    "defaultMessage": "Groot"
   },
   "gyDBGtZej3": {
     "defaultMessage": "Automatiseringssuggesties voor Crowdin"
@@ -54081,7 +54081,7 @@
     "defaultMessage": "Toegevoegd:"
   },
   "lGHZQiNbmr": {
-    "defaultMessage": "Vertaal van en-US naar nl-NL.\n\nBehoud de betekenis.\nBehoud de structuur."
+    "defaultMessage": "Behoud de betekenis.\nBehoud de structuur."
   },
   "lH6AbCkzBn": {
     "defaultMessage": "Opslaan"
@@ -55197,7 +55197,7 @@
     "defaultMessage": "Deze richtlijn kon niet worden toegewezen."
   },
   "mCDAXaA7+E": {
-    "defaultMessage": "{provider} is verbroken мунасив"
+    "defaultMessage": "{provider} is verbroken"
   },
   "mCZ6rjBj9L": {
     "defaultMessage": "Google Drive"
@@ -56079,7 +56079,7 @@
     "defaultMessage": "Status"
   },
   "n29j3GdnWt": {
-    "defaultMessage": "Vertaal van en-US naar nl-NL.\n\nVertaalde fragmenten worden naast het origineel opgeslagen, bijvoorbeeld Welcome_Banner_fr-FR, klaar om in gelokaliseerde sjablonen te plaatsen."
+    "defaultMessage": "Vertaalde fragmenten worden naast het origineel opgeslagen, bijvoorbeeld Welcome_Banner_fr-FR, klaar om in gelokaliseerde sjablonen te plaatsen."
   },
   "n2P9EORJgi": {
     "defaultMessage": "Kies ten minste één doeltaal."
@@ -56811,7 +56811,7 @@
     "defaultMessage": "Naast elkaar weergeven"
   },
   "nkl+kSv4ru": {
-    "defaultMessage": "Nog geen releasesketøy"
+    "defaultMessage": "Nog geen releases"
   },
   "nkxYJYYDTw": {
     "defaultMessage": "AI-aanbeveling"
@@ -57711,7 +57711,7 @@
     "defaultMessage": "Project"
   },
   "oVyi1aG9vy": {
-    "defaultMessage": "Nog geen woordenboeken♀♀♀♀♀♀"
+    "defaultMessage": "Nog geen woordenboeken"
   },
   "oVzysPDtoF": {
     "defaultMessage": "Naam of beschrijving…"
@@ -62481,7 +62481,7 @@
     "defaultMessage": "Verbind Claude Code, Codex of Cursor met één opdracht en zonder infrastructuur."
   },
   "sp2r08Jepe": {
-    "defaultMessage": "Vertaal van en-US naar nl-NL.\n\nAntwoord in Markdown. Houd het onder de 200 woorden."
+    "defaultMessage": "Antwoord in Markdown. Houd het onder de 200 woorden."
   },
   "sp4Q/jlxjy": {
     "defaultMessage": "Selecteer een workflow"
@@ -63195,7 +63195,7 @@
     "defaultMessage": "Maandelijks tegoed tegen modeltarieven"
   },
   "tQqO272GR5": {
-    "defaultMessage": "Vermelding van de EU AI Act op de pagina met AI-functies-vesm"
+    "defaultMessage": "Vermelding van de EU AI Act op de pagina met AI-functies"
   },
   "tQqfinZdTT": {
     "defaultMessage": "Ongebruikt"
@@ -64293,7 +64293,7 @@
     "defaultMessage": "Er zijn nog geen QA-scans of gecontroleerde opslagacties voor deze string."
   },
   "uWYTH2Am0l": {
-    "defaultMessage": "Stuur de tekst die je wilt laten vertalen."
+    "defaultMessage": "Toon: vriendelijk, direct, geen jargon"
   },
   "uWYhTEYPHg": {
     "defaultMessage": "Hyperlocalise verplicht je niet om met één vertaalbureau te werken. Behoud je bureaus en interne reviewers, en stuur werk naar de partij die het beste bij elke markt past."
@@ -69156,7 +69156,7 @@
     "defaultMessage": "URL"
   },
   "z3rfJZn/iw": {
-    "defaultMessage": "Altijd񎟉"
+    "defaultMessage": "Altijd"
   },
   "z3ue4b1pDJ": {
     "defaultMessage": "Een verbonden TMS"
