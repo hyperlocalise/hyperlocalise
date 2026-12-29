@@ -150,6 +150,12 @@ export const newEvalDialogMessages = defineMessages({
     id: "5zmiC0OcFj",
     description: "Help text when an eval compares models",
   },
+  enginesHelp: {
+    defaultMessage: "Translation engines get the text alone, without a prompt.",
+    id: "4KT8EMV8W0",
+    description:
+      "Help text when an eval compares models and at least one is a translation engine, such as DeepL",
+  },
   promptsHelp: {
     defaultMessage: "One model gets two prompts.",
     id: "a3GMQsNZ9x",
@@ -174,6 +180,12 @@ export const newEvalDialogMessages = defineMessages({
     defaultMessage: "Same for both",
     id: "t1zpU0Lxc5",
     description: "Section with the prompt that both AI models get",
+  },
+  promptOf: {
+    defaultMessage: "Prompt of {model}",
+    id: "q7URgEAtTH",
+    description:
+      "Section with the prompt of the only AI model in an eval, because the other version is a translation engine without a prompt. model is a name, such as GPT-6 Luna",
   },
   currentPrompt: {
     defaultMessage: "Current prompt",

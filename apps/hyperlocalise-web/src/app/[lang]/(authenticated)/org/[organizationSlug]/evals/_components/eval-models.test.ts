@@ -16,6 +16,7 @@ import { initialPreferences } from "@/lib/providers/shared/model-preferences";
 
 import {
   EVAL_START_MODELS,
+  evalEngineGroups,
   evalModelGroups,
   fileTranslationChoice,
   modelInUse,
@@ -25,8 +26,12 @@ const intl = {
   formatMessage: ({ id }: { id?: string }) => id ?? "",
 } as unknown as Parameters<typeof evalModelGroups>[0];
 type Settings = Parameters<typeof fileTranslationChoice>[1];
-const noKeys: Settings = { connections: [] };
-const anthropicKey: Settings = { connections: [{ provider: "anthropic" }] };
+const noKeys: Settings = {
+  connections: [],
+  machineTranslationEngines: [],
+  engineConnections: [],
+};
+const anthropicKey: Settings = { ...noKeys, connections: [{ provider: "anthropic" }] };
 
 describe("the models of an eval", () => {
   it("lists the models that file translation includes first, and each model once", () => {
@@ -63,7 +68,30 @@ describe("the models of an eval", () => {
     expect(fileTranslationChoice("other/model", anthropicKey)).toBeUndefined();
   });
 
-  it("finds the model in use, unless that is a machine translation engine", () => {
+  it("lists the engines the workspace can use, and saves them for files", () => {
+    const engines: Settings = {
+      ...noKeys,
+      machineTranslationEngines: [{ provider: "lara", id: "lara" }],
+      engineConnections: [{ provider: "google_translate" }],
+    };
+    expect(evalEngineGroups(intl, noKeys)).toEqual([]);
+    expect(evalEngineGroups(intl, engines)[0]?.models.map(({ key }) => key)).toEqual([
+      "lara/lara",
+      "google_translate/google-translate",
+    ]);
+    expect(fileTranslationChoice("lara/lara", engines)?.choice).toEqual({
+      source: "managed",
+      provider: "lara",
+      id: "lara",
+    });
+    expect(fileTranslationChoice("lara/lara", noKeys)).toBeUndefined();
+    expect(fileTranslationChoice("deepl/deepl", engines)).toEqual({
+      choice: null,
+      provider: "deepl",
+    });
+  });
+
+  it("finds the model or engine in use", () => {
     const preferences = {
       ...initialPreferences(),
       translationByLocale: {
@@ -71,6 +99,6 @@ describe("the models of an eval", () => {
       },
     };
     expect(modelInUse(preferences, "fr-FR")).toBe(EVAL_START_MODELS.baseline);
-    expect(modelInUse(preferences, "de-DE")).toBeUndefined();
+    expect(modelInUse(preferences, "de-DE")).toBe("deepl/deepl");
   });
 });

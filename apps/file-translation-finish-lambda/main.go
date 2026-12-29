@@ -1,9 +1,10 @@
 // Command file-translation-finish-lambda finishes a file translation job once all its chunks have
-// settled, one SQS message per job. It does what the web app's file translation workflow did after
+// settled. While the job still translates, a message makes it save the strings finished so far to
+// the project, so people can start to review them. At the end it does what the web app's file translation workflow did after
 // its chunk pipeline returned: it saves every locale's finished strings to the project, its memory
 // and Reports, writes each locale's file from the source file and stores it, records the locale
 // outcomes, and completes (and bills) or fails the job. The translate Lambda that settles a job's
-// last chunk sends the message; the sweeper sends it again for a run still finishing later.
+// last chunk sends the last message; the sweeper sends it again for a run still finishing later.
 // Finishing twice changes nothing.
 package main
 

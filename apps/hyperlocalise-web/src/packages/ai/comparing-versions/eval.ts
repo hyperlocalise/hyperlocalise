@@ -226,6 +226,12 @@ export const isMissingStrings = ({
   strings,
 }: Pick<EvalSummary, "compared" | "strings">) => compared < EVAL_MIN_COMPARED_SHARE * strings;
 
+const ENGINE_PROVIDERS: ReadonlySet<string> = new Set(["lara", "deepl", "google_translate"]);
+
+/** Whether a model is a translation engine, which gets the text alone: no prompt and no examples. */
+export const isTranslationEngine = (model: string) =>
+  ENGINE_PROVIDERS.has(model.slice(0, model.indexOf("/")));
+
 /** Whether the new version won, and people haven't found the AI judge unreliable. */
 const hasWon = ({ run, judgeCheck }: NamedEvalRun) =>
   run.status === "done" &&

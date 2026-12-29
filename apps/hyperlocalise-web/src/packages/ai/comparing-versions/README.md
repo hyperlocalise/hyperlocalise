@@ -5,7 +5,8 @@ approved. A run of such a comparison is an eval.
 
 - `eval-list.tsx`: `EvalList`, every eval of the workspace, with its result
 - `new-eval-dialog.tsx`: `NewEvalDialog`, which compares two models with one prompt, or two
-  prompts on one model, on the strings that people pick
+  prompts on one model, on the strings that people pick. Translation engines, such as DeepL, take no
+  prompt, so they are offered only among models
 - `eval-report.tsx`: `EvalReport`, one eval: the result, what it rests on, and its progress
 - `eval-languages.tsx`: `EvalLanguages`, the same two versions in several languages, with a result for
   each

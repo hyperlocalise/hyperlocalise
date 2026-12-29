@@ -153,6 +153,23 @@ func decisionsByKey(outcome chunkOutcome) map[string]segmentDecision {
 	return out
 }
 
+func TestHandleSendsTheJobOnWhenThereIsSomethingToSave(t *testing.T) {
+	for want, result := range map[int]settleResult{
+		0: {Lease: true, Settled: true},
+		1: {Lease: true, Settled: true, SaveRequested: true},
+	} {
+		store := &fakeStore{work: testWork(), found: true, items: []pendingString{{Key: "a", SourceText: "Hello"}}, result: result}
+		finish := &fakeQueue{}
+		handler := testHandler(store, finish, func(context.Context, translator.Request) (string, error) { return "Bonjour", nil }, &bytes.Buffer{})
+		if _, err := handler.Handle(context.Background(), events.SQSEvent{Records: []events.SQSMessage{record(validBody, "1")}}); err != nil {
+			t.Fatal(err)
+		}
+		if len(finish.bodies) != want {
+			t.Fatalf("%+v: sent %v", result, finish.bodies)
+		}
+	}
+}
+
 func TestHandleTranslatesSettlesAndRequestsFinish(t *testing.T) {
 	store := &fakeStore{
 		work:   testWork(),

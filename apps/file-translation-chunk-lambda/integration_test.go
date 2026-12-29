@@ -146,6 +146,30 @@ func TestSettleWritesAnswersOnceAndRequestsFinishOnTheLastChunk(t *testing.T) {
 	}
 }
 
+func TestSettleAsksToSaveOnlyWhatAProjectCanTake(t *testing.T) {
+	pool := integrationPool(t)
+	for plan, want := range map[string]bool{`{}`: false, `{"repositorySourcePath":"en.json"}`: true} {
+		job := seedJob(t, pool)
+		store := &postgresStore{pool: pool}
+		mustExec(t, pool, `update file_translation_runs set plan = $2::jsonb where job_id = $1`, job.jobID, plan)
+		settle := func(chunkID string, decisions ...segmentDecision) settleResult {
+			t.Helper()
+			result, err := store.Settle(context.Background(), chunkOutcome{JobID: job.jobID, ChunkID: chunkID, Locale: "fr-FR", RunID: job.runID, Decisions: decisions, Final: true})
+			if err != nil {
+				t.Fatal(err)
+			}
+			return result
+		}
+		if got := settle(job.chunkA, accepted("a", "Bonjour")); got.SaveRequested != want || got.FinishRequested {
+			t.Fatalf("plan %s: %+v", plan, got)
+		}
+		// The last chunk asks for the finish, which saves the rest.
+		if got := settle(job.chunkB, accepted("b", "Au revoir")); got.SaveRequested || !got.FinishRequested {
+			t.Fatalf("plan %s, last chunk: %+v", plan, got)
+		}
+	}
+}
+
 func TestSettleKeepsRetryFeedbackForTheNextDelivery(t *testing.T) {
 	pool := integrationPool(t)
 	job := seedJob(t, pool)

@@ -224,4 +224,8 @@ func TestDefaultJudgeComesFromAnotherProvider(t *testing.T) {
 	require.Equal(t, "google/gemini-3.8-flash", DefaultJudge("openai/a", "anthropic/b"))
 	require.Equal(t, "anthropic/claude-sonnet-5", DefaultJudge("openai/a", "google/b"))
 	require.Equal(t, "openai/gpt-6-luna", DefaultJudge("google/a", "anthropic/b"))
+	require.Equal(t, "anthropic/claude-sonnet-5", DefaultJudge("openai/a", googleTranslate))
+	require.Equal(t, "google/gemini-3.8-flash", DefaultJudge("openai/a", "deepl/deepl"))
+	_, err := chooseJudge("deepl/deepl", "openai/a", "google/b")
+	require.ErrorContains(t, err, "engine_cannot_judge")
 }
