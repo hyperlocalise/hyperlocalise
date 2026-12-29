@@ -22,6 +22,13 @@ import { db, schema } from "@/lib/database/client";
 import { branchesPageMessages as messages } from "@/packages/projects/managing-branches/branches-page.messages";
 
 import { getE2ePage, loginAsAdmin, openDialog, useE2eBrowser } from "../fixtures/browser";
+import {
+  BRANCH_WORKER,
+  expectWaiting,
+  loseDatabaseHalfway,
+  readBranchOperations,
+  type BranchOperationType,
+} from "../helpers/branch-operations";
 import { seedLargeSourceFile } from "../helpers/content-editor-fixture";
 import type { EmulatorIdentity } from "../helpers/emulator-identity";
 import {
@@ -55,7 +62,6 @@ import {
 
 const TEST_TIMEOUT_MS = 420_000;
 const UI_TIMEOUT_MS = 30_000;
-const WORKER = "operations";
 const BRANCH = "release";
 /** Enough for many batches, and quick to add. */
 const STRING_COUNT = 3_000;
@@ -77,14 +83,8 @@ describe("branches that take a while", () => {
   const countStrings = async (branchName: string) =>
     Object.keys(await readStrings(project.projectId, branchName)).length;
 
-  /** The project's operations of one type, and how each one stands. */
-  const readOperations = (type: "branch.create" | "branch.sync" | "branch.merge") =>
-    db
-      .select({ status: schema.operations.status, attempts: schema.operations.attempts })
-      .from(schema.operations)
-      .where(
-        and(eq(schema.operations.projectId, project.projectId), eq(schema.operations.type, type)),
-      );
+  const readOperations = (type: BranchOperationType) =>
+    readBranchOperations(project.projectId, type);
 
   const countMergeEvents = () =>
     db.$count(
@@ -94,20 +94,6 @@ describe("branches that take a while", () => {
         eq(schema.organizationActivityEvents.eventType, "project_branch_merged"),
       ),
     );
-
-  /** Waits until the dialog says what is going on, and after ten seconds what people can do. */
-  async function expectWaiting(
-    dialog: Locator,
-    work: typeof messages.creating,
-    hint: typeof messages.creatingSlow,
-  ) {
-    for (const message of [work, hint]) {
-      await dialog
-        .getByRole("status")
-        .filter({ hasText: uiText(message) })
-        .waitFor({ state: "visible", timeout: UI_TIMEOUT_MS });
-    }
-  }
 
   /** Waits until the dialog has closed by itself, which it does once the work has ended. */
   const waitUntilEnded = (dialog: Locator) =>
@@ -149,9 +135,9 @@ describe("branches that take a while", () => {
       const branchesPage = await openBranchesPage(page, project);
       const dialog = await fillBranchForm(page, branchesPage, { name: BRANCH });
 
-      await withWorkerPaused(WORKER, async () => {
+      await withWorkerPaused(BRANCH_WORKER, async () => {
         await createBranchButton(dialog).click();
-        await waitForWaitingMessages(WORKER, 1);
+        await waitForWaitingMessages(BRANCH_WORKER, 1);
         await expectWaiting(dialog, messages.creating, messages.creatingSlow);
         expect(await readBranchStatus(project.projectId, BRANCH)).toBeNull();
       });
@@ -179,11 +165,11 @@ describe("branches that take a while", () => {
         uiText(messages.syncTitle, { name: BRANCH, parent: "main" }),
       );
 
-      await withWorkerPaused(WORKER, async () => {
+      await withWorkerPaused(BRANCH_WORKER, async () => {
         await dialog
           .getByRole("button", { name: uiText(messages.confirmSync), exact: true })
           .click();
-        await waitForWaitingMessages(WORKER, 1);
+        await waitForWaitingMessages(BRANCH_WORKER, 1);
         await expectWaiting(dialog, messages.syncing, messages.syncingSlow);
         expect(await countStrings(BRANCH)).toBe(0);
         expect(await readLastSyncedAt(project.projectId, BRANCH)).toBeNull();
@@ -206,9 +192,9 @@ describe("branches that take a while", () => {
     async () => {
       const { dialog } = await openLargeMerge();
 
-      await withWorkerPaused(WORKER, async () => {
+      await withWorkerPaused(BRANCH_WORKER, async () => {
         await submitMerge(page, dialog, "use_base");
-        await waitForWaitingMessages(WORKER, 1);
+        await waitForWaitingMessages(BRANCH_WORKER, 1);
         await expectWaiting(dialog, messages.merging, messages.mergingSlow);
         expect(await readBranchStatus(project.projectId, BRANCH)).toBe("active");
         expect(await countStrings("main")).toBe(0);
@@ -237,9 +223,9 @@ describe("branches that take a while", () => {
         });
 
       let ended = false;
-      const { answers } = await withWorkerPaused(WORKER, async () => {
+      const { answers } = await withWorkerPaused(BRANCH_WORKER, async () => {
         const calls: Array<Promise<McpToolAnswer>> = [merge()];
-        await waitForWaitingMessages(WORKER, 1);
+        await waitForWaitingMessages(BRANCH_WORKER, 1);
         // As after a lost connection. It joins the merge that is waiting.
         calls.push(merge());
         void Promise.race(calls).then(
@@ -269,29 +255,19 @@ describe("branches that take a while", () => {
     "leaves nothing half merged when the worker loses the database, and tries again by itself",
     async () => {
       const { branchesPage, dialog } = await openLargeMerge();
-      const { projectBranches: branches } = schema;
 
-      await db.transaction(async (tx) => {
-        // The merge marks the branch as merged after it has written the strings, so it waits there.
-        await tx
-          .select({ id: branches.id })
-          .from(branches)
-          .where(and(eq(branches.projectId, project.projectId), eq(branches.name, BRANCH)))
-          .for("no key update");
-        const self = await tx.execute<{ pid: number }>(sql`select pg_backend_pid() as pid`);
-        const { pid } = self.rows[0]!;
-        await submitMerge(page, dialog, "use_base");
-        await vi.waitFor(async () => {
-          const stopped = await db.execute(
-            sql`select pg_terminate_backend(pid) from pg_stat_activity where ${pid}::int = any(pg_blocking_pids(pid))`,
-          );
-          expect(stopped.rows).toHaveLength(1);
-        }, BACKGROUND_WORK);
-        await vi.waitFor(async () => {
-          expect(await readOperations("branch.merge")).toEqual([{ status: "queued", attempts: 1 }]);
-        }, BACKGROUND_WORK);
-        expect(await countStrings("main")).toBe(0);
-        expect(await countStrings(BRANCH)).toBe(STRING_COUNT);
+      // The merge marks the branch as merged after it has written the strings, so it stops there.
+      await loseDatabaseHalfway(project.projectId, BRANCH, {
+        start: () => submitMerge(page, dialog, "use_base"),
+        meanwhile: async () => {
+          await vi.waitFor(async () => {
+            expect(await readOperations("branch.merge")).toEqual([
+              { status: "queued", attempts: 1 },
+            ]);
+          }, BACKGROUND_WORK);
+          expect(await countStrings("main")).toBe(0);
+          expect(await countStrings(BRANCH)).toBe(STRING_COUNT);
+        },
       });
 
       await waitUntilEnded(dialog);
@@ -308,9 +284,9 @@ describe("branches that take a while", () => {
       const { branchesPage, dialog } = await openLargeMerge();
       const { operations } = schema;
 
-      await withWorkerPaused(WORKER, async () => {
+      await withWorkerPaused(BRANCH_WORKER, async () => {
         await submitMerge(page, dialog, "use_base");
-        await waitForWaitingMessages(WORKER, 1);
+        await waitForWaitingMessages(BRANCH_WORKER, 1);
         // What a worker leaves that started a while ago and was killed. The waiting message then
         // finds nothing to do, so only the sweep can bring the merge back.
         await db
@@ -325,11 +301,11 @@ describe("branches that take a while", () => {
             and(eq(operations.projectId, project.projectId), eq(operations.type, "branch.merge")),
           );
       });
-      await waitForWaitingMessages(WORKER, 0);
+      await waitForWaitingMessages(BRANCH_WORKER, 0);
       expect(await readOperations("branch.merge")).toEqual([{ status: "running", attempts: 1 }]);
 
       // Production does this every minute.
-      await invokeFunction(WORKER, {});
+      await invokeFunction(BRANCH_WORKER, {});
 
       await waitUntilEnded(dialog);
       expect(await readOperations("branch.merge")).toEqual([{ status: "succeeded", attempts: 2 }]);
