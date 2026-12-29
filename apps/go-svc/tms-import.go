@@ -28,7 +28,7 @@ import (
 
 const (
 	tmsImportTimeout = 10 * time.Minute
-	// tmsImportCleanupTimeout fits in backgroundInterruptReserve, so an interrupted import can
+	// tmsImportCleanupTimeout fits in minInterruptReserve, so an interrupted import can
 	// still be marked as failed.
 	tmsImportCleanupTimeout = time.Second
 	tmsImportPanicMessage   = "Something went wrong while importing. Try again."

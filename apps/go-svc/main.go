@@ -40,13 +40,7 @@ const (
 	serverWriteTimeout      = 75 * time.Second
 	// serverIdleTimeout is longer than the load balancer keeps an unused connection. Otherwise a
 	// request it sends just as this closes the connection is answered with a 502.
-	serverIdleTimeout     = 180 * time.Second
-	serverShutdownTimeout = 10 * time.Second
-	// telemetryShutdownReserve reserves part of the shutdown budget for flushing spans.
-	telemetryShutdownReserve = 2 * time.Second
-	// backgroundInterruptReserve is how long before the end of the shutdown budget background work
-	// is interrupted.
-	backgroundInterruptReserve = 2 * time.Second
+	serverIdleTimeout = 180 * time.Second
 
 	defaultHunspellDictDir = "/usr/share/hunspell"
 )
@@ -79,6 +73,11 @@ func main() {
 	shutdownTelemetry, err := initTelemetry(context.Background())
 	if err != nil {
 		slog.Warn("configure telemetry failed; continuing without tracing", "error", err)
+	}
+
+	budget, err := newShutdownBudget(os.Getenv(goSvcShutdownTimeoutEnv), shutdownTelemetry != nil)
+	if err != nil {
+		fatal("configure shutdown", err)
 	}
 
 	port := os.Getenv("PORT")
@@ -448,11 +447,12 @@ func main() {
 		routes = syncWakeMiddleware(valkeyClient, mux)
 	}
 
-	outboxCtx, stopOutbox := context.WithCancel(context.Background())
-	defer stopOutbox()
+	// Loops that must take on nothing new once a shutdown begins.
+	loopCtx, stopLoops := context.WithCancel(context.Background())
+	defer stopLoops()
 	waitForOutbox := func(context.Context) {}
 	if meterClient != nil && servicePool != nil {
-		waitForOutbox = startUsageOutbox(outboxCtx, dbtrace.Wrap(servicePool), meterClient)
+		waitForOutbox = startUsageOutbox(loopCtx, dbtrace.Wrap(servicePool), meterClient)
 	}
 
 	addr := ":" + port
@@ -480,19 +480,14 @@ func main() {
 		}
 	case <-ctx.Done():
 		slog.Info("received shutdown signal: no longer accepting new requests")
-		stopOutbox()
+		stopLoops()
 
-		shutdownCtx, cancel := context.WithTimeout(context.Background(), serverShutdownTimeout)
+		shutdownCtx, cancel := context.WithTimeout(context.Background(), budget.total)
 		defer cancel()
-
-		serverBudget := serverShutdownTimeout
-		if shutdownTelemetry != nil {
-			serverBudget -= telemetryShutdownReserve
-		}
-		serverShutdownCtx, serverCancel := context.WithTimeout(shutdownCtx, serverBudget)
+		serverShutdownCtx, serverCancel := context.WithTimeout(shutdownCtx, budget.work)
 		defer serverCancel()
 		// Work that would not finish in time is told so, while it can still record that.
-		interrupt := time.AfterFunc(serverBudget-backgroundInterruptReserve, backgroundWork.Interrupt)
+		interrupt := time.AfterFunc(budget.interruptAfter, backgroundWork.Interrupt)
 		defer interrupt.Stop()
 		if err := server.Shutdown(serverShutdownCtx); err != nil {
 			slog.Warn("graceful shutdown failed", "error", err)
