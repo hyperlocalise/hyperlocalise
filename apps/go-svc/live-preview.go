@@ -175,7 +175,8 @@ func (api *projectAPI) createLivePreviewSessionHandler(r *http.Request, actor pr
 	if err := decodeProjectBody(r, &req); err != nil {
 		return nil, 0, err
 	}
-	behavior, err := loadContentEditorBehavior(r.Context(), api.pool, projectID, actor)
+	// Everyone who can open the project in the editor can start a live preview.
+	behavior, err := loadContentEditorBehaviorWith(r.Context(), api.pool, projectID, actor, formatProjectReadAccessSQL(3, 4, 2))
 	if isNoRows(err) {
 		return nil, 0, projectNotFound()
 	}

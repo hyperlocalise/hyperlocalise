@@ -183,6 +183,23 @@ func TestLivePreviewSessionOnlyForListedOrigins(t *testing.T) {
 	require.Equal(t, http.StatusServiceUnavailable, f.session(livePreviewTestOrigin).Code)
 }
 
+// Whoever can open the project in the editor sees the button, so they can start a live preview too.
+func TestLivePreviewSessionWithOnlyAProjectGrant(t *testing.T) {
+	f := newLivePreviewFixture(t, livePreviewTestOrigin)
+	f.api.membership = f.scope.Membership("translator")
+	theirs := f.scope.MustTeam(t, "theirs", "Theirs", "")
+	_, err := f.scope.Pool.Exec(t.Context(), `update projects set team_id=$2 where id=$1`, f.scope.ProjectID, theirs)
+	require.NoError(t, err)
+	require.Equal(t, http.StatusNotFound, f.session(livePreviewTestOrigin).Code)
+
+	_, err = f.scope.Pool.Exec(t.Context(), `
+		insert into project_access_grants (organization_id, project_id, user_id, role, locales)
+		values ($1, $2, $3, 'translator', '{fr}')`, f.scope.OrganizationID, f.scope.ProjectID, f.scope.UserID)
+	require.NoError(t, err)
+	require.Equal(t, http.StatusOK, f.verify(t, livePreviewTestOrigin, f.token(t)).Code)
+	require.Equal(t, http.StatusForbidden, f.session("https://evil.example").Code)
+}
+
 func TestLivePreviewVerify(t *testing.T) {
 	f := newLivePreviewFixture(t, livePreviewTestOrigin)
 	token := f.token(t)
