@@ -12,20 +12,25 @@
  */
 "use client";
 
-import { ListToolbar } from "@/components/ui/list-toolbar";
-import { ListEnd, useShownRows } from "@/components/ui/list-end";
 import { useState, type ReactNode } from "react";
 import Link from "next/link";
-import { FlaskIcon } from "@phosphor-icons/react";
+import { FlagIcon, FlaskIcon, UsersThreeIcon, type Icon } from "@phosphor-icons/react";
 import { useQuery } from "@tanstack/react-query";
 import { FormattedMessage, useIntl, type MessageDescriptor } from "react-intl";
 
 import { buildHyperlabPath } from "@/components/app-shell/navigation-config";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { Box } from "@/components/ui/layout/box";
+import { ListTable, type GroupedTableColumn } from "@/components/ui/grouped-table";
+import { IconTile } from "@/components/ui/icon-tile";
 import { Row } from "@/components/ui/layout/row";
 import { Rows } from "@/components/ui/layout/rows";
+import { ListToolbar } from "@/components/ui/list-toolbar";
+import { NothingFound } from "@/components/ui/nothing-found";
+import { RelativeTime } from "@/components/ui/relative-time";
+import { RowName } from "@/components/ui/row-name";
+import { SearchMatch, SearchMatchProvider } from "@/components/ui/search-match";
+import { matchesWords, wordsMatcher } from "@/components/ui/search-match-ranges";
 import {
   Select,
   SelectContent,
@@ -34,18 +39,20 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import { TypographyP } from "@/components/ui/typography";
+import { TIME_COLUMN_SIZE } from "@/components/ui/table-column-layout";
+import { TableColumnsMenu } from "@/components/ui/table-columns-menu";
+import { Text, TypographyP } from "@/components/ui/typography";
+import { useTableLayout } from "@/components/ui/use-table-layout";
 import type {
   HyperlabExperiment,
   HyperlabExperimentListItem,
 } from "@/packages/hyperlab/running-experiments/experiment";
-import { experimentUsesProject } from "@/packages/hyperlab/running-experiments/experiment-state";
-import { HyperlabStatusBadge } from "@/packages/hyperlab/running-experiments/status-badge";
 import {
-  HyperlabTable,
-  HyperlabTableCell,
-  HyperlabTableRow,
-} from "@/packages/hyperlab/showing-pages/table";
+  EXPERIMENT_STATES,
+  experimentState,
+  experimentUsesProject,
+} from "@/packages/hyperlab/running-experiments/experiment-state";
+import { HyperlabStatusBadge } from "@/packages/hyperlab/running-experiments/status-badge";
 import { rolloutToPercent } from "@/packages/hyperlab/splitting-traffic/rollout";
 import {
   ReleasesAccessDenied,
@@ -67,8 +74,6 @@ import {
 import { isReleasesAccessDenied, ReleasesLoadFailure } from "./distributions-api";
 import type { ReleasesHyperlabAccess } from "./releases-access";
 import { releasesOverviewMessages as messages } from "./releases-overview.messages";
-import { RelativeTime } from "@/components/ui/relative-time";
-import { NothingFound } from "@/components/ui/nothing-found";
 
 type WorkspaceResource = "experiments" | "audiences" | "flags";
 
@@ -80,13 +85,13 @@ const EXPERIMENT_KIND_MESSAGES = {
 function useWorkspaceResourceQuery<T>(
   organizationSlug: string,
   resource: WorkspaceResource,
-  enabled: boolean,
+  access: ReleasesHyperlabAccess,
 ) {
   const intl = useIntl();
   const client = useHyperlabClient();
   return useQuery({
     queryKey: hyperlabQueryKeys[resource](organizationSlug),
-    enabled,
+    enabled: access === "enabled",
     retry: (failureCount, error) => !isReleasesAccessDenied(error) && failureCount < 2,
     queryFn: async (): Promise<T[]> => {
       const response = await client[resource].$get({ param: { organizationSlug } });
@@ -103,61 +108,93 @@ function useWorkspaceResourceQuery<T>(
   });
 }
 
-/** Search and render the loading, error, first-use and no-match states. */
-function WorkspaceResourceList<T extends { id: string }>({
+/** How many there are for the names of the views. Undefined until known. */
+export function useWorkspaceResourceCounts({
   organizationSlug,
-  resource,
+  projectId,
   access,
-  searchLabel,
-  emptyTitle,
-  emptyDescription,
-  canCreate,
-  matches,
-  headers,
-  renderRow,
-  scope,
-  controls,
 }: {
   organizationSlug: string;
-  resource: WorkspaceResource;
+  projectId: string;
   access: ReleasesHyperlabAccess;
-  searchLabel: MessageDescriptor;
-  emptyTitle: MessageDescriptor;
-  emptyDescription: MessageDescriptor;
+}): Record<WorkspaceResource, number | undefined> {
+  const experiments = useWorkspaceResourceQuery<HyperlabExperimentListItem>(
+    organizationSlug,
+    "experiments",
+    access,
+  ).data;
+  const audiences = useWorkspaceResourceQuery(organizationSlug, "audiences", access).data;
+  const flags = useWorkspaceResourceQuery(organizationSlug, "flags", access).data;
+  return {
+    // The list starts with this project's.
+    experiments: experiments?.filter((item) => experimentUsesProject(item, projectId)).length,
+    audiences: audiences?.length,
+    flags: flags?.length,
+  };
+}
+
+/** Who else a shared list belongs to. */
+function WorkspaceNote({ icon: NoteIcon, children }: { icon: Icon; children: ReactNode }) {
+  return (
+    <TypographyP size="small">
+      <Row tagName="span" spacing="1u" alignY="center" constrainChildren={false}>
+        <NoteIcon className="size-4 shrink-0 text-primary" aria-hidden />
+        <Text tagName="span" size="inherit">
+          {children}
+        </Text>
+      </Row>
+    </TypographyP>
+  );
+}
+
+type WorkspaceTabProps = {
+  organizationSlug: string;
+  projectId: string;
+  access: ReleasesHyperlabAccess;
   canCreate: boolean;
-  matches: (item: T, query: string) => boolean;
-  headers: ReactNode[];
-  renderRow: (item: T) => ReactNode;
-  /** Narrows the list before the search, such as to one project. `empty` shows when none match. */
-  scope?: { matches: (item: T) => boolean; empty: ReactNode };
-  /** Shown beside the search box. */
-  controls?: ReactNode;
-}) {
+  /** The views of the page, which start the line above the list. */
+  views: ReactNode;
+};
+
+type ExperimentScope = "project" | "workspace";
+
+export function ReleasesExperimentsTab({
+  organizationSlug,
+  projectId,
+  access,
+  canCreate,
+  views,
+}: WorkspaceTabProps) {
   const intl = useIntl();
+  const [scope, setScope] = useState<ExperimentScope>("project");
   const [query, setQuery] = useState("");
-  const listQuery = useWorkspaceResourceQuery<T>(organizationSlug, resource, access === "enabled");
-  const hyperlabHref = buildHyperlabPath(organizationSlug, resource);
+  const table = useTableLayout("release-experiments");
+  const listQuery = useWorkspaceResourceQuery<HyperlabExperimentListItem>(
+    organizationSlug,
+    "experiments",
+    access,
+  );
+  const hyperlabHref = buildHyperlabPath(organizationSlug, "experiments");
+  const scopes = [
+    { value: "project", label: intl.formatMessage(messages.experimentScopeProject) },
+    { value: "workspace", label: intl.formatMessage(messages.experimentScopeWorkspace) },
+  ];
+  const usesProject = (experiment: HyperlabExperimentListItem) =>
+    experimentUsesProject(experiment, projectId);
 
-  if (access === "access_denied") {
-    return <ReleasesAccessDenied />;
-  }
-  if (listQuery.isPending) {
-    return <ReleasesLoadingRows />;
-  }
-  if (listQuery.isError) {
-    return isReleasesAccessDenied(listQuery.error) ? (
-      <ReleasesAccessDenied />
-    ) : (
-      <ReleasesLoadError onRetry={() => void listQuery.refetch()} />
-    );
-  }
-
-  const items = listQuery.data;
-  if (items.length === 0) {
-    return (
+  const items = listQuery.data ?? [];
+  let instead: ReactNode;
+  if (access === "access_denied" || isReleasesAccessDenied(listQuery.error)) {
+    instead = <ReleasesAccessDenied />;
+  } else if (listQuery.isPending) {
+    instead = <ReleasesLoadingRows />;
+  } else if (listQuery.isError) {
+    instead = <ReleasesLoadError onRetry={() => void listQuery.refetch()} />;
+  } else if (items.length === 0) {
+    instead = (
       <ReleasesFirstUse
-        title={<FormattedMessage {...emptyTitle} />}
-        description={<FormattedMessage {...emptyDescription} />}
+        title={<FormattedMessage {...messages.experimentsEmptyTitle} />}
+        description={<FormattedMessage {...messages.experimentsEmptyDescription} />}
         action={
           canCreate ? (
             <Button size="sm" render={<Link href={hyperlabHref} />}>
@@ -169,107 +206,146 @@ function WorkspaceResourceList<T extends { id: string }>({
     );
   }
 
-  const normalized = query.trim().toLocaleLowerCase();
-  const scoped = scope ? items.filter(scope.matches) : items;
-  const filtered = normalized === "" ? scoped : scoped.filter((item) => matches(item, normalized));
+  const scoped = scope === "workspace" ? items : items.filter(usesProject);
+  const visible = scoped.filter(({ name }) => matchesWords(query, [name]));
+
+  const columns: GroupedTableColumn<HyperlabExperimentListItem>[] = [
+    {
+      id: "experiment",
+      label: intl.formatMessage(messages.columnExperiment),
+      primary: true,
+      sortValue: ({ name }) => name,
+      cell: (experiment) => (
+        <RowName
+          leading={
+            <IconTile size="xs" tone="category-3">
+              <FlaskIcon />
+            </IconTile>
+          }
+          name={
+            <Link
+              href={buildHyperlabPath(
+                organizationSlug,
+                `experiments/${encodeURIComponent(experiment.id)}`,
+              )}
+            >
+              <SearchMatch text={experiment.name} />
+            </Link>
+          }
+          fullName={experiment.name}
+          mark={
+            // The project's own list has no others to tell them from.
+            scope === "workspace" && usesProject(experiment) ? (
+              <Badge variant="outline">
+                <FormattedMessage {...messages.usesThisProject} />
+              </Badge>
+            ) : undefined
+          }
+          detail={
+            experiment.projectIds.length > 1 ? (
+              <FormattedMessage
+                {...messages.experimentSpansProjects}
+                values={{ count: experiment.projectIds.length }}
+              />
+            ) : null
+          }
+        />
+      ),
+    },
+    {
+      id: "kind",
+      label: intl.formatMessage(messages.columnKind),
+      kind: "choice",
+      width: "compact",
+      minRem: 6.5,
+      sortValue: ({ kind }) => intl.formatMessage(EXPERIMENT_KIND_MESSAGES[kind]),
+      cell: ({ kind }) => <FormattedMessage {...EXPERIMENT_KIND_MESSAGES[kind]} />,
+    },
+    {
+      id: "status",
+      label: intl.formatMessage(messages.columnStatus),
+      kind: "status",
+      width: "compact",
+      minRem: 7.5,
+      sortValue: (experiment) => EXPERIMENT_STATES.indexOf(experimentState(experiment)),
+      cell: (experiment) => <HyperlabStatusBadge experiment={experiment} />,
+    },
+    {
+      id: "rollout",
+      label: intl.formatMessage(messages.columnRollout),
+      numeric: true,
+      width: "narrow",
+      sortValue: ({ rolloutPercentage }) => rolloutPercentage,
+      cell: ({ rolloutPercentage }) =>
+        intl.formatMessage(messages.rolloutValue, { value: rolloutToPercent(rolloutPercentage) }),
+    },
+    {
+      id: "updated",
+      label: intl.formatMessage(messages.columnUpdated),
+      kind: "date",
+      ...TIME_COLUMN_SIZE,
+      sortValue: ({ updatedAt }) => Date.parse(updatedAt),
+      cell: ({ updatedAt }) => <RelativeTime value={updatedAt} />,
+    },
+  ];
 
   return (
     <Rows spacing="1.5u">
       <ListToolbar
-        search={{
-          value: query,
-          onChange: setQuery,
-          label: intl.formatMessage(searchLabel),
-          placeholder: intl.formatMessage(searchLabel),
-        }}
-        controls={controls}
+        views={views}
+        search={
+          instead
+            ? undefined
+            : {
+                value: query,
+                onChange: setQuery,
+                label: intl.formatMessage(messages.searchExperiments),
+                placeholder: intl.formatMessage(messages.searchExperiments),
+              }
+        }
+        controls={
+          instead ? undefined : (
+            <>
+              <Select
+                value={scope}
+                items={scopes}
+                onValueChange={(next) => setScope(next === "project" ? "project" : "workspace")}
+              >
+                <SelectTrigger
+                  size="sm"
+                  aria-label={intl.formatMessage(messages.experimentScopeLabel)}
+                >
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectGroup>
+                    {scopes.map((item) => (
+                      <SelectItem key={item.value} value={item.value} label={item.label}>
+                        {item.label}
+                      </SelectItem>
+                    ))}
+                  </SelectGroup>
+                </SelectContent>
+              </Select>
+              <TableColumnsMenu columns={columns} table={table} />
+            </>
+          )
+        }
         actions={
-          <Button size="sm" variant="outline" render={<Link href={hyperlabHref} />}>
-            <FormattedMessage {...messages.openInHyperlab} />
-          </Button>
+          instead ? undefined : (
+            <Button size="sm" variant="outline" render={<Link href={hyperlabHref} />}>
+              <FormattedMessage {...messages.openInHyperlab} />
+            </Button>
+          )
         }
       />
-      {scope && scoped.length === 0 ? (
-        scope.empty
-      ) : filtered.length === 0 ? (
-        <NothingFound things="experiments" query={query} onClearSearch={() => setQuery("")} />
-      ) : (
-        <ShownRows items={filtered} resetKey={query}>
-          {(rows) => <HyperlabTable headers={headers}>{rows.map(renderRow)}</HyperlabTable>}
-        </ShownRows>
+      {instead ? null : (
+        <WorkspaceNote icon={FlaskIcon}>
+          <FormattedMessage {...messages.experimentsNote} />
+        </WorkspaceNote>
       )}
-    </Rows>
-  );
-}
-
-/** The first rows, and the button for the next ones. */
-function ShownRows<T>({
-  items,
-  resetKey,
-  children,
-}: {
-  items: readonly T[];
-  resetKey: string;
-  children: (rows: readonly T[]) => ReactNode;
-}) {
-  const rows = useShownRows(items.length, resetKey);
-  return (
-    <>
-      {children(items.slice(0, rows.shown))}
-      <ListEnd things="experiments" {...rows} />
-    </>
-  );
-}
-
-function UpdatedCell({ value }: { value: string }) {
-  return (
-    <HyperlabTableCell>
-      <RelativeTime value={value} />
-    </HyperlabTableCell>
-  );
-}
-
-function NameLink({ href, children }: { href: string; children: ReactNode }) {
-  return (
-    <Link href={href} className="font-medium break-words hover:underline">
-      {children}
-    </Link>
-  );
-}
-
-type WorkspaceTabProps = {
-  organizationSlug: string;
-  access: ReleasesHyperlabAccess;
-  canCreate: boolean;
-};
-
-type ExperimentScope = "project" | "workspace";
-
-export function ReleasesExperimentsTab({
-  organizationSlug,
-  projectId,
-  access,
-  canCreate,
-}: WorkspaceTabProps & { projectId: string }) {
-  const intl = useIntl();
-  const [scope, setScope] = useState<ExperimentScope>("project");
-  const scopes = [
-    { value: "project", label: intl.formatMessage(messages.experimentScopeProject) },
-    { value: "workspace", label: intl.formatMessage(messages.experimentScopeWorkspace) },
-  ];
-  return (
-    <WorkspaceResourceList<HyperlabExperimentListItem>
-      organizationSlug={organizationSlug}
-      resource="experiments"
-      access={access}
-      canCreate={canCreate}
-      searchLabel={messages.searchExperiments}
-      emptyTitle={messages.experimentsEmptyTitle}
-      emptyDescription={messages.experimentsEmptyDescription}
-      scope={{
-        matches: (experiment) =>
-          scope === "workspace" || experimentUsesProject(experiment, projectId),
-        empty: (
+      {instead ??
+        (scoped.length === 0 ? (
           <ReleasesEmpty
             icon={FlaskIcon}
             title={<FormattedMessage {...messages.projectExperimentsEmptyTitle} />}
@@ -285,98 +361,33 @@ export function ReleasesExperimentsTab({
               </Button>
             }
           />
-        ),
-      }}
-      controls={
-        <Box flexSize="grow">
-          <Select
-            value={scope}
-            items={scopes}
-            onValueChange={(next) => setScope(next === "project" ? "project" : "workspace")}
-          >
-            <SelectTrigger
-              width="md"
-              aria-label={intl.formatMessage(messages.experimentScopeLabel)}
-            >
-              <SelectValue />
-            </SelectTrigger>
-            <SelectContent>
-              <SelectGroup>
-                {scopes.map((item) => (
-                  <SelectItem key={item.value} value={item.value} label={item.label}>
-                    {item.label}
-                  </SelectItem>
-                ))}
-              </SelectGroup>
-            </SelectContent>
-          </Select>
-        </Box>
-      }
-      matches={(experiment, query) => experiment.name.toLocaleLowerCase().includes(query)}
-      headers={[
-        <FormattedMessage key="name" {...messages.columnName} />,
-        <FormattedMessage key="kind" {...messages.columnKind} />,
-        <FormattedMessage key="status" {...messages.columnStatus} />,
-        <FormattedMessage key="rollout" {...messages.columnRollout} />,
-        <FormattedMessage key="updated" {...messages.columnUpdated} />,
-      ]}
-      renderRow={(experiment) => (
-        <HyperlabTableRow key={experiment.id}>
-          <HyperlabTableCell>
-            <Row spacing="1u" alignY="center" wrap="wrap" constrainChildren={false}>
-              <NameLink
-                href={buildHyperlabPath(
-                  organizationSlug,
-                  `experiments/${encodeURIComponent(experiment.id)}`,
-                )}
-              >
-                {experiment.name}
-              </NameLink>
-              {experimentUsesProject(experiment, projectId) ? (
-                <Badge variant="outline">
-                  <FormattedMessage {...messages.usesThisProject} />
-                </Badge>
-              ) : null}
-            </Row>
-            {experiment.projectIds.length > 1 ? (
-              <TypographyP size="xsmall" tone="subtle">
-                <FormattedMessage
-                  {...messages.experimentSpansProjects}
-                  values={{ count: experiment.projectIds.length }}
-                />
-              </TypographyP>
-            ) : null}
-          </HyperlabTableCell>
-          <HyperlabTableCell>
-            <FormattedMessage {...EXPERIMENT_KIND_MESSAGES[experiment.kind]} />
-          </HyperlabTableCell>
-          <HyperlabTableCell>
-            <HyperlabStatusBadge experiment={experiment} />
-          </HyperlabTableCell>
-          <HyperlabTableCell>
-            {intl.formatMessage(messages.rolloutValue, {
-              value: rolloutToPercent(experiment.rolloutPercentage),
-            })}
-          </HyperlabTableCell>
-          <UpdatedCell value={experiment.updatedAt} />
-        </HyperlabTableRow>
-      )}
-    />
+        ) : visible.length === 0 ? (
+          <NothingFound things="experiments" query={query} onClearSearch={() => setQuery("")} />
+        ) : (
+          <SearchMatchProvider matcher={wordsMatcher(query)}>
+            <ListTable
+              ariaLabel={intl.formatMessage(messages.experimentsTableLabel)}
+              columns={columns}
+              table={table}
+              rows={visible}
+              things="experiments"
+              resetKey={JSON.stringify([scope, query])}
+              getRowId={({ id }) => id}
+            />
+          </SearchMatchProvider>
+        ))}
+    </Rows>
   );
 }
 
-/** The shared library itself, once this member can open Hyperlab in this workspace. */
-function WorkspaceLibraryTab({
-  access,
-  children,
-}: {
-  access: ReleasesHyperlabAccess;
-  children: ReactNode;
-}) {
-  if (access === "access_denied") {
-    return <ReleasesAccessDenied />;
-  }
-  return children;
+/** The views, and why the list under them is missing. */
+function NoWorkspaceAccess({ views }: { views: ReactNode }) {
+  return (
+    <Rows spacing="1.5u">
+      <ListToolbar views={views} />
+      <ReleasesAccessDenied />
+    </Rows>
+  );
 }
 
 export function ReleasesAudiencesTab({
@@ -384,15 +395,21 @@ export function ReleasesAudiencesTab({
   projectId,
   access,
   canCreate,
-}: WorkspaceTabProps & { projectId: string }) {
+  views,
+}: WorkspaceTabProps) {
+  if (access === "access_denied") return <NoWorkspaceAccess views={views} />;
   return (
-    <WorkspaceLibraryTab access={access}>
-      <HyperlabAudienceLibrary
-        organizationSlug={organizationSlug}
-        projectId={projectId}
-        canWrite={canCreate}
-      />
-    </WorkspaceLibraryTab>
+    <HyperlabAudienceLibrary
+      organizationSlug={organizationSlug}
+      projectId={projectId}
+      canWrite={canCreate}
+      views={views}
+      note={
+        <WorkspaceNote icon={UsersThreeIcon}>
+          <FormattedMessage {...messages.audiencesNote} />
+        </WorkspaceNote>
+      }
+    />
   );
 }
 
@@ -401,14 +418,20 @@ export function ReleasesFlagsTab({
   projectId,
   access,
   canCreate,
-}: WorkspaceTabProps & { projectId: string }) {
+  views,
+}: WorkspaceTabProps) {
+  if (access === "access_denied") return <NoWorkspaceAccess views={views} />;
   return (
-    <WorkspaceLibraryTab access={access}>
-      <HyperlabFlagLibrary
-        organizationSlug={organizationSlug}
-        projectId={projectId}
-        canWrite={canCreate}
-      />
-    </WorkspaceLibraryTab>
+    <HyperlabFlagLibrary
+      organizationSlug={organizationSlug}
+      projectId={projectId}
+      canWrite={canCreate}
+      views={views}
+      note={
+        <WorkspaceNote icon={FlagIcon}>
+          <FormattedMessage {...messages.flagsNote} />
+        </WorkspaceNote>
+      }
+    />
   );
 }

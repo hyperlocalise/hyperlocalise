@@ -33,7 +33,7 @@ export function DetailSection({
   return (
     <Box tagName="section" display="grid" spacing="1.5u" aria-label={titleText}>
       <Box display="grid" spacing="0.5u">
-        <Title tagName="h3" typographyRole="group-title">
+        <Title tagName="h2" typographyRole="label-title">
           {titleText}
         </Title>
         {description ? (

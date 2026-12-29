@@ -123,3 +123,11 @@ export type DistributionDestination = {
   bucket: string;
   region: string;
 };
+
+/** Whether settings changed that apps get only after the next release. */
+export function hasUnreleasedChanges(distribution: Distribution): boolean {
+  return (
+    distributionStatus(distribution) !== "revoked" &&
+    (distribution.unreleasedChanges?.length ?? 0) > 0
+  );
+}

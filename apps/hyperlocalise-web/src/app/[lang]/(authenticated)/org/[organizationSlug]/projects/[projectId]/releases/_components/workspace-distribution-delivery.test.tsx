@@ -26,6 +26,8 @@ import {
   WorkspaceDistributionDelivery,
   WorkspaceLanguageMapping,
 } from "./workspace-distribution-delivery";
+import { loaded } from "@/packages/releases/browsing-distributions/release-load.fixture";
+import { nextReleaseFixture } from "@/packages/releases/reviewing-releases/release-review.fixture";
 import { liveDistribution } from "@/packages/releases/browsing-distributions/distribution.fixture";
 import { deliveryFixture } from "@/packages/releases/delivering-languages/distribution-delivery.fixture";
 
@@ -98,7 +100,9 @@ function showDelivery(options: { delivery?: OtaDelivery; canEdit?: boolean } = {
       scope={scope}
       distribution={liveDistribution}
       canEdit={options.canEdit ?? true}
-      onOpenMapping={vi.fn()}
+      next={loaded(nextReleaseFixture)}
+      renderEditorLink={(locale) => <a href={`#editor-${locale}`} />}
+      mappingLink={<a href="#mapping" />}
       onChanged={onChanged}
     />,
     options.delivery,
@@ -111,7 +115,6 @@ function showMapping(delivery?: OtaDelivery) {
       scope={scope}
       distribution={liveDistribution}
       canEdit
-      onBack={vi.fn()}
       onOpenSettings={onOpenSettings}
       onReview={vi.fn()}
       onChanged={onChanged}
@@ -169,9 +172,9 @@ describe("DistributionDelivery", () => {
     );
     await user.click(within(alert).getByRole("button", { name: "Try again" }));
     expect(
-      await screen.findByText("Apps stop loading it after their next refresh."),
+      await screen.findByText(/^Apps stop loading French .*after their next refresh\.$/),
     ).toBeInTheDocument();
-    expect(screen.getByText("Saved")).toBeInTheDocument();
+    expect(screen.getByText("Saved", { selector: "[data-slot=done-mark]" })).toBeInTheDocument();
     expect(mocks.patchLocale).toHaveBeenLastCalledWith({
       param: { ...scope, distributionId: "dist_1", locale: "fr-FR" },
       json: { enabled: false },
@@ -234,7 +237,8 @@ describe("DistributionDelivery", () => {
     mocks.patchLocale.mockResolvedValue(
       ok({ delivery: deliveryFixture, appliedToLiveRelease: false, cachePurge: null }),
     );
-    await user.click(await screen.findByRole("button", { name: /Edit display name for Spanish/ }));
+    await user.click(await screen.findByRole("button", { name: /^Actions for Spanish/ }));
+    await user.click(await screen.findByRole("menuitem", { name: "Edit display name" }));
     const dialog = within(await screen.findByRole("dialog"));
     expect(dialog.getByText(/Apps do not receive display names yet/)).toBeInTheDocument();
     await user.type(dialog.getByLabelText("Display name"), "Español");
@@ -249,7 +253,7 @@ describe("DistributionDelivery", () => {
     showDelivery({ canEdit: false });
     expect(await screen.findByText("3 of 4 on")).toBeInTheDocument();
     expect(screen.queryByRole("switch")).not.toBeInTheDocument();
-    expect(screen.queryByRole("button", { name: /Edit display name/ })).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: /^Actions for/ })).not.toBeInTheDocument();
   });
 
   it("lists mapped requests and what they get next", () => {

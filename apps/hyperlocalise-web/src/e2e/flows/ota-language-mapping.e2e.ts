@@ -383,7 +383,7 @@ describe("Over-the-air language mapping", () => {
         isActive: true,
       });
 
-      await openReleases(page, project, { distribution: id, view: "delivery" });
+      await openReleases(page, project, { distribution: id });
       /** Presses a language's switch, and reads what the dialog says before anyone confirms. */
       const askToTurnOff = async (locale: Locale) => {
         const language = getLocaleLabel(locale);

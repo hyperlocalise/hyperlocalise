@@ -13,7 +13,6 @@
 "use client";
 
 import { ListEnd, useShownRows } from "@/components/ui/list-end";
-import { BackIcon } from "@/components/ui/app-icons";
 import { contentLang } from "@/lib/i18n/content-language";
 import { RevisionDiffText } from "@/packages/strings/showing-messages/changed-message-text";
 import { type ReactNode, useState } from "react";
@@ -25,7 +24,6 @@ import { Button } from "@/components/ui/button";
 import { CopyButton } from "@/components/ui/copy-button";
 import { Language } from "@/components/ui/language";
 import { Box } from "@/components/ui/layout/box";
-import { Row } from "@/components/ui/layout/row";
 import { Rows } from "@/components/ui/layout/rows";
 import {
   Table,
@@ -37,6 +35,7 @@ import {
   TableRow,
   TableRowHeader,
 } from "@/components/ui/table";
+import { PageHeader } from "@/components/ui/page-header";
 import { Text, Title, TypographyP } from "@/components/ui/typography";
 import {
   ViewToolbar,
@@ -53,7 +52,7 @@ import { distributionsMessages as tabMessages } from "@/packages/releases/browsi
 import { ReleasesEmpty } from "@/packages/releases/browsing-distributions/releases-states";
 
 import type { ComparedChange, ComparedReleases } from "./release-comparisons";
-import { ReleaseName } from "./release-history";
+import { ReleaseStatusBadge } from "./release-history";
 import { releaseHistoryMessages as messages } from "./release-history.messages";
 import { personName } from "./release-person";
 import { ExactTime } from "@/components/ui/relative-time";
@@ -99,20 +98,14 @@ export function ReleaseComparison({
   distribution,
   comparison,
   instead,
-  onBack,
 }: {
   distribution: Pick<Distribution, "name" | "destinationName" | "manifestUrl">;
   comparison: ComparedReleases | undefined;
   /** What to show while there is no comparison: that it loads, or why it didn't. */
   instead: ReactNode;
-  onBack: () => void;
 }) {
   return (
     <Rows tagName="article" spacing="2u" data-testid="release-comparison">
-      <Button type="button" size="sm" variant="ghost" width="content" onClick={onBack}>
-        <BackIcon data-icon="inline-start" />
-        <FormattedMessage {...messages.backToHistory} values={{ name: distribution.name }} />
-      </Button>
       {comparison ? (
         <ComparisonBody comparison={comparison} distribution={distribution} />
       ) : (
@@ -134,41 +127,37 @@ function ComparisonBody({
   const { manifestUrl } = distribution;
   return (
     <>
-      <Row
-        tagName="header"
-        spacing="1.5u"
-        alignX="spaceBetween"
-        alignY="start"
-        wrap="wrap"
-        constrainChildren={false}
-        width="auto"
-      >
-        <Box display="grid" spacing="0.5u">
-          <Title tagName="h2" typographyRole="section-title">
-            <ReleaseName release={release} />
-          </Title>
-          <TypographyP size="small" tone="subtle">
-            <FormattedMessage
-              {...messages.publishedByLine}
-              values={{ name: personName(intl, release.publishedBy) }}
-            />
-            {" · "}
+      <PageHeader
+        titleVisibility="visible"
+        title={
+          <FormattedMessage {...messages.releaseName} values={{ sequence: release.sequence }} />
+        }
+        badge={<ReleaseStatusBadge release={release} />}
+        meta={
+          <>
+            <Text tagName="span" size="inherit" tone="inherit">
+              <FormattedMessage
+                {...messages.publishedByLine}
+                values={{ name: personName(intl, release.publishedBy) }}
+              />
+            </Text>
             <ExactTime value={release.releasedAt} />
             {/* Where an older release was served from is not saved. */}
             {release.isLive ? (
-              <>
-                {" · "}
+              <Text tagName="span" size="inherit" tone="inherit">
                 {distribution.destinationName ?? intl.formatMessage(tabMessages.hostedCdn)}
-              </>
+              </Text>
             ) : null}
-          </TypographyP>
-        </Box>
-        {release.isLive && manifestUrl ? (
-          <CopyButton value={manifestUrl}>
-            <FormattedMessage {...messages.copyManifestUrl} />
-          </CopyButton>
-        ) : null}
-      </Row>
+          </>
+        }
+        controls={
+          release.isLive && manifestUrl ? (
+            <CopyButton value={manifestUrl}>
+              <FormattedMessage {...messages.copyManifestUrl} />
+            </CopyButton>
+          ) : null
+        }
+      />
 
       <Box
         display="flex"
@@ -179,7 +168,7 @@ function ComparisonBody({
         border="top"
         paddingTop="2u"
       >
-        <Title tagName="h3" typographyRole="group-title">
+        <Title tagName="h2" typographyRole="group-title">
           {previous ? (
             <FormattedMessage {...messages.comparedWith} values={{ sequence: previous.sequence }} />
           ) : (

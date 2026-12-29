@@ -53,11 +53,14 @@ export function useReleaseReviewQuery(
   scope: DistributionsScope,
   distributionId: string,
   loadFailed: string,
+  /** The page of a distribution keeps the first answer while it is open: it costs a whole release. */
+  options: { enabled?: boolean; refetchOnWindowFocus?: boolean } = {},
 ) {
   return useQuery({
     queryKey: releaseReviewQueryKey(scope, distributionId),
     // A review is a snapshot of changing content: always compare afresh when it opens.
     staleTime: 0,
+    ...options,
     queryFn: async (): Promise<ReleaseReview> => {
       const response = await requireOk(
         await distributionsApi()[":distributionId"].review.$get({
