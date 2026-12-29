@@ -14,7 +14,7 @@ import { afterEach, describe, expect, it, vi } from "vite-plus/test";
 
 vi.mock("@/lib/billing/autumn-config", () => ({ getAutumnApiUrl: () => "https://autumn.test" }));
 
-import { autoTopupIsComing } from "./auto-topup";
+import { autoTopupIsComing, turnOffAutoTopup } from "./auto-topup";
 
 const item = { feature_id: "ai_tokens", price: { interval: "one_off", billing_method: "prepaid" } };
 const topup = {
@@ -85,10 +85,49 @@ describe("autoTopupIsComing", () => {
     expect(await autoTopupIsComing("org_1", "key")).toBe(true);
   });
 
+  it("starts again when the period of the limit is over", async () => {
+    const limit = { ...topup.purchase_limit, amount: 100 };
+    answer(
+      customer({ settings: { purchase_limit: { ...limit, next_reset_at: Date.now() + 1e6 } } }),
+    );
+    expect(await autoTopupIsComing("org_1", "key")).toBe(false);
+    answer(customer({ settings: { purchase_limit: { ...limit, next_reset_at: Date.now() - 1 } } }));
+    expect(await autoTopupIsComing("org_1", "key")).toBe(true);
+  });
+
   it("is false when Autumn can't be read", async () => {
     answer({ message: "down" }, 500);
     expect(await autoTopupIsComing("org_1", "key")).toBe(false);
     answer({ subscriptions: "?" });
     expect(await autoTopupIsComing("org_1", "key")).toBe(false);
+  });
+});
+
+describe("turnOffAutoTopup", () => {
+  it("keeps the amounts and sends nothing about what was charged", async () => {
+    const fetchMock = answer(customer());
+    await turnOffAutoTopup("org_1", "key");
+    const [url, init] = fetchMock.mock.calls[1]!;
+    expect(String(url)).toBe("https://autumn.test/v1/customers.update");
+    expect(JSON.parse(init.body as string)).toEqual({
+      customer_id: "org_1",
+      billing_controls: {
+        auto_topups: [
+          {
+            feature_id: "ai_tokens",
+            enabled: false,
+            threshold: 5,
+            quantity: 20,
+            purchase_limit: { limit_type: "amount", interval: "month", limit: 100 },
+          },
+        ],
+      },
+    });
+  });
+
+  it("does nothing when it is off already", async () => {
+    const fetchMock = answer(customer({ settings: { enabled: false } }));
+    await turnOffAutoTopup("org_1", "key");
+    expect(fetchMock).toHaveBeenCalledTimes(1);
   });
 });

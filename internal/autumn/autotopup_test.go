@@ -60,6 +60,8 @@ func TestCheckAICredit(t *testing.T) {
 		"on, null limit":        {customer: topupCustomer(topupPlan, card, limited(noLimit)), want: true},
 		"below monthly limit":   {customer: topupCustomer(topupPlan, card, limited(`{"limit_type":"amount","interval":"month","limit":100,"amount":80}`)), want: true},
 		"monthly limit reached": {customer: topupCustomer(topupPlan, card, limited(`{"limit_type":"amount","interval":"month","limit":100,"amount":90}`))},
+		"limit of last month":   {customer: topupCustomer(topupPlan, card, limited(`{"limit_type":"amount","interval":"month","limit":100,"amount":90,"next_reset_at":1700000000000}`)), want: true},
+		"limit of this month":   {customer: topupCustomer(topupPlan, card, limited(`{"limit_type":"amount","interval":"month","limit":100,"amount":90,"next_reset_at":4102444800000}`))},
 		"count limit reached":   {customer: topupCustomer(topupPlan, card, limited(`{"limit_type":"count","interval":"month","limit":5,"count":5}`))},
 		"off":                   {customer: topupCustomer(topupPlan, card, `{"feature_id":"ai_tokens","enabled":false,"threshold":5,"quantity":20}`)},
 		"never set up":          {customer: topupCustomer(topupPlan, card, "")},

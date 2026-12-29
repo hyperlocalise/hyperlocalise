@@ -16,6 +16,8 @@ import { z } from "zod";
 
 import { badRequestResponse, unauthorizedResponse } from "@/api/response.schema";
 import type { AutoTopupFailure } from "@/lib/billing/auto-topup-failure";
+import { turnOffAutoTopup } from "@/lib/billing/auto-topup";
+import { getAutumnSecretKey } from "@/lib/billing/autumn-config";
 import { autumnFeatureIds } from "@/lib/billing/autumn-ids";
 import { db } from "@/lib/database/client";
 import { env } from "@/lib/env";
@@ -45,12 +47,18 @@ const autoTopupEventSchema = z.object({
 
 const FAILURES: Record<string, AutoTopupFailure> = {
   charge_failed: "payment_failed",
-  payment_method_not_supported: "payment_failed",
   payment_method_delayed: "payment_failed",
   suspended_after_failures: "paused",
   failed_attempt_limit_reached: "paused",
   purchase_limit_reached: "monthly_limit",
   missing_payment_method: "no_payment_method",
+  // Autumn doesn't pause for these and would fail each time, while the AI checks let work go on.
+  payment_method_not_supported: "turned_off",
+  missing_customer_email: "turned_off",
+  missing_customer_product: "turned_off",
+  invalid_amount: "turned_off",
+  grant_limit_reached: "turned_off",
+  configuration_unavailable: "turned_off",
 };
 
 /** Autumn's own trouble. It tries again by itself, and admins can do nothing about it. */
@@ -111,8 +119,9 @@ export function createAutumnWebhookRoutes(options: { secret?: string } = {}) {
 
       const { type, data } = event.data;
       const organizationId = data.customer_id;
+      const at = occurredAt(event.data.occurred_at);
       if (type === "billing.auto_topup_succeeded") {
-        await markAutoTopupFailuresRead(db, organizationId);
+        await markAutoTopupFailuresRead(db, { organizationId, occurredAt: at });
         logger.info({ organizationId }, "auto top-up succeeded");
         return c.json({ ok: true });
       }
@@ -122,10 +131,17 @@ export function createAutumnWebhookRoutes(options: { secret?: string } = {}) {
         logger.warn({ organizationId, reason }, "auto top-up failed for now");
         return c.json({ ok: true, ignored: true });
       }
+      const failure = FAILURES[reason] ?? "other";
+      if (failure === "turned_off") {
+        const secretKey = getAutumnSecretKey();
+        // An error answers 500, and Autumn sends the event again.
+        if (!secretKey) throw new Error("Autumn is not configured");
+        await turnOffAutoTopup(organizationId, secretKey);
+      }
       const notified = await notifyAutoTopupFailed(db, {
         organizationId,
-        failure: FAILURES[reason] ?? "other",
-        occurredAt: occurredAt(event.data.occurred_at),
+        failure,
+        occurredAt: at,
       });
       logger.info({ organizationId, reason, notified }, "auto top-up failed");
       return c.json({ ok: true });

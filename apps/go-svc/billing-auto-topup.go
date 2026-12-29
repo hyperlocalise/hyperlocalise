@@ -47,8 +47,8 @@ func autoTopupResponseOf(state autumn.AutoTopupState) autoTopupResponse {
 		Enabled: stored.Enabled, ThresholdUSD: int(stored.Threshold), AmountUSD: int(stored.Quantity),
 	}
 	if limit := stored.PurchaseLimit; limit != nil && limit.Limit != nil && limit.LimitType == "amount" {
-		usd := int(*limit.Limit)
-		response.Settings.MonthlyLimitUSD, response.ChargedThisMonthUSD = &usd, &limit.Amount
+		usd, charged := int(*limit.Limit), limit.ChargedUSD()
+		response.Settings.MonthlyLimitUSD, response.ChargedThisMonthUSD = &usd, &charged
 	}
 	return response
 }

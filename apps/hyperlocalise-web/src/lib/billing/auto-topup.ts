@@ -57,9 +57,11 @@ const customerSchema = z.object({
             purchase_limit: z
               .object({
                 limit_type: z.string().nullish(),
+                interval: z.string().nullish(),
                 limit: z.number().nullish(),
                 amount: z.number().nullish(),
                 count: z.number().nullish(),
+                next_reset_at: z.number().nullish(),
               })
               .nullish(),
             suspension: z.unknown(),
@@ -89,18 +91,66 @@ function sellsAiCredit({ subscriptions }: AutoTopupCustomer) {
   );
 }
 
-/** The same rule as `WillTopUp` in `internal/autumn/autotopup.go`. Change both together. */
-export function willTopUp(customer: AutoTopupCustomer): boolean {
-  const settings = customer.billing_controls?.auto_topups?.find(
+function aiCreditTopup(customer: AutoTopupCustomer) {
+  return customer.billing_controls?.auto_topups?.find(
     ({ feature_id }) => feature_id === autumnFeatureIds.aiTokens,
   );
+}
+
+/** The same rule as `WillTopUp` in `internal/autumn/autotopup.go`. Change both together. */
+export function willTopUp(customer: AutoTopupCustomer): boolean {
+  const settings = aiCreditTopup(customer);
   if (!settings?.enabled || settings.threshold <= 0 || settings.suspension != null) return false;
   if (customer.payment_method == null || !sellsAiCredit(customer)) return false;
   const limit = settings.purchase_limit;
   if (limit?.limit == null) return true;
+  // Autumn may start the next period only when it tops up again, so the old numbers don't count.
+  if (limit.next_reset_at != null && limit.next_reset_at < Date.now()) {
+    return limit.limit_type !== "amount" || settings.quantity <= limit.limit;
+  }
   return limit.limit_type === "amount"
     ? (limit.amount ?? 0) + settings.quantity <= limit.limit
     : (limit.count ?? 0) < limit.limit;
+}
+
+/** Null for a workspace Autumn doesn't know. An error never holds Autumn's answer. */
+async function callAutumn(
+  path: "/v1/customers.get" | "/v1/customers.update",
+  body: unknown,
+  secretKey: string,
+  signal?: AbortSignal,
+): Promise<unknown> {
+  const timeout = AbortSignal.timeout(TIMEOUT_MS);
+  const response = await fetch(new URL(path, getAutumnApiUrl() ?? "https://api.useautumn.com"), {
+    method: "POST",
+    headers: {
+      authorization: `Bearer ${secretKey}`,
+      "content-type": "application/json",
+      "x-api-version": API_VERSION,
+    },
+    body: JSON.stringify(body),
+    signal: signal ? AbortSignal.any([signal, timeout]) : timeout,
+  });
+  if (response.status === 404) return null;
+  if (!response.ok) throw new Error(`Autumn answered ${response.status}`);
+  return response.json();
+}
+
+async function readCustomer(organizationId: string, secretKey: string, signal?: AbortSignal) {
+  const answer = await callAutumn(
+    "/v1/customers.get",
+    {
+      customer_id: organizationId,
+      expand: [
+        "payment_method",
+        "subscriptions.plan",
+        "billing_controls.auto_topups.purchase_limit",
+      ],
+    },
+    secretKey,
+    signal,
+  );
+  return answer === null ? null : customerSchema.parse(answer);
 }
 
 /**
@@ -112,31 +162,9 @@ export async function autoTopupIsComing(
   secretKey: string,
   signal?: AbortSignal,
 ): Promise<boolean> {
-  const timeout = AbortSignal.timeout(TIMEOUT_MS);
   try {
-    const response = await fetch(
-      new URL("/v1/customers.get", getAutumnApiUrl() ?? "https://api.useautumn.com"),
-      {
-        method: "POST",
-        headers: {
-          authorization: `Bearer ${secretKey}`,
-          "content-type": "application/json",
-          "x-api-version": API_VERSION,
-        },
-        body: JSON.stringify({
-          customer_id: organizationId,
-          expand: [
-            "payment_method",
-            "subscriptions.plan",
-            "billing_controls.auto_topups.purchase_limit",
-          ],
-        }),
-        signal: signal ? AbortSignal.any([signal, timeout]) : timeout,
-      },
-    );
-    if (response.status === 404) return false;
-    if (!response.ok) throw new Error(`status_${response.status}`);
-    return willTopUp(customerSchema.parse(await response.json()));
+    const customer = await readCustomer(organizationId, secretKey, signal);
+    return customer !== null && willTopUp(customer);
   } catch (error) {
     // The answer holds balances and payment details, so only the kind of error is logged.
     logger.warn(
@@ -145,4 +173,37 @@ export async function autoTopupIsComing(
     );
     return false;
   }
+}
+
+/** Turns it off and keeps the amounts, so that people can turn it on again. */
+export async function turnOffAutoTopup(organizationId: string, secretKey: string): Promise<void> {
+  const customer = await readCustomer(organizationId, secretKey);
+  const settings = customer && aiCreditTopup(customer);
+  if (!settings?.enabled) return;
+  const { feature_id, threshold, quantity, purchase_limit: limit } = settings;
+  await callAutumn(
+    "/v1/customers.update",
+    {
+      customer_id: organizationId,
+      billing_controls: {
+        auto_topups: [
+          {
+            feature_id,
+            enabled: false,
+            threshold,
+            quantity,
+            // Without what was charged so far, which sending would change.
+            ...(limit?.limit != null && {
+              purchase_limit: {
+                limit_type: limit.limit_type ?? undefined,
+                interval: limit.interval ?? undefined,
+                limit: limit.limit,
+              },
+            }),
+          },
+        ],
+      },
+    },
+    secretKey,
+  );
 }

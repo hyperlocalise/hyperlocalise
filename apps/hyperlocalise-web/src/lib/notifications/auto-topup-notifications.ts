@@ -10,7 +10,7 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
-import { and, eq, isNull } from "drizzle-orm";
+import { and, eq, isNull, lte } from "drizzle-orm";
 
 import type { AutoTopupFailure } from "@/lib/billing/auto-topup-failure";
 import { schema, type DatabaseClient } from "@/lib/database/client";
@@ -54,10 +54,10 @@ export async function notifyAutoTopupFailed(
   return notificationIds.length;
 }
 
-/** A top-up worked, so the notices of failed ones no longer hold. */
+/** A top-up worked, so the notices of earlier failures no longer hold. */
 export async function markAutoTopupFailuresRead(
   database: DatabaseClient,
-  organizationId: string,
+  { organizationId, occurredAt }: { organizationId: string; occurredAt: Date },
 ): Promise<void> {
   const notifications = schema.issueNotifications;
   await database
@@ -68,6 +68,7 @@ export async function markAutoTopupFailuresRead(
         eq(notifications.organizationId, organizationId),
         eq(notifications.type, "auto_topup_failed"),
         isNull(notifications.readAt),
+        lte(notifications.createdAt, occurredAt),
       ),
     );
 }

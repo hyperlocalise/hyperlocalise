@@ -19,6 +19,7 @@ export type AutoTopupFailure =
   | "paused"
   | "monthly_limit"
   | "no_payment_method"
+  | "turned_off"
   | "other";
 
 const messages = defineMessages({
@@ -44,6 +45,12 @@ const messages = defineMessages({
     defaultMessage:
       "Auto top-up has no saved card to buy more AI credit with. Add a card in Billing before the credit runs out, because AI features stop then.",
     id: "AX3GpbEjXx",
+    description: "Why auto top-up failed, for an admin, in the Inbox and in an email",
+  },
+  turned_off: {
+    defaultMessage:
+      "The saved payment method or the settings can't be used to buy AI credit, so auto top-up was turned off. Check them in Billing and turn it on again before the credit runs out, because AI features stop then.",
+    id: "p0W+qkw6Mm",
     description: "Why auto top-up failed, for an admin, in the Inbox and in an email",
   },
   other: {

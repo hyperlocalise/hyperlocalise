@@ -40,7 +40,8 @@ export function BillingAutoTopup({
     queryFn: ({ signal }) => client.billing.autoTopup(organizationSlug, { signal }),
   });
 
-  if (query.isError) return <AutoTopupLoadError onRetry={() => void query.refetch()} />;
+  // A later load that fails keeps the form, and what people typed in it.
+  if (query.isLoadingError) return <AutoTopupLoadError onRetry={() => void query.refetch()} />;
   // Still shown after a move to a plan without it, so that it can be turned off.
   if (!query.data?.available && !query.data?.settings?.enabled) return null;
   return (

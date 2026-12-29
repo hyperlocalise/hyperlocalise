@@ -22,12 +22,23 @@ import { issueNotificationEmailService } from "@/lib/projects/issue-sheet/issue-
 
 import { createAutumnWebhookRoutes } from "./autumn-webhook.route";
 
+const { turnOffMock } = vi.hoisted(() => ({ turnOffMock: vi.fn() }));
+vi.mock("@/lib/billing/auto-topup", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@/lib/billing/auto-topup")>()),
+  turnOffAutoTopup: turnOffMock,
+}));
+vi.mock("@/lib/billing/autumn-config", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@/lib/billing/autumn-config")>()),
+  getAutumnSecretKey: () => "key",
+}));
+
 const fixture = createProjectTestFixture();
 const secret = generateWebhookSecret();
 const app = createAutumnWebhookRoutes({ secret });
 
 afterEach(async () => {
   vi.restoreAllMocks();
+  turnOffMock.mockReset();
   await fixture.cleanup();
 });
 
@@ -106,12 +117,35 @@ describe("autumn webhook", () => {
   it("marks the notices read once a top-up works", async () => {
     const { organizationId, notices } = await setup();
     await deliver(failed(organizationId, "suspended_after_failures"));
-    const response = await deliver({
-      type: "billing.auto_topup_succeeded",
-      data: { customer_id: organizationId, feature_id: "ai_tokens", quantity_granted: 20 },
-    });
-    expect(response.status).toBe(200);
+    const succeed = (at: string) =>
+      deliver({
+        type: "billing.auto_topup_succeeded",
+        occurred_at: Date.parse(at),
+        data: { customer_id: organizationId, feature_id: "ai_tokens", quantity_granted: 20 },
+      });
+    // It worked before the failure, and arrives late.
+    expect((await succeed("2027-01-15T09:00:00Z")).status).toBe(200);
+    expect((await notices())[0]!.readAt).toBeNull();
+    expect((await succeed("2027-01-15T11:00:00Z")).status).toBe(200);
     expect((await notices())[0]!.readAt).not.toBeNull();
+  });
+
+  it("turns it off when each try would fail, and leaves the others on", async () => {
+    const { organizationId, notices } = await setup();
+    await deliver(failed(organizationId, "charge_failed"));
+    expect(turnOffMock).not.toHaveBeenCalled();
+    await deliver(failed(organizationId, "payment_method_not_supported"));
+    expect(turnOffMock).toHaveBeenCalledWith(organizationId, "key");
+    expect(new Set((await notices()).map(({ payload }) => payload.errorCode))).toEqual(
+      new Set(["payment_failed", "turned_off"]),
+    );
+  });
+
+  it("asks for the event again when it can't be turned off", async () => {
+    const { organizationId, notices } = await setup();
+    turnOffMock.mockRejectedValueOnce(new Error("down"));
+    expect((await deliver(failed(organizationId, "invalid_amount"))).status).toBe(500);
+    expect(await notices()).toEqual([]);
   });
 
   it("says nothing about trouble that passes, other features, events and unknown workspaces", async () => {

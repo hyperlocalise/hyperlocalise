@@ -4,6 +4,7 @@ import (
 	"context"
 	"log/slog"
 	"strings"
+	"time"
 )
 
 // autoTopupAPIVersion is the first version we know to return why top-ups are paused and what they
@@ -30,6 +31,8 @@ type AutoTopupPurchaseLimit struct {
 	// Amount and Count are what the period has used. Sending them would change them.
 	Amount float64 `json:"amount,omitempty"`
 	Count  float64 `json:"count,omitempty"`
+	// NextResetAt is when the period ends, in Unix milliseconds. Only read.
+	NextResetAt *float64 `json:"next_reset_at,omitempty"`
 }
 
 type AutoTopupSuspension struct {
@@ -41,14 +44,28 @@ func MonthlyAutoTopupLimit(usd float64) *AutoTopupPurchaseLimit {
 	return &AutoTopupPurchaseLimit{LimitType: "amount", Interval: "month", Limit: &usd}
 }
 
+// periodEnded reports whether Amount and Count are of a period that is over. Autumn may start the
+// next one only when it tops up again, so refusing work by the old numbers would keep them.
+func (l *AutoTopupPurchaseLimit) periodEnded() bool {
+	return l.NextResetAt != nil && time.UnixMilli(int64(*l.NextResetAt)).Before(time.Now())
+}
+
+// ChargedUSD is what top-ups charged in this period.
+func (l *AutoTopupPurchaseLimit) ChargedUSD() float64 {
+	if l.periodEnded() {
+		return 0
+	}
+	return l.Amount
+}
+
 func (l *AutoTopupPurchaseLimit) allows(quantity float64) bool {
 	if l == nil || l.Limit == nil {
 		return true
 	}
 	if l.LimitType == "amount" {
-		return l.Amount+quantity <= *l.Limit
+		return l.ChargedUSD()+quantity <= *l.Limit
 	}
-	return l.Count < *l.Limit
+	return l.periodEnded() || l.Count < *l.Limit
 }
 
 // AutoTopupState is whether and how a workspace tops up its AI credit.
@@ -163,7 +180,9 @@ func (c *Client) CheckAICredit(ctx context.Context, customerID string, requiredU
 	}
 	topup, err := c.GetAutoTopup(ctx, customerID)
 	if err != nil {
-		slog.WarnContext(ctx, "auto_topup_unreadable", "organization_id", customerID, "error", err)
+		// The error can hold Autumn's answer, with balances and payment details.
+		status, _ := HTTPStatus(err)
+		slog.WarnContext(ctx, "auto_topup_unreadable", "organization_id", customerID, "status", status)
 		return credit, nil
 	}
 	credit.Allowed = topup.WillTopUp()
