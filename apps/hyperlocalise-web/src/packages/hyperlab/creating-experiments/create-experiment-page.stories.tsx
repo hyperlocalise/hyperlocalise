@@ -61,6 +61,29 @@ export const Default: Story = {
   },
 };
 
+/** The second step of a test of two versions: who sees it, how they are split, and when. */
+export const TrafficOfTwoVersions: Story = {
+  render: function Render(args) {
+    const [store] = useState(() => {
+      const draft = new CreateExperimentStore("Asia/Tokyo");
+      draft.setName("Japan checkout headline");
+      draft.setKind("ab");
+      for (const variant of draft.variants) {
+        for (const flag of variant.flags) {
+          draft.patchFlag(variant.id, flag.id, { isNew: true, newFlagKey: "checkout-headline" });
+        }
+      }
+      draft.goTo("traffic");
+      return draft;
+    });
+    return <HyperlabCreateExperimentPage {...args} store={store} />;
+  },
+  play: async ({ canvas }) => {
+    await expect(canvas.getAllByRole("slider")).toHaveLength(3);
+    await expect(canvas.getByRole("heading", { name: "How traffic is split" })).toBeInTheDocument();
+  },
+};
+
 /** What is missing shows beside its field. */
 export const ProblemsShown: Story = {
   play: async ({ canvas, userEvent, args }) => {

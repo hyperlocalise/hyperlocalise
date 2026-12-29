@@ -94,6 +94,22 @@ export const experimentWordsMessages = defineMessages({
     id: "LOiOvyF3WS",
     description: "Hint for experiment-level audience",
   },
+  rolloutTitle: {
+    defaultMessage: "Who sees it, and how many",
+    id: "Ja/m0N2Vv1",
+    description: "Heading for experiment rollout card",
+  },
+  rolloutHint: {
+    defaultMessage: "100% means everyone in the audience can enter the test.",
+    id: "g/VG7uvDiS",
+    description: "Hint for experiment rollout percentage",
+  },
+  variantAudienceTitle: {
+    defaultMessage: "An audience for each version",
+    id: "BTBcm8oFoX",
+    description:
+      "Heading above the versions of an A/B test, each with a list to choose who can get it",
+  },
   variantSplitTitle: {
     defaultMessage: "How traffic is split",
     id: "0Qyp17nVuR",

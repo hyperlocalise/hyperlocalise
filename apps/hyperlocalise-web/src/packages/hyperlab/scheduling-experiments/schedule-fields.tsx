@@ -12,25 +12,17 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { GlobeIcon } from "@phosphor-icons/react";
 import type { ReactNode } from "react";
-import { DateInput } from "@/components/ui/date-input";
-import { Grid } from "@/components/ui/layout/grid";
-import { TimeInput } from "@/components/ui/time-input";
 import { FormattedMessage, useIntl } from "react-intl";
 
-import { Field, FieldDescription, FieldError, FieldLabel } from "@/components/ui/field";
+import { DateInput } from "@/components/ui/date-input";
+import { Field, FieldError } from "@/components/ui/field";
+import { Box } from "@/components/ui/layout/box";
 import { Row } from "@/components/ui/layout/row";
-import { Rows } from "@/components/ui/layout/rows";
-import { UnsavedMark } from "@/components/ui/unsaved-mark";
+import { OptionRow, OptionSelect } from "@/components/ui/option-row";
+import { TimeInput } from "@/components/ui/time-input";
 import { useRequired } from "@/components/ui/use-form-mistakes";
-import {
-  Select,
-  SelectContent,
-  SelectGroup,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select";
 
 import { scheduleFieldsMessages as messages } from "./schedule-fields.messages";
 import {
@@ -49,7 +41,7 @@ export type ExperimentScheduleValue = {
   endOccurrence: WallTimeOccurrence;
 };
 
-/** Start, end and timezone. A clock time that happens twice asks which one is meant. */
+/** Start, end and timezone, a row each. A clock time that happens twice asks which one is meant. */
 export function HyperlabScheduleFields({
   value,
   unsaved,
@@ -60,6 +52,7 @@ export function HyperlabScheduleFields({
   unsaved?: { start: boolean; end: boolean; timezone: boolean };
   onChange: (patch: Partial<ExperimentScheduleValue>) => void;
 }) {
+  const intl = useIntl();
   const start = inspectWallTime(
     value.startDate,
     value.startTime,
@@ -67,15 +60,13 @@ export function HyperlabScheduleFields({
     value.startOccurrence,
   );
   const end = inspectWallTime(value.endDate, value.endTime, value.timezone, value.endOccurrence);
-  const timezoneItems = timezoneSelectItems(value.timezone);
+  const timezoneLabel = intl.formatMessage(messages.timezoneLabel);
 
   return (
-    <Rows spacing="2u">
-      <MomentFields
+    <>
+      <MomentRow
         id="start"
-        legend={<FormattedMessage {...messages.startsLabel} />}
-        dateLabel={<FormattedMessage {...messages.startDateLabel} />}
-        timeLabel={<FormattedMessage {...messages.startTimeLabel} />}
+        label={<FormattedMessage {...messages.startsLabel} />}
         unsaved={unsaved?.start}
         date={value.startDate}
         time={value.startTime}
@@ -85,11 +76,14 @@ export function HyperlabScheduleFields({
         onTime={(startTime) => onChange({ startTime })}
         onOccurrence={(startOccurrence) => onChange({ startOccurrence })}
       />
-      <MomentFields
+      <MomentRow
         id="end"
-        legend={<FormattedMessage {...messages.endsLabel} />}
-        dateLabel={<FormattedMessage {...messages.endDateLabel} />}
-        timeLabel={<FormattedMessage {...messages.endTimeLabel} />}
+        label={<FormattedMessage {...messages.endsLabel} />}
+        error={
+          start.iso && end.iso && end.iso <= start.iso ? (
+            <FormattedMessage {...messages.scheduleOrderHint} />
+          ) : null
+        }
         unsaved={unsaved?.end}
         date={value.endDate}
         time={value.endTime}
@@ -99,47 +93,25 @@ export function HyperlabScheduleFields({
         onTime={(endTime) => onChange({ endTime })}
         onOccurrence={(endOccurrence) => onChange({ endOccurrence })}
       />
-      {start.iso && end.iso && end.iso <= start.iso ? (
-        <FieldError>
-          <FormattedMessage {...messages.scheduleOrderHint} />
-        </FieldError>
-      ) : null}
-      <Field>
-        <FieldLabel htmlFor="hyperlab-timezone" unsaved={unsaved?.timezone}>
-          <FormattedMessage {...messages.timezoneLabel} />
-        </FieldLabel>
-        <Select
+      <OptionRow label={timezoneLabel} unsaved={unsaved?.timezone}>
+        <OptionSelect
+          label={timezoneLabel}
           value={value.timezone}
-          items={timezoneItems}
-          onValueChange={(timezone) => {
-            if (timezone) {
-              onChange({ timezone });
-            }
-          }}
-        >
-          <SelectTrigger id="hyperlab-timezone" width="xl">
-            <SelectValue />
-          </SelectTrigger>
-          <SelectContent>
-            <SelectGroup>
-              {timezoneItems.map((item) => (
-                <SelectItem key={item.value} value={item.value} label={item.label}>
-                  {item.label}
-                </SelectItem>
-              ))}
-            </SelectGroup>
-          </SelectContent>
-        </Select>
-      </Field>
-    </Rows>
+          options={timezoneSelectItems(value.timezone).map((item) => ({
+            ...item,
+            icon: <GlobeIcon />,
+          }))}
+          onValueChange={(timezone) => onChange({ timezone })}
+        />
+      </OptionRow>
+    </>
   );
 }
 
-function MomentFields({
+function MomentRow({
   id,
-  legend,
-  dateLabel,
-  timeLabel,
+  label,
+  error,
   unsaved = false,
   date,
   time,
@@ -150,9 +122,8 @@ function MomentFields({
   onOccurrence,
 }: {
   id: "start" | "end";
-  legend: ReactNode;
-  dateLabel: ReactNode;
-  timeLabel: ReactNode;
+  label: ReactNode;
+  error?: ReactNode;
   unsaved?: boolean;
   date: string;
   time: string;
@@ -179,74 +150,70 @@ function MomentFields({
           .formatToParts(new Date(iso))
           .find((part) => part.type === "timeZoneName")?.value ?? "")
       : "";
-  const occurrences = [
-    {
-      value: "earlier",
-      label: intl.formatMessage(messages.occurrenceEarlier, { offset: offset(earlier.iso) }),
-    },
-    {
-      value: "later",
-      label: intl.formatMessage(messages.occurrenceLater, { offset: offset(later.iso) }),
-    },
-  ];
+  const occurrenceLabel = intl.formatMessage(messages.occurrenceLabel);
 
   return (
-    <fieldset className="flex flex-col gap-2">
-      <legend className="mb-2 text-sm font-medium">
-        <Row spacing="1u" alignY="center" constrainChildren={false}>
-          {legend}
-          {unsaved ? <UnsavedMark /> : null}
-        </Row>
-      </legend>
-      <Grid columns={{ small: 2, base: 1 }} spacing="1.5u">
-        <Field>
-          <FieldLabel htmlFor={`hyperlab-${id}-date`}>{dateLabel}</FieldLabel>
-          <DateInput id={`hyperlab-${id}-date`} value={date} onValueChange={onDate} />
-          <FieldError>{missingDate}</FieldError>
-        </Field>
-        <Field>
-          <FieldLabel htmlFor={`hyperlab-${id}-time`}>{timeLabel}</FieldLabel>
-          <TimeInput id={`hyperlab-${id}-time`} value={time} onValueChange={onTime} />
-          <FieldError>{missingTime}</FieldError>
-        </Field>
-      </Grid>
-      {earlier.status === "nonexistent" ? (
-        <FieldError>
-          <FormattedMessage {...messages.scheduleNonexistent} />
-        </FieldError>
-      ) : null}
+    <>
+      <OptionRow
+        label={label}
+        unsaved={unsaved}
+        error={
+          earlier.status === "nonexistent" ? (
+            <FormattedMessage {...messages.scheduleNonexistent} />
+          ) : (
+            error
+          )
+        }
+      >
+        <Box paddingStart="1u" paddingY="0.25u" minWidth="0">
+          <Row spacing="1u" alignY="start" wrap="wrap" constrainChildren={false}>
+            <Field width="xs">
+              <DateInput
+                aria-label={intl.formatMessage(
+                  id === "start" ? messages.startDateLabel : messages.endDateLabel,
+                )}
+                value={date}
+                onValueChange={onDate}
+              />
+              <FieldError>{missingDate}</FieldError>
+            </Field>
+            <Field width="xs">
+              <TimeInput
+                aria-label={intl.formatMessage(
+                  id === "start" ? messages.startTimeLabel : messages.endTimeLabel,
+                )}
+                value={time}
+                onValueChange={onTime}
+              />
+              <FieldError>{missingTime}</FieldError>
+            </Field>
+          </Row>
+        </Box>
+      </OptionRow>
       {earlier.status === "ambiguous" ? (
-        <Field>
-          <FieldLabel htmlFor={`hyperlab-${id}-occurrence`}>
-            <FormattedMessage {...messages.occurrenceLabel} />
-          </FieldLabel>
-          <Select
+        <OptionRow
+          label={occurrenceLabel}
+          help={<FormattedMessage {...messages.scheduleAmbiguous} />}
+        >
+          <OptionSelect
+            label={occurrenceLabel}
             value={occurrence}
-            items={occurrences}
-            onValueChange={(next) => {
-              if (next === "earlier" || next === "later") {
-                onOccurrence(next);
-              }
-            }}
-          >
-            <SelectTrigger id={`hyperlab-${id}-occurrence`} width="xl">
-              <SelectValue />
-            </SelectTrigger>
-            <SelectContent>
-              <SelectGroup>
-                {occurrences.map((item) => (
-                  <SelectItem key={item.value} value={item.value} label={item.label}>
-                    {item.label}
-                  </SelectItem>
-                ))}
-              </SelectGroup>
-            </SelectContent>
-          </Select>
-          <FieldDescription>
-            <FormattedMessage {...messages.scheduleAmbiguous} />
-          </FieldDescription>
-        </Field>
+            options={[
+              {
+                value: "earlier",
+                label: intl.formatMessage(messages.occurrenceEarlier, {
+                  offset: offset(earlier.iso),
+                }),
+              },
+              {
+                value: "later",
+                label: intl.formatMessage(messages.occurrenceLater, { offset: offset(later.iso) }),
+              },
+            ]}
+            onValueChange={onOccurrence}
+          />
+        </OptionRow>
       ) : null}
-    </fieldset>
+    </>
   );
 }
