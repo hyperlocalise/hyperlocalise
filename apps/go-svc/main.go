@@ -74,6 +74,12 @@ func fatal(step string, err error) {
 }
 
 func main() {
+	// The Lambda that runs Iris generation jobs is this same program: iris-generation-lambda.go.
+	if os.Getenv("AWS_LAMBDA_RUNTIME_API") != "" {
+		runIrisGenerationLambda()
+		return
+	}
+
 	servicelog.Setup(otelServiceName)
 
 	shutdownTelemetry, err := initTelemetry(context.Background())
@@ -144,11 +150,14 @@ func main() {
 	h.sessionOrganizations = &sessionOrganizationsAPI{}
 	h.sessionAccount = &sessionAccountAPI{}
 	h.sessionOnboarding = &sessionOnboardingAPI{analytics: newGAProductUsageTrackerFromEnv()}
-	irisProvider := newIrisGenerationProvider()
-	h.irisGeneration = &irisGenerationAPI{provider: irisProvider, voices: irisVoiceLibraryFrom(irisProvider), text: newIrisTextModel()}
-	if gateway := newIrisGatewayProvider(); gateway != nil {
-		h.irisGeneration.gatewayCosts = gateway
-		h.irisGeneration.dictation = gateway
+	h.irisGeneration = newIrisGenerationAPI(irisProviderKeysFromEnv())
+	irisQueue, irisQueueErr := newIrisGenerationQueue(context.Background())
+	if irisQueueErr != nil {
+		slog.Warn("configure Iris generation queue failed; jobs run in this process", "error", irisQueueErr)
+	} else if irisQueue == nil {
+		slog.Warn("iris_generation_queue_disabled", "reason", "missing_queue_url", "environment_variable", irisGenerationQueueURLEnv)
+	} else {
+		h.irisGeneration.queue = irisQueue
 	}
 	h.apiKeys = &apiKeyAPI{activityLog: activityLogPublisher}
 	h.settings = &settingsAPI{activityLog: activityLogPublisher, webhookSecrets: newWebhookSecretMinterFromEnv()}
@@ -448,7 +457,8 @@ func main() {
 	// Loops that must take on nothing new once a shutdown begins.
 	loopCtx, stopLoops := context.WithCancel(context.Background())
 	defer stopLoops()
-	if h.irisGeneration != nil && h.objects != nil {
+	// With a queue, the schedule of the Lambda looks after the jobs.
+	if h.irisGeneration != nil && h.objects != nil && h.irisGeneration.queue == nil {
 		go h.irisGeneration.RunRecovery(loopCtx)
 	}
 	waitForOutbox := func(context.Context) {}

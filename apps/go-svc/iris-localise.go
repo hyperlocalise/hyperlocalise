@@ -951,11 +951,11 @@ func irisChatContentText(raw json.RawMessage) string {
 }
 
 // newIrisTextModel prefers the AI Gateway, then a direct OpenAI key.
-func newIrisTextModel() irisTextModel {
-	if provider := newIrisGatewayProvider(); provider != nil {
+func newIrisTextModel(keys irisProviderKeys) irisTextModel {
+	if provider := newIrisGatewayProvider(keys.gateway); provider != nil {
 		return provider
 	}
-	if provider := newIrisOpenAIProvider(); provider != nil {
+	if provider := newIrisOpenAIProvider(keys.openai); provider != nil {
 		return provider
 	}
 	return nil

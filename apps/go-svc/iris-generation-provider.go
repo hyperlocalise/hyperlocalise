@@ -185,8 +185,7 @@ type irisGatewayProvider struct {
 	decide *aisdk.Client
 }
 
-func newIrisGatewayProvider() *irisGatewayProvider {
-	apiKey := strings.TrimSpace(os.Getenv("AI_GATEWAY_API_KEY"))
+func newIrisGatewayProvider(apiKey string) *irisGatewayProvider {
 	if apiKey == "" {
 		return nil
 	}
@@ -203,8 +202,7 @@ func newIrisGatewayProvider() *irisGatewayProvider {
 
 // newIrisOpenAIProvider talks to OpenAI directly when the managed gateway key
 // is unset. Used for Iris translate (and other chat completions) locally.
-func newIrisOpenAIProvider() *irisGatewayProvider {
-	apiKey := strings.TrimSpace(os.Getenv("OPENAI_API_KEY"))
+func newIrisOpenAIProvider(apiKey string) *irisGatewayProvider {
 	if apiKey == "" {
 		return nil
 	}

@@ -31,17 +31,34 @@ type irisCompositeProvider struct {
 	fetch      irisMediaFetcher
 }
 
-func newIrisGenerationProvider() irisGenerationProvider {
+// irisProviderKeys are the API keys of the model providers. A provider without one is not used.
+type irisProviderKeys struct {
+	gateway    string
+	openai     string
+	elevenlabs string
+	fal        string
+}
+
+func irisProviderKeysFromEnv() irisProviderKeys {
+	return irisProviderKeys{
+		gateway:    strings.TrimSpace(os.Getenv("AI_GATEWAY_API_KEY")),
+		openai:     strings.TrimSpace(os.Getenv("OPENAI_API_KEY")),
+		elevenlabs: strings.TrimSpace(os.Getenv("ELEVENLABS_API_KEY")),
+		fal:        strings.TrimSpace(os.Getenv("FAL_KEY")),
+	}
+}
+
+func newIrisGenerationProvider(keys irisProviderKeys) irisGenerationProvider {
 	provider := &irisCompositeProvider{
 		fetch: fetchHTTPS,
 	}
-	if gateway := newIrisGatewayProvider(); gateway != nil {
+	if gateway := newIrisGatewayProvider(keys.gateway); gateway != nil {
 		provider.gateway = gateway
 	}
-	if openai := newIrisOpenAIProvider(); openai != nil {
+	if openai := newIrisOpenAIProvider(keys.openai); openai != nil {
 		provider.openai = openai
 	}
-	if key := strings.TrimSpace(os.Getenv("ELEVENLABS_API_KEY")); key != "" {
+	if key := keys.elevenlabs; key != "" {
 		if client, err := elevenlabs.NewClient(elevenlabs.Config{
 			APIKey:  key,
 			BaseURL: strings.TrimSpace(os.Getenv("ELEVENLABS_BASE_URL")),
@@ -49,7 +66,7 @@ func newIrisGenerationProvider() irisGenerationProvider {
 			provider.elevenlabs = client
 		}
 	}
-	if key := strings.TrimSpace(os.Getenv("FAL_KEY")); key != "" {
+	if key := keys.fal; key != "" {
 		if client, err := fal.NewClient(fal.Config{
 			APIKey:       key,
 			QueueBaseURL: strings.TrimSpace(os.Getenv("FAL_QUEUE_URL")),

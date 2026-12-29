@@ -95,6 +95,15 @@ func (i *irisTestInstance) stored(t *testing.T, jobID string) irisJobRecord {
 	return job
 }
 
+func (i *irisTestInstance) isLeased(t *testing.T, jobID string) bool {
+	t.Helper()
+	lock, _, err := i.loadRunLock(t.Context(), jobID)
+	if !errors.Is(err, objectstore.ErrNotFound) {
+		require.NoError(t, err)
+	}
+	return lock.heldAt(i.clock())
+}
+
 const (
 	irisTestKey = "aaaaaaa1-aaaa-4aaa-8aaa-aaaaaaaaaaa1"
 	// irisTestLook is long enough for every instance to look for jobs once.
@@ -183,7 +192,8 @@ func TestIrisRunLeaseOutlivesAShortStoreFailure(t *testing.T) {
 		t.Run(name, func(t *testing.T) {
 			synctest.Test(t, func(t *testing.T) {
 				instance := newIrisTestInstance(t, memory.New(), &stubIrisProvider{})
-				ctx, lease := instance.acquireRunLease(t.Context(), "job_1")
+				ctx, lease, err := instance.acquireRunLease(t.Context(), "job_1")
+				require.NoError(t, err)
 				require.NotNil(t, lease)
 				failing := fail(instance.link)
 				time.Sleep(irisLeaseRenewEvery / 2)
@@ -192,9 +202,9 @@ func TestIrisRunLeaseOutlivesAShortStoreFailure(t *testing.T) {
 				failing.Store(false)
 				time.Sleep(2 * irisLeaseDuration)
 				require.NoError(t, ctx.Err())
-				require.True(t, instance.isRunning(t.Context(), "job_1"))
+				require.True(t, instance.isLeased(t, "job_1"))
 				lease.release()
-				require.False(t, instance.isRunning(t.Context(), "job_1"))
+				require.False(t, instance.isLeased(t, "job_1"))
 			})
 		})
 	}
@@ -210,14 +220,15 @@ func TestIrisRunLeaseHasOneOwner(t *testing.T) {
 		// The lock of an older version, which took it once for ten minutes.
 		until := time.Now().Add(10 * time.Minute).UTC().Format(time.RFC3339)
 		require.NoError(t, instances[0].putJSON(t.Context(), irisRunLockKey("job_1"), map[string]string{"until": until}))
-		_, lease := instances[0].acquireRunLease(t.Context(), "job_1")
+		_, lease, err := instances[0].acquireRunLease(t.Context(), "job_1")
+		require.ErrorIs(t, err, objectstore.ErrAlreadyExists)
 		require.Nil(t, lease)
 
 		time.Sleep(10 * time.Minute)
 		leases := make(chan *irisRunLease, len(instances))
 		for _, instance := range instances {
 			go func() {
-				_, lease := instance.acquireRunLease(t.Context(), "job_1")
+				_, lease, _ := instance.acquireRunLease(t.Context(), "job_1")
 				leases <- lease
 			}()
 		}
@@ -283,13 +294,13 @@ func TestIrisRecoveryLeavesJobsToOthersAndForgetsEndedOnes(t *testing.T) {
 	}
 	started := 0
 	api.run = func(func()) { started++ }
-	api.recoverPending(t.Context())
+	_, _ = api.recoverPending(t.Context())
 	require.Equal(t, irisRecoveryMaxJobs, started)
 
 	// A job whose record is gone would otherwise be looked up forever.
 	api = newIrisGenerationFixture(t, &stubIrisProvider{})
 	require.NoError(t, api.enqueuePending(t.Context(), irisJobRecord{ID: "job_gone", OrgID: "org_local"}))
-	api.recoverPending(t.Context())
+	_, _ = api.recoverPending(t.Context())
 	pending, err := api.listPending(t.Context())
 	require.NoError(t, err)
 	require.Empty(t, pending)

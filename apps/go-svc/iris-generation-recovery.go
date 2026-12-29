@@ -22,8 +22,9 @@ const (
 	irisRecoveryMaxJobs = 5
 )
 
-// RunRecovery starts the jobs that another instance left behind, now and then about every minute,
-// until ctx ends. End ctx when a shutdown begins, so a stopping instance takes on no jobs.
+// RunRecovery starts the jobs that another instance left behind, about every minute until ctx
+// ends. It is for go-svc without a queue; with one, a schedule invokes the Lambda. End ctx when a
+// shutdown begins, so a stopping instance takes on no jobs.
 func (api *irisGenerationAPI) RunRecovery(ctx context.Context) {
 	for {
 		api.recoverOnce(ctx)
@@ -40,52 +41,81 @@ func (api *irisGenerationAPI) recoverOnce(ctx context.Context) {
 	defer background.Recover(ctx, "iris_generation_recovery")
 	ctx, cancel := context.WithTimeout(ctx, irisRecoveryTimeout)
 	defer cancel()
-	api.recoverPending(ctx)
+	_, _ = api.recoverPending(ctx) // It logs what fails.
 }
 
-// recoverPending starts jobs that wait or were cut off, and forgets those that ended.
-func (api *irisGenerationAPI) recoverPending(ctx context.Context) {
+// irisSwept counts what one look at the pending jobs did.
+type irisSwept struct {
+	// Started jobs run in this process, Resent ones were sent to the queue.
+	Started int
+	Resent  int
+	Removed int
+	// Failed jobs could not be looked at or sent. The next look tries them again.
+	Failed int
+}
+
+// recoverPending sees to it that jobs that wait or were cut off run, and forgets those that ended.
+func (api *irisGenerationAPI) recoverPending(ctx context.Context) (irisSwept, error) {
+	var swept irisSwept
 	pending, err := api.listPending(ctx)
 	if err != nil {
 		if !errors.Is(err, context.Canceled) {
 			slog.ErrorContext(ctx, "iris_generation_recover_failed", "error", err)
 		}
-		return
+		return swept, err
 	}
-	started := 0
 	for _, item := range pending {
-		if started == irisRecoveryMaxJobs || ctx.Err() != nil {
-			return
+		if err := ctx.Err(); err != nil {
+			return swept, err
 		}
-		if api.isRunning(ctx, item.JobID) {
-			continue
+		if swept.Started == irisRecoveryMaxJobs {
+			break
 		}
-		orgID := item.OrgID
-		if orgID == "" {
-			orgID = item.UserID
-		}
-		job, err := api.loadJob(ctx, orgID, item.JobID)
-		if err != nil && !errors.Is(err, objectstore.ErrNotFound) {
+		if err := api.recoverJob(ctx, item, &swept); err != nil {
+			swept.Failed++
 			slog.WarnContext(ctx, "iris_generation_recover_job_failed", "job_id", item.JobID, "error", err)
-			continue
-		}
-		if err == nil && (job.Status == "queued" || job.Status == "running") {
-			started++
-			api.start(ctx, func(ctx context.Context) { api.runJob(ctx, orgID, item.JobID) })
-			continue
-		}
-		if err := api.dequeuePending(ctx, item.JobID); err != nil {
-			slog.WarnContext(ctx, "iris_generation_dequeue_failed", "job_id", item.JobID, "error", err)
 		}
 	}
+	return swept, nil
 }
 
-// isRunning reports whether this or another instance has the job. Taking the lease decides that
-// for certain; this only saves the work of trying.
-func (api *irisGenerationAPI) isRunning(ctx context.Context, jobID string) bool {
-	if _, ok := api.inflight.Load(jobID); ok {
-		return true
+func (api *irisGenerationAPI) recoverJob(ctx context.Context, item irisPendingJob, swept *irisSwept) error {
+	if _, ok := api.inflight.Load(item.JobID); ok {
+		return nil
 	}
-	lock, _, err := api.loadRunLock(ctx, jobID)
-	return err == nil && lock.heldAt(api.clock())
+	// Taking the lease decides for certain who runs a job; this only saves the work of trying.
+	lock, _, err := api.loadRunLock(ctx, item.JobID)
+	if err != nil && !errors.Is(err, objectstore.ErrNotFound) {
+		return err
+	}
+	if lock.heldAt(api.clock()) {
+		return nil
+	}
+	orgID := item.OrgID
+	if orgID == "" {
+		orgID = item.UserID
+	}
+	job, err := api.loadJob(ctx, orgID, item.JobID)
+	if err != nil && !errors.Is(err, objectstore.ErrNotFound) {
+		return err
+	}
+	switch {
+	case err != nil || (job.Status != "queued" && job.Status != "running"):
+		if err := api.dequeuePending(ctx, item.JobID); err != nil {
+			return err
+		}
+		swept.Removed++
+	case api.queue == nil:
+		swept.Started++
+		api.start(ctx, func(ctx context.Context) { _ = api.runJob(ctx, orgID, item.JobID) })
+	default:
+		sent, err := api.resend(ctx, orgID, item, lock)
+		if err != nil {
+			return err
+		}
+		if sent {
+			swept.Resent++
+		}
+	}
+	return nil
 }

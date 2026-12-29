@@ -53,15 +53,16 @@ type irisRunLease struct {
 	lost    bool
 }
 
-// acquireRunLease takes the job for this instance, or returns nil when another one has it. The
-// returned context ends when the lease is lost. The caller must release the lease.
-func (api *irisGenerationAPI) acquireRunLease(ctx context.Context, jobID string) (context.Context, *irisRunLease) {
+// acquireRunLease takes the job for this instance. It returns objectstore.ErrAlreadyExists when
+// another one has it. The returned context ends when the lease is lost. The caller must release
+// the lease.
+func (api *irisGenerationAPI) acquireRunLease(ctx context.Context, jobID string) (context.Context, *irisRunLease, error) {
 	lease := &irisRunLease{api: api, jobID: jobID, owner: uuid.NewString()}
 	if err := lease.take(ctx); err != nil {
 		if !errors.Is(err, objectstore.ErrAlreadyExists) && ctx.Err() == nil {
 			slog.WarnContext(ctx, "iris_generation_lease_failed", "job_id", jobID, "error", err)
 		}
-		return ctx, nil
+		return ctx, nil, err
 	}
 	runCtx, end := context.WithCancelCause(ctx)
 	lease.end = end
@@ -76,7 +77,7 @@ func (api *irisGenerationAPI) acquireRunLease(ctx context.Context, jobID string)
 		stop()
 		<-done
 	}
-	return runCtx, lease
+	return runCtx, lease, nil
 }
 
 // take writes the lock when there is none, or replaces one that ran out. It returns

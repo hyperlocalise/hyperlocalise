@@ -25,6 +25,8 @@ type irisPendingJob struct {
 	OrgID  string `json:"organizationId"`
 	UserID string `json:"userId"`
 	JobID  string `json:"jobId"`
+	// SentAt is when the job was last sent to the queue; empty when it was not.
+	SentAt string `json:"sentAt,omitempty"`
 }
 
 type irisPendingIndex struct {
@@ -397,7 +399,12 @@ const irisPendingIndexAttempts = 32
 
 func (api *irisGenerationAPI) enqueuePending(ctx context.Context, job irisJobRecord) error {
 	item := irisPendingJob{OrgID: job.OrgID, UserID: job.UserID, JobID: job.ID}
-	if err := api.putJSON(ctx, irisPendingKey(job.ID), item); err != nil {
+	entry := item
+	if api.queue != nil {
+		// The caller sends it next.
+		entry.SentAt = api.clock().Format(time.RFC3339Nano)
+	}
+	if err := api.putJSON(ctx, irisPendingKey(job.ID), entry); err != nil {
 		return err
 	}
 	return api.mutatePendingIndex(ctx, func(index *irisPendingIndex) bool {
