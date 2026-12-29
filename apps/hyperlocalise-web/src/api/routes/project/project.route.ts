@@ -18,6 +18,8 @@ import { bodyLimit } from "hono/body-limit";
 import { validator } from "hono/validator";
 
 import { isInVendorTeam } from "@/api/auth/vendor-access";
+import { accessAllowsLocale } from "@/api/routes/mcp/mcp-locale-access";
+import { taskRuleAllowsStringWrite } from "@/lib/projects/jobs/translator-task-strings";
 import {
   resolveTaskRouteAiText,
   resolveTaskRouteProjectAccess,
@@ -270,6 +272,7 @@ import {
   buildAccessibleProjectsWhere,
   getVisibleTeamIds,
   hasOrganizationWideProjectAccess,
+  resolveCallerProjectAccessLevel,
 } from "@/api/auth/team-access";
 import { normalizeProjectLocalePatch, type ProjectLocalePatchError } from "@/lib/i18n/locales";
 import { err, isErr, ok, type Result } from "@/lib/primitives/result/results";
@@ -295,6 +298,7 @@ import {
   isAiActionAllowed,
   isMemoryWriteAllowed,
   isReviewApproveAllowed,
+  isWriteBackApproveAllowed,
   isWriteBackTranslationAllowed,
   isProjectContentEditorBehaviorMutationAllowed,
 } from "@/api/auth/capability-guards";
@@ -1700,6 +1704,34 @@ export function createProjectRoutes(options: CreateProjectRoutesOptions = {}) {
             return conflictResponse(c, SOURCE_REVIEW_PENDING_CODE, SOURCE_REVIEW_PENDING_MESSAGE);
           }
 
+          // The editor saves native strings through go-svc. This route holds to the same rules.
+          const { role } = c.var.auth.membership;
+          const access = await resolveCallerProjectAccessLevel(c.var.auth, params.projectId);
+          const canApprove =
+            isWriteBackApproveAllowed(role) &&
+            accessAllowsLocale(access, "approve", body.targetLocale);
+          if (
+            !accessAllowsLocale(access, "edit", body.targetLocale) ||
+            (body.approve && !canApprove)
+          ) {
+            return projectForbiddenResponse(c);
+          }
+          const inOwnTask = await taskRuleAllowsStringWrite({
+            organizationId: c.var.auth.organization.localOrganizationId,
+            projectId: params.projectId,
+            userId: c.var.auth.user.localUserId,
+            role,
+            translationKeyId: body.externalStringId,
+            targetLocale: body.targetLocale,
+          });
+          if (!inOwnTask) {
+            return sharedForbiddenResponse(
+              c,
+              "outside_assigned_task",
+              "This string is not part of an open job of yours in this language",
+            );
+          }
+
           const translation = await saveNativeProjectContentEditorTranslation({
             organizationId: c.var.auth.organization.localOrganizationId,
             projectId: params.projectId,
@@ -1708,11 +1740,23 @@ export function createProjectRoutes(options: CreateProjectRoutesOptions = {}) {
             translationKeyId: body.externalStringId,
             text: body.text,
             approve: body.approve,
+            keepApproved: !canApprove,
             actorUserId: c.var.auth.user.localUserId,
           });
 
           if (!translation) {
             return badRequestResponse(c, "translation_key_not_found", "Translation key not found");
+          }
+
+          if (!canApprove && translation.isApproved) {
+            // Nothing was written. Its current text is no change; other text is refused.
+            return translation.text === body.text
+              ? c.json({ translation }, 200)
+              : conflictResponse(
+                  c,
+                  "cat_translation_approved",
+                  "This translation is approved. Ask a reviewer for this language to change it.",
+                );
           }
 
           trackNativeCatTranslationProductUsage({ approve: body.approve });

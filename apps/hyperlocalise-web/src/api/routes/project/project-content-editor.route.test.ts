@@ -762,6 +762,94 @@ describe("project file CAT routes", () => {
     expect(commentsBody.comments[0]?.externalCommentId).toBeTruthy();
   });
 
+  it.each(["translator", "developer", "reviewer"] as const)(
+    "holds a %s's native save to the editor's approval rule",
+    async (role) => {
+      const { identity, project, organization } = await projectFixture.createStoredProjectFixture();
+      const member = projectFixture.createWorkosIdentityForOrganization(
+        identity.organization,
+        role,
+      );
+      const headers = await projectFixture.authHeadersFor(member);
+      const userId = globalThis.__testApiAuthContext!.user.localUserId;
+      await db
+        .insert(schema.teamMemberships)
+        .values({ teamId: project.teamId!, userId, role: "member" })
+        .onConflictDoNothing();
+      const sourcePath = "locales/en.json";
+      const sourceFile = await ensureRepositorySourceFile({
+        organizationId: organization.id,
+        projectId: project.id,
+        sourcePath,
+      });
+      await upsertProjectTranslationKeysFromEntries({
+        organizationId: organization.id,
+        projectId: project.id,
+        repositorySourceFileId: sourceFile.id,
+        entries: [{ key: "greeting", text: "Hello", context: null }],
+      });
+      const [key] = await db
+        .select({ id: schema.projectTranslationKeys.id })
+        .from(schema.projectTranslationKeys)
+        .where(eq(schema.projectTranslationKeys.repositorySourceFileId, sourceFile.id));
+      await db.insert(schema.projectTranslations).values({
+        organizationId: organization.id,
+        projectId: project.id,
+        translationKeyId: key!.id,
+        targetLocale: "fr-FR",
+        text: "Bonjour",
+        status: "approved",
+        provenance: "manual",
+      });
+      const save = async (text: string, approve: boolean) => {
+        const response = await client.api.orgs[":organizationSlug"].projects[
+          ":projectId"
+        ].files.detail.cat.translations.$post(
+          {
+            param: {
+              organizationSlug: identity.organization.slug ?? "missing-slug",
+              projectId: project.id,
+            },
+            json: {
+              sourcePath,
+              targetLocale: "fr-FR",
+              externalStringId: key!.id,
+              text,
+              approve,
+            },
+          },
+          { headers },
+        );
+        const body = (await response.json()) as { error?: string };
+        return [response.status, body.error];
+      };
+      const stored = async () => {
+        const [row] = await db
+          .select({
+            text: schema.projectTranslations.text,
+            status: schema.projectTranslations.status,
+          })
+          .from(schema.projectTranslations)
+          .where(eq(schema.projectTranslations.translationKeyId, key!.id));
+        return row;
+      };
+
+      if (role === "reviewer") {
+        expect(await save("Salut", false)).toEqual([200, undefined]);
+        expect(await stored()).toEqual({ text: "Salut", status: "draft" });
+        expect(await save("Salut", true)).toEqual([200, undefined]);
+        expect(await stored()).toEqual({ text: "Salut", status: "approved" });
+        return;
+      }
+      expect(await save("Salut", true)).toEqual([403, "forbidden"]);
+      // A translator also needs an open job on the string.
+      expect(await save("Salut", false)).toEqual(
+        role === "translator" ? [403, "outside_assigned_task"] : [409, "cat_translation_approved"],
+      );
+      expect(await stored()).toEqual({ text: "Bonjour", status: "approved" });
+    },
+  );
+
   it("emits product usage analytics for native CAT draft, approve, and status updates", async () => {
     const { identity, project, organization } = await projectFixture.createStoredProjectFixture();
     const headers = await projectFixture.authHeadersFor(identity);

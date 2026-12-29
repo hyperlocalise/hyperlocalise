@@ -413,6 +413,7 @@ describe("setMcpTranslationStatus", () => {
       translationKeyId: INPUT.translationKeyId,
       targetLocale: INPUT.targetLocale,
       status: "approved",
+      keepApproved: false,
       actorUserId: INPUT.actorUserId,
       actor: { actorCredentialId: null, actorKind: "agent", actorUserId: INPUT.actorUserId },
     });

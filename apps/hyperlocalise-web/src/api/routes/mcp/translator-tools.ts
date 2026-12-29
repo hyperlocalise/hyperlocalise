@@ -295,7 +295,7 @@ export function registerTranslatorMcpTools(server: McpServer, apiAuth: ApiAuthCo
         openWorldHint: false,
       },
       description:
-        "Record a review decision on one translation without changing its text: approve it, reject it, or send it back to needs_review. Pair a rejection with add_translation_comment to explain why.",
+        "Record a review decision on one translation without changing its text: approve it, reject it, or send it back to needs_review. Changing an approved translation needs the right to approve in its language, as in the Content Editor. Pair a rejection with add_translation_comment to explain why.",
       inputSchema: mcpSetTranslationStatusInputSchema,
     },
     async ({ projectId, translationKeyId, targetLocale, status }) => {
@@ -319,7 +319,8 @@ export function registerTranslatorMcpTools(server: McpServer, apiAuth: ApiAuthCo
       if (!project.targetLocales.includes(targetLocale)) {
         return translationNotFound();
       }
-      // Sending back to review is an edit; approving or rejecting is a review decision.
+      // Sending back to review is an edit, unless the translation is approved; approving or
+      // rejecting is a review decision.
       if (
         !projectAllowsLocale(project, status === "needs_review" ? "edit" : "approve", targetLocale)
       ) {
@@ -332,6 +333,9 @@ export function registerTranslatorMcpTools(server: McpServer, apiAuth: ApiAuthCo
         translationKeyId,
         targetLocale,
         status,
+        canApprove:
+          isWriteBackApproveAllowed(actorRole) &&
+          projectAllowsLocale(project, "approve", targetLocale),
         actorUserId,
         actorRole,
       });

@@ -101,6 +101,12 @@ const sourceReviewPending: McpTranslationMutationError = {
   message: SOURCE_REVIEW_PENDING_MESSAGE,
 };
 
+const translationApproved: McpTranslationMutationError = {
+  ok: false,
+  error: "translation_approved",
+  message: "This translation is approved. Ask a reviewer for this language to change it.",
+};
+
 /** Same empty-text and placeholder/ICU checks used before save or approve. */
 export function validateMcpTranslationTarget(input: {
   sourceText: string;
@@ -281,11 +287,7 @@ export async function updateMcpTranslation(input: {
   // editor, sending its current text is no change, and other text is refused.
   if (!input.canApprove && saved.isApproved) {
     if (saved.text !== input.targetText) {
-      return {
-        ok: false,
-        error: "translation_approved",
-        message: "This translation is approved. Ask a reviewer for this language to change it.",
-      };
+      return translationApproved;
     }
     return {
       ok: true,
@@ -336,6 +338,8 @@ export async function setMcpTranslationStatus(input: {
   translationKeyId: string;
   targetLocale: string;
   status: McpTranslationStatus;
+  /** Whether the person may approve in this language, which changing an approval needs. */
+  canApprove: boolean;
   actorUserId: string;
   actorRole: OrganizationMembershipRole;
 }): Promise<McpSetTranslationStatusResult> {
@@ -426,6 +430,7 @@ export async function setMcpTranslationStatus(input: {
     translationKeyId: input.translationKeyId,
     targetLocale: input.targetLocale,
     status: input.status,
+    keepApproved: !input.canApprove,
     actorUserId: input.actorUserId,
     actor: mcpActivityActor(input.actorUserId),
   });
@@ -435,6 +440,11 @@ export async function setMcpTranslationStatus(input: {
       ok: false,
       error: "translation_not_found",
     };
+  }
+
+  // Nothing was written: the translation is approved, and this person cannot approve.
+  if (!input.canApprove && translation.isApproved) {
+    return translationApproved;
   }
 
   return {

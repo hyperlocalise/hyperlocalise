@@ -346,3 +346,48 @@ func TestEditorCatImageLanguagesOfSharedProject(t *testing.T) {
 	require.NoError(t, rows.Err())
 	require.Equal(t, map[string]string{"fr": "approved", "de": "needs_review"}, statuses)
 }
+
+func TestEditorCatApprovedTranslationNeedsApproveRight(t *testing.T) {
+	for _, tc := range []struct {
+		role    string
+		allowed bool
+	}{{"translator", false}, {"developer", false}, {"reviewer", true}} {
+		for _, action := range []string{"send back to review", "restore a version"} {
+			t.Run(tc.role+" "+action, func(t *testing.T) {
+				api, scope := editorCatTestAPI(t, tc.role)
+				fileID := mustEditorCatSourceFile(t, scope, "a.json")
+				keyID := mustEditorCatKey(t, scope, fileID, "hello", "Hello")
+				editorCatGiveTask(t, scope, "fr")
+				editorCatSave(t, api, scope, keyID, "Bonjour")
+				editorCatSave(t, api, scope, keyID, "Salut")
+				revisions := editorCatRevisions(t, api, scope, keyID)
+				require.Len(t, revisions, 2)
+				_, err := scope.Pool.Exec(t.Context(), `update project_translations set status='approved' where translation_key_id=$1`, keyID)
+				require.NoError(t, err)
+
+				method, path := http.MethodPatch, "/files/detail/cat/translations/status"
+				body := `{"sourcePath":"a.json","targetLocale":"fr","externalStringId":"` + keyID + `","status":"needs_review"}`
+				wantText := "Salut"
+				if action == "restore a version" {
+					method, path = http.MethodPost, "/files/detail/cat/segments/"+keyID+"/revisions/"+revisions[1].ID+"/restore"
+					body = `{"sourcePath":"a.json","targetLocale":"fr"}`
+					wantText = "Bonjour"
+				}
+				rec := editorCatRequestScope(api, scope, method, editorCatPathFor(scope, path), body)
+
+				var text, status string
+				require.NoError(t, scope.Pool.QueryRow(t.Context(), `select text, status::text from project_translations where translation_key_id=$1 and target_locale='fr'`, keyID).Scan(&text, &status))
+				if !tc.allowed {
+					require.Equal(t, http.StatusConflict, rec.Code, rec.Body.String())
+					require.Contains(t, rec.Body.String(), "cat_translation_approved")
+					require.Equal(t, []string{"Salut", "approved"}, []string{text, status})
+					require.Len(t, editorCatRevisions(t, api, scope, keyID), 2)
+					return
+				}
+				require.Equal(t, http.StatusOK, rec.Code, rec.Body.String())
+				require.Equal(t, wantText, text)
+				require.NotEqual(t, "approved", status)
+			})
+		}
+	}
+}
