@@ -10,7 +10,7 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
-import { and, count, eq, inArray, or, sql } from "drizzle-orm";
+import { and, count, eq, inArray, or, sql, type SQL } from "drizzle-orm";
 import { randomUUID } from "node:crypto";
 
 import type { ProjectSourceStringEntry } from "@/api/routes/project/project.schema";
@@ -35,7 +35,13 @@ import {
   type SyncChangeActor,
 } from "@/lib/sync/sync-changes";
 import type { SourceFileSyncClash } from "@/lib/projects/files/source-file-sync-report";
-import type { TranslationImportStatus } from "@/lib/projects/files/translation-file-import-state-schema";
+import {
+  MAX_SKIPPED_IMPORT_KEYS,
+  shortSkippedImportKey,
+  type SkippedImportKeys,
+  type TranslationImportSkipReason,
+  type TranslationImportStatus,
+} from "@/lib/projects/files/translation-file-import-state-schema";
 import { ProjectServiceBase } from "@/lib/projects/project-service-base";
 import {
   queueCollationNames,
@@ -1168,6 +1174,86 @@ export class ProjectTranslationService extends ProjectServiceBase {
       );
 
     return Number(row?.total ?? 0);
+  }
+
+  /**
+   * Counts every language's strings by state in two queries, whatever the number of languages. The
+   * counts are those of `countKeysForProject` with the queue filter of the same name.
+   */
+  async countKeyStatesByLocale(input: {
+    organizationId: string;
+    projectId: string;
+    targetLocales: readonly string[];
+    sourcePaths?: readonly string[] | null;
+  }): Promise<ProjectKeyStateCounts[]> {
+    const { projectTranslationKeys: keys, projectTranslations: translations } = schema;
+    const inFile = sql`${keys.hiddenBySyncAt} is null`;
+    const hasText = sql`trim(${translations.text}) != ''`;
+    const countWhere = (condition: SQL) =>
+      sql<number>`count(*) filter (where ${condition})`.mapWith(Number);
+    const conditions = and(
+      // The `hidden` filter is the one that also reads strings a sync dropped from their file.
+      translationKeysProjectConditions({ ...input, queueFilter: "hidden" }),
+      translationKeysSourcePathFilter(input.sourcePaths),
+    );
+
+    const [keyRow] = await this.database
+      .select({
+        total: countWhere(inFile),
+        visible: countWhere(sql`${inFile} and not ${keys.isHidden}`),
+        hidden: countWhere(sql`${keys.isHidden}`),
+        removed: countWhere(sql`not (${inFile})`),
+      })
+      .from(keys)
+      .innerJoin(
+        schema.repositorySourceFiles,
+        eq(keys.repositorySourceFileId, schema.repositorySourceFiles.id),
+      )
+      .where(conditions);
+
+    const localeRows =
+      input.targetLocales.length === 0
+        ? []
+        : await this.database
+            .select({
+              locale: translations.targetLocale,
+              translatedVisible: countWhere(
+                sql`not ${keys.isHidden} and ${hasText} and ${translations.status} != 'rejected'`,
+              ),
+              needsReview: countWhere(sql`${hasText} and ${translations.status} != 'approved'`),
+              approved: countWhere(sql`${translations.status} = 'approved'`),
+            })
+            .from(translations)
+            .innerJoin(keys, eq(translations.translationKeyId, keys.id))
+            .innerJoin(
+              schema.repositorySourceFiles,
+              eq(keys.repositorySourceFileId, schema.repositorySourceFiles.id),
+            )
+            .where(
+              and(
+                conditions,
+                inFile,
+                eq(translations.organizationId, input.organizationId),
+                eq(translations.projectId, input.projectId),
+                inArray(translations.targetLocale, [...input.targetLocales]),
+              ),
+            )
+            .groupBy(translations.targetLocale);
+    const byLocale = new Map(localeRows.map((row) => [row.locale, row]));
+
+    const { total, visible, hidden, removed } = keyRow!;
+    return input.targetLocales.map((locale) => {
+      const row = byLocale.get(locale);
+      return {
+        locale,
+        total,
+        untranslated: visible - (row?.translatedVisible ?? 0),
+        needsReview: row?.needsReview ?? 0,
+        approved: row?.approved ?? 0,
+        hidden,
+        removed,
+      };
+    });
   }
 
   async listKeysForProject(input: {
@@ -2366,6 +2452,13 @@ export class ProjectTranslationService extends ProjectServiceBase {
         empty: 0,
         unmatched: entryKeys.length,
         unchanged: 0,
+        ...(input.protections
+          ? {
+              skippedKeys: {
+                unmatched: entryKeys.slice(0, MAX_SKIPPED_IMPORT_KEYS).map(shortSkippedImportKey),
+              },
+            }
+          : {}),
       };
     }
 
@@ -2423,7 +2516,11 @@ export class ProjectTranslationService extends ProjectServiceBase {
       sourceKeys.push(...rows);
     }
 
-    const { keys, entries } = resolveImportedEntryKeys(input.entries, keyAliases, sourceKeys);
+    const { keys, entries, unmatchedKeys } = resolveImportedEntryKeys(
+      input.entries,
+      keyAliases,
+      sourceKeys,
+    );
     const protections = input.protections;
     const lockedKeyIds = protections
       ? await this.lockedTranslationKeyIds({
@@ -2440,6 +2537,12 @@ export class ProjectTranslationService extends ProjectServiceBase {
     const actorUserId = input.actorUserId ?? null;
 
     const tagMismatchKeys: string[] = [];
+    const skippedKeys: SkippedImportKeys = {};
+    const noteSkipped = (reason: TranslationImportSkipReason, key: string) => {
+      const listed = (skippedKeys[reason] ??= []);
+      if (listed.length < MAX_SKIPPED_IMPORT_KEYS) listed.push(shortSkippedImportKey(key));
+    };
+    for (const key of unmatchedKeys) noteSkipped("unmatched", key);
     let hidden = 0;
     let locked = 0;
     let equalToSource = 0;
@@ -2447,15 +2550,18 @@ export class ProjectTranslationService extends ProjectServiceBase {
     const candidateValues = keys.flatMap((key) => {
       const text = entries[key.key];
       if (!text?.trim()) {
+        noteSkipped("empty", key.key);
         return [];
       }
       if (protections) {
         if (key.isHidden) {
           hidden += 1;
+          noteSkipped("hidden", key.key);
           return [];
         }
         if (lockedKeyIds.has(key.id.toLowerCase())) {
           locked += 1;
+          noteSkipped("locked", key.key);
           return [];
         }
         if (
@@ -2463,6 +2569,7 @@ export class ProjectTranslationService extends ProjectServiceBase {
           comparable(text.trim()) === comparable(key.sourceText.trim())
         ) {
           equalToSource += 1;
+          noteSkipped("equalToSource", key.key);
           return [];
         }
       }
@@ -2507,6 +2614,7 @@ export class ProjectTranslationService extends ProjectServiceBase {
     const qaMustFixKeys = candidateValues.flatMap((value, index) =>
       mustFixIndexes.has(index) ? [keyNames.get(value.translationKeyId)!] : [],
     );
+    for (const key of qaMustFixKeys) noteSkipped("qaMustFix", key);
     const translationValues =
       qaMustFix > 0
         ? candidateValues.filter((_, index) => !mustFixIndexes.has(index))
@@ -2528,7 +2636,7 @@ export class ProjectTranslationService extends ProjectServiceBase {
       unchanged: unchangedCount,
       ...(input.requireMatchingInlineTags ? { tagMismatchKeys } : {}),
       ...(protections
-        ? { hidden, locked, equalToSource, keptApproved, qaMustFix, qaMustFixKeys }
+        ? { hidden, locked, equalToSource, keptApproved, qaMustFix, qaMustFixKeys, skippedKeys }
         : {}),
     });
 
@@ -2595,6 +2703,7 @@ export class ProjectTranslationService extends ProjectServiceBase {
             }
             if (approvedKeyIds.has(row.translationKeyId)) {
               keptApproved += 1;
+              noteSkipped("keptApproved", keyNames.get(row.translationKeyId)!);
               return false;
             }
             return !unchangedInReview.has(textKey);
@@ -2633,22 +2742,38 @@ export class ProjectTranslationService extends ProjectServiceBase {
       );
     }
 
+    const counts = countsWith(unchanged);
+    const { skippedKeys: _keys, ...logged } = counts;
     this.log.info(
       {
         organizationId: input.organizationId,
         projectId: input.projectId,
         targetLocale: input.targetLocale,
         status: importStatus,
-        ...countsWith(unchanged),
+        ...logged,
       },
       "imported project translations",
     );
 
-    return countsWith(unchanged);
+    return counts;
   }
 }
 
 export const projectTranslationService = new ProjectTranslationService();
+
+/** One language's strings by state. */
+export type ProjectKeyStateCounts = {
+  locale: string;
+  /** Strings the source files hold now, hidden ones included. */
+  total: number;
+  untranslated: number;
+  needsReview: number;
+  approved: number;
+  /** Hidden strings, including `removed` ones that are hidden. */
+  hidden: number;
+  /** Strings that are no longer in their source file. Not in `total`. */
+  removed: number;
+};
 
 /** What a file a person uploads may change. Both are off unless the person turns them on. */
 export type ImportProtections = {
@@ -2697,6 +2822,8 @@ export type ImportedTranslationCounts = {
   qaMustFix?: number;
   /** With `protections`: the keys of the entries counted in `qaMustFix`. */
   qaMustFixKeys?: string[];
+  /** With `protections`: the first keys that were skipped for each reason. */
+  skippedKeys?: SkippedImportKeys;
 };
 
 export const getRepositorySourceFileByPath = (
@@ -2734,6 +2861,10 @@ export const listProjectTranslationKeysForFile = (
 export const countProjectTranslationKeysForProject = (
   input: Parameters<ProjectTranslationService["countKeysForProject"]>[0],
 ) => projectTranslationService.countKeysForProject(input);
+
+export const countProjectKeyStatesByLocale = (
+  input: Parameters<ProjectTranslationService["countKeyStatesByLocale"]>[0],
+) => projectTranslationService.countKeyStatesByLocale(input);
 
 export const listProjectTranslationKeysForProject = (
   input: Parameters<ProjectTranslationService["listKeysForProject"]>[0],
@@ -2774,14 +2905,18 @@ export function resolveImportedEntryKeys<SourceKey extends { id: string; key: st
     keys.push(sourceKey);
     return true;
   };
-  const aliased: Array<[string, string]> = [];
+  const aliased: Array<{ key: string; alias: string; text: string }> = [];
+  const unmatchedKeys: string[] = [];
   for (const [key, text] of Object.entries(importedEntries)) {
     if (claim(key, text)) continue;
     const alias = Object.hasOwn(keyAliases, key) ? keyAliases[key] : undefined;
-    if (alias !== undefined) aliased.push([alias, text]);
+    if (alias === undefined) unmatchedKeys.push(key);
+    else aliased.push({ key, alias, text });
   }
-  for (const [alias, text] of aliased) claim(alias, text);
-  return { keys, entries };
+  for (const { key, alias, text } of aliased) {
+    if (!claim(alias, text)) unmatchedKeys.push(key);
+  }
+  return { keys, entries, unmatchedKeys };
 }
 
 export const importApprovedProjectTranslationsFromEntries = (

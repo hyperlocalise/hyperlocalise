@@ -10,261 +10,182 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
-import path from "node:path";
+import { createHash } from "node:crypto";
 
-import {
-  htmlTranslationDownloadFailure,
-  loadProjectHtmlTranslationDownload,
-} from "@/lib/projects/files/html-translation-download";
-import { loadProjectLottieTranslationDownload } from "@/lib/projects/files/lottie-translation-download";
-import {
-  loadProjectOfficeTranslationDownload,
-  officeTranslationDownloadFailure,
-  officeTranslationDownloadFilename,
-} from "@/lib/projects/files/office-translation-download";
-import {
-  loadProjectPdfTranslationDownload,
-  mcpPdfTranslationDownloadErrorCode,
-} from "@/lib/projects/files/pdf-translation-download";
 import { isErr } from "@/lib/primitives/result/results";
 import {
-  getRepositorySourceFileByPath,
-  loadProjectTranslationsAsPrefilledEntries,
-} from "@/lib/projects/translations/project-translation-service";
+  loadProjectTranslationFileDownload,
+  type ProjectTranslationExportOptions,
+  type ProjectTranslationFileDownloadError,
+} from "@/lib/projects/files/project-translation-file-download";
 import {
   inferSupportedTranslationFileFormat,
-  type SupportedTranslationFileFormat,
+  isOfficeTranslationFileFormat,
+  isPdfTranslationFileFormat,
 } from "@/lib/translation/file-formats";
-import { DOTLOTTIE_CONTENT_TYPE } from "@/lib/translation/lottie/lottie-translation-export";
-import {
-  loadProjectDeliveryRequirement,
-  requiresApproval,
-} from "@/lib/projects/delivery/delivery-requirement";
+
+import { DEFAULT_MCP_DOWNLOAD_LIMIT } from "./mcp-download-translations.schema";
 
 export type McpDownloadTranslationsDetail = {
   filename: string;
   contentType: string;
   locale: string;
   sourcePath: string;
+  /** The whole file, or the part that `offset` and `limit` ask for. */
   content: string;
-  /** Present when `content` holds base64-encoded binary (dotLottie archives, Office files, PDF). */
-  contentEncoding?: "utf8" | "base64";
+  contentEncoding: "utf8" | "base64";
+  /** Characters of the whole content. */
+  totalLength: number;
+  /** Where the next part starts; null when `content` ends the file. */
+  nextOffset: number | null;
+  /** Names this version of the file. The next part must come from the same one. */
+  contentHash: string;
   /** PDF block keys that could not fit after wrapping (PDF downloads only). */
   overflowKeys?: string[];
 };
 
 export type McpDownloadTranslationsResult =
-  | {
-      ok: true;
-      value: McpDownloadTranslationsDetail;
-    }
-  | {
-      ok: false;
-      error:
-        | "source_file_not_found"
-        | "translations_not_found"
-        | "unsupported_binary_download"
-        | "html_export_failed"
-        | "lottie_export_failed"
-        | "xlsx_export_failed"
-        | "office_export_failed"
-        | "pdf_export_failed"
-        | "pdf_script_unsupported";
-    }
-  | {
-      ok: false;
-      error: "source_file_too_large";
-      maxKeyCount: number;
-    };
+  | { ok: true; value: McpDownloadTranslationsDetail }
+  | { ok: false; error: string; message: string };
 
-const MCP_UTF8_DOWNLOAD_FORMATS = new Set<SupportedTranslationFileFormat>([
-  "json",
-  "jsonc",
-  "arb",
-  "lottie",
-]);
+/** Pictures and recordings, which an agent cannot use as text and which can be very large. */
+const MEDIA_CONTENT_TYPE = /^(?:image|audio|video)\//i;
 
-function isMcpTranslationDownloadFormat(
-  format: SupportedTranslationFileFormat | null,
-): format is SupportedTranslationFileFormat {
-  return format !== null && MCP_UTF8_DOWNLOAD_FORMATS.has(format);
+const BINARY_CONTENT_TYPE = /pdf|zip|officedocument|msword|ms-excel|ms-powerpoint/i;
+
+const OVERFLOW_KEYS_HEADER = "X-Hyperlocalise-Overflow-Keys";
+
+/**
+ * Whether the file is sent as bytes, also when they happen to be valid text. The format decides:
+ * the content type is the one the browser gave at upload, and Windows calls a CSV an Excel file.
+ */
+function isBinaryFile(sourcePath: string, contentType: string) {
+  const format = inferSupportedTranslationFileFormat(sourcePath);
+  return format
+    ? isOfficeTranslationFileFormat(format) ||
+        isPdfTranslationFileFormat(format) ||
+        // A dotLottie archive, whose format is also the one of plain Lottie JSON.
+        /zip/i.test(contentType)
+    : BINARY_CONTENT_TYPE.test(contentType);
 }
 
-/** Builds the target filename used by the public translation download endpoint. */
-function downloadFilename(sourcePath: string, locale: string) {
-  const extension = path.extname(sourcePath);
-  const baseName = path.basename(sourcePath, extension);
-  const suffix = baseName.endsWith(`-${locale}`) ? baseName : `${baseName}-${locale}`;
-
-  return extension ? `${suffix}${extension}` : `${suffix}.json`;
+function encodeContent(isBinary: boolean, bytes: Uint8Array) {
+  if (!isBinary) {
+    try {
+      const content = new TextDecoder("utf-8", { fatal: true }).decode(bytes);
+      return { content, contentEncoding: "utf8" as const };
+    } catch {
+      // Not text after all.
+    }
+  }
+  return { content: Buffer.from(bytes).toString("base64"), contentEncoding: "base64" as const };
 }
 
-export async function downloadMcpTranslations(input: {
-  organizationId: string;
-  projectId: string;
-  sourcePath: string;
-  locale: string;
-}): Promise<McpDownloadTranslationsResult> {
-  const sourceFile = await getRepositorySourceFileByPath({
-    organizationId: input.organizationId,
-    projectId: input.projectId,
-    sourcePath: input.sourcePath,
-  });
+/** `content` from `offset`, at most `limit` characters, never cutting one emoji in two. */
+function contentPart(content: string, offset: number, limit: number) {
+  let end = Math.min(offset + limit, content.length);
+  const cutsPair =
+    end < content.length && /[\uD800-\uDBFF]/.test(content[end - 1] ?? "") && end > offset;
+  if (cutsPair) end += 1;
+  return {
+    content: content.slice(offset, end),
+    totalLength: content.length,
+    nextOffset: end < content.length ? end : null,
+  };
+}
 
-  if (!sourceFile) {
-    return {
-      ok: false,
-      error: "source_file_not_found",
-    };
+function downloadFailure(error: ProjectTranslationFileDownloadError) {
+  switch (error.code) {
+    case "source_file_not_found":
+      return { error: error.code, message: "Source file not found" };
+    case "translations_not_found":
+    case "file_variant_not_found":
+      return {
+        error: "translations_not_found",
+        message: "No translations are available for this source file and locale",
+      };
+    case "translation_file_unavailable":
+      return {
+        error: error.code,
+        message:
+          "The file could not be written in its own format. Use export_editor_strings to read its strings.",
+      };
+    case "file_untranslated":
+      return {
+        error: error.code,
+        message: "No string of this file has a translation in this locale",
+      };
+    case "skip_untranslated_strings_unsupported":
+      return {
+        error: error.code,
+        message:
+          "Untranslated strings can only be left out of JSON and YAML files. Download without skipUntranslatedStrings.",
+      };
+    case "pdf_script_unsupported":
+      return { error: error.code, message: error.message };
+    case "export_failed":
+      return { error: error.errorCode, message: error.message };
+  }
+}
+
+/** The file that the app and the public API download, as text or base64 for an agent. */
+export async function downloadMcpTranslations(
+  input: {
+    organizationId: string;
+    projectId: string;
+    sourcePath: string;
+    locale: string;
+    offset?: number;
+    limit?: number;
+    contentHash?: string;
+  } & Pick<ProjectTranslationExportOptions, "approvedOnly" | "skipUntranslatedStrings">,
+): Promise<McpDownloadTranslationsResult> {
+  const { offset = 0, limit = DEFAULT_MCP_DOWNLOAD_LIMIT, contentHash, ...request } = input;
+  const download = await loadProjectTranslationFileDownload(request);
+  if (isErr(download)) {
+    return { ok: false, ...downloadFailure(download.error) };
   }
 
-  const approvedTranslationsOnly = requiresApproval(await loadProjectDeliveryRequirement(input));
-  const officeDownload = await loadProjectOfficeTranslationDownload({
-    organizationId: input.organizationId,
-    projectId: input.projectId,
-    sourcePath: input.sourcePath,
-    targetLocale: input.locale,
-    approvedTranslationsOnly,
-  });
-  if (isErr(officeDownload)) {
-    return { ok: false, error: officeTranslationDownloadFailure(input.sourcePath).code };
-  }
-  if (officeDownload.value) {
-    return {
-      ok: true,
-      value: {
-        filename: officeTranslationDownloadFilename(
-          downloadFilename(input.sourcePath, input.locale),
-          officeDownload.value,
-        ),
-        contentType: officeDownload.value.contentType,
-        locale: input.locale,
-        sourcePath: input.sourcePath,
-        contentEncoding: "base64",
-        content: officeDownload.value.content.toString("base64"),
-      },
-    };
-  }
-
-  const pdfDownload = await loadProjectPdfTranslationDownload({
-    organizationId: input.organizationId,
-    projectId: input.projectId,
-    sourcePath: input.sourcePath,
-    targetLocale: input.locale,
-    approvedTranslationsOnly,
-  });
-  if (isErr(pdfDownload)) {
-    return { ok: false, error: mcpPdfTranslationDownloadErrorCode(pdfDownload.error) };
-  }
-  if (pdfDownload.value) {
-    const value: McpDownloadTranslationsDetail = {
-      filename: downloadFilename(input.sourcePath, input.locale),
-      contentType: pdfDownload.value.contentType,
-      locale: input.locale,
-      sourcePath: input.sourcePath,
-      contentEncoding: "base64",
-      content: pdfDownload.value.content.toString("base64"),
-    };
-    if (pdfDownload.value.overflowKeys.length > 0) {
-      value.overflowKeys = [...pdfDownload.value.overflowKeys];
+  const file = download.value;
+  if (MEDIA_CONTENT_TYPE.test(file.contentType) && !file.contentType.includes("svg")) {
+    if (file.content instanceof ReadableStream) {
+      await file.content.cancel().catch(() => undefined);
     }
-    return { ok: true, value };
-  }
-
-  const htmlDownload = await loadProjectHtmlTranslationDownload({
-    organizationId: input.organizationId,
-    projectId: input.projectId,
-    sourcePath: input.sourcePath,
-    targetLocale: input.locale,
-    approvedTranslationsOnly,
-  });
-  if (isErr(htmlDownload)) {
-    if (htmlDownload.error.code === "source_content_not_found") {
-      return { ok: false, error: "source_file_not_found" };
-    }
-    return { ok: false, error: htmlTranslationDownloadFailure().code };
-  }
-  if (htmlDownload.value) {
-    return {
-      ok: true,
-      value: {
-        filename: downloadFilename(input.sourcePath, input.locale),
-        contentType: `${htmlDownload.value.contentType}; charset=utf-8`,
-        locale: input.locale,
-        sourcePath: input.sourcePath,
-        contentEncoding: "utf8",
-        content: htmlDownload.value.content.toString("utf8"),
-      },
-    };
-  }
-
-  const sourceFormat = inferSupportedTranslationFileFormat(input.sourcePath);
-  if (!isMcpTranslationDownloadFormat(sourceFormat)) {
     return {
       ok: false,
       error: "unsupported_binary_download",
+      message: "Images, audio and video cannot be downloaded here. Open the file in the app.",
     };
   }
 
-  const result = await loadProjectTranslationsAsPrefilledEntries({
-    organizationId: input.organizationId,
-    projectId: input.projectId,
-    sourcePath: input.sourcePath,
-    targetLocale: input.locale,
-    approvedTranslationsOnly,
-    includeAllSourceKeys: true,
-  });
-
-  if (result.truncated) {
+  const bytes = new Uint8Array(await new Response(file.content).arrayBuffer());
+  // Every call writes the file again, so a translation saved between two calls would move the text
+  // of the next part.
+  const hash = createHash("sha256").update(bytes).digest("hex");
+  if (contentHash !== undefined && contentHash !== hash) {
     return {
       ok: false,
-      error: "source_file_too_large",
-      maxKeyCount: result.maxKeyCount,
+      error: "file_changed",
+      message:
+        "The file changed since the earlier part. Drop the parts you have and download it again from the start, without offset and contentHash.",
     };
   }
-
-  if (result.loadedKeyCount === 0) {
-    return {
-      ok: false,
-      error: "translations_not_found",
-    };
-  }
-
-  const lottieDownload = await loadProjectLottieTranslationDownload({
-    organizationId: input.organizationId,
-    projectId: input.projectId,
-    sourcePath: input.sourcePath,
-    prefilled: result.prefilled,
-  });
-  if (isErr(lottieDownload)) {
-    return { ok: false, error: "lottie_export_failed" };
-  }
-
-  if (lottieDownload.value?.kind === "dotlottie") {
-    return {
-      ok: true,
-      value: {
-        filename: downloadFilename(input.sourcePath, input.locale),
-        contentType: DOTLOTTIE_CONTENT_TYPE,
-        locale: input.locale,
-        sourcePath: input.sourcePath,
-        contentEncoding: "base64",
-        content: lottieDownload.value.content.toString("base64"),
-      },
-    };
-  }
-
+  const { content, contentEncoding } = encodeContent(
+    isBinaryFile(input.sourcePath, file.contentType),
+    bytes,
+  );
+  const overflowKeys = file.headers[OVERFLOW_KEYS_HEADER]?.split(",");
   return {
     ok: true,
     value: {
-      filename: downloadFilename(input.sourcePath, input.locale),
-      contentType: lottieDownload.value?.contentType ?? "application/json; charset=utf-8",
+      filename: file.filename,
+      contentType: file.contentType,
       locale: input.locale,
       sourcePath: input.sourcePath,
-      contentEncoding: "utf8",
-      content: lottieDownload.value
-        ? lottieDownload.value.content.toString("utf8")
-        : `${JSON.stringify(result.prefilled, null, 2)}\n`,
+      contentEncoding,
+      ...contentPart(content, offset, limit),
+      contentHash: hash,
+      ...(overflowKeys ? { overflowKeys } : {}),
     },
   };
 }

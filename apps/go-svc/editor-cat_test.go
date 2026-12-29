@@ -1131,18 +1131,25 @@ func TestEditorCatConcordance(t *testing.T) {
 		} `json:"concordance"`
 	}
 	require.NoError(t, json.Unmarshal(rec.Body.Bytes(), &body))
-	require.Equal(t, "Enregistrer", body.Concordance.GlossaryTerms[0].Target)
-	require.True(t, body.Concordance.GlossaryTerms[0].Approved)
-	require.Equal(t, "Keeps the changes", body.Concordance.GlossaryTerms[0].Definition)
-	require.Equal(t, "Only on buttons", body.Concordance.GlossaryTerms[0].Note)
-	require.Equal(t, `Never "keep"`, body.Concordance.GlossaryTerms[0].SourceNote)
-	require.Equal(t, `Not "sauvegarder"`, body.Concordance.GlossaryTerms[0].TargetNote)
-	require.Equal(t, pictureID, body.Concordance.GlossaryTerms[0].PictureFileID)
-	require.Equal(t, "continue", body.Concordance.GlossaryTerms[1].Source)
-	require.Empty(t, body.Concordance.GlossaryTerms[1].PictureFileID, "a picture on another site is not shown")
-	require.Equal(t, glossaryID, body.Concordance.GlossaryTerms[0].GlossaryID)
-	require.Equal(t, "Product terms", body.Concordance.GlossaryTerms[0].GlossaryName)
-	require.Equal(t, &projectIcon{Type: "icon", Name: "rocket", Color: "sky"}, body.Concordance.GlossaryTerms[0].GlossaryIcon)
+	// The order of the two depends on how the database sorts capitals.
+	terms := map[string]editorCatGlossaryTerm{}
+	for _, term := range body.Concordance.GlossaryTerms {
+		terms[term.Source] = term
+	}
+	require.Len(t, body.Concordance.GlossaryTerms, 2)
+	require.Contains(t, terms, "Save")
+	require.Contains(t, terms, "continue")
+	require.Equal(t, "Enregistrer", terms["Save"].Target)
+	require.True(t, terms["Save"].Approved)
+	require.Equal(t, "Keeps the changes", terms["Save"].Definition)
+	require.Equal(t, "Only on buttons", terms["Save"].Note)
+	require.Equal(t, `Never "keep"`, terms["Save"].SourceNote)
+	require.Equal(t, `Not "sauvegarder"`, terms["Save"].TargetNote)
+	require.Equal(t, pictureID, terms["Save"].PictureFileID)
+	require.Empty(t, terms["continue"].PictureFileID, "a picture on another site is not shown")
+	require.Equal(t, glossaryID, terms["Save"].GlossaryID)
+	require.Equal(t, "Product terms", terms["Save"].GlossaryName)
+	require.Equal(t, &projectIcon{Type: "icon", Name: "rocket", Color: "sky"}, terms["Save"].GlossaryIcon)
 	// The score is computed from the sources, not the stored quality hint.
 	require.Equal(t, 100, body.Concordance.TranslationMemoryMatches[0].MatchPercent)
 	require.False(t, body.Concordance.TranslationMemoryMatches[0].CanEdit, "editing a shared memory is for managers")

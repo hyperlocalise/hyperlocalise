@@ -136,6 +136,14 @@ describe("workspace MCP tools", () => {
     expect(hints("merge_branch")).toMatchObject({ readOnlyHint: false, destructiveHint: true });
   });
 
+  it("says which organization it is connected to", async () => {
+    const { call, context, initialize } = await fixture.signIn();
+    const { name, slug } = context.organization;
+
+    expect((await call("list_projects")).output).toMatchObject({ organization: { name, slug } });
+    expect((await initialize()).instructions).toContain(`${JSON.stringify(name)} (${slug})`);
+  });
+
   it("asks go-svc as the signed-in person, in their workspace only", async () => {
     fixture.answer(`GET ${P}/branches`, { branches: [BRANCH], canManage: false });
     const { call, context } = await fixture.signIn("member");
@@ -865,6 +873,155 @@ describe("string and file MCP tools", () => {
     expect(fixture.sent().at(-1)?.body).toMatchObject({ sourceText: " and " });
   });
 
+  describe("an import", () => {
+    const upload = { project, sourcePath, locale: "fr-FR", filename: "fr.json", content: "{}" };
+    const IMPORTS = `${P}/files/translations/import`;
+    const record = (state: Record<string, unknown>) => ({
+      import: {
+        id: "file_1",
+        filename: "fr.json",
+        sourcePath,
+        locale: "fr-FR",
+        importStatus: "needs_review",
+        state,
+      },
+    });
+
+    it("replaces approved and source-equal text only when asked to", async () => {
+      fixture.answer(`POST ${IMPORTS}`, { import: { id: "file_1" } }, 202);
+      const { call } = await fixture.signIn();
+
+      await call("import_translations", upload);
+      await call("import_translations", {
+        ...upload,
+        overwriteApproved: true,
+        allowEqualToSource: true,
+      });
+
+      const [plain, allowed] = fixture.sent().map(({ body }) => body);
+      expect(plain).not.toHaveProperty("overwriteApproved");
+      expect(plain).not.toHaveProperty("allowEqualToSource");
+      expect(allowed).toMatchObject({ overwriteApproved: true, allowEqualToSource: true });
+    });
+
+    it("passes on go-svc's refusal to somebody who may not approve", async () => {
+      const refusal = { error: "overwrite_approved_forbidden", message: "You cannot approve" };
+      fixture.answer(`POST ${IMPORTS}`, refusal, 403);
+      const { call } = await fixture.signIn("member");
+
+      expect(await call("import_translations", { ...upload, overwriteApproved: true })).toEqual({
+        isError: true,
+        output: refusal,
+      });
+    });
+
+    it("says how many strings it skipped, which ones and why", async () => {
+      fixture.answer(
+        `GET ${IMPORTS}/file_1`,
+        record({
+          status: "imported",
+          imported: 982,
+          empty: 0,
+          unmatched: 0,
+          keptApproved: 1,
+          equalToSource: 2,
+          skippedKeys: { keptApproved: ["title"], equalToSource: ["help", "timezone"] },
+        }),
+      );
+      const { call } = await fixture.signIn();
+
+      expect((await call("get_import", { project, importId: "file_1" })).output).toEqual({
+        importId: "file_1",
+        sourcePath,
+        locale: "fr-FR",
+        status: "imported",
+        imported: 982,
+        unchanged: 0,
+        skippedCount: 3,
+        skipped: [
+          {
+            reason: "keptApproved",
+            message: expect.stringContaining("overwriteApproved"),
+            count: 1,
+            keys: ["title"],
+          },
+          {
+            reason: "equalToSource",
+            message: expect.stringContaining("allowEqualToSource"),
+            count: 2,
+            keys: ["help", "timezone"],
+          },
+        ],
+      });
+    });
+
+    it.each([
+      [{ status: "importing" }, { status: "importing" }],
+      [
+        { status: "failed", error: "file_not_utf8" },
+        { status: "failed", error: "file_not_utf8" },
+      ],
+    ])("reports %j", async (state, output) => {
+      fixture.answer(`GET ${IMPORTS}/file_1`, record(state));
+      const { call } = await fixture.signIn();
+      expect((await call("get_import", { project, importId: "file_1" })).output).toMatchObject(
+        output,
+      );
+    });
+  });
+
+  it("exports strings with their IDs and review status", async () => {
+    const { call } = await fixture.signIn();
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async (input: RequestInfo | URL) => {
+        const path = new URL(new Request(input).url).pathname;
+        if (path.endsWith("/queue")) {
+          return Response.json({
+            contentEditorQueue: {
+              segments: [
+                { externalStringId: "id_1", key: "+more", sourceText: "More" },
+                { externalStringId: "id_2", key: "less", sourceText: "Less" },
+              ],
+              pagination: { hasMore: false },
+            },
+          });
+        }
+        if (path.endsWith("/targets")) {
+          return Response.json({
+            targets: [
+              {
+                externalStringId: "id_1",
+                sourcePath,
+                targets: { "fr-FR": { text: "Plus", status: "needs_review" } },
+              },
+              { externalStringId: "id_2", sourcePath, targets: { "fr-FR": null } },
+            ],
+          });
+        }
+        if (path.endsWith("/serialize")) return new Response("key,target_text");
+        return Response.json({ project: PROJECT });
+      }),
+    );
+
+    expect(
+      (
+        await call("export_editor_strings", {
+          project,
+          sourcePath,
+          targetLocale: "fr-FR",
+          format: "csv",
+        })
+      ).output,
+    ).toMatchObject({
+      rowCount: 2,
+      strings: [
+        { id: "id_1", key: "+more", sourcePath, status: "needs_review" },
+        { id: "id_2", key: "less", sourcePath, status: null },
+      ],
+    });
+  });
+
   it("undoes an operation in the file and locale it was read from", async () => {
     const { call } = await fixture.signIn();
     await call("undo_operation", {
@@ -981,6 +1138,7 @@ const NEW_TOOLS = [
   "export_editor_strings",
   "file_settings",
   "find_string_context",
+  "get_import",
   "get_tm_segment",
   "get_visual_context",
   "guidelines",
