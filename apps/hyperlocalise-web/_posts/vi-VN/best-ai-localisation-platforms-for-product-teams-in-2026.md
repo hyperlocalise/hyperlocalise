@@ -236,8 +236,8 @@ Lokalise là một lựa chọn tuyệt vời cho:
 - Các nhóm ứng dụng di động
 - Các tổ chức sản phẩm chú trọng thiết kế
 - Các nhóm muốn bắt đầu bản địa hóa trong Figma
-- Các công ty coi trọng một không gian làm việc trung tâm thân thiện и dễ tiếp cận
-- Các nhóm cần cập nhật bản dịch qua mạng օդгьыл
+- Các công ty coi trọng một không gian làm việc trung tâm thân thiện và dễ tiếp cận
+- Các nhóm cần cập nhật bản dịch qua mạng
 - Các tổ chức đưa các nhà phát triển, nhà thiết kế, biên dịch viên và quản lý sản phẩm vào cùng một quy trình
 
 ### Hyperlocalise có lợi thế ở đâu
@@ -246,7 +246,7 @@ Lokalise chủ yếu là hệ thống quản lý các dự án và chuỗi bản
 
 Sự phân biệt này rất quan trọng đối với các nhóm đã có TMS hoặc không muốn thực hiện thêm một lần chuyển đổi hệ thống.
 
-Thay vì yêu cầu mọi người tham gia chuyển sang một quy trình tập trung mới, Hyperlocalise hướng đến việc thu thập kiến thức từ các kho lưu trữ, yêu cầu, trợ lý AI và hệ thống bản địa hóa, sau đó điều phối công việc cần thiết תוך պահպանել việc đánh giá của con người.
+Thay vì yêu cầu mọi người tham gia chuyển sang một quy trình tập trung mới, Hyperlocalise hướng đến việc thu thập kiến thức từ các kho lưu trữ, yêu cầu, trợ lý AI và hệ thống bản địa hóa, sau đó điều phối công việc cần thiết trong khi vẫn duy trì việc đánh giá của con người.
 
 ## 5. LILT: Tốt nhất cho AI thích ứng với xác thực của con người
 

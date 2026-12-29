@@ -2766,7 +2766,7 @@
     "defaultMessage": "Magdagdag ng tao"
   },
   "0Qf9JTzYk1": {
-    "defaultMessage": "Link тәрип I can't Filipino? \"I-link\" likely toolbar action link. In Filipino imperative \"I-link\". Output only."
+    "defaultMessage": "I-link"
   },
   "0QtZn7X/AE": {
     "defaultMessage": "Isinalin ang mga layer ng teksto para sa bawat locale"
@@ -6879,7 +6879,7 @@
     "defaultMessage": "Kontekstuwal na Pagsusuri"
   },
   "477uPaXfz1": {
-    "defaultMessage": "I-block kapag nabigoTHOOK"
+    "defaultMessage": "I-block kapag nabigo"
   },
   "47GNkoZHoS": {
     "defaultMessage": "I-export muna"
@@ -13335,7 +13335,7 @@
     "defaultMessage": "Sa {language}, {reused, plural, one {# salita} other {# salita}} ang muling ginagamit mula sa memorya."
   },
   "9xbZIXuOQa": {
-    "defaultMessage": "Mga filter sa 大发彩票"
+    "defaultMessage": "Naka-on ang mga filter"
   },
   "9y+XnFTl5s": {
     "defaultMessage": "Mula sa pinakabagong nakumpletong scan ng bawat proyekto"
@@ -14289,7 +14289,7 @@
     "defaultMessage": "{count, plural, one {# string} other {# mga string}} ay hindi mabilang, kaya hindi isinama."
   },
   "AnTkr06Fzd": {
-    "defaultMessage": "Isalin mula en-US papuntang fil-PH.\n\nPanatilihing eksakto ang syntax ng ICU."
+    "defaultMessage": "Panatilihing eksakto ang syntax ng ICU."
   },
   "AnhQeO8Ylb": {
     "defaultMessage": "Kinaumagahan"
@@ -16518,7 +16518,7 @@
     "defaultMessage": "Ipinapakita ang unang {count, plural, one {# pagbabago} other {# pagbabago}}. Kasama sa mga bilang ang bawat pagbabago."
   },
   "CrdjVes1wn": {
-    "defaultMessage": "Wala pang aktibidad、】【"
+    "defaultMessage": "Wala pang aktibidad"
   },
   "Crp/piiRbB": {
     "defaultMessage": "Magpadala ng transaksyonal na email sa pamamagitan ng Resend o SendGrid."
@@ -24210,7 +24210,7 @@
     "defaultMessage": "Magdagdag ng nilalaman"
   },
   "K0Maj++lc6": {
-    "defaultMessage": "Wala pang API keyimuhamed"
+    "defaultMessage": "Wala pang API key"
   },
   "K0aIGD2Ocd": {
     "defaultMessage": "{count, plural, one {I-lock ang string} other {I-lock ang # string}}"
@@ -27813,7 +27813,7 @@
     "defaultMessage": "Handa na ang iyong ahente."
   },
   "NSqbmum61Z": {
-    "defaultMessage": "Tinanggal na proyek"
+    "defaultMessage": "Tinanggal na proyekto"
   },
   "NTI2QLl+pK": {
     "defaultMessage": "Ilagay ang parehong teksto at ang mga wika ng mga ito."
@@ -30072,7 +30072,7 @@
     "defaultMessage": "{count, plural, one {# tao} other {# tao}}"
   },
   "Pazx7V6VKc": {
-    "defaultMessage": "Tao-ongWinvalid"
+    "defaultMessage": "Tao"
   },
   "Pb5w1LHor2": {
     "defaultMessage": "Isang mas maingat na pagsusuri"
@@ -32019,7 +32019,7 @@
     "defaultMessage": "Limitasyon sa bilang ng karakter"
   },
   "RSCu8OSDph": {
-    "defaultMessage": "Wala pang paglalarawanattumik"
+    "defaultMessage": "Wala pang paglalarawan"
   },
   "RSN+J7hbqE": {
     "defaultMessage": "Hindi pa nase-save"
@@ -35499,7 +35499,7 @@
     "defaultMessage": "Hindi ma-load ang Braze REST cluster."
   },
   "UZDRmRbVwm": {
-    "defaultMessage": "Time zone: Filipino generally uses \"time zone\" as a borrowed term, while \"sona ng oras\" is a less common literal translation. For a UI label, \"Time zone\" is the clearest choice."
+    "defaultMessage": "Time zone"
   },
   "UZKy9SGQg/": {
     "defaultMessage": "Hindi nakalista."
@@ -36072,7 +36072,7 @@
     "defaultMessage": "Kapag nagbago ang tekstong ito sa hinaharap, mananatiling aprubado ang mga aprubadong salin sa {project}. Para baguhin ito, gamitin ang “Kapag nagbago ang pinagmulang teksto” sa mga setting ng proyektong iyon."
   },
   "V2NcguWk0i": {
-    "defaultMessage": "I-edit pagkataposm"
+    "defaultMessage": "Post-edit"
   },
   "V2Qr2eeAmU": {
     "defaultMessage": "Nalalapat lamang ito sa mga proyektong pipiliin mo."
@@ -36219,7 +36219,7 @@
     "defaultMessage": "Tinanggihan ang Aksyon sa Translation Memory"
   },
   "V9FwiTxbs+": {
-    "defaultMessage": "Pakibigay ang tekstong gusto mong isalin."
+    "defaultMessage": "Panatilihin sa Ingles ang mga pangalan ng produkto. Gumamit ng maikling teksto sa UI. Mas mainam ang impormal na tono para sa mga marketing page."
   },
   "V9MdNbgEBM": {
     "defaultMessage": "Kasaysayan ng Pag-import/Pag-export"
@@ -45549,7 +45549,7 @@
     "defaultMessage": "Ina-update ang workflow…"
   },
   "dd+cWHDKIF": {
-    "defaultMessage": "I can’t access the uploaded file. Please paste the source text or upload the file again."
+    "defaultMessage": "Na-upload ang source file"
   },
   "ddEDKei4o6": {
     "defaultMessage": "Pahintulutan ang Hyperlocalise na i-access ang Sanity sa ngalan ninyo."
@@ -59457,7 +59457,7 @@
     "defaultMessage": "Ikonekta muna ang Bitbucket sa Integrations."
   },
   "q0tDrHavvM": {
-    "defaultMessage": "Tao</numerusform>"
+    "defaultMessage": "Tao"
   },
   "q0vQCpRAVI": {
     "defaultMessage": "Walang file na tumutugma sa paghahanap na ito."
@@ -60057,7 +60057,7 @@
     "defaultMessage": "Nagtatapos sa"
   },
   "qb1Hzn4qSY": {
-    "defaultMessage": "Tingnan ang mga proyektong maaari mong buksan sa workspace na ito、】【"
+    "defaultMessage": "Tingnan ang mga proyektong maaari mong buksan sa workspace na ito"
   },
   "qb5M/SMiFT": {
     "defaultMessage": "Tingnan kung kailan huling nag-crawl ang Google sa isang page sa property na ito."
@@ -62391,7 +62391,7 @@
     "defaultMessage": "May ibang taong nagbago nito pagkatapos mong buksan. I-save ulit para mapalitan ang mga isinulat nila."
   },
   "sjRzIxokXo": {
-    "defaultMessage": "Hindi ma-download ang {sourcePath}】【。"
+    "defaultMessage": "Hindi ma-download ang {sourcePath}"
   },
   "sjTUZFh0+J": {
     "defaultMessage": "Walang katugmang termino para sa {teamName}."
@@ -64293,7 +64293,7 @@
     "defaultMessage": "Wala pang QA scan o nasuring save para sa string na ito."
   },
   "uWYTH2Am0l": {
-    "defaultMessage": "Isalin mula en-US patungong fil-PH.\n\nTono: palakaibigan, direkta, at walang teknikal na jargon."
+    "defaultMessage": "Tono: palakaibigan, direkta, at walang teknikal na jargon."
   },
   "uWYhTEYPHg": {
     "defaultMessage": "Hindi ka nililimitahan ng Hyperlocalise sa iisang provider ng pagsasalin. Panatilihin ang mga ahensya mo at mga reviewer sa loob ng kumpanya, at idirekta ang trabaho sa pinakaangkop para sa bawat market."
@@ -68046,7 +68046,7 @@
     "defaultMessage": "Kakumpitensya"
   },
   "y+p1YSpXU6": {
-    "defaultMessage": "Please provide the source text to translate."
+    "defaultMessage": "Headline ng homepage para sa platform ng lokalisasyon na nakatuon sa paglulunsad. Panatilihing direkta at nakasentro sa resulta ang pahayag."
   },
   "y+rem4E9Vy": {
     "defaultMessage": "Binago ang pagkakasunod-sunod ng glossary sa {projects}"
