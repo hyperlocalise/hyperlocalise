@@ -43,6 +43,7 @@ func setGuidelineCheckWriteDeadline(w http.ResponseWriter) {
 
 type guidelineCheckMeter interface {
 	Check(context.Context, autumn.CheckRequest) (autumn.CheckResponse, error)
+	CheckAICredit(ctx context.Context, organizationID string, requiredUSD float64) (autumn.CheckResponse, error)
 	Track(context.Context, autumn.TrackRequest) error
 	TrackTokensCharged(context.Context, autumn.TrackTokensRequest) (autumn.TrackTokensResponse, error)
 }
@@ -408,8 +409,7 @@ func (api *guidelineCheckAPI) runExplainModel(ctx context.Context, organizationI
 // requireCredit refuses the work when the workspace has no AI credit left. failureCode is for when
 // Autumn can't tell.
 func (api *guidelineCheckAPI) requireCredit(ctx context.Context, organizationID, failureCode string) error {
-	required := guidelineExplainMinCredit
-	allowance, err := api.meter.Check(ctx, autumn.CheckRequest{CustomerID: organizationID, FeatureID: autumn.AITokens, RequiredBalance: &required})
+	allowance, err := api.meter.CheckAICredit(ctx, organizationID, guidelineExplainMinCredit)
 	if err != nil {
 		return knowledgeMemoryFailure(503, failureCode, "Unable to verify AI credit")
 	}

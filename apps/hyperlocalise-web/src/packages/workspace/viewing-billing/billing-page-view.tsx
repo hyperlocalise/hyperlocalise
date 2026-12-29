@@ -79,6 +79,7 @@ export function BillingPageView({
   offers,
   canManageBilling,
   aiCreditByFeature,
+  autoTopup,
   usageSectionId,
   plansSectionId,
   onViewPlans,
@@ -93,6 +94,8 @@ export function BillingPageView({
   canManageBilling: boolean;
   /** The `AiCreditByFeatureCard`. */
   aiCreditByFeature: ReactNode;
+  /** The `AutoTopupCard`, for a plan that can top up its AI credit. */
+  autoTopup?: ReactNode;
   /** The ids that links to a part of the page use. */
   usageSectionId: string;
   plansSectionId: string;
@@ -229,6 +232,8 @@ export function BillingPageView({
           {failedAction === "cancel" || failedAction === "uncancel" ? failure.notice : null}
         </BillingCard>
       </Row>
+
+      {autoTopup}
 
       <Row spacing="2u" collapseBelow="large">
         {aiCreditByFeature}

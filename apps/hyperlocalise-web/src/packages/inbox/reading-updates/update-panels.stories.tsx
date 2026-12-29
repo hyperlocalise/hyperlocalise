@@ -170,6 +170,15 @@ export const AiCreditLow: Story = { render: () => workspacePanel("aiCreditLow") 
 
 export const AiCreditUsedUp: Story = { render: () => workspacePanel("aiCreditUsedUp") };
 
+export const AutoTopupFailed: Story = {
+  render: () =>
+    workspacePanel("autoTopupFailed", "The card was declined when more AI credit was bought."),
+  play: async ({ canvas }) => {
+    await expect(canvas.getByText(/^The card was declined/)).toBeVisible();
+    await expect(canvas.getByRole("link", { name: "Open billing" })).toBeVisible();
+  },
+};
+
 export const PlanRequested: Story = {
   render: () => workspacePanel("planRequested"),
   play: async ({ canvas }) => {

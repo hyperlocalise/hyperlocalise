@@ -22,6 +22,7 @@ describe("workspaceUpdatePath", () => {
     ["project_overdue", "/org/acme/projects/project_1"],
     ["ai_credit_low", "/org/acme/settings/billing#plan-usage"],
     ["ai_credit_used_up", "/org/acme/settings/billing#plan-usage"],
+    ["auto_topup_failed", "/org/acme/settings/billing#plan-usage"],
     ["plan_change_requested", "/org/acme/settings/billing#available-plans"],
     ["webhook_stopped", "/org/acme/settings/webhooks"],
     ["content_sync_failed", "/org/acme/projects/project_1/sync/sync_1"],

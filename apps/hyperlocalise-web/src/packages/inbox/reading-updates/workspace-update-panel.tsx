@@ -35,6 +35,7 @@ type WorkspaceUpdateType = Extract<
   | "project_overdue"
   | "ai_credit_low"
   | "ai_credit_used_up"
+  | "auto_topup_failed"
   | "plan_change_requested"
   | "webhook_stopped"
   | "content_sync_failed"
@@ -48,6 +49,10 @@ const UPDATES: Record<WorkspaceUpdateType, { text: MessageDescriptor; action: Me
     ai_credit_low: { text: messages.aiCreditLowPanel, action: inboxBellMessages.openBilling },
     ai_credit_used_up: {
       text: messages.aiCreditUsedUpPanel,
+      action: inboxBellMessages.openBilling,
+    },
+    auto_topup_failed: {
+      text: inboxBellMessages.autoTopupFailed,
       action: inboxBellMessages.openBilling,
     },
     plan_change_requested: {
@@ -99,7 +104,7 @@ function PlanRequestText({ notification }: { notification: WorkspaceUpdate }) {
   );
 }
 
-/** A project's due date, AI credit, someone who asks for a bigger plan, a webhook that was switched off, or a sync that failed. */
+/** A project's due date, AI credit, a top-up that failed, someone who asks for a bigger plan, a webhook that was switched off, or a sync that failed. */
 export function WorkspaceUpdatePanel({
   notification,
   reason = null,

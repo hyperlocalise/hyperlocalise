@@ -58,6 +58,7 @@ export const NOTIFICATION_TYPE_GROUPS: Record<IssueNotificationType, Notificatio
   run_failed: "workspace",
   ai_credit_low: "workspace",
   ai_credit_used_up: "workspace",
+  auto_topup_failed: "workspace",
   plan_change_requested: "workspace",
   webhook_stopped: "workspace",
   content_sync_failed: "workspace",

@@ -13,6 +13,7 @@
 import { Autumn } from "autumn-js";
 
 import { AUTUMN_API_VERSION, MIN_AI_CREDIT_BALANCE_USD } from "@/lib/billing/ai-features";
+import { autoTopupIsComing } from "@/lib/billing/auto-topup";
 import { getAutumnApiUrl, getAutumnSecretKey } from "@/lib/billing/autumn-config";
 import { autumnFeatureIds } from "@/lib/billing/autumn-ids";
 import { createLogger } from "@/lib/log";
@@ -25,7 +26,7 @@ const TIMEOUT_MS = 3_000;
 export type AiCreditLeft = {
   /**
    * `none` means that the next AI action is refused. `unlimited` also covers a plan that bills what
-   * goes over the credit.
+   * goes over the credit, and a workspace at an empty balance that is about to be topped up.
    */
   level: "unlimited" | "left" | "none";
   /** Null when `unlimited`. */
@@ -73,16 +74,20 @@ export async function readAiCreditLeft(organizationId: string): Promise<AiCredit
       xApiVersion: AUTUMN_API_VERSION,
       failOpen: false,
     });
-    return aiCreditLeft(
+    const signal = AbortSignal.timeout(TIMEOUT_MS);
+    const left = aiCreditLeft(
       await autumn.check(
         {
           customerId: organizationId,
           featureId: autumnFeatureIds.aiTokens,
           requiredBalance: MIN_AI_CREDIT_BALANCE_USD,
         },
-        { signal: AbortSignal.timeout(TIMEOUT_MS) },
+        { signal },
       ),
     );
+    return left?.level === "none" && (await autoTopupIsComing(organizationId, secretKey, signal))
+      ? { level: "unlimited", leftUsd: null, grantedUsd: null, resetAt: left.resetAt }
+      : left;
   } catch (error) {
     // Autumn's answers can hold balances, so only the kind of error is logged.
     logger.warn({ error: error instanceof Error ? error.name : "unknown" }, "AI credit not read");
