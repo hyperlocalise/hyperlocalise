@@ -112,7 +112,6 @@ import { canonicalMcpResource, isCanonicalMcpResource } from "@/api/auth/mcp-res
 import {
   isHttpLoopbackUrl,
   isRegisteredRedirectUri,
-  mcpClientHost,
   resolveMcpClientMetadata,
 } from "@/api/auth/mcp-client-metadata";
 import { assertNever } from "@/lib/primitives/assert-never/assert-never";
@@ -3394,7 +3393,9 @@ export function createMcpRoutes(
             resource,
             clientId: payload.clientId,
             clientName: payload.clientName?.trim() || null,
-            clientHost: mcpClientHost(payload),
+            // Where the code went, as on the consent page. The host of a client document would let
+            // any program on the person's computer pass as that client.
+            clientHost: new URL(payload.redirectUri).hostname,
             accessTokenHash: hashMcpToken(accessToken),
             refreshTokenHash: hashMcpToken(refreshToken),
             workosAccessTokenEncrypted: null,

@@ -12,7 +12,7 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
-import { useState, type ReactNode } from "react";
+import { useId, useState, type ReactNode } from "react";
 import { LinkBreakIcon } from "@phosphor-icons/react";
 import { FormattedMessage, useIntl } from "react-intl";
 
@@ -57,6 +57,7 @@ export function ConnectedAgents({
   onDisconnect: (agentId: string) => Promise<unknown>;
 }) {
   const intl = useIntl();
+  const factsId = useId();
   const [asking, setAsking] = useState<ConnectedAgent | null>(null);
   const removed = useRemovedRow(agents ?? [], agentKey);
   const nameOf = (agent: ConnectedAgent) => agent.name ?? intl.formatMessage(messages.unknownAgent);
@@ -72,7 +73,11 @@ export function ConnectedAgents({
               <SettingsItem
                 label={nameOf(agent)}
                 done={mark}
-                description={<AgentFacts agent={agent} />}
+                description={
+                  <Text tagName="span" size="small" tone="subtle" id={`${factsId}-${agent.id}`}>
+                    <AgentFacts agent={agent} />
+                  </Text>
+                }
               >
                 {mark ? null : (
                   <Button
@@ -81,6 +86,7 @@ export function ConnectedAgents({
                     aria-label={intl.formatMessage(messages.disconnectNamed, {
                       name: nameOf(agent),
                     })}
+                    aria-describedby={`${factsId}-${agent.id}`}
                     onClick={() => setAsking(agent)}
                   >
                     <FormattedMessage {...messages.disconnect} />
@@ -126,6 +132,7 @@ export function ConnectedAgents({
       {list}
       {asking ? (
         <DisconnectDialog
+          agent={asking}
           name={nameOf(asking)}
           onClose={() => setAsking(null)}
           onDisconnect={async () => {
@@ -158,12 +165,14 @@ function AgentFacts({ agent }: { agent: ConnectedAgent }) {
   return facts.flatMap((fact, index) => (index > 0 ? [" · ", fact] : [fact]));
 }
 
-/** Asks before an agent stops working. */
+/** Asks before an agent stops working. Two agents can have one name, so it shows the facts too. */
 function DisconnectDialog({
+  agent,
   name,
   onClose,
   onDisconnect,
 }: {
+  agent: ConnectedAgent;
   name: string;
   onClose: () => void;
   onDisconnect: () => Promise<unknown>;
@@ -196,6 +205,10 @@ function DisconnectDialog({
       pending={disconnect.isPending}
       failure={failure.notice}
       onConfirm={() => disconnect.start()}
-    />
+    >
+      <Text size="small" tone="subtle">
+        <AgentFacts agent={agent} />
+      </Text>
+    </ConfirmDialog>
   );
 }
