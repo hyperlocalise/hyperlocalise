@@ -47,7 +47,7 @@ import {
 } from "@/lib/localisation-audit/score-composition";
 import type { LocalisationAuditRelatedScore } from "@/lib/localisation-audit/related-scores";
 import { scoreTone, severityTone } from "@/lib/localisation-audit/score-tone";
-import type { LocalisationAuditStanding } from "@/lib/localisation-audit/store";
+import type { LocalisationAuditStanding } from "@/lib/localisation-audit/scores";
 import type {
   LocalisationAuditCompanyProfile,
   LocalisationAuditFinding,

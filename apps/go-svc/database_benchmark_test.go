@@ -197,6 +197,60 @@ func BenchmarkDatabaseProgress(b *testing.B) {
 	}
 }
 
+// Each operation is the first progress read after a job translated one file into one of 14 languages,
+// or every file into all of them. The one file has half of the project's strings and the others are in
+// small files, so that Postgres looks the translations up string by string, as it does in production.
+func BenchmarkDatabaseProgressAfterJob(b *testing.B) {
+	testenv.QuietLogs(b)
+	const stringCount = 20_000
+	_, scope := editorCatTestAPI(b, "admin")
+	seedLargeProjectFiles(b, scope, stringCount, 100)
+	exec := func(sql string) {
+		b.Helper()
+		_, err := scope.Pool.Exec(b.Context(), sql, scope.ProjectID)
+		require.NoError(b, err)
+	}
+	exec(`
+		update project_translation_keys set source_word_count = 5, repository_source_file_id = case when position < 10000 then
+			(select id from repository_source_files where project_id = $1 and source_path = 'files/0.json')
+			else repository_source_file_id end
+		where project_id = $1`)
+	exec(`
+		insert into project_translations (organization_id, project_id, translation_key_id, target_locale, text, status)
+		select t.organization_id, t.project_id, t.translation_key_id, 'l' || n, t.text, t.status
+		from project_translations t, generate_series(1, 12) n where t.project_id = $1 and t.target_locale = 'fr'`)
+	exec(`update projects set target_locales = '["fr","de"]'::jsonb || (select jsonb_agg('l' || n) from generate_series(1, 12) n) where id = $1`)
+	for _, table := range []string{"project_translation_keys", "project_translations"} {
+		_, err := scope.Pool.Exec(b.Context(), "analyze "+table)
+		require.NoError(b, err)
+	}
+
+	pool, _ := testenv.PoolWithConnections(b, goSvcMaxDBConns)
+	api := &projectAPI{pool: pool, membership: scope.Membership("admin")}
+	require.NoError(b, api.recountProgress(b.Context(), scope.OrganizationID, scope.ProjectID))
+	// The mark stays, so that every operation counts the language again.
+	api.savingProgress.Store(true)
+	for _, job := range []struct{ name, files string }{
+		{"one file and language", `f.source_path = 'files/0.json' and locale = 'l9'`},
+		{"every file and language", `true`},
+	} {
+		exec(`delete from translation_progress_marks where project_id = $1`)
+		exec(`
+			insert into translation_progress_marks (project_id, branch_name, file_id, target_locale)
+			select f.project_id, f.branch_name, f.id, locale
+			from projects p join repository_source_files f on f.project_id = p.id, jsonb_array_elements_text(p.target_locales) locale
+			where p.id = $1 and ` + job.files)
+		for _, path := range []string{"/locale-progress", "/file-progress?locale=l9", "/file-progress?locale=de"} {
+			b.Run(fmt.Sprintf("strings=%d/%s%s", stringCount, job.name, path), func(b *testing.B) {
+				for b.Loop() {
+					rec := projectRequest(api, scope, scope.OrgPath("/projects/"+scope.ProjectID+path))
+					require.Equal(b, http.StatusOK, rec.Code, rec.Body.String())
+				}
+			})
+		}
+	}
+}
+
 // The first load of a new project counts the words of every string.
 func BenchmarkDatabaseFirstProgress(b *testing.B) {
 	testenv.QuietLogs(b)

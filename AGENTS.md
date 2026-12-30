@@ -22,7 +22,7 @@
 
 Each of these comes from a bug we had.
 
-- **Transactions:** while a transaction or open rows are held, send every query through that transaction, never through the pool. go-svc has four connections per task, so requests that each hold one and wait for a second lock the service up. Pass the `pgx.Tx` to helpers.
+- **Transactions:** while a transaction or open rows are held, send every query through that transaction, never through the pool. go-svc has 16 connections per task, so requests that each hold one and wait for a second lock the service up. Pass the `pgx.Tx` to helpers.
 - **Many rows:** read and write rows in groups (`= any($1)`, `insert ... select from unnest(...)`), not with one query per row in a loop.
 - **Errors:** check error types and codes (`errors.Is`, `errors.AsType`, `isUniqueViolation`), never the error's text. Do not answer with an empty result when a query failed: only "no rows" means nothing is there.
 - **Work after the response:** start it with `backgroundWork.Go` in go-svc ([`internal/background`](internal/background)), not a bare `go`. A panic in a bare goroutine stops the whole service, and shutdown does not wait for it. Elsewhere, defer `background.Recover` first.

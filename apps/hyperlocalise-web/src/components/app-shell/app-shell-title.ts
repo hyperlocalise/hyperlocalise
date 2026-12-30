@@ -648,6 +648,14 @@ function formatTranslationMemoryCleanUpTitle(intl: IntlShape): string {
   });
 }
 
+function formatTranslationMemoryOrphansTitle(intl: IntlShape): string {
+  return intl.formatMessage({
+    defaultMessage: "No longer in a project",
+    id: "3vfxDhAjs6",
+    description: "App shell breadcrumb title for memory entries whose text no project has",
+  });
+}
+
 function formatTranslationMemoryAlignTitle(intl: IntlShape): string {
   return intl.formatMessage({
     defaultMessage: "Align files",
@@ -1119,6 +1127,8 @@ export function getAppShellBreadcrumbs(
       crumbs.push({ label: formatTranslationMemoryAnalysisTitle(intl) });
     } else if (subSection === "clean-up") {
       crumbs.push({ label: formatTranslationMemoryCleanUpTitle(intl) });
+    } else if (subSection === "orphans") {
+      crumbs.push({ label: formatTranslationMemoryOrphansTitle(intl) });
     } else if (subSection === "settings") {
       crumbs.push(routeCrumb(intl, "settings"));
     }

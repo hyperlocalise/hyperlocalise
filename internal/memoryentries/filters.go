@@ -33,8 +33,10 @@ type Filters struct {
 	ImportBatchID   string
 	// NeverSuggested is "true" for entries with no suggestion in the last six months.
 	NeverSuggested string
-	Sort           string
-	SortDir        string
+	// Orphan is one of OrphanReasons, for entries whose text no project has any more.
+	Orphan  string
+	Sort    string
+	SortDir string
 	// HideProvenance keeps Search away from what the reader may not see: who and which project an
 	// entry comes from. It is the server's to set. ParseFilters never does.
 	HideProvenance bool
@@ -81,6 +83,7 @@ func ParseFilters(query url.Values) (Filters, error) {
 		ModifiedTo:      strings.TrimSpace(query.Get("modifiedTo")),
 		ImportBatchID:   strings.ToLower(strings.TrimSpace(query.Get("importBatchId"))),
 		NeverSuggested:  strings.TrimSpace(query.Get("neverSuggested")),
+		Orphan:          strings.TrimSpace(query.Get("orphan")),
 		Sort:            strings.TrimSpace(query.Get("sort")),
 		SortDir:         strings.ToLower(strings.TrimSpace(query.Get("sortDir"))),
 	}
@@ -94,6 +97,9 @@ func ParseFilters(query url.Values) (Filters, error) {
 		return filters, ErrInvalidFilter
 	}
 	if filters.NeverSuggested != "" && filters.NeverSuggested != "true" {
+		return filters, ErrInvalidFilter
+	}
+	if filters.Orphan != "" && !slices.Contains(OrphanReasons, filters.Orphan) {
 		return filters, ErrInvalidFilter
 	}
 	if filters.CreatedByUserID != "" && !validID(filters.CreatedByUserID) {
@@ -176,6 +182,9 @@ func Where(memoryID string, readLocales []string, filters Filters) (string, []an
 	}
 	if filters.NeverSuggested == "true" {
 		where += neverSuggestedSQL
+	}
+	if filters.Orphan != "" {
+		add(`e.id in (select o.id from (`+OrphansSQL+`) o where o.reason=?)`, filters.Orphan)
 	}
 	if filters.Origin != "" {
 		add(`e.provenance=?`, filters.Origin)

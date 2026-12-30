@@ -46,7 +46,7 @@ const buttonVariants = cva(
           "justify-between border-input bg-input/30 text-start font-normal hover:bg-input/50 aria-expanded:bg-accent",
         /** Lies on top of a canvas or of text, so nothing shows through it. */
         floating:
-          "border-border bg-background text-foreground shadow-resting hover:bg-muted hover:text-foreground aria-expanded:bg-accent aria-expanded:text-foreground aria-pressed:bg-accent",
+          "border-border bg-background text-foreground shadow-resting hover:bg-muted-opaque hover:text-foreground aria-expanded:bg-secondary-hover aria-expanded:text-foreground aria-pressed:bg-secondary-hover",
         // Toolbar toggles and round icon buttons. Pressed (aria-pressed / data-pressed) or open
         // fills with accent; `data-active` marks a control whose filter is applied.
         pill: "rounded-full border-border bg-background text-muted-foreground hover:bg-accent-muted hover:text-foreground aria-expanded:bg-accent aria-expanded:text-foreground not-data-active:aria-pressed:border-transparent not-data-active:aria-pressed:bg-accent not-data-active:aria-pressed:text-foreground data-pressed:border-transparent data-pressed:bg-accent data-pressed:text-foreground data-active:border-primary-border data-active:bg-primary-muted data-active:text-primary",

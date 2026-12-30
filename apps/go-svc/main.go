@@ -233,6 +233,7 @@ func main() {
 		h.contentEditor.autumn = autumnClientChecker{client: h.autumn}
 	}
 	h.reports = newReportingAPI()
+	h.localisationAudits = newLocalisationAuditReadsAPI()
 	h.pipes = &pipesAPI{activityLog: activityLogPublisher, autumn: h.autumn, analytics: newGAProductUsageTrackerFromEnv()}
 	h.gitlabEgress = &gitlabEgressAPI{}
 	logGitLabGitAvailability()
@@ -295,6 +296,7 @@ func main() {
 		h.automations.pool = traced
 		h.overview.pool = traced
 		h.reports.Pool = traced
+		h.localisationAudits.pool = traced
 		publicAuth.pool = traced
 		h.workspace.pool = traced
 		h.pipes.pool = traced
@@ -401,6 +403,7 @@ func main() {
 		h.researchCache = valkeyClient
 		h.dictionaries.wordsCache = valkeyClient
 		h.glossaries.readCache = valkeyClient
+		h.localisationAudits.cache = valkeyClient
 		defer valkeyClient.Close()
 	}
 	if checkClassifier != nil && checkRetriever != nil {
