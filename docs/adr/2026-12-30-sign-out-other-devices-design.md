@@ -2,7 +2,7 @@
 
 ## Status
 
-Accepted (HL-2709). What erasing covers can still change, see below.
+Accepted (HL-2709).
 
 ## Context
 
@@ -13,7 +13,7 @@ A person could sign out only the browser or the Iris they were using. Sessions b
 - **WorkOS stays the source of the sessions.** go-svc lists the active ones and revokes them (`/v1/me/sessions`). Nothing about them is copied, so the list cannot be out of date.
 - **Iris names its own session.** After it signs in it sends the computer's name and platform, which `user_session_devices` keeps by WorkOS session. A session without a row is shown as a browser.
 - **Sign out everywhere else keeps the current session**, and also disconnects the person's hosted MCP agents in every workspace (`mcp_sessions.revoked_at`, HL-2707).
-- **Erasing is a separate choice, off by default.** Iris deletes synced files at every sign-out, so the choice covers only what it had kept: changes in the sync queue, and text that was typed and not saved. Creatives, exports and copies are never erased. This scope is easy to change: only Iris decides what the choice deletes.
+- **Erasing is a separate choice, off by default.** Iris deletes synced files at every sign-out, so the choice covers only what it had kept: changes in the sync queue, and text that was typed and not saved. Creatives, exports and copies are never erased.
 - **An erase key carries the choice.** Once its session is revoked, Iris has no token to ask with. It makes a random key for each session and sends it with the computer's name. go-svc keeps the hash. When WorkOS refuses to renew the session, Iris sends the key to `POST /v1/ended-sessions/erase-choice` and learns whose changes to erase, or that nothing is to be erased. The key can do nothing else.
 - **The choice is saved before the session is revoked**, because Iris can ask right after. It is taken back when revoking fails, so that a later expiry erases nothing.
 - **A failure at WorkOS is an error.** The page keeps the question open. In **Sign out everywhere else** the sessions that could be ended stay ended, and the list is loaded again.
