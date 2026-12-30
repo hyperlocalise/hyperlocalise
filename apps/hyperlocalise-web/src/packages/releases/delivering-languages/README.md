@@ -2,7 +2,7 @@
 
 Which languages apps may load, and which language each request gets.
 
-- `distribution-delivery.tsx`: `DistributionDelivery`, the languages with a switch each, and `DeliveryLoadState`
+- `distribution-delivery.tsx`: `DistributionDelivery`, the languages with their live and waiting strings and a switch each, and `DeliveryLoadState`
 - `language-mapping.tsx`: `LanguageMapping`, the rules for locales that apps ask for
 - `language-delivery.ts`: `LanguageDelivery`, and `requestsAffectedByTurningOff`
 

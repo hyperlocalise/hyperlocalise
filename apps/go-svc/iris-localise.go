@@ -434,7 +434,7 @@ where `+memoryAccessPredicate("m", 1, 2, 3)+`
   and m.status <> 'archived'
   and lower(e.source_locale) in (lower($4), lower($5))
   and lower(e.target_locale) in (lower($6), lower($7))
-  and coalesce(e.review_status, '') <> 'rejected'
+  and coalesce(e.review_status, '') not in ('rejected', 'archived')
   and e.normalized_source_text = any($8)
 order by (coalesce(e.review_status, '') = 'approved') desc,
          (lower(e.target_locale) = lower($6)) desc,
@@ -951,11 +951,11 @@ func irisChatContentText(raw json.RawMessage) string {
 }
 
 // newIrisTextModel prefers the AI Gateway, then a direct OpenAI key.
-func newIrisTextModel() irisTextModel {
-	if provider := newIrisGatewayProvider(); provider != nil {
+func newIrisTextModel(keys irisProviderKeys) irisTextModel {
+	if provider := newIrisGatewayProvider(keys.gateway); provider != nil {
 		return provider
 	}
-	if provider := newIrisOpenAIProvider(); provider != nil {
+	if provider := newIrisOpenAIProvider(keys.openai); provider != nil {
 		return provider
 	}
 	return nil

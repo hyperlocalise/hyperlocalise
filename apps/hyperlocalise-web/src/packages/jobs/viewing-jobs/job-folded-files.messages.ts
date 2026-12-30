@@ -24,8 +24,8 @@ export const jobFoldedFilesMessages = defineMessages({
     description: "Button to expand and load linked source files",
   },
   sourceFilesCollapsedHint: {
-    defaultMessage: "Load linked source files when you are ready to review or open them.",
-    id: "UXqIGtslvw",
+    defaultMessage: "They load from the connected service when you ask for them.",
+    id: "jO5NAOg2to",
     description: "Hint shown before source files are expanded",
   },
 });

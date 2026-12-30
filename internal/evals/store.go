@@ -27,22 +27,24 @@ type store struct{ pool *pgxpool.Pool }
 type run struct {
 	ID             string
 	OrganizationID string
-	ProjectID      string
-	TestSetID      string
-	SourceLocale   string
-	TargetLocale   string
-	Status         string
-	JudgeModel     string
-	Context        RunContext
-	Baseline       Version
-	Candidate      Version
+	// CreatedBy is empty once the person is gone.
+	CreatedBy    string
+	ProjectID    string
+	TestSetID    string
+	SourceLocale string
+	TargetLocale string
+	Status       string
+	JudgeModel   string
+	Context      RunContext
+	Baseline     Version
+	Candidate    Version
 }
 
 func (s store) loadRun(ctx context.Context, runID string) (run, bool, error) {
 	var r run
 	var rawContext []byte
 	err := s.pool.QueryRow(ctx, `
-select r.id::text, r.organization_id::text, r.project_id, r.test_set_id::text, s.source_locale, s.target_locale,
+select r.id::text, r.organization_id::text, coalesce(r.created_by_user_id::text, ''), r.project_id, r.test_set_id::text, s.source_locale, s.target_locale,
   r.status, r.judge_model, r.context,
   b.id::text, b.model, coalesce(b.base_prompt, ''), b.instructions, b.example_count,
   c.id::text, c.model, coalesce(c.base_prompt, ''), c.instructions, c.example_count
@@ -51,7 +53,7 @@ join eval_test_sets s on s.id = r.test_set_id
 join eval_versions b on b.id = r.baseline_version_id
 join eval_versions c on c.id = r.candidate_version_id
 where r.id = $1::uuid`, runID).Scan(
-		&r.ID, &r.OrganizationID, &r.ProjectID, &r.TestSetID, &r.SourceLocale, &r.TargetLocale,
+		&r.ID, &r.OrganizationID, &r.CreatedBy, &r.ProjectID, &r.TestSetID, &r.SourceLocale, &r.TargetLocale,
 		&r.Status, &r.JudgeModel, &rawContext,
 		&r.Baseline.ID, &r.Baseline.Model, &r.Baseline.BasePrompt, &r.Baseline.Instructions, &r.Baseline.ExampleCount,
 		&r.Candidate.ID, &r.Candidate.Model, &r.Candidate.BasePrompt, &r.Candidate.Instructions, &r.Candidate.ExampleCount,
@@ -118,9 +120,16 @@ type result struct {
 	// The winner the judge named when the baseline, or the candidate, was shown first.
 	JudgeBaselineFirst  string
 	JudgeCandidateFirst string
-	Winner              string
-	DecidedBy           string
-	FailureCode         string
+	// Problem and Reason say what the judge found wrong with the losing translation. Until there is
+	// a winner they are those of the first verdict.
+	Problem, Reason string
+	Winner          string
+	DecidedBy       string
+	FailureCode     string
+	// ReferenceFromAI means that the approved text is an AI draft nobody changed.
+	ReferenceFromAI bool
+	// ReferenceLength is how many characters the approved text has. Only endRun reads it.
+	ReferenceLength int
 }
 
 // settled reports whether the string needs no more work.
@@ -151,7 +160,8 @@ returning ordinal, usage`, runID, chunkID).Scan(&ordinal, &rawUsage)
 	rows, err := s.pool.Query(ctx, `
 select t.id::text, t.key, t.source_extension, t.source_text, t.reference_text,
   e.baseline, e.candidate, coalesce(e.judge_baseline_first, ''), coalesce(e.judge_candidate_first, ''),
-  coalesce(e.winner, ''), coalesce(e.decided_by, ''), coalesce(e.failure_code, '')
+  coalesce(e.problem, ''), coalesce(e.reason, ''),
+  coalesce(e.winner, ''), coalesce(e.decided_by, ''), coalesce(e.failure_code, ''), `+referenceFromAI+`
 from eval_runs r
 join eval_test_strings t on t.test_set_id = r.test_set_id and t.ordinal >= $2 and t.ordinal < $3
 left join eval_results e on e.run_id = r.id and e.test_string_id = t.id
@@ -163,8 +173,8 @@ order by t.ordinal`, runID, ordinal*ChunkSize, (ordinal+1)*ChunkSize)
 	strings, err = pgx.CollectRows(rows, func(row pgx.CollectableRow) (testString, error) {
 		var t testString
 		err := row.Scan(&t.ID, &t.Key, &t.SourceExtension, &t.SourceText, &t.ReferenceText,
-			&t.Baseline, &t.Candidate, &t.JudgeBaselineFirst, &t.JudgeCandidateFirst,
-			&t.Winner, &t.DecidedBy, &t.FailureCode)
+			&t.Baseline, &t.Candidate, &t.JudgeBaselineFirst, &t.JudgeCandidateFirst, &t.Problem, &t.Reason,
+			&t.Winner, &t.DecidedBy, &t.FailureCode, &t.ReferenceFromAI)
 		return t, err
 	})
 	if err != nil {
@@ -269,10 +279,12 @@ update eval_runs set chunks_settled = $2, last_progress_at = now() where id = $1
 func writeResults(ctx context.Context, tx pgx.Tx, runID, chunkID string, strings []testString) error {
 	n := len(strings)
 	ids, first, second := make([]string, n), make([]string, n), make([]string, n)
+	problems, reasons := make([]string, n), make([]string, n)
 	winners, deciders, codes := make([]string, n), make([]string, n), make([]string, n)
 	baselines, candidates := make([]*string, n), make([]*string, n)
 	for i, t := range strings {
 		ids[i], first[i], second[i] = t.ID, t.JudgeBaselineFirst, t.JudgeCandidateFirst
+		problems[i], reasons[i] = t.Problem, t.Reason
 		winners[i], deciders[i], codes[i] = t.Winner, t.DecidedBy, t.FailureCode
 		var err error
 		if baselines[i], err = answerJSON(t.Baseline); err != nil {
@@ -283,15 +295,16 @@ func writeResults(ctx context.Context, tx pgx.Tx, runID, chunkID string, strings
 		}
 	}
 	if _, err := tx.Exec(ctx, `
-insert into eval_results (run_id, test_string_id, chunk_id, baseline, candidate, judge_baseline_first, judge_candidate_first, winner, decided_by, failure_code)
-select $1::uuid, id, $2::uuid, baseline::jsonb, candidate::jsonb, nullif(judge_first, ''), nullif(judge_second, ''), nullif(winner, ''), nullif(decided_by, ''), nullif(failure_code, '')
-from unnest($3::uuid[], $4::text[], $5::text[], $6::text[], $7::text[], $8::text[], $9::text[], $10::text[])
-  as r(id, baseline, candidate, judge_first, judge_second, winner, decided_by, failure_code)
+insert into eval_results (run_id, test_string_id, chunk_id, baseline, candidate, judge_baseline_first, judge_candidate_first, winner, decided_by, failure_code, problem, reason)
+select $1::uuid, id, $2::uuid, baseline::jsonb, candidate::jsonb, nullif(judge_first, ''), nullif(judge_second, ''), nullif(winner, ''), nullif(decided_by, ''), nullif(failure_code, ''), nullif(problem, ''), nullif(reason, '')
+from unnest($3::uuid[], $4::text[], $5::text[], $6::text[], $7::text[], $8::text[], $9::text[], $10::text[], $11::text[], $12::text[])
+  as r(id, baseline, candidate, judge_first, judge_second, winner, decided_by, failure_code, problem, reason)
 on conflict (run_id, test_string_id) do update set
   baseline = excluded.baseline, candidate = excluded.candidate,
   judge_baseline_first = excluded.judge_baseline_first, judge_candidate_first = excluded.judge_candidate_first,
-  winner = excluded.winner, decided_by = excluded.decided_by, failure_code = excluded.failure_code`,
-		runID, chunkID, ids, baselines, candidates, first, second, winners, deciders, codes); err != nil {
+  winner = excluded.winner, decided_by = excluded.decided_by, failure_code = excluded.failure_code,
+  problem = excluded.problem, reason = excluded.reason`,
+		runID, chunkID, ids, baselines, candidates, first, second, winners, deciders, codes, problems, reasons); err != nil {
 		return fmt.Errorf("save results: %w", err)
 	}
 	return nil
@@ -327,13 +340,15 @@ select s.string_count from eval_runs r join eval_test_sets s on s.id = r.test_se
 		return Summary{}, fmt.Errorf("read usage: %w", err)
 	}
 	rows, err = tx.Query(ctx, `
-select coalesce(winner, ''), coalesce(failure_code, ''), baseline, candidate from eval_results where run_id = $1::uuid`, runID)
+select coalesce(e.winner, ''), coalesce(e.failure_code, ''), coalesce(e.problem, ''), e.baseline, e.candidate, `+referenceFromAI+`, char_length(t.reference_text)
+from eval_results e join eval_test_strings t on t.id = e.test_string_id
+where e.run_id = $1::uuid`, runID)
 	if err != nil {
 		return Summary{}, fmt.Errorf("read results: %w", err)
 	}
 	results, err := pgx.CollectRows(rows, func(row pgx.CollectableRow) (result, error) {
 		var r result
-		err := row.Scan(&r.Winner, &r.FailureCode, &r.Baseline, &r.Candidate)
+		err := row.Scan(&r.Winner, &r.FailureCode, &r.Problem, &r.Baseline, &r.Candidate, &r.ReferenceFromAI, &r.ReferenceLength)
 		return r, err
 	})
 	if err != nil {
@@ -396,7 +411,7 @@ returning run_id::text, id::text`, chunkLostAfter, maxSwept)
 func (s store) failUnprepared(ctx context.Context) (int64, error) {
 	tag, err := s.pool.Exec(ctx, `
 update eval_runs set status = 'failed', failure_code = $1, completed_at = now()
-where status = 'preparing' and last_progress_at < now() - $2::interval`, CodePrepareTimedOut, prepareLostAfter)
+where status = 'preparing' and started_at is not null and last_progress_at < now() - $2::interval`, CodePrepareTimedOut, prepareLostAfter)
 	if err != nil {
 		return 0, fmt.Errorf("fail unprepared runs: %w", err)
 	}
@@ -406,7 +421,7 @@ where status = 'preparing' and last_progress_at < now() - $2::interval`, CodePre
 // failStalled ends the runs that take too long, with the result of what was compared.
 func (s store) failStalled(ctx context.Context) (int, error) {
 	rows, err := s.pool.Query(ctx, `
-select id::text from eval_runs where status = 'running' and created_at < now() - $1::interval limit $2`, runStalledAfter, maxSwept)
+select id::text from eval_runs where status = 'running' and started_at < now() - $1::interval limit $2`, runStalledAfter, maxSwept)
 	if err != nil {
 		return 0, fmt.Errorf("find stalled runs: %w", err)
 	}

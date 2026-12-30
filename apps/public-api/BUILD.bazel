@@ -115,6 +115,7 @@ go_library(
         "//internal/interchangeruns",
         "//internal/keymeta",
         "//internal/languagelog",
+        "//internal/memoryentries",
         "//internal/memoryimport",
         "//internal/nativejob",
         "//internal/nativeproject",

@@ -466,12 +466,28 @@ func TestEditorCatApprovalDuringAnImageSave(t *testing.T) {
 	req := httptest.NewRequest(http.MethodPost, "/", nil).WithContext(t.Context())
 	actor := editorCatActor{OrganizationID: scope.OrganizationID, UserID: scope.UserID, Role: "developer"}
 	project := editorCatProject{ID: scope.ProjectID}
-	_, _, imageErr := api.updateEditorCatImageVariantStored(req, actor, project, "hero.png", "fr", fileID, "file_new", "needs_review", "manual", nil)
-	_, _, videoErr := api.updateEditorCatVideoVariantStored(req, actor, project, "intro.mp4", "fr", "", "file_new", "needs_review", "manual", nil)
+	_, _, imageErr := api.updateEditorCatImageVariantStored(req, actor, project, "hero.png", "fr", fileID, "file_new", "needs_review", "manual", true, nil)
+	_, _, videoErr := api.updateEditorCatVideoVariantStored(req, actor, project, "intro.mp4", "fr", "", "file_new", "needs_review", "manual", true, nil)
 	_, _, stringErr := api.upsertImageUrlTranslation(req, actor, project, keyID, "fr", "https://cdn.example/new.png", "file_new", nil)
 	for _, err := range []error{imageErr, videoErr, stringErr} {
 		var failure *editorCatError
 		require.ErrorAs(t, err, &failure)
 		require.Equal(t, "cat_translation_approved", failure.Code)
+	}
+
+	// Someone who may approve has to ask for it too: they started before the approval.
+	actor.Role = "admin"
+	save := func(force bool) (errs []error) {
+		_, _, imageErr := api.updateEditorCatImageVariantStored(req, actor, project, "hero.png", "fr", fileID, storedID, "needs_review", "agent", force, nil)
+		_, _, videoErr := api.updateEditorCatVideoVariantStored(req, actor, project, "intro.mp4", "fr", "", storedID, "needs_review", "manual", force, nil)
+		return []error{imageErr, videoErr}
+	}
+	for _, err := range save(false) {
+		var failure *editorCatError
+		require.ErrorAs(t, err, &failure)
+		require.Equal(t, "approved_locked", failure.Code)
+	}
+	for _, err := range save(true) {
+		require.NoError(t, err)
 	}
 }

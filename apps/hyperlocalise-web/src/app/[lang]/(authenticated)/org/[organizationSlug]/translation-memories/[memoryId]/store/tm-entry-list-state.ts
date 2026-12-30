@@ -11,6 +11,7 @@
  * Version 2.0 or later.
  */
 import { canonicalizeLocale } from "@/lib/i18n/locales";
+import type { MemoryOrphanReason } from "@/lib/go-svc/go-svc-client.types";
 import { firstDayOf, isDatePeriod } from "@/lib/time-zone/date-periods";
 import {
   DEFAULT_MEMORY_ENTRY_SORT,
@@ -18,8 +19,8 @@ import {
   type MemoryEntryFilters,
 } from "@/packages/memories/browsing-entries/memory-entry-filters";
 import {
-  MEMORY_ENTRY_REVIEW_STATUSES,
-  type MemoryEntryReviewStatus,
+  MEMORY_ENTRY_SHOWN_STATUSES,
+  type MemoryEntryShownStatus,
 } from "@/packages/memories/describing-entries/memory-entry";
 
 export const TM_ENTRY_PAGE_SIZE = 50;
@@ -37,7 +38,7 @@ export type TmEntryListApiQuery = {
   search?: string;
   sourceLocale?: string;
   targetLocale?: string;
-  reviewStatus?: MemoryEntryReviewStatus;
+  reviewStatus?: MemoryEntryShownStatus;
   sameAsSource?: "true";
   origin?: string;
   provider?: string;
@@ -46,6 +47,8 @@ export type TmEntryListApiQuery = {
   modifiedTo?: string;
   importBatchId?: string;
   neverSuggested?: "true";
+  /** Why the text of the entries is in no project any more. Only the clean up sets it. */
+  orphan?: MemoryOrphanReason;
   sort?: MemoryEntryFilters["sort"];
   sortDir?: MemoryEntryFilters["sortDir"];
 };
@@ -131,7 +134,7 @@ export function parseTmEntryListSearchParams(searchParams: URLSearchParams): TmE
     search,
     sourceLocale: parseCanonicalLocaleParam(searchParams.get("sourceLocale")),
     targetLocale: parseCanonicalLocaleParam(searchParams.get("targetLocale")),
-    reviewStatus: readAllowedValue(searchParams, "reviewStatus", MEMORY_ENTRY_REVIEW_STATUSES),
+    reviewStatus: readAllowedValue(searchParams, "reviewStatus", MEMORY_ENTRY_SHOWN_STATUSES),
     sameAsSource: searchParams.get("sameAsSource") === "true" ? true : undefined,
     origin,
     provider,

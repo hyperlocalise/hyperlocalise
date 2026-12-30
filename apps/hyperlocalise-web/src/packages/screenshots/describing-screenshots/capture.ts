@@ -61,6 +61,8 @@ export type ProjectCapture = {
   inherited: boolean;
   createdAt: string;
   updatedAt: string;
+  /** Who first added it; null when a tool did. */
+  createdBy: { id: string; name: string | null } | null;
   latest: ProjectCaptureRevisionSummary | null;
   failure: ProjectCaptureFailure | null;
 };

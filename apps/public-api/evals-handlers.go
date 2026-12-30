@@ -139,12 +139,17 @@ type evalAnswer struct {
 
 // evalString is one string of an eval with both translations.
 type evalString struct {
-	ID         string  `json:"id"`
-	Key        string  `json:"key"`
-	SourceText string  `json:"sourceText"`
-	Approved   string  `json:"approvedTranslation"`
-	Winner     *string `json:"winner"`
-	DecidedBy  *string `json:"decidedBy"`
+	ID         string `json:"id"`
+	Key        string `json:"key"`
+	SourceText string `json:"sourceText"`
+	Approved   string `json:"approvedTranslation"`
+	// ApprovedFromAI means that the approved translation is an AI draft nobody changed.
+	ApprovedFromAI bool    `json:"approvedFromAI"`
+	Winner         *string `json:"winner"`
+	DecidedBy      *string `json:"decidedBy"`
+	// Problem and Reason say what the judge found wrong with the losing translation.
+	Problem *string `json:"problem"`
+	Reason  *string `json:"reason"`
 	// The answers are null while the string hasn't been compared, or if a model gave none.
 	Baseline    json.RawMessage `json:"baseline"`
 	Candidate   json.RawMessage `json:"candidate"`
@@ -356,8 +361,8 @@ func (s apiServer) evalResults(w http.ResponseWriter, r *http.Request) {
 	items := make([]evalString, len(results))
 	for i, result := range results {
 		items[i] = evalString{
-			ID: result.StringID, Key: result.Key, SourceText: result.SourceText, Approved: result.ReferenceText,
-			Winner: result.Winner, DecidedBy: result.DecidedBy, Baseline: result.Baseline, Candidate: result.Candidate,
+			ID: result.StringID, Key: result.Key, SourceText: result.SourceText, Approved: result.ReferenceText, ApprovedFromAI: result.ReferenceFromAI,
+			Winner: result.Winner, DecidedBy: result.DecidedBy, Problem: result.Problem, Reason: result.Reason, Baseline: result.Baseline, Candidate: result.Candidate,
 			FailureCode: result.FailureCode,
 		}
 	}

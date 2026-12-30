@@ -56,10 +56,22 @@ export const evalReportMessages = defineMessages({
     id: "IAj1Lj/pQY",
     description: "Why an eval has no result",
   },
+  notComparedWhy: {
+    defaultMessage:
+      "Only {compared, number} of {strings, plural, one {# string} other {# strings}} could be compared, because the others didn't get a translation or a verdict. Start a new eval with the same test set to try again.",
+    id: "6xm4ObrOwW",
+    description: "Why an eval has no result: too many of its strings failed",
+  },
+  judgeCannotBeChecked: {
+    defaultMessage:
+      "Don't rely on this result alone: the AI judge chose a winner for too few strings to check whether it chooses as people do. Use a larger test set to check it.",
+    id: "hew+EoVDm6",
+    description: "Shown when an eval is too small to check the AI judge against people",
+  },
   judgeUnchecked: {
     defaultMessage:
-      "Check the AI judge before you rely on this: compare {left, plural, one {# more string} other {# more strings}} yourself to see whether it chooses as you do.",
-    id: "x27eT8J/xd",
+      "Check the AI judge before you rely on this: compare {left, plural, one {# more string} other {# more strings}}, or ask people who know the language, to see whether it chooses as people do. Strings they find equal don't count.",
+    id: "V8yLr2hN59",
     description:
       "Asks people to compare translations themselves, because the AI judge isn't checked yet",
   },
@@ -94,6 +106,17 @@ export const evalReportMessages = defineMessages({
     id: "yusXQ3TSsF",
     description: "Button that opens the page where people compare translations themselves",
   },
+  copyReviewLink: {
+    defaultMessage: "Copy link for reviewers",
+    id: "zmD5kmtr7D",
+    description:
+      "Button that copies the address of the page where people compare translations, to send it to them",
+  },
+  people: {
+    defaultMessage: "{people, plural, one {# person} other {# people}} took part.",
+    id: "CF8JC4mM5y",
+    description: "How many people compared translations to check the AI judge",
+  },
   versions: {
     defaultMessage: "The two versions",
     id: "SLDrlepgTL",
@@ -124,10 +147,75 @@ export const evalReportMessages = defineMessages({
     id: "oIIQSTgLSN",
     description: "Row: translations that lost a placeholder, a tag or a glossary term",
   },
+  problems: {
+    defaultMessage: "Why it lost",
+    id: "62AohSK3TV",
+    description: "Row: what the AI judge found wrong with the translations of a version that lost",
+  },
+  problemsNote: {
+    defaultMessage: "Named by the AI judge. Broken translations aren't counted here.",
+    id: "LGAOSlj8Vu",
+    description:
+      "Under the row that says why a version lost. Broken translations are found by other checks and have a row of their own",
+  },
+  problemCount: {
+    defaultMessage: "{kind}: {count, number}",
+    id: "2aUmUejRjI",
+    description: "How often a version lost for one reason, such as Terminology: 48",
+  },
   similarity: {
     defaultMessage: "Closeness to the approved translations",
     id: "M97aLsGy1b",
     description: "Row: how close the translations are to the approved ones, as a percentage",
+  },
+  similarityNote: {
+    defaultMessage:
+      "{count, plural, =0 {None of the strings is known to be translated or edited by a person} one {Based on # string that a person translated or edited} other {Based on # strings that a person translated or edited}}",
+    id: "2OuOPXQ3Hv",
+    description:
+      "Under the row with the closeness to the approved translations: which strings it rests on",
+  },
+  editEffort: {
+    defaultMessage: "Editing effort",
+    id: "Amo/Qno7yC",
+    description:
+      "Row: how much of a version's text a translator would have to change to get to the approved translations, as a percentage",
+  },
+  editEffortNote: {
+    defaultMessage:
+      "{count, plural, =0 {None of the strings is known to be translated or edited by a person} one {How much of the text to change to get to the approved translation. Based on # string that a person translated or edited} other {How much of the text to change to get to the approved translations. Based on # strings that a person translated or edited}}",
+    id: "92/9Fvgj9f",
+    description: "Under the row with the editing effort: what it means, and what it rests on",
+  },
+  unedited: {
+    defaultMessage: "Right without editing",
+    id: "GfCBQ9oczN",
+    description: "Row: how many of a version's translations are the same as the approved ones",
+  },
+  uneditedOf: {
+    defaultMessage: "{unedited, number} of {count, number}",
+    id: "ZECXSrHrUh",
+    description: "How many translations needed no editing, out of all that were measured",
+  },
+  cost: {
+    defaultMessage: "Cost of 1,000 words",
+    id: "7ZG6tXqO07",
+    description: "Row: what translating 1,000 source words costs with a version's model",
+  },
+  costNote: {
+    defaultMessage: "From what your last file translations with each model cost",
+    id: "QVnIYi5azG",
+    description: "Under the row with the costs: where they come from",
+  },
+  costUnknown: {
+    defaultMessage: "Not known until you translate files with this model",
+    id: "OgZnTvxMaD",
+    description: "In place of the cost of a model that the workspace hasn't used yet",
+  },
+  notMeasured: {
+    defaultMessage: "Not measured",
+    id: "QxfjLkX/LR",
+    description: "In place of a percentage that has nothing to rest on",
   },
   model: {
     defaultMessage: "Model",
@@ -143,6 +231,11 @@ export const evalReportMessages = defineMessages({
     defaultMessage: "Prompt",
     id: "HfxILDUvWy",
     description: "Row: the prompt of a version",
+  },
+  noPrompt: {
+    defaultMessage: "None. It gets the text alone",
+    id: "qZkyeDWgQR",
+    description: "The prompt of a version that is a translation engine, such as DeepL",
   },
   standardPrompt: {
     defaultMessage: "Same as in file translation",
@@ -191,6 +284,16 @@ export const evalReportMessages = defineMessages({
     id: "9UxUYzPdxV",
     description: "Says what an eval is doing before it runs",
   },
+  waiting: {
+    defaultMessage: "Waiting for another eval to end",
+    id: "swcFo/iFJO",
+    description: "Says what an eval does before its turn comes",
+  },
+  allLanguages: {
+    defaultMessage: "All languages",
+    id: "yK5Aaem3pt",
+    description: "Link to the results of all languages that were compared together",
+  },
   progressHint: {
     defaultMessage: "You can leave this page. The eval keeps running.",
     id: "3iJyv4paV0",
@@ -235,6 +338,17 @@ export const evalReportMessages = defineMessages({
     defaultMessage: "It stopped making progress.",
     id: "S4cRI0KleM",
     description: "Why an eval failed",
+  },
+  engine_unavailable: {
+    defaultMessage: "The workspace can't use this translation engine. Check its key in AI engine.",
+    id: "o2pKoGTwFC",
+    description:
+      "Why an eval failed. A translation engine, such as DeepL, has no working key. AI engine is a page of the app",
+  },
+  model_language_unsupported: {
+    defaultMessage: "The translation engine doesn't support this language.",
+    id: "ramd2u0lwF",
+    description: "Why an eval failed. A translation engine is a service such as DeepL",
   },
   call_limit_reached: {
     defaultMessage: "It needed more AI calls than it was allowed.",

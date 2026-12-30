@@ -84,6 +84,15 @@ const meta = {
 export default meta;
 type Story = StoryObj<typeof meta>;
 
+type Canvas = Parameters<NonNullable<Story["play"]>>[0]["canvas"];
+
+/** Picks something from the menu of the first endpoint. */
+async function pickFromMenu(canvas: Canvas, name: string) {
+  const [menu] = await canvas.findAllByRole("button", { name: /^Actions for / });
+  await userEvent.click(menu!);
+  await userEvent.click(await within(document.body).findByRole("menuitem", { name }));
+}
+
 export const Endpoints: Story = {
   play: async ({ canvas }) => {
     await waitFor(async () =>
@@ -94,7 +103,7 @@ export const Endpoints: Story = {
 
 export const RecentDeliveries: Story = {
   play: async ({ canvas }) => {
-    const [show] = await canvas.findAllByRole("button", { name: "Recent deliveries" });
+    const [show] = await canvas.findAllByRole("button", { name: /^Recent deliveries to / });
     await userEvent.click(show!);
     await waitFor(async () =>
       expect(await canvas.findByRole("button", { name: "Send again" })).toBeVisible(),
@@ -104,8 +113,7 @@ export const RecentDeliveries: Story = {
 
 export const DeleteEndpoint: Story = {
   play: async ({ canvas }) => {
-    const [remove] = await canvas.findAllByRole("button", { name: "Delete endpoint" });
-    await userEvent.click(remove!);
+    await pickFromMenu(canvas, "Delete endpoint");
     const dialog = await within(document.body).findByRole("alertdialog", {
       name: "Delete this endpoint?",
     });
@@ -115,8 +123,9 @@ export const DeleteEndpoint: Story = {
 
 export const SecretRotated: Story = {
   play: async ({ canvas }) => {
-    const [rotate] = await canvas.findAllByRole("button", { name: "Rotate signing secret" });
-    await userEvent.click(rotate!);
+    await pickFromMenu(canvas, "Rotate signing secret");
+    const question = within(await within(document.body).findByRole("alertdialog"));
+    await userEvent.click(question.getByRole("button", { name: "Rotate signing secret" }));
     await expect(
       await within(document.body).findByText("example-rotated-secret"),
     ).toBeInTheDocument();
@@ -136,8 +145,7 @@ export const TestNotDelivered: Story = {
     },
   },
   play: async ({ canvas }) => {
-    const [send] = await canvas.findAllByRole("button", { name: "Send test" });
-    await userEvent.click(send!);
+    await pickFromMenu(canvas, "Send test");
     await expect(await canvas.findByRole("alert")).toHaveTextContent(
       "Couldn't deliver the test event",
     );

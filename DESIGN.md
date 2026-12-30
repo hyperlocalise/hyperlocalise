@@ -619,6 +619,18 @@ These rules are for phones, below 640px. Between 640 and 1024px only side panels
   Example: the Right Click and Right Click On Selected stories in [`job-list.stories.tsx`](apps/hyperlocalise-web/src/packages/jobs/tracking-jobs/job-list.stories.tsx).
   <!-- 2026-12-28: "Work on a design language for a right click panel across the app, including web and desktop. Can exist in many places not just editor", then chose "A. Values" from three mock-ups, approved with "Write all" (HL-2629) -->
 
+- **A list that people put in order looks and works the same everywhere: six dots at the start of each row to drag it by, and an up and a down arrow in the row. Pressing the dots opens Move up, down, to top and to bottom. Alt+↑ or Alt+↓ anywhere in a row moves it one place, with Shift to the top or bottom.** Where the order decides something, such as which glossary wins, each row shows its number after the dots.
+  - **While dragging:** a copy of the row follows the pointer, its empty place stays grey, and the other rows slide apart. Tall rows fold to one line, so people see where a row will land. Escape puts it back.
+  - **Motion:** rows slide for `duration-move`. A key press moves them at once.
+  - **Can't change it:** no dots and no arrows, but the numbers stay.
+
+  Use [`SortableList`](apps/hyperlocalise-web/src/components/ui/sortable-list.tsx) with `SortableHandle` at the start of the row and `SortableArrows` before its other buttons.
+  Why: dragging is the quickest way to move a row far, the arrows are exact and always in sight, and people who can't drag need a way that is just as good.
+  Not for: the columns of a table, which move by their headings.
+  Lint: `hyperlocalise/no-hand-made-reorder`.
+  Example: the stories of [`sortable-list.stories.tsx`](apps/hyperlocalise-web/src/components/ui/sortable-list.stories.tsx).
+  <!-- 2026-12-29: "ok work on them separately", then chose "C. Grip and arrows" from three mock-ups (HL-2686) -->
+
 - **A list to choose a person from says who can do the work and who has time. The first line is the name and the flags of the languages they have worked in, the second their open jobs, what is overdue or due soon, and their time off. People who have worked in the languages of the work come first, whoever has the least to do before the others, and people who are away last. Typing a language finds who knows it.**
   Give a `PropertyMenu` the groups of [`peopleGroups`](apps/hyperlocalise-web/src/packages/workspace/choosing-people/people-options.tsx) and the `locales` of the work, or use `PeopleMenu` for several people. Leave out what is not known, never guess it. Someone who is away can still be chosen.
   Why: a list of names leaves people to remember who speaks what and to ask who is free.
@@ -734,6 +746,15 @@ These rules are for phones, below 640px. Between 640 and 1024px only side panels
   Lint: `hyperlocalise/dialog-shape`, which stops dialogs put together from their parts.
   Example: [`create-glossary-dialog.tsx`](apps/hyperlocalise-web/src/app/[lang]/(authenticated)/org/[organizationSlug]/glossaries/_components/create-glossary-dialog.tsx).
   <!-- 2026-12-24: "lots of dialog too clutter, hard to read as localisation manager", with New query as the good example -->
+- **A page that asks people to decide something asks it as a question: "Which translation of “Open” should we suggest?". When an answer is already chosen, a line under the question says why. A line beside the button says what happens to the rest, and whether it can be undone.**
+  Why: people feel clueless when a page shows data without saying what it wants from them.
+  Example: [`text-question.tsx`](apps/hyperlocalise-web/src/packages/memories/choosing-translations/text-question.tsx).
+  <!-- 2026-12-30: "user will feel a bit clueless at first", about a page that listed translations to clean up -->
+- **A long list of decisions starts with the safe ones, as one button for all of them with Undo and a second button to check them first. The rest is asked one at a time, beside a list that shows how many are left. Never a table where every row waits for a decision.**
+  Why: one question is easier to start on than a full table.
+  Not for: a list people read, sort or pick rows from. That stays a table with a `SelectionBar`.
+  Example: [`choose-translations-page.tsx`](apps/hyperlocalise-web/src/packages/memories/choosing-translations/choose-translations-page.tsx).
+  <!-- 2026-12-30: "Approve Queue", one question at a time, over Ledger (all on one page) and Swap (a table with Keep and Archive columns) -->
 - **A list with filters lets people save them as a view, on the left of `ViewToolbar`. Use the [`saving-views`](apps/hyperlocalise-web/src/packages/workspace/saving-views/README.md) package for it, never storage of the list's own. Save view shows only when there is something new to save, and a view whose filters changed gets a dashed border, a dot and Update.**
   Why: people come back to the same few filters every day, and saving should work the same way in every list.
   <!-- 2026-12-24: "we should make saving views more generic to support other type of filters in many places" -->
@@ -742,13 +763,13 @@ These rules are for phones, below 640px. Between 640 and 1024px only side panels
   Not for: the people working in a content editor right now, whose color is the one of their cursor.
   Lint: `hyperlocalise/person-avatar`, which stops initials made by hand.
   <!-- 2026-12-24: "we need to have a design rule that display human/people need to have avatar, current the filters don't show any cue, just name" -->
-- **A list where people select rows has one bar for them, [`SelectionBar`](apps/hyperlocalise-web/src/components/ui/selection-bar.tsx), right after the list. It stays at the bottom of the screen and holds the count, Select all, Clear, then the actions, with Delete last. Each action has a colored icon and a word. Shift selects a range ([`useRangeSelection`](apps/hyperlocalise-web/src/hooks/use-range-selection.ts)), and Esc clears. Selected rows are pale blue.**
+- **A list where people select rows has one bar for them, [`SelectionBar`](apps/hyperlocalise-web/src/components/ui/selection-bar.tsx), right after the list. It stays at the bottom of the screen and holds the count, Select all, Clear, then the actions, with Delete last. Each action has a colored icon and a word. The bar is slate blue (`bg-tooltip`) with white words, in light and dark, and its buttons keep the page's colors. Shift selects a range ([`useRangeSelection`](apps/hyperlocalise-web/src/hooks/use-range-selection.ts)), and Esc clears. Selected rows are pale blue.**
   Select all says what it reaches: "Select all 1,240", or "Select all 50 on this page" when it can't reach the rest.
-  Why: people learn one place and one order for every list. A bar above the list would push the rows down under the pointer, just as people go for the next checkbox.
+  Why: people learn one place and one order for every list. A bar above the list would push the rows down under the pointer, just as people go for the next checkbox. A white bar on a white page was easy to miss.
   Not for: the content editor, where selecting is a mode of its own toolbar.
   Example: the Under A List story in [`selection-bar.stories.tsx`](apps/hyperlocalise-web/src/components/ui/selection-bar.stories.tsx).
   Lint: `hyperlocalise/no-hand-made-selection-bar`.
-  <!-- 2026-12-24: "Work on all 5 separately", about five suggestions, the fourth being one bar for selected rows; and "we almost always want to have color cue, icon/emoji with text to provide quick glance" -->
+  <!-- 2026-12-24: "Work on all 5 separately", about five suggestions, the fourth being one bar for selected rows; and "we almost always want to have color cue, icon/emoji with text to provide quick glance". 2026-12-30: "can we improve the multiselect toolbar, white on white is hard to notice", then "B. Slate blue" -->
 - **Offer dates as Today, Last 7 days and Last 30 days before custom dates. Keep the period itself in the link, and turn it into a day with [`firstDayOf`](apps/hyperlocalise-web/src/lib/time-zone/date-periods.ts) only when asking the server.**
   Why: a link or a saved view with "Last 7 days" should still mean the last 7 days next week.
   Example: [`view-toolbar.tsx`](apps/hyperlocalise-web/src/components/ui/view-toolbar.tsx) and [`view-toolbar.stories.tsx`](apps/hyperlocalise-web/src/components/ui/view-toolbar.stories.tsx).

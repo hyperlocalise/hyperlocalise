@@ -32,6 +32,7 @@ import {
   createBucket,
   createDistribution,
   createLiveDistribution,
+  distributionAction,
   openReleases,
   openReview,
   provisionReleasesFixture,
@@ -83,7 +84,7 @@ describe("Releases: publishing", () => {
       await toggleProperties(create, uiText(distributionsMessages.localesLabel), ["fr-FR"]);
       await create.getByRole("button", { name: uiText(createMessages.create) }).click();
       await create.waitFor({ state: "hidden", timeout: RELEASE_TIMEOUT_MS });
-      await page.getByText(uiText(detailMessages.unreleasedTitle)).waitFor();
+      await page.getByText(uiText(detailMessages.appsGetNothing)).waitFor();
 
       const first = await openReview(page, "Mobile app", { isFirst: true });
       await first.getByText(uiText(reviewMessages.firstRelease)).waitFor();
@@ -232,9 +233,7 @@ describe("Releases: publishing", () => {
       await openReleases(page, project);
       const settings = await openDialog(
         page,
-        page.getByRole("button", {
-          name: uiText(distributionsMessages.openSettingsLabel, { name: "Edited" }),
-        }),
+        await distributionAction(page, "Edited", detailMessages.settings, "list"),
         uiText(settingsMessages.title),
       );
       await toggleProperties(settings, uiText(distributionsMessages.localesLabel), ["de-DE"]);
@@ -246,7 +245,7 @@ describe("Releases: publishing", () => {
       await page
         .getByRole("row")
         .filter({ hasText: "Edited" })
-        .getByText(uiText(distributionsMessages.unreleasedBadge))
+        .getByText(uiText(distributionsMessages.waitingLocales))
         .waitFor();
 
       expect(await readPublicJson(manifestUrl)).toEqual(before);
@@ -280,7 +279,7 @@ describe("Releases: moving a distribution", () => {
       await openReleases(page, project, { distribution: id });
       const move = await openDialog(
         page,
-        page.getByRole("button", { name: uiText(detailMessages.move), exact: true }),
+        await distributionAction(page, "Stays", detailMessages.move),
         uiText(changeMessages.moveTitle, { name: "Stays" }),
       );
       await chooseProperty(move, uiText(changeMessages.moveTo), "Private bucket");
@@ -312,7 +311,7 @@ describe("Releases: moving a distribution", () => {
       await openReleases(page, project, { distribution: id });
       const move = await openDialog(
         page,
-        page.getByRole("button", { name: uiText(detailMessages.move), exact: true }),
+        await distributionAction(page, "Moves", detailMessages.move),
         uiText(changeMessages.moveTitle, { name: "Moves" }),
       );
       await chooseProperty(

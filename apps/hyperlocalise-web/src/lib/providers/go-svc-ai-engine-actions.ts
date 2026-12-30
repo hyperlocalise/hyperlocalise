@@ -33,6 +33,7 @@ import {
   deleteOrganizationProviderCredential,
   upsertOrganizationProviderCredential,
 } from "@/lib/providers/credentials/organization-provider-credentials";
+import { translateWithEngine } from "@/lib/providers/go-svc-engine-translation";
 import { setModelPreference } from "@/lib/providers/model-preferences";
 import { defaultModelByProvider, llmProviderSchema } from "@/lib/providers/shared/catalog";
 import {
@@ -66,6 +67,8 @@ export async function runGoSvcAiEngineAction(
   action: string,
   payload: Record<string, unknown>,
 ): Promise<ActionResult> {
+  // The eval worker translates for a run, which outlives the person who started it.
+  if (action === "translate") return translateWithEngine(payload);
   const caller = {
     organizationId: asText(payload.organizationId),
     userId: asText(payload.userId),

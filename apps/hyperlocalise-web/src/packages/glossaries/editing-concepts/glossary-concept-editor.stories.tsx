@@ -91,7 +91,7 @@ const meta = {
     matchingDefaults: { caseSensitive: false, includeWordForms: true },
     canContribute: true,
     historyLink: <a href="/org/acme/glossaries/glossary-1/concepts/concept-1/history" />,
-    termsPage: { returned: 2, total: 2, hasMore: false, nextCursor: null, loading: false },
+    termsPage: { shown: 2, total: 2 },
     pictureUrl: () => conceptPictureUrl,
     onUploadPicture: fn(async () => ({ id: "file_new" })),
     onCancel: fn(),
@@ -107,9 +107,8 @@ type Story = StoryObj<typeof meta>;
 export const Default: Story = {
   render: (args) => <GlossaryConceptEditor {...args} store={savedConcept()} />,
   play: async ({ args, canvas, userEvent }) => {
-    const [, term] = canvas.getAllByDisplayValue("Agency");
-    await userEvent.type(term!, " team");
-    await expect(canvas.getByRole("textbox", { name: "Primary term" })).toHaveValue("Agency team");
+    await userEvent.type(canvas.getByDisplayValue("Agency"), " team");
+    await expect(canvas.getByRole("heading", { name: "Agency team" })).toBeVisible();
     await userEvent.click(canvas.getByRole("button", { name: "Save changes" }));
     await waitFor(() => expect(args.onSave).toHaveBeenCalledOnce());
     await userEvent.click(canvas.getAllByRole("button", { name: "Expand term details" })[0]!);
@@ -212,5 +211,55 @@ export const PictureOnAnotherSite: Story = {
   play: async ({ canvas }) => {
     await expect(canvas.getByText("https://example.com/bezel.png")).toBeVisible();
     await expect(canvas.queryByRole("img", { name: "Agency" })).not.toBeInTheDocument();
+  },
+};
+
+/** More terms than one page holds: the next ones join the ones that show. */
+export const MoreTerms: Story = {
+  args: { termsPage: { shown: 50, total: 128, onShowMore: fn() } },
+  render: (args) => <GlossaryConceptEditor {...args} store={savedConcept()} />,
+  play: async ({ args, canvas, userEvent }) => {
+    await userEvent.click(canvas.getByRole("button", { name: "Show 50 more" }));
+    await expect(args.termsPage!.onShowMore).toHaveBeenCalledOnce();
+  },
+};
+
+export const AskBeforeDeleting: Story = {
+  render: (args) => <GlossaryConceptEditor {...args} store={savedConcept()} />,
+  play: async ({ canvas, userEvent }) => {
+    await userEvent.click(canvas.getByRole("button", { name: "More actions for Agency" }));
+    await userEvent.click(await screen.findByRole("menuitem", { name: "Delete concept" }));
+    await expect(await screen.findByRole("alertdialog", { name: "Delete Agency?" })).toBeVisible();
+  },
+};
+
+/** Long terms in scripts of different widths, and a long subject and definition. */
+export const WorstCase: Story = {
+  args: {
+    termsPage: { shown: 4, total: 4 },
+    conceptName: "Donaudampfschifffahrtselektrizitätenhauptbetriebswerkbauunterbeamtengesellschaft",
+  },
+  render: function Render(args) {
+    const [store] = useState(() =>
+      savedConcept({
+        subject: "Corporate law, agency agreements and international distribution contracts",
+        definition:
+          "A person or company that acts for another, in every market we sell in. ".repeat(5),
+        url: "https://terminology.example.com/concepts/legal/agency?version=2026-11-30&view=full",
+        terms: [
+          term("term-1", {
+            term: "Donaudampfschifffahrtselektrizitätenhauptbetriebswerkbauunterbeamtengesellschaft",
+          }),
+          term("term-2", {
+            locale: "ar-SA",
+            term: "وكالة تجارية معتمدة لدى الشركة",
+            status: "draft",
+          }),
+          term("term-3", { locale: "zh-Hant-TW", term: "代理商", status: "admitted" }),
+          term("term-4", { locale: "zh-Hant-TW", term: "經銷代理", status: "not_recommended" }),
+        ],
+      }),
+    );
+    return <GlossaryConceptEditor {...args} store={store} />;
   },
 };

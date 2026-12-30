@@ -12,7 +12,11 @@
  */
 import { generateAuthenticatedPageMetadata } from "@/lib/seo/authenticated-page-metadata";
 
+import { hasCapability } from "@/api/auth/policy";
+import { requireAppAuthContext } from "@/lib/workos/app-auth";
+
 import { BlindReviewPageContent } from "../../_components/blind-review-page-content";
+import { evalsCapability } from "../../_components/evals-capability";
 
 type EvalPageParams = Promise<{ organizationSlug: string; runId: string }>;
 
@@ -26,5 +30,12 @@ export default function EvalReviewPage({ params }: { params: EvalPageParams }) {
 
 async function EvalReviewPageLoader({ params }: { params: EvalPageParams }) {
   const { organizationSlug, runId } = await params;
-  return <BlindReviewPageContent organizationSlug={organizationSlug} runId={runId} />;
+  const auth = await requireAppAuthContext({ organizationSlug });
+  return (
+    <BlindReviewPageContent
+      organizationSlug={organizationSlug}
+      runId={runId}
+      canOpenEval={hasCapability(auth.membership.role, evalsCapability)}
+    />
+  );
 }

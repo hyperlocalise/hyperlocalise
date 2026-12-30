@@ -75,6 +75,32 @@ Press the **Source**, **Translation**, **Review**, **Used**, or **Modified** hea
 
 Use **Cleanup** to find entries worth removing: rejected entries, translations that only copy the source, and entries written by jobs. Open an entry to see where it came from, its variants, and its change history before you edit it.
 
+### Choose between different translations of the same text
+
+A memory can hold several translations of one text, and then the editor suggests all of them. Open **Cleanup** > **Same text, different translations** to go through these texts. You need the same roles as for reviewing drafts.
+
+1. When drafts differ from the only approved translation of a text, the page first offers to archive those drafts together. Press **Check them first** to look at each text instead.
+2. For every other text, choose the translation to keep. The others are archived. If they mean different things, such as "Open" as a button and as a state, keep them all, and the page doesn't ask about that text again until one of its translations changes.
+3. **Undo** takes back your last choice.
+
+When a text has one approved translation, it is chosen for you. With two or more, nothing is chosen. Translations that differ only in spaces are shown with their spaces marked.
+
+### Delete entries whose text is gone
+
+When a project is deleted, or a string is removed or gets new wording, the entries it left in the memory stay, and translators still get them as suggestions. Open **Cleanup** > **No longer in a project** to find them. You need a role that can delete entries.
+
+The entries are in three views, each with its number of entries:
+
+- **Project deleted**: the whole project is gone.
+- **Text removed**: the string is no longer in its file.
+- **Text changed**: the string has new wording. The old and the new text show side by side. The old translation is often the best match for the new wording, so keep the entries that still help.
+
+Nothing is selected at first. Select the entries to remove, or **Select all**, then press **Delete**. Deleting can't be undone, so the dialog also offers to export the entries first.
+
+An entry is listed only when no project that uses the memory has its text on any branch. Strings you hid count as text that is still there. These entries are never listed: imported entries, entries added by hand, texts from images, and entries from projects of a connected TMS.
+
+An archived entry is never suggested, in the editor, in jobs or over MCP, and isn't deleted. Find archived entries under **Archived** on the memory page, where you can approve them again.
+
 ### See how often an entry is used
 
 The **Used** column counts how often an entry was suggested. A suggestion is a match that the content editor lists for a string, a match that an agent looks up over MCP, or a string that pre-translation fills from the entry. The editor counts one person who opens the same string several times in a minute once. Concordance search does not count.

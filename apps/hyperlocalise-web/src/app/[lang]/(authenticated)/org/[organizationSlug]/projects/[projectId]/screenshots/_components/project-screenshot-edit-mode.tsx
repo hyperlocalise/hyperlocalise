@@ -34,6 +34,8 @@ import {
   type ProjectScreenshotMatchScope,
 } from "@/packages/screenshots/matching-strings/match-strings-dialog";
 
+import { projectScreenshotDetailsQueryKey } from "./project-gallery-query-keys";
+
 const MATCH_POLL_MS = 3000;
 // Arrow-key nudges arrive in bursts; save the box once they stop.
 const MARKER_SAVE_DELAY_MS = 400;
@@ -41,12 +43,6 @@ const MARKER_SAVE_DELAY_MS = 400;
 const ALL_FILES_SOURCE_PATH = "*";
 
 type TrackedRun = { processId: string; kind: "match" | "relocate" };
-
-export const projectScreenshotDetailQueryKey = (
-  organizationSlug: string,
-  projectId: string,
-  screenshotId: string,
-) => ["project-screenshot", organizationSlug, projectId, screenshotId] as const;
 
 async function readImageSize(file: File) {
   if (typeof createImageBitmap !== "function") return undefined;
@@ -101,7 +97,10 @@ export function ProjectScreenshotEditMode({
   const { show: showImageResult, clear: clearImageResult } = imageResult;
   const saveTimers = useRef(new Map<string, ReturnType<typeof setTimeout>>());
 
-  const queryKey = projectScreenshotDetailQueryKey(organizationSlug, projectId, screenshotId ?? "");
+  const queryKey = [
+    ...projectScreenshotDetailsQueryKey(organizationSlug, projectId),
+    screenshotId ?? "",
+  ];
   const detailQuery = useQuery({
     queryKey,
     enabled: Boolean(screenshotId),

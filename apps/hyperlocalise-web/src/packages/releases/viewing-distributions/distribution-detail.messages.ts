@@ -15,11 +15,6 @@
 import { defineMessages } from "react-intl";
 
 export const distributionDetailMessages = defineMessages({
-  back: {
-    defaultMessage: "Distributions",
-    id: "L5Wk5/au6D",
-    description: "Button that returns to the list of distributions",
-  },
   settings: {
     defaultMessage: "Settings",
     id: "auBA8i8XHm",
@@ -41,36 +36,10 @@ export const distributionDetailMessages = defineMessages({
     id: "AtIQX2QB40",
     description: "Explains what a revoked distribution still offers",
   },
-  unreleasedTitle: {
-    defaultMessage: "Nothing is live yet",
-    id: "/7+BeQ6SFy",
-    description: "Title on a distribution that was created but has no release",
-  },
-  unreleasedDescription: {
-    defaultMessage:
-      "Apps can't download translations until you publish a release. The public URL appears here after the first one.",
-    id: "l6AuGb1XaQ",
-    description: "Explains what to do after creating a distribution",
-  },
-  publicAccess: {
-    defaultMessage: "Public access",
-    id: "Iv4By2yIVC",
-    description: "Heading over the public URL and hash of a live distribution",
-  },
-  manifestUrl: {
-    defaultMessage: "Manifest URL",
-    id: "pTReWcnPaz",
-    description: "Label of a live distribution's manifest URL",
-  },
   publicHash: {
     defaultMessage: "Public hash",
     id: "0yYluNWSVW",
     description: "Label of a live distribution's public hash",
-  },
-  configuration: {
-    defaultMessage: "Configuration",
-    id: "4k1Z4cBNqp",
-    description: "Heading over a distribution's files, locales, format and destination",
   },
   destinationMissing: {
     defaultMessage: "Removed connection",
@@ -86,57 +55,6 @@ export const distributionDetailMessages = defineMessages({
     defaultMessage: "Experiments",
     id: "SEnROYgI61",
     description: "Heading over the experiments that deliver a distribution",
-  },
-  dangerZone: {
-    defaultMessage: "Change public access",
-    id: "USsXUhJ6fi",
-    description: "Heading over rotating the hash and revoking",
-  },
-  dangerDescription: {
-    defaultMessage:
-      "Rotate the hash to give apps a new address. Revoke to stop publishing for good.",
-    id: "QoOSt8AsRt",
-    description: "Explains rotating the hash and revoking",
-  },
-  readiness: {
-    defaultMessage: "Translation readiness",
-    id: "iCMkleOBXr",
-    description: "Heading over the translation status of an unreleased distribution",
-  },
-  readinessDescription: {
-    defaultMessage: "Only approved translations are published.",
-    id: "ZI3EyfCq6y",
-    description: "Explains which translations a first release publishes",
-  },
-  readinessFailed: {
-    defaultMessage: "Couldn't load translation readiness.",
-    id: "HPt2kqQxS1",
-    description: "Error when the translation status of a distribution could not be loaded",
-  },
-  approvedCount: {
-    defaultMessage: "{count, plural, one {# approved} other {# approved}}",
-    id: "luG9Sc+RkM",
-    description: "How many approved strings a locale would publish",
-  },
-  needReviewCount: {
-    defaultMessage: "{count, plural, one {# needs review} other {# need review}}",
-    id: "6SsWTBLGjA",
-    description: "How many strings of a locale are translated but not approved",
-  },
-  missingCount: {
-    defaultMessage: "{count, plural, one {# missing} other {# missing}}",
-    id: "6a7T3eVg9y",
-    description: "How many strings of a locale have no translation",
-  },
-  openEditor: {
-    defaultMessage: "Open Content Editor",
-    id: "37bITO2gaP",
-    description: "Button that opens the Content Editor for a locale",
-  },
-  openEditorLabel: {
-    defaultMessage: "Open Content Editor for {locale}",
-    id: "SFfnYavVol",
-    description: "Accessible label of the button that opens the Content Editor for a locale",
   },
   previousAddresses: {
     defaultMessage: "Previous addresses",
@@ -227,21 +145,6 @@ export const distributionDetailMessages = defineMessages({
     id: "Zy9fSoO9xF",
     description: "Button to revoke a CDN distribution",
   },
-  overviewTab: {
-    defaultMessage: "Overview",
-    id: "vrzGYydYhU",
-    description: "Tab on a distribution page with its current state and settings",
-  },
-  historyTab: {
-    defaultMessage: "History",
-    id: "o9lkQlpZPA",
-    description: "Tab on a distribution page that lists its releases",
-  },
-  viewsLabel: {
-    defaultMessage: "Distribution sections",
-    id: "0h6xMq4IcN",
-    description: "Accessible label for the tabs on a distribution page",
-  },
   viewActivity: {
     defaultMessage: "View all activity",
     id: "gxrh7qY9EF",
@@ -252,5 +155,129 @@ export const distributionDetailMessages = defineMessages({
     id: "+nKJF5T193",
     description:
       "Follows 'View only.' under the name of a CDN distribution, for members who can't change it",
+  },
+  details: {
+    defaultMessage: "Details",
+    id: "5hoETN0Kjc",
+    description:
+      "Heading over the facts about a distribution, such as its address, format and branch",
+  },
+  address: {
+    defaultMessage: "Address",
+    id: "qaz29Wo+LK",
+    description: "Label of the public URL that apps read a distribution from",
+  },
+  connectApp: {
+    defaultMessage: "Connect an app",
+    id: "Mo7tUxRivA",
+    description: "Button and page title for how an app loads the translations of a distribution",
+  },
+  moreActions: {
+    defaultMessage: "More actions for {name}",
+    id: "LcXZTAXYFV",
+    description: "Accessible name of the menu with what else can be done to a distribution",
+  },
+  allActivity: {
+    defaultMessage: "All activity",
+    id: "qgyuMtYILW",
+    description: "Link from the releases of a distribution to everything that happened to it",
+  },
+  appsGetNow: {
+    defaultMessage: "Apps get this now",
+    id: "uS8nHebE0N",
+    description: "Heading over the release of a distribution that apps load",
+  },
+  appsGetNothing: {
+    defaultMessage: "Apps get nothing yet",
+    id: "sCOceZKBfg",
+    description: "Heading in place of the live release, before the first release of a distribution",
+  },
+  addressLater: {
+    defaultMessage: "The address appears here after the first release.",
+    id: "CCHOtOelhE",
+    description: "Explains what a distribution without a release shows later",
+  },
+  releaseNumber: {
+    defaultMessage: "Release {sequence, number}",
+    id: "sD4DfoNFfP",
+    description: "The release that apps load now, by its number",
+  },
+  waitingForNext: {
+    defaultMessage: "Waiting for the next release",
+    id: "KlaFS8nplM",
+    description: "Heading over what the next release of a distribution would change",
+  },
+  inFirstRelease: {
+    defaultMessage: "In the first release",
+    id: "2+WygKVGWR",
+    description: "Heading over what the first release of a distribution would have",
+  },
+  approvedStrings: {
+    defaultMessage: "{count, plural, one {approved string} other {approved strings}}",
+    id: "Quc0zADKQG",
+    description: "Follows the number of strings that the first release would have",
+  },
+  newStrings: {
+    defaultMessage: "{count, plural, one {new} other {new}}",
+    id: "Ai73TofPag",
+    description: "Follows the number of new strings in the next release",
+  },
+  changedStrings: {
+    defaultMessage: "{count, plural, one {changed} other {changed}}",
+    id: "Wl399u3eil",
+    description: "Follows the number of changed strings in the next release",
+  },
+  removedStrings: {
+    defaultMessage: "{count, plural, one {removed} other {removed}}",
+    id: "cHxRyNM5OY",
+    description: "Follows the number of removed strings in the next release",
+  },
+  nothingWaits: {
+    defaultMessage: "Nothing waits. Apps have everything that is approved.",
+    id: "93rtmSsoQN",
+    description: "Shown when a release would change nothing for apps",
+  },
+  settingsChanged: {
+    defaultMessage: "Settings changed:",
+    id: "YBc4bcu68e",
+    description: "Comes before the names of the changed settings that wait for the next release",
+  },
+  leftOut: {
+    defaultMessage:
+      "{count, plural, one {# string stays out, not approved yet} other {# strings stay out, not approved yet}}",
+    id: "+/NmoGRfX2",
+    description: "How many strings the next release leaves out",
+  },
+  reviewFailed: {
+    defaultMessage: "Couldn't check what the next release changes",
+    id: "BH0rHsrHYh",
+    description: "Title when the comparison with the live release did not load",
+  },
+  releaseFailedTitle: {
+    defaultMessage: "Couldn't publish the latest release",
+    id: "CO4k35hxaU",
+    description: "Title above a distribution whose latest release failed",
+  },
+  releaseFailedDescription: {
+    defaultMessage:
+      "Apps still get the release before it. Your changes are safe, and you can release them again.",
+    id: "q0KRWG24Uf",
+    description: "Explains what a failed release means for apps",
+  },
+  liveStrings: {
+    defaultMessage: "{strings} in {languages}",
+    id: "9pzhwVttyo",
+    description:
+      'How much the live release of a distribution brings to apps, such as "5,136 strings in 4 languages"',
+  },
+  stringCount: {
+    defaultMessage: "{count, plural, one {# string} other {# strings}}",
+    id: "PApyuDCFrJ",
+    description: "How many strings the live release of a distribution has",
+  },
+  languageCount: {
+    defaultMessage: "{count, plural, one {# language} other {# languages}}",
+    id: "DJf4KfNKMD",
+    description: "How many languages apps can load from a distribution",
   },
 });

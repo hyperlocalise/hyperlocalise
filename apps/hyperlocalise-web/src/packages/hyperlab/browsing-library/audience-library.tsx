@@ -45,12 +45,18 @@ import { audienceLibraryMessages as messages } from "./audience-library.messages
 export function HyperlabAudienceLibrary({
   audiences,
   projectId,
+  views,
+  note,
   createLink,
   renderAudienceLink,
 }: {
   audiences: Loaded<readonly HyperlabAudienceListItem[]>;
   /** Set inside a project's Releases. The library still lists the whole workspace. */
   projectId?: string;
+  /** The views of the page around it. The library's own views are then in the filter menu. */
+  views?: ReactNode;
+  /** Below the line above the list, such as who else uses it. */
+  note?: ReactNode;
   /** A link without content, or null when this person can't create an audience. */
   createLink: ReactElement | null;
   renderAudienceLink: (audience: { id: string; name: string }) => ReactNode;
@@ -64,14 +70,13 @@ export function HyperlabAudienceLibrary({
     </Button>
   ) : null;
 
+  let instead: ReactNode;
   if (audiences.isPending) {
-    return <HyperlabLoadingRows />;
-  }
-  if (!audiences.data) {
-    return <HyperlabLoadError error={audiences.error} onRetry={audiences.onRetry} />;
-  }
-  if (audiences.data.length === 0) {
-    return (
+    instead = <HyperlabLoadingRows />;
+  } else if (!audiences.data) {
+    instead = <HyperlabLoadError error={audiences.error} onRetry={audiences.onRetry} />;
+  } else if (audiences.data.length === 0) {
+    instead = (
       <HyperlabEmptyState
         scene="memory"
         title={<FormattedMessage {...messages.audiencesEmptyTitle} />}
@@ -121,7 +126,10 @@ export function HyperlabAudienceLibrary({
       listId="hyperlab-audiences"
       things="audiences"
       ariaLabel={intl.formatMessage(messages.tableLabel)}
-      items={audiences.data}
+      items={audiences.data ?? []}
+      views={views}
+      note={note}
+      instead={instead}
       projectId={projectId}
       searchTextOf={(audience) =>
         `${audience.name} ${audience.description ?? ""} ${summarizeCriterion(audience.criterion)}`
@@ -130,17 +138,12 @@ export function HyperlabAudienceLibrary({
       createAction={createAction}
       columns={columns}
       footer={
-        <>
-          <TypographyP size="small" tone="subtle">
-            <FormattedMessage
-              {...messages.audienceCount}
-              values={{ count: audiences.data.length }}
-            />
-          </TypographyP>
+        // The note of the page around it says the same.
+        note ? undefined : (
           <TypographyP size="small" tone="subtle">
             <FormattedMessage {...messages.audienceNote} />
           </TypographyP>
-        </>
+        )
       }
     />
   );

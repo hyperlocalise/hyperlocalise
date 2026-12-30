@@ -22,13 +22,14 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { useDoneMark } from "@/components/ui/done-mark";
 import { doneMarkMessages } from "@/components/ui/done-mark.messages";
-import { Field, FieldError, FieldLabel } from "@/components/ui/field";
-import { Input } from "@/components/ui/input";
-import { Grid } from "@/components/ui/layout/grid";
+import { Box } from "@/components/ui/layout/box";
 import { Row } from "@/components/ui/layout/row";
 import { Rows } from "@/components/ui/layout/rows";
+import { LoadingFields } from "@/components/ui/loading-shapes";
 import { LockedNote } from "@/components/ui/locked";
+import { OptionInput, OptionRow } from "@/components/ui/option-row";
 import { SaveForm } from "@/components/ui/save-form";
+import { Section } from "@/components/ui/section";
 import { Text, Title, TypographyP } from "@/components/ui/typography";
 import { UnsavedMark } from "@/components/ui/unsaved-mark";
 import { ViewOnlyFields } from "@/components/ui/view-only-fields";
@@ -38,7 +39,6 @@ import { SaveErrorAlert } from "@/packages/hyperlab/explaining-failures/save-err
 import { experimentState } from "@/packages/hyperlab/running-experiments/experiment-state";
 import { HyperlabLoadError } from "@/packages/hyperlab/showing-pages/load-error";
 import type { Loaded } from "@/packages/hyperlab/showing-pages/loaded";
-import { HyperlabLoadingRows } from "@/packages/hyperlab/showing-pages/loading-rows";
 import { HyperlabPageShell } from "@/packages/hyperlab/showing-pages/page-shell";
 import { AudienceUsageTable } from "@/packages/hyperlab/tracking-usage/audience-usage-table";
 import { DeleteSharedItem } from "@/packages/hyperlab/tracking-usage/delete-shared-item";
@@ -190,6 +190,8 @@ export const HyperlabAudiencePage = observer(function HyperlabAudiencePage({
     }
   }
 
+  const nameLabel = intl.formatMessage(messages.audienceNameLabel);
+  const noteLabel = intl.formatMessage(messages.audienceDescriptionLabel);
   const isReady = isNew || audience !== undefined;
   const isBusy = isPreparing || saving.isPending;
   const inUse = usage.experiments.length > 0;
@@ -245,10 +247,10 @@ export const HyperlabAudiencePage = observer(function HyperlabAudiencePage({
       {inUse && canWrite ? (
         <Alert intent="warning" announce="static">
           <WarningIcon aria-hidden />
-          <AlertTitle>
-            <FormattedMessage {...messages.impactTitle} />
-          </AlertTitle>
           <AlertDescription spacing="0">
+            <Text tagName="span" size="inherit">
+              <FormattedMessage {...messages.impactTitle} />
+            </Text>
             {running > 0 ? (
               <Text tagName="span" size="inherit">
                 <FormattedMessage {...messages.impactRunning} values={{ count: running }} />
@@ -264,43 +266,41 @@ export const HyperlabAudiencePage = observer(function HyperlabAudiencePage({
         </Alert>
       ) : null}
       <ViewOnlyFields when={!canWrite}>
-        <Grid columns={{ small: 2, base: 1 }} spacing="2u">
-          <Field>
-            <FieldLabel htmlFor="hyperlab-audience-name" unsaved={!isNew && store.nameDirty}>
-              <FormattedMessage {...messages.audienceNameLabel} />
-            </FieldLabel>
-            <Input
-              id="hyperlab-audience-name"
+        <Rows spacing="1u">
+          <OptionRow
+            label={nameLabel}
+            unsaved={!isNew && store.nameDirty}
+            error={
+              showProblems && nameMissing ? <FormattedMessage {...messages.nameProblem} /> : null
+            }
+          >
+            <OptionInput
+              label={nameLabel}
+              width="full"
               value={store.name}
               maxLength={255}
-              aria-invalid={showProblems && nameMissing}
+              invalid={showProblems && nameMissing}
               placeholder={intl.formatMessage(messages.audienceNamePlaceholder)}
-              onChange={(event) => store.setName(event.target.value)}
+              onValueChange={(name) => store.setName(name)}
             />
-            {showProblems && nameMissing ? (
-              <FieldError>
-                <FormattedMessage {...messages.nameProblem} />
-              </FieldError>
-            ) : null}
-          </Field>
-          <Field>
-            <FieldLabel htmlFor="hyperlab-audience-note" unsaved={!isNew && store.descriptionDirty}>
-              <FormattedMessage {...messages.audienceDescriptionLabel} />
-            </FieldLabel>
-            <Input
-              id="hyperlab-audience-note"
+          </OptionRow>
+          <OptionRow label={noteLabel} optional unsaved={!isNew && store.descriptionDirty}>
+            <OptionInput
+              label={noteLabel}
+              width="full"
               value={store.description}
-              onChange={(event) => store.setDescription(event.target.value)}
+              onValueChange={(description) => store.setDescription(description)}
             />
-          </Field>
-        </Grid>
-        <Rows tagName="section" spacing="1.5u">
-          <Row spacing="1u" alignY="center" constrainChildren={false}>
-            <Title tagName="h2" typographyRole="section-title">
+          </OptionRow>
+        </Rows>
+        <Section
+          title={
+            <Row spacing="1u" alignY="center" wrap="wrap" constrainChildren={false}>
               <FormattedMessage {...messages.audienceRulesTitle} />
-            </Title>
-            {!isNew && store.rulesDirty ? <UnsavedMark /> : null}
-          </Row>
+              {!isNew && store.rulesDirty ? <UnsavedMark /> : null}
+            </Row>
+          }
+        >
           {isNew && showProblems && hasProblems ? (
             <TypographyP size="small" tone="critical" role="alert">
               <FormattedMessage {...messages.fixProblems} />
@@ -316,7 +316,7 @@ export const HyperlabAudiencePage = observer(function HyperlabAudiencePage({
               <FormattedMessage {...messages.everyoneNote} />
             </TypographyP>
           ) : null}
-        </Rows>
+        </Section>
       </ViewOnlyFields>
       <HyperlabAudienceTest group={store.group} />
       {isNew ? null : (
@@ -392,30 +392,33 @@ export const HyperlabAudiencePage = observer(function HyperlabAudiencePage({
         }
       >
         {detail.error ? <HyperlabLoadError error={detail.error} onRetry={detail.onRetry} /> : null}
-        {!isReady && detail.isPending ? <HyperlabLoadingRows /> : null}
+        {!isReady && detail.isPending ? <LoadingFields /> : null}
         {isReady ? (
-          isNew ? (
-            <Rows spacing="3u">{fields}</Rows>
-          ) : (
-            <SaveForm
-              changes={store.changeCount}
-              isWrong={hasProblems}
-              onWrong={() => setShowProblems(true)}
-              onSave={() => void submit()}
-              onDiscard={() => {
-                store.discard();
-                setShowProblems(false);
-                saving.clearError();
-              }}
-              pending={isBusy}
-              done={done.labelAt()}
-              failure={saveError}
-              saveDisabled={store.hasNewer}
-              saveLabel={inUse ? <FormattedMessage {...messages.reviewChanges} /> : undefined}
-            >
-              {fields}
-            </SaveForm>
-          )
+          <Box maxWidth="article">
+            {isNew ? (
+              <Rows spacing="4u">{fields}</Rows>
+            ) : (
+              <SaveForm
+                spacing="4u"
+                changes={store.changeCount}
+                isWrong={hasProblems}
+                onWrong={() => setShowProblems(true)}
+                onSave={() => void submit()}
+                onDiscard={() => {
+                  store.discard();
+                  setShowProblems(false);
+                  saving.clearError();
+                }}
+                pending={isBusy}
+                done={done.labelAt()}
+                failure={saveError}
+                saveDisabled={store.hasNewer}
+                saveLabel={inUse ? <FormattedMessage {...messages.reviewChanges} /> : undefined}
+              >
+                {fields}
+              </SaveForm>
+            )}
+          </Box>
         ) : null}
       </HyperlabPageShell>
       {isReviewing && audience ? (

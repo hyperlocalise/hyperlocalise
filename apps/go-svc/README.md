@@ -141,10 +141,22 @@ Google, OpenAI, xAI, and Gemini models still go through AI Gateway.
 `internal/fal` submits work to the fal.ai queue, polls until the job finishes,
 and reads the result. Neither package exposes an HTTP route.
 
+A generation job is saved in object storage and then sent to a queue. The `iris-generation` Lambda
+runs it, and clients keep polling go-svc. The Lambda is this same program: `main` calls
+`runIrisGenerationLambda` when the Lambda runtime starts it. Without `IRIS_GENERATION_QUEUE_URL`,
+go-svc runs the jobs itself, and every task looks about once a minute for jobs that nobody runs.
+
+The process that runs a job holds a one-minute lease on it in object storage and renews it. When the
+process dies, the lease runs out, and a schedule that invokes the Lambda every minute sends the job
+again. A job is started at most 3 times. The ID of a fal, dubbing or ElevenLabs lipsync job is stored
+as soon as the vendor returns it, so the next try waits for that job instead of paying for another.
+Jobs of other models are sent to the vendor again. The customer is charged once either way.
+
 | Variable | Description |
 |----------|-------------|
 | `ELEVENLABS_API_KEY` | ElevenLabs API key sent as `xi-api-key`. Required for native `elevenlabs-*` Iris models, including `elevenlabs-dubbing`, `elevenlabs-voice-isolator`, `elevenlabs-voice-changer` and `elevenlabs-stem-separation`. |
 | `ELEVENLABS_BASE_URL` | Optional. Defaults to `https://api.elevenlabs.io`. |
+| `IRIS_GENERATION_QUEUE_URL` | SQS queue of the generation jobs. go-svc needs `sqs:SendMessage` on it. Unset, go-svc runs the jobs itself. |
 | `FAL_KEY` | fal.ai API key sent as `Authorization: Key ...`. Required for native Flux, Kling, Wan, MiniMax, Krea, Seedream, Bria, SeedVR, ByteDance upscaler, and Sync lipsync Iris models. |
 | `FAL_QUEUE_URL` | Optional. Defaults to `https://queue.fal.run`. |
 
@@ -1060,7 +1072,8 @@ days for the same thing stands, another person gets that one back.
 
 `/billing/auto-topup` is stored in Autumn, not here. It needs a paid plan that sells AI credit as a one-off
 prepaid item, at $1 for each dollar of credit (`409 auto_topup_unavailable`), and a saved card
-(`409 payment_method_required`). While it is on, the AI credit checks (`autumn.Client.CheckAICredit`) also let
+(`409 payment_method_required`). It can't be turned on while the web app has no `AUTUMN_WEBHOOK_SECRET`
+(`503 auto_topup_not_ready`), because Autumn's webhooks are what turns it off when each top-up fails. While it is on, the AI credit checks (`autumn.Client.CheckAICredit`) also let
 work start at an empty balance, because Autumn only tops up when usage is charged. They refuse again once Autumn
 pauses the top-ups after failed payments, or the monthly limit is reached.
 

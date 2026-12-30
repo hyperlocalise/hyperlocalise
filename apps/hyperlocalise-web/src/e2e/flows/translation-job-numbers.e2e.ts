@@ -348,7 +348,7 @@ describe.skipIf(!REPORTS_ENABLED)("what a file translation job reports", () => {
 
     // @journey translate.file.glossary
     it(
-      "leaves for people what breaks a strict glossary, the project's own translations too",
+      "leaves for people what breaks a strict glossary",
       async () => {
         const page = getE2ePage();
         const file = await addSourceFile(workspace, {
@@ -367,14 +367,22 @@ describe.skipIf(!REPORTS_ENABLED)("what a file translation job reports", () => {
 
         const { jobId } = await runJob(file);
 
-        await expectWork(file, jobId, { [FRENCH]: { fresh: null, broken: null, other: "ai" } });
+        // The workflow also takes on a saved translation that breaks the glossary. The pipeline leaves
+        // every saved translation alone.
+        await expectWork(file, jobId, {
+          [FRENCH]: { fresh: null, ...(pipeline ? {} : { broken: null }), other: "ai" },
+        });
         expect(await readTexts(file.projectId)).toEqual({
           broken: "Fermer le workspace",
           right: "Renommer cet espace de travail",
           other: fromAi("Sign out"),
         });
         await openJobPage(page, file.project, jobId);
-        await expectLanguageCounts(page, FRENCH, { translated: 2, total: 4, held: 2 });
+        await expectLanguageCounts(
+          page,
+          FRENCH,
+          pipeline ? { translated: 3, total: 4, held: 1 } : { translated: 2, total: 4, held: 2 },
+        );
       },
       TIMEOUT,
     );

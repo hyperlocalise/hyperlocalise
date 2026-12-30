@@ -68,15 +68,7 @@ import type {
   WorkflowNodeContract,
   VisualWorkflowRfEdge,
 } from "@/lib/visual-workflows/schema/types";
-import {
-  ArrowsClockwiseIcon,
-  CaretDownIcon,
-  CaretUpIcon,
-  TrashIcon,
-  PlusIcon,
-  CheckIcon,
-  XIcon,
-} from "@phosphor-icons/react";
+import { ArrowsClockwiseIcon, TrashIcon, PlusIcon, CheckIcon, XIcon } from "@phosphor-icons/react";
 import { FormattedMessage, useIntl, type IntlShape, type MessageDescriptor } from "react-intl";
 
 import { Button } from "@/components/ui/button";
@@ -97,6 +89,12 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Grid } from "@/components/ui/layout/grid";
 import { List } from "@/components/ui/list";
+import {
+  SortableArrows,
+  SortableDetails,
+  SortableHandle,
+  SortableList,
+} from "@/components/ui/sortable-list";
 import { Box } from "@/components/ui/layout/box";
 import { Column } from "@/components/ui/layout/column";
 import { Row } from "@/components/ui/layout/row";
@@ -110,6 +108,7 @@ import {
 } from "@/components/ui/select";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible";
+import { VisuallyHidden } from "@/components/ui/visually-hidden";
 import { Textarea } from "@/components/ui/textarea";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { Text, Title, TypographyP } from "@/components/ui/typography";
@@ -914,94 +913,66 @@ export function StepSettings({
                 <FormattedMessage {...settingUpStepsMessages.mergeInputs} />
               </Label>
 
-              {config.inputs.map((input, index) => (
-                <Row key={input.id} spacing="1u" alignY="center" width="auto">
-                  <Input
-                    aria-label={intl.formatMessage(messages.mergeInputName, {
-                      index: index + 1,
-                    })}
-                    value={input.name}
-                    placeholder={intl.formatMessage(messages.mergeInputName, {
-                      index: index + 1,
-                    })}
-                    onChange={(event) => {
-                      const inputs = config.inputs.map((entry, inputIndex) =>
-                        inputIndex === index
-                          ? {
-                              ...entry,
-                              name: event.target.value,
-                            }
-                          : entry,
-                      );
+              <SortableList
+                spacing="1u"
+                items={config.inputs}
+                keyOf={(entry) => entry.id}
+                nameOf={(entry, index) =>
+                  entry.name.trim() ||
+                  intl.formatMessage(messages.mergeInputName, { index: index + 1 })
+                }
+                onReorder={(inputs) => onChangeConfig({ ...config, inputs })}
+              >
+                {(input, index) => (
+                  <Row spacing="0.5u" alignY="center" width="auto">
+                    <SortableHandle />
+                    <Input
+                      aria-label={intl.formatMessage(messages.mergeInputName, {
+                        index: index + 1,
+                      })}
+                      value={input.name}
+                      placeholder={intl.formatMessage(messages.mergeInputName, {
+                        index: index + 1,
+                      })}
+                      onChange={(event) => {
+                        const inputs = config.inputs.map((entry, inputIndex) =>
+                          inputIndex === index
+                            ? {
+                                ...entry,
+                                name: event.target.value,
+                              }
+                            : entry,
+                        );
 
-                      onChangeConfig({
-                        ...config,
-                        inputs,
-                      });
-                    }}
-                  />
+                        onChangeConfig({
+                          ...config,
+                          inputs,
+                        });
+                      }}
+                    />
 
-                  <Button
-                    type="button"
-                    variant="ghost"
-                    size="icon-sm"
-                    disabled={index === 0}
-                    aria-label={intl.formatMessage(messages.moveMergeInputUp, {
-                      index: index + 1,
-                    })}
-                    onClick={() => {
-                      const inputs = [...config.inputs];
-                      [inputs[index - 1], inputs[index]] = [inputs[index]!, inputs[index - 1]!];
+                    <SortableArrows />
 
-                      onChangeConfig({
-                        ...config,
-                        inputs,
-                      });
-                    }}
-                  >
-                    <CaretUpIcon />
-                  </Button>
-
-                  <Button
-                    type="button"
-                    variant="ghost"
-                    size="icon-sm"
-                    disabled={index === config.inputs.length - 1}
-                    aria-label={intl.formatMessage(messages.moveMergeInputDown, {
-                      index: index + 1,
-                    })}
-                    onClick={() => {
-                      const inputs = [...config.inputs];
-                      [inputs[index], inputs[index + 1]] = [inputs[index + 1]!, inputs[index]!];
-
-                      onChangeConfig({
-                        ...config,
-                        inputs,
-                      });
-                    }}
-                  >
-                    <CaretDownIcon />
-                  </Button>
-
-                  <Button
-                    type="button"
-                    variant="ghost"
-                    size="icon-sm"
-                    disabled={config.inputs.length <= 2}
-                    aria-label={intl.formatMessage(messages.removeMergeInput, {
-                      index: index + 1,
-                    })}
-                    onClick={() =>
-                      onChangeConfig({
-                        ...config,
-                        inputs: config.inputs.filter((_, inputIndex) => inputIndex !== index),
-                      })
-                    }
-                  >
-                    <TrashIcon />
-                  </Button>
-                </Row>
-              ))}
+                    <Button
+                      type="button"
+                      variant="ghost"
+                      size="icon-sm"
+                      disabled={config.inputs.length <= 2}
+                      aria-label={intl.formatMessage(messages.removeMergeInput, {
+                        index: index + 1,
+                      })}
+                      onClick={() =>
+                        onChangeConfig({
+                          ...config,
+                          inputs: config.inputs.filter((_, inputIndex) => inputIndex !== index),
+                        })
+                      }
+                    >
+                      <TrashIcon />
+                    </Button>
+                  </Row>
+                )}
+              </SortableList>
 
               <Button
                 type="button"
@@ -1053,95 +1024,65 @@ export function StepSettings({
               </TypographyP>
             ) : null}
 
-            {config.outputs.map((output, index) => (
-              <Row key={output.id} spacing="1u" alignY="center" width="auto">
-                <Input
-                  aria-label={intl.formatMessage(messages.sequenceOutputLabel, {
-                    index: index + 1,
-                  })}
-                  value={output.label}
-                  placeholder={intl.formatMessage(messages.sequenceOutputLabel, {
-                    index: index + 1,
-                  })}
-                  onChange={(event) => {
-                    const outputs = config.outputs.map((entry, outputIndex) =>
-                      outputIndex === index
-                        ? {
-                            ...entry,
-                            label: event.target.value,
-                          }
-                        : entry,
-                    );
+            <SortableList
+              spacing="1u"
+              items={config.outputs}
+              keyOf={(entry) => entry.id}
+              nameOf={(entry, index) =>
+                entry.label.trim() ||
+                intl.formatMessage(messages.sequenceOutputLabel, { index: index + 1 })
+              }
+              onReorder={(outputs) => onChangeConfig({ ...config, outputs })}
+            >
+              {(output, index) => (
+                <Row spacing="0.5u" alignY="center" width="auto">
+                  <SortableHandle />
+                  <Input
+                    aria-label={intl.formatMessage(messages.sequenceOutputLabel, {
+                      index: index + 1,
+                    })}
+                    value={output.label}
+                    placeholder={intl.formatMessage(messages.sequenceOutputLabel, {
+                      index: index + 1,
+                    })}
+                    onChange={(event) => {
+                      const outputs = config.outputs.map((entry, outputIndex) =>
+                        outputIndex === index
+                          ? {
+                              ...entry,
+                              label: event.target.value,
+                            }
+                          : entry,
+                      );
 
-                    onChangeConfig({
-                      ...config,
-                      outputs,
-                    });
-                  }}
-                />
+                      onChangeConfig({
+                        ...config,
+                        outputs,
+                      });
+                    }}
+                  />
 
-                <Button
-                  type="button"
-                  variant="ghost"
-                  size="icon-sm"
-                  disabled={index === 0}
-                  aria-label={intl.formatMessage(messages.moveSequenceOutputUp, {
-                    index: index + 1,
-                  })}
-                  onClick={() => {
-                    const outputs = [...config.outputs];
+                  <SortableArrows />
 
-                    [outputs[index - 1], outputs[index]] = [outputs[index]!, outputs[index - 1]!];
-
-                    onChangeConfig({
-                      ...config,
-                      outputs,
-                    });
-                  }}
-                >
-                  <CaretUpIcon />
-                </Button>
-
-                <Button
-                  type="button"
-                  variant="ghost"
-                  size="icon-sm"
-                  disabled={index === config.outputs.length - 1}
-                  aria-label={intl.formatMessage(messages.moveSequenceOutputDown, {
-                    index: index + 1,
-                  })}
-                  onClick={() => {
-                    const outputs = [...config.outputs];
-
-                    [outputs[index], outputs[index + 1]] = [outputs[index + 1]!, outputs[index]!];
-
-                    onChangeConfig({
-                      ...config,
-                      outputs,
-                    });
-                  }}
-                >
-                  <CaretDownIcon />
-                </Button>
-
-                <Button
-                  type="button"
-                  variant="ghost"
-                  size="icon-sm"
-                  aria-label={intl.formatMessage(messages.removeSequenceOutput, {
-                    index: index + 1,
-                  })}
-                  onClick={() =>
-                    onChangeConfig({
-                      ...config,
-                      outputs: config.outputs.filter((_, outputIndex) => outputIndex !== index),
-                    })
-                  }
-                >
-                  <TrashIcon />
-                </Button>
-              </Row>
-            ))}
+                  <Button
+                    type="button"
+                    variant="ghost"
+                    size="icon-sm"
+                    aria-label={intl.formatMessage(messages.removeSequenceOutput, {
+                      index: index + 1,
+                    })}
+                    onClick={() =>
+                      onChangeConfig({
+                        ...config,
+                        outputs: config.outputs.filter((_, outputIndex) => outputIndex !== index),
+                      })
+                    }
+                  >
+                    <TrashIcon />
+                  </Button>
+                </Row>
+              )}
+            </SortableList>
 
             <Button
               type="button"
@@ -1404,176 +1345,167 @@ export function StepSettings({
                 <FormattedMessage {...messages.createObjectFieldsEmpty} />
               </TypographyP>
             ) : null}
-            {config.fields.map((field, index) => {
-              const portId = `value.${field.id}`;
-              const connected = connectedInputProps(portId);
-              const wired = connected.port.source !== undefined;
-              const hasDefault = Object.hasOwn(field, "defaultValue");
-              return (
-                <Box
-                  key={field.id}
-                  display="grid"
-                  spacing="1u"
-                  borderRadius="standard"
-                  border="standard"
-                  padding="1u"
-                >
-                  <div className="grid grid-cols-[1fr_7rem] gap-2">
-                    <Input
-                      aria-label={intl.formatMessage(messages.createObjectFieldName, {
-                        index: index + 1,
-                      })}
-                      value={field.name}
-                      aria-invalid={invalidFields.has(portId) || undefined}
-                      onChange={(event) =>
-                        onChangeConfig({
-                          ...config,
-                          fields: config.fields.map((entry, fieldIndex) =>
-                            fieldIndex === index ? { ...entry, name: event.target.value } : entry,
-                          ),
-                        })
-                      }
-                    />
-                    <Select
-                      value={field.type}
-                      onValueChange={(type) => {
-                        if (!isWorkflowValueType(type)) return;
-                        onChangeConfig({
-                          ...config,
-                          fields: config.fields.map((entry, fieldIndex) =>
-                            fieldIndex === index
-                              ? {
-                                  ...entry,
-                                  type,
-                                  ...(Object.hasOwn(entry, "defaultValue")
-                                    ? { defaultValue: defaultValueForType(type) }
-                                    : {}),
-                                }
-                              : entry,
-                          ),
-                        });
-                      }}
-                    >
-                      <SelectTrigger
-                        aria-label={intl.formatMessage(messages.createObjectFieldType, {
-                          index: index + 1,
-                        })}
-                      >
-                        <SelectValue />
-                      </SelectTrigger>
-                      <SelectContent>
-                        {WORKFLOW_VALUE_TYPES.map((type) => (
-                          <SelectItem key={type} value={type}>
-                            {type}
-                          </SelectItem>
-                        ))}
-                      </SelectContent>
-                    </Select>
-                  </div>
-                  <Row spacing="1u" alignY="center" width="auto">
-                    <Checkbox
-                      id={`vw-object-default-${field.id}`}
-                      checked={hasDefault}
-                      disabled={wired}
-                      onCheckedChange={(checked) =>
-                        onChangeConfig({
-                          ...config,
-                          fields: config.fields.map((entry, fieldIndex) => {
-                            if (fieldIndex !== index) return entry;
-                            if (checked === true)
-                              return { ...entry, defaultValue: defaultValueForType(entry.type) };
-                            const { defaultValue: _removed, ...withoutDefault } = entry;
-                            return withoutDefault;
-                          }),
-                        })
-                      }
-                    />
-                    <Label htmlFor={`vw-object-default-${field.id}`}>
-                      <FormattedMessage {...messages.createObjectUseDefault} />
-                    </Label>
-                  </Row>
-                  {wired || !hasDefault ? (
-                    <WorkflowBoundField
-                      id={`vw-object-value-${field.id}`}
-                      label={field.name}
-                      value=""
-                      onChange={() => {}}
-                      editable={false}
-                      invalid={connected.invalid}
-                      port={connected.port}
-                    />
-                  ) : (
-                    <ObjectDefaultInput
-                      key={`${field.id}:${field.type}`}
-                      ariaLabel={intl.formatMessage(messages.createObjectFieldDefault, {
-                        index: index + 1,
-                      })}
-                      value={field.defaultValue}
-                      type={field.type}
-                      invalid={connected.invalid}
-                      onChange={(defaultValue) =>
-                        onChangeConfig({
-                          ...config,
-                          fields: config.fields.map((entry, fieldIndex) =>
-                            fieldIndex === index ? { ...entry, defaultValue } : entry,
-                          ),
-                        })
-                      }
-                    />
-                  )}
-                  <Row spacing="0.5u" alignX="end" width="auto">
-                    <Button
-                      type="button"
-                      variant="ghost"
-                      size="icon-sm"
-                      disabled={index === 0}
-                      aria-label={intl.formatMessage(messages.moveCreateObjectFieldUp, {
-                        index: index + 1,
-                      })}
-                      onClick={() => {
-                        const fields = [...config.fields];
-                        [fields[index - 1], fields[index]] = [fields[index]!, fields[index - 1]!];
-                        onChangeConfig({ ...config, fields });
-                      }}
-                    >
-                      <CaretUpIcon />
-                    </Button>
-                    <Button
-                      type="button"
-                      variant="ghost"
-                      size="icon-sm"
-                      disabled={index === config.fields.length - 1}
-                      aria-label={intl.formatMessage(messages.moveCreateObjectFieldDown, {
-                        index: index + 1,
-                      })}
-                      onClick={() => {
-                        const fields = [...config.fields];
-                        [fields[index], fields[index + 1]] = [fields[index + 1]!, fields[index]!];
-                        onChangeConfig({ ...config, fields });
-                      }}
-                    >
-                      <CaretDownIcon />
-                    </Button>
-                    <Button
-                      type="button"
-                      variant="ghost"
-                      size="icon-sm"
-                      aria-label={intl.formatMessage(messages.removeCreateObjectField, {
-                        index: index + 1,
-                      })}
-                      onClick={() =>
-                        onChangeConfig({
-                          ...config,
-                          fields: config.fields.filter((_, fieldIndex) => fieldIndex !== index),
-                        })
-                      }
-                    >
-                      <TrashIcon />
-                    </Button>
-                  </Row>
-                </Box>
-              );
-            })}
+            <SortableList
+              folds
+              spacing="1u"
+              items={config.fields}
+              keyOf={(entry) => entry.id}
+              nameOf={(entry, index) =>
+                entry.name.trim() ||
+                intl.formatMessage(messages.createObjectFieldName, { index: index + 1 })
+              }
+              onReorder={(fields) => onChangeConfig({ ...config, fields })}
+            >
+              {(field, index) => {
+                const portId = `value.${field.id}`;
+                const connected = connectedInputProps(portId);
+                const wired = connected.port.source !== undefined;
+                const hasDefault = Object.hasOwn(field, "defaultValue");
+                return (
+                  <Box
+                    display="grid"
+                    spacing="1u"
+                    borderRadius="standard"
+                    border="standard"
+                    padding="1u"
+                  >
+                    <Row spacing="0.5u" alignY="center" width="auto">
+                      <SortableHandle />
+                      <Grid columns={["fill", "7rem"]} spacing="1u">
+                        <Input
+                          aria-label={intl.formatMessage(messages.createObjectFieldName, {
+                            index: index + 1,
+                          })}
+                          value={field.name}
+                          aria-invalid={invalidFields.has(portId) || undefined}
+                          onChange={(event) =>
+                            onChangeConfig({
+                              ...config,
+                              fields: config.fields.map((entry, fieldIndex) =>
+                                fieldIndex === index
+                                  ? { ...entry, name: event.target.value }
+                                  : entry,
+                              ),
+                            })
+                          }
+                        />
+                        <Select
+                          value={field.type}
+                          onValueChange={(type) => {
+                            if (!isWorkflowValueType(type)) return;
+                            onChangeConfig({
+                              ...config,
+                              fields: config.fields.map((entry, fieldIndex) =>
+                                fieldIndex === index
+                                  ? {
+                                      ...entry,
+                                      type,
+                                      ...(Object.hasOwn(entry, "defaultValue")
+                                        ? { defaultValue: defaultValueForType(type) }
+                                        : {}),
+                                    }
+                                  : entry,
+                              ),
+                            });
+                          }}
+                        >
+                          <SelectTrigger
+                            aria-label={intl.formatMessage(messages.createObjectFieldType, {
+                              index: index + 1,
+                            })}
+                          >
+                            <SelectValue />
+                          </SelectTrigger>
+                          <SelectContent>
+                            {WORKFLOW_VALUE_TYPES.map((type) => (
+                              <SelectItem key={type} value={type}>
+                                {type}
+                              </SelectItem>
+                            ))}
+                          </SelectContent>
+                        </Select>
+                      </Grid>
+                    </Row>
+                    <SortableDetails>
+                      {" "}
+                      <Row spacing="1u" alignY="center" width="auto">
+                        <Checkbox
+                          id={`vw-object-default-${field.id}`}
+                          checked={hasDefault}
+                          disabled={wired}
+                          onCheckedChange={(checked) =>
+                            onChangeConfig({
+                              ...config,
+                              fields: config.fields.map((entry, fieldIndex) => {
+                                if (fieldIndex !== index) return entry;
+                                if (checked === true)
+                                  return {
+                                    ...entry,
+                                    defaultValue: defaultValueForType(entry.type),
+                                  };
+                                const { defaultValue: _removed, ...withoutDefault } = entry;
+                                return withoutDefault;
+                              }),
+                            })
+                          }
+                        />
+                        <Label htmlFor={`vw-object-default-${field.id}`}>
+                          <FormattedMessage {...messages.createObjectUseDefault} />
+                        </Label>
+                      </Row>
+                      {wired || !hasDefault ? (
+                        <WorkflowBoundField
+                          id={`vw-object-value-${field.id}`}
+                          label={field.name}
+                          value=""
+                          onChange={() => {}}
+                          editable={false}
+                          invalid={connected.invalid}
+                          port={connected.port}
+                        />
+                      ) : (
+                        <ObjectDefaultInput
+                          key={`${field.id}:${field.type}`}
+                          ariaLabel={intl.formatMessage(messages.createObjectFieldDefault, {
+                            index: index + 1,
+                          })}
+                          value={field.defaultValue}
+                          type={field.type}
+                          invalid={connected.invalid}
+                          onChange={(defaultValue) =>
+                            onChangeConfig({
+                              ...config,
+                              fields: config.fields.map((entry, fieldIndex) =>
+                                fieldIndex === index ? { ...entry, defaultValue } : entry,
+                              ),
+                            })
+                          }
+                        />
+                      )}
+                      <Row spacing="0" alignX="end" width="auto">
+                        <SortableArrows />
+                        <Button
+                          type="button"
+                          variant="ghost"
+                          size="icon-sm"
+                          aria-label={intl.formatMessage(messages.removeCreateObjectField, {
+                            index: index + 1,
+                          })}
+                          onClick={() =>
+                            onChangeConfig({
+                              ...config,
+                              fields: config.fields.filter((_, fieldIndex) => fieldIndex !== index),
+                            })
+                          }
+                        >
+                          <TrashIcon />
+                        </Button>
+                      </Row>
+                    </SortableDetails>
+                  </Box>
+                );
+              }}
+            </SortableList>
             <Button
               type="button"
               variant="outline"
@@ -1630,85 +1562,69 @@ export function StepSettings({
             <Label>
               <FormattedMessage {...settingUpStepsMessages.mergeObjectsInputs} />
             </Label>
-            {config.inputs.map((objectInput, index) => (
-              <Box key={objectInput.id} display="grid" spacing="1u">
-                <Row spacing="1u" alignY="center" width="auto">
-                  <Input
-                    aria-label={intl.formatMessage(messages.mergeObjectsInputName, {
-                      index: index + 1,
-                    })}
-                    value={objectInput.name}
-                    aria-invalid={invalidFields.has(`value.${objectInput.id}`) || undefined}
-                    onChange={(event) =>
-                      onChangeConfig({
-                        ...config,
-                        inputs: config.inputs.map((entry, inputIndex) =>
-                          inputIndex === index ? { ...entry, name: event.target.value } : entry,
-                        ),
-                      })
-                    }
-                  />
-                  <Button
-                    type="button"
-                    variant="ghost"
-                    size="icon-sm"
-                    disabled={index === 0}
-                    aria-label={intl.formatMessage(messages.moveMergeObjectsInputUp, {
-                      index: index + 1,
-                    })}
-                    onClick={() => {
-                      const inputs = [...config.inputs];
-                      [inputs[index - 1], inputs[index]] = [inputs[index]!, inputs[index - 1]!];
-                      onChangeConfig({ ...config, inputs });
-                    }}
-                  >
-                    <CaretUpIcon />
-                  </Button>
-                  <Button
-                    type="button"
-                    variant="ghost"
-                    size="icon-sm"
-                    disabled={index === config.inputs.length - 1}
-                    aria-label={intl.formatMessage(messages.moveMergeObjectsInputDown, {
-                      index: index + 1,
-                    })}
-                    onClick={() => {
-                      const inputs = [...config.inputs];
-                      [inputs[index], inputs[index + 1]] = [inputs[index + 1]!, inputs[index]!];
-                      onChangeConfig({ ...config, inputs });
-                    }}
-                  >
-                    <CaretDownIcon />
-                  </Button>
-                  <Button
-                    type="button"
-                    variant="ghost"
-                    size="icon-sm"
-                    disabled={config.inputs.length <= 2}
-                    aria-label={intl.formatMessage(messages.removeMergeObjectsInput, {
-                      index: index + 1,
-                    })}
-                    onClick={() =>
-                      onChangeConfig({
-                        ...config,
-                        inputs: config.inputs.filter((_, inputIndex) => inputIndex !== index),
-                      })
-                    }
-                  >
-                    <TrashIcon />
-                  </Button>
-                </Row>
-                <WorkflowBoundField
-                  id={`vw-merge-object-${objectInput.id}`}
-                  label={objectInput.name}
-                  value=""
-                  onChange={() => {}}
-                  editable={false}
-                  invalid={invalidFields.has(`value.${objectInput.id}`)}
-                  port={portFor(`value.${objectInput.id}`)}
-                />
-              </Box>
-            ))}
+            <SortableList
+              folds
+              spacing="1u"
+              items={config.inputs}
+              keyOf={(entry) => entry.id}
+              nameOf={(entry, index) =>
+                entry.name.trim() ||
+                intl.formatMessage(messages.mergeObjectsInputName, { index: index + 1 })
+              }
+              onReorder={(inputs) => onChangeConfig({ ...config, inputs })}
+            >
+              {(objectInput, index) => (
+                <Box display="grid" spacing="1u">
+                  <Row spacing="0.5u" alignY="center" width="auto">
+                    <SortableHandle />
+                    <Input
+                      aria-label={intl.formatMessage(messages.mergeObjectsInputName, {
+                        index: index + 1,
+                      })}
+                      value={objectInput.name}
+                      aria-invalid={invalidFields.has(`value.${objectInput.id}`) || undefined}
+                      onChange={(event) =>
+                        onChangeConfig({
+                          ...config,
+                          inputs: config.inputs.map((entry, inputIndex) =>
+                            inputIndex === index ? { ...entry, name: event.target.value } : entry,
+                          ),
+                        })
+                      }
+                    />
+                    <SortableArrows />
+                    <Button
+                      type="button"
+                      variant="ghost"
+                      size="icon-sm"
+                      disabled={config.inputs.length <= 2}
+                      aria-label={intl.formatMessage(messages.removeMergeObjectsInput, {
+                        index: index + 1,
+                      })}
+                      onClick={() =>
+                        onChangeConfig({
+                          ...config,
+                          inputs: config.inputs.filter((_, inputIndex) => inputIndex !== index),
+                        })
+                      }
+                    >
+                      <TrashIcon />
+                    </Button>
+                  </Row>
+                  <SortableDetails>
+                    <WorkflowBoundField
+                      id={`vw-merge-object-${objectInput.id}`}
+                      label={objectInput.name}
+                      value=""
+                      onChange={() => {}}
+                      editable={false}
+                      invalid={invalidFields.has(`value.${objectInput.id}`)}
+                      port={portFor(`value.${objectInput.id}`)}
+                    />
+                  </SortableDetails>
+                </Box>
+              )}
+            </SortableList>
             <Button
               type="button"
               variant="outline"
@@ -1808,177 +1724,168 @@ export function StepSettings({
             <Label>
               <FormattedMessage {...messages.coalesceInputs} />
             </Label>
-            {config.inputs.map((input, index) => {
-              const portId = `value.${input.id}`;
-              const connected = connectedInputProps(portId);
-              const wired = connected.port.source !== undefined;
-              const hasDefault = Object.hasOwn(input, "defaultValue");
-              return (
-                <Box
-                  key={input.id}
-                  display="grid"
-                  spacing="1u"
-                  borderRadius="standard"
-                  border="standard"
-                  padding="1u"
-                >
-                  <div className="grid grid-cols-[1fr_7rem] gap-2">
-                    <Input
-                      aria-label={intl.formatMessage(messages.coalesceInputName, {
-                        index: index + 1,
-                      })}
-                      value={input.name}
-                      aria-invalid={invalidFields.has(portId) || undefined}
-                      onChange={(event) =>
-                        onChangeConfig({
-                          ...config,
-                          inputs: config.inputs.map((entry, inputIndex) =>
-                            inputIndex === index ? { ...entry, name: event.target.value } : entry,
-                          ),
-                        })
-                      }
-                    />
-                    <Select
-                      value={input.type}
-                      onValueChange={(type) => {
-                        if (!isWorkflowValueType(type)) return;
-                        onChangeConfig({
-                          ...config,
-                          inputs: config.inputs.map((entry, inputIndex) =>
-                            inputIndex === index
-                              ? {
-                                  ...entry,
-                                  type,
-                                  ...(Object.hasOwn(entry, "defaultValue")
-                                    ? { defaultValue: defaultValueForType(type) }
-                                    : {}),
-                                }
-                              : entry,
-                          ),
-                        });
-                      }}
-                    >
-                      <SelectTrigger
-                        aria-label={intl.formatMessage(messages.coalesceInputType, {
-                          index: index + 1,
-                        })}
-                      >
-                        <SelectValue />
-                      </SelectTrigger>
-                      <SelectContent>
-                        {WORKFLOW_VALUE_TYPES.map((type) => (
-                          <SelectItem key={type} value={type}>
-                            {type}
-                          </SelectItem>
-                        ))}
-                      </SelectContent>
-                    </Select>
-                  </div>
-                  <Row spacing="1u" alignY="center" width="auto">
-                    <Checkbox
-                      id={`vw-coalesce-default-${input.id}`}
-                      checked={hasDefault}
-                      disabled={wired}
-                      onCheckedChange={(checked) =>
-                        onChangeConfig({
-                          ...config,
-                          inputs: config.inputs.map((entry, inputIndex) => {
-                            if (inputIndex !== index) return entry;
-                            if (checked === true)
-                              return { ...entry, defaultValue: defaultValueForType(entry.type) };
-                            const { defaultValue: _removed, ...withoutDefault } = entry;
-                            return withoutDefault;
-                          }),
-                        })
-                      }
-                    />
-                    <Label htmlFor={`vw-coalesce-default-${input.id}`}>
-                      <FormattedMessage {...messages.coalesceUseDefault} />
-                    </Label>
-                  </Row>
-                  {wired || !hasDefault ? (
-                    <WorkflowBoundField
-                      id={`vw-coalesce-value-${input.id}`}
-                      label={input.name}
-                      value=""
-                      onChange={() => {}}
-                      editable={false}
-                      invalid={connected.invalid}
-                      port={connected.port}
-                    />
-                  ) : (
-                    <ObjectDefaultInput
-                      key={`${input.id}:${input.type}`}
-                      ariaLabel={intl.formatMessage(messages.coalesceInputDefault, {
-                        index: index + 1,
-                      })}
-                      value={input.defaultValue}
-                      type={input.type}
-                      invalid={connected.invalid}
-                      onChange={(defaultValue) =>
-                        onChangeConfig({
-                          ...config,
-                          inputs: config.inputs.map((entry, inputIndex) =>
-                            inputIndex === index ? { ...entry, defaultValue } : entry,
-                          ),
-                        })
-                      }
-                    />
-                  )}
-                  <Row spacing="0.5u" alignX="end" width="auto">
-                    <Button
-                      type="button"
-                      variant="ghost"
-                      size="icon-sm"
-                      disabled={index === 0}
-                      aria-label={intl.formatMessage(messages.moveCoalesceInputUp, {
-                        index: index + 1,
-                      })}
-                      onClick={() => {
-                        const inputs = [...config.inputs];
-                        [inputs[index - 1], inputs[index]] = [inputs[index]!, inputs[index - 1]!];
-                        onChangeConfig({ ...config, inputs });
-                      }}
-                    >
-                      <CaretUpIcon />
-                    </Button>
-                    <Button
-                      type="button"
-                      variant="ghost"
-                      size="icon-sm"
-                      disabled={index === config.inputs.length - 1}
-                      aria-label={intl.formatMessage(messages.moveCoalesceInputDown, {
-                        index: index + 1,
-                      })}
-                      onClick={() => {
-                        const inputs = [...config.inputs];
-                        [inputs[index], inputs[index + 1]] = [inputs[index + 1]!, inputs[index]!];
-                        onChangeConfig({ ...config, inputs });
-                      }}
-                    >
-                      <CaretDownIcon />
-                    </Button>
-                    <Button
-                      type="button"
-                      variant="ghost"
-                      size="icon-sm"
-                      disabled={config.inputs.length <= 2}
-                      aria-label={intl.formatMessage(messages.removeCoalesceInput, {
-                        index: index + 1,
-                      })}
-                      onClick={() =>
-                        onChangeConfig({
-                          ...config,
-                          inputs: config.inputs.filter((_, inputIndex) => inputIndex !== index),
-                        })
-                      }
-                    >
-                      <TrashIcon />
-                    </Button>
-                  </Row>
-                </Box>
-              );
-            })}
+            <SortableList
+              folds
+              spacing="1u"
+              items={config.inputs}
+              keyOf={(entry) => entry.id}
+              nameOf={(entry, index) =>
+                entry.name.trim() ||
+                intl.formatMessage(messages.coalesceInputName, { index: index + 1 })
+              }
+              onReorder={(inputs) => onChangeConfig({ ...config, inputs })}
+            >
+              {(input, index) => {
+                const portId = `value.${input.id}`;
+                const connected = connectedInputProps(portId);
+                const wired = connected.port.source !== undefined;
+                const hasDefault = Object.hasOwn(input, "defaultValue");
+                return (
+                  <Box
+                    display="grid"
+                    spacing="1u"
+                    borderRadius="standard"
+                    border="standard"
+                    padding="1u"
+                  >
+                    <Row spacing="0.5u" alignY="center" width="auto">
+                      <SortableHandle />
+                      <Grid columns={["fill", "7rem"]} spacing="1u">
+                        <Input
+                          aria-label={intl.formatMessage(messages.coalesceInputName, {
+                            index: index + 1,
+                          })}
+                          value={input.name}
+                          aria-invalid={invalidFields.has(portId) || undefined}
+                          onChange={(event) =>
+                            onChangeConfig({
+                              ...config,
+                              inputs: config.inputs.map((entry, inputIndex) =>
+                                inputIndex === index
+                                  ? { ...entry, name: event.target.value }
+                                  : entry,
+                              ),
+                            })
+                          }
+                        />
+                        <Select
+                          value={input.type}
+                          onValueChange={(type) => {
+                            if (!isWorkflowValueType(type)) return;
+                            onChangeConfig({
+                              ...config,
+                              inputs: config.inputs.map((entry, inputIndex) =>
+                                inputIndex === index
+                                  ? {
+                                      ...entry,
+                                      type,
+                                      ...(Object.hasOwn(entry, "defaultValue")
+                                        ? { defaultValue: defaultValueForType(type) }
+                                        : {}),
+                                    }
+                                  : entry,
+                              ),
+                            });
+                          }}
+                        >
+                          <SelectTrigger
+                            aria-label={intl.formatMessage(messages.coalesceInputType, {
+                              index: index + 1,
+                            })}
+                          >
+                            <SelectValue />
+                          </SelectTrigger>
+                          <SelectContent>
+                            {WORKFLOW_VALUE_TYPES.map((type) => (
+                              <SelectItem key={type} value={type}>
+                                {type}
+                              </SelectItem>
+                            ))}
+                          </SelectContent>
+                        </Select>
+                      </Grid>
+                    </Row>
+                    <SortableDetails>
+                      {" "}
+                      <Row spacing="1u" alignY="center" width="auto">
+                        <Checkbox
+                          id={`vw-coalesce-default-${input.id}`}
+                          checked={hasDefault}
+                          disabled={wired}
+                          onCheckedChange={(checked) =>
+                            onChangeConfig({
+                              ...config,
+                              inputs: config.inputs.map((entry, inputIndex) => {
+                                if (inputIndex !== index) return entry;
+                                if (checked === true)
+                                  return {
+                                    ...entry,
+                                    defaultValue: defaultValueForType(entry.type),
+                                  };
+                                const { defaultValue: _removed, ...withoutDefault } = entry;
+                                return withoutDefault;
+                              }),
+                            })
+                          }
+                        />
+                        <Label htmlFor={`vw-coalesce-default-${input.id}`}>
+                          <FormattedMessage {...messages.coalesceUseDefault} />
+                        </Label>
+                      </Row>
+                      {wired || !hasDefault ? (
+                        <WorkflowBoundField
+                          id={`vw-coalesce-value-${input.id}`}
+                          label={input.name}
+                          value=""
+                          onChange={() => {}}
+                          editable={false}
+                          invalid={connected.invalid}
+                          port={connected.port}
+                        />
+                      ) : (
+                        <ObjectDefaultInput
+                          key={`${input.id}:${input.type}`}
+                          ariaLabel={intl.formatMessage(messages.coalesceInputDefault, {
+                            index: index + 1,
+                          })}
+                          value={input.defaultValue}
+                          type={input.type}
+                          invalid={connected.invalid}
+                          onChange={(defaultValue) =>
+                            onChangeConfig({
+                              ...config,
+                              inputs: config.inputs.map((entry, inputIndex) =>
+                                inputIndex === index ? { ...entry, defaultValue } : entry,
+                              ),
+                            })
+                          }
+                        />
+                      )}
+                      <Row spacing="0" alignX="end" width="auto">
+                        <SortableArrows />
+                        <Button
+                          type="button"
+                          variant="ghost"
+                          size="icon-sm"
+                          disabled={config.inputs.length <= 2}
+                          aria-label={intl.formatMessage(messages.removeCoalesceInput, {
+                            index: index + 1,
+                          })}
+                          onClick={() =>
+                            onChangeConfig({
+                              ...config,
+                              inputs: config.inputs.filter((_, inputIndex) => inputIndex !== index),
+                            })
+                          }
+                        >
+                          <TrashIcon />
+                        </Button>
+                      </Row>
+                    </SortableDetails>
+                  </Box>
+                );
+              }}
+            </SortableList>
             <Button
               type="button"
               variant="outline"
@@ -4981,12 +4888,6 @@ function PickAssigneeFields({
       fallbackAssigneeIds: [],
     });
   };
-  const moveRule = (from: number, to: number) => {
-    const rules = [...config.rules];
-    const [rule] = rules.splice(from, 1);
-    rules.splice(to, 0, rule!);
-    setRules(rules);
-  };
   const strategy = STRATEGY_CHOICES.find((choice) => choice.value === config.strategy);
   const usesSize = config.rules.some((rule) => ruleUsesCondition(rule, "size"));
   const usesDueWithin = config.rules.some((rule) => ruleUsesCondition(rule, "dueWithin"));
@@ -5077,51 +4978,57 @@ function PickAssigneeFields({
             placeholder="123456"
           />
         ) : null}
-        <List aria-labelledby="vw-pick-assignee-rules-label" ordered spacing="1u">
-          {config.rules.map((rule, index) => (
-            <Box tagName="li" key={rule.id}>
-              <AssignmentRuleRow
-                rule={rule}
-                number={index + 1}
-                open={openRuleIds.has(rule.id)}
-                onOpenChange={(open) => setRuleOpen(rule.id, open)}
+        <SortableList
+          folds
+          numbered
+          aria-labelledby="vw-pick-assignee-rules-label"
+          spacing="1u"
+          items={config.rules}
+          keyOf={(rule) => rule.id}
+          nameOf={(rule, index) =>
+            rule.name.trim() || intl.formatMessage(messages.pickAssigneeRule, { number: index + 1 })
+          }
+          onReorder={setRules}
+          end={
+            <Box
+              display="grid"
+              spacing="1u"
+              borderRadius="medium"
+              border="standard"
+              background="faint"
+              padding="1.5u"
+            >
+              <AssigneePeopleField
+                id="vw-pick-assignee-fallback"
+                label={intl.formatMessage(settingUpStepsMessages.pickAssigneeEveryoneElse)}
+                description={intl.formatMessage(
+                  config.fallbackAssigneeIds.length > 0
+                    ? messages.pickAssigneeEveryoneElseHint
+                    : messages.pickAssigneeEveryoneElseEmptyHint,
+                )}
+                source={peopleSource}
                 members={members}
-                peopleSource={peopleSource}
-                canMoveUp={index > 0}
-                canMoveDown={index < config.rules.length - 1}
-                onMoveUp={() => moveRule(index, index - 1)}
-                onMoveDown={() => moveRule(index, index + 1)}
-                onRemove={() => setRules(config.rules.filter((entry) => entry.id !== rule.id))}
-                onChange={(next) =>
-                  setRules(config.rules.map((entry) => (entry.id === rule.id ? next : entry)))
-                }
+                value={config.fallbackAssigneeIds}
+                onChange={(ids) => onChangeConfig({ ...config, fallbackAssigneeIds: ids })}
               />
             </Box>
-          ))}
-          <Box
-            tagName="li"
-            display="grid"
-            spacing="1u"
-            borderRadius="medium"
-            border="standard"
-            background="faint"
-            padding="1.5u"
-          >
-            <AssigneePeopleField
-              id="vw-pick-assignee-fallback"
-              label={intl.formatMessage(settingUpStepsMessages.pickAssigneeEveryoneElse)}
-              description={intl.formatMessage(
-                config.fallbackAssigneeIds.length > 0
-                  ? messages.pickAssigneeEveryoneElseHint
-                  : messages.pickAssigneeEveryoneElseEmptyHint,
-              )}
-              source={peopleSource}
+          }
+        >
+          {(rule, index) => (
+            <AssignmentRuleRow
+              rule={rule}
+              number={index + 1}
+              open={openRuleIds.has(rule.id)}
+              onOpenChange={(open) => setRuleOpen(rule.id, open)}
               members={members}
-              value={config.fallbackAssigneeIds}
-              onChange={(ids) => onChangeConfig({ ...config, fallbackAssigneeIds: ids })}
+              peopleSource={peopleSource}
+              onRemove={() => setRules(config.rules.filter((entry) => entry.id !== rule.id))}
+              onChange={(next) =>
+                setRules(config.rules.map((entry) => (entry.id === rule.id ? next : entry)))
+              }
             />
-          </Box>
-        </List>
+          )}
+        </SortableList>
         <Button
           type="button"
           variant="outline"
@@ -5305,12 +5212,6 @@ function CreateTaskRulesFields({
       return next;
     });
   const setRules = (next: VisualAssignmentRule[]) => onChangeConfig({ ...config, rules: next });
-  const moveRule = (from: number, to: number) => {
-    const next = [...rules];
-    const [rule] = next.splice(from, 1);
-    next.splice(to, 0, rule!);
-    setRules(next);
-  };
 
   return (
     <Box display="grid" spacing="1u">
@@ -5320,12 +5221,40 @@ function CreateTaskRulesFields({
       <Text size="small" tone="subtle">
         <FormattedMessage {...workScopeMessages.rulesHint} />
       </Text>
-      <ol
-        aria-labelledby="vw-create-task-rules-label"
-        className={cn("grid gap-2", invalid && "rounded-lg ring-1 ring-destructive")}
-      >
-        {rules.map((rule, index) => (
-          <Box tagName="li" key={rule.id}>
+      <div className={cn(invalid && "rounded-lg ring-1 ring-destructive")}>
+        <SortableList
+          folds
+          numbered
+          aria-labelledby="vw-create-task-rules-label"
+          spacing="1u"
+          items={rules}
+          keyOf={(rule) => rule.id}
+          nameOf={(rule, index) =>
+            rule.name.trim() || intl.formatMessage(messages.pickAssigneeRule, { number: index + 1 })
+          }
+          onReorder={setRules}
+          end={
+            <Box
+              display="grid"
+              spacing="1u"
+              borderRadius="medium"
+              border="standard"
+              background="faint"
+              padding="1.5u"
+            >
+              <AssigneePeopleField
+                id="vw-create-task-rules-fallback"
+                label={intl.formatMessage(workScopeMessages.rulesFallback)}
+                description={intl.formatMessage(workScopeMessages.rulesFallbackHint)}
+                source="workspace"
+                members={members}
+                value={fallbackAssigneeIds}
+                onChange={(ids) => onChangeConfig({ ...config, fallbackAssigneeIds: ids })}
+              />
+            </Box>
+          }
+        >
+          {(rule, index) => (
             <AssignmentRuleRow
               rule={rule}
               number={index + 1}
@@ -5333,37 +5262,14 @@ function CreateTaskRulesFields({
               onOpenChange={(open) => setRuleOpen(rule.id, open)}
               members={members}
               peopleSource="workspace"
-              canMoveUp={index > 0}
-              canMoveDown={index < rules.length - 1}
-              onMoveUp={() => moveRule(index, index - 1)}
-              onMoveDown={() => moveRule(index, index + 1)}
               onRemove={() => setRules(rules.filter((entry) => entry.id !== rule.id))}
               onChange={(next) =>
                 setRules(rules.map((entry) => (entry.id === rule.id ? next : entry)))
               }
             />
-          </Box>
-        ))}
-        <Box
-          tagName="li"
-          display="grid"
-          spacing="1u"
-          borderRadius="medium"
-          border="standard"
-          background="faint"
-          padding="1.5u"
-        >
-          <AssigneePeopleField
-            id="vw-create-task-rules-fallback"
-            label={intl.formatMessage(workScopeMessages.rulesFallback)}
-            description={intl.formatMessage(workScopeMessages.rulesFallbackHint)}
-            source="workspace"
-            members={members}
-            value={fallbackAssigneeIds}
-            onChange={(ids) => onChangeConfig({ ...config, fallbackAssigneeIds: ids })}
-          />
-        </Box>
-      </ol>
+          )}
+        </SortableList>
+      </div>
       {invalid ? (
         <Text role="alert" size="xsmall" tone="critical">
           <FormattedMessage {...workScopeMessages.rulesNobody} />
@@ -5429,10 +5335,6 @@ function AssignmentRuleRow({
   onOpenChange,
   members,
   peopleSource,
-  canMoveUp,
-  canMoveDown,
-  onMoveUp,
-  onMoveDown,
   onRemove,
   onChange,
 }: {
@@ -5442,10 +5344,6 @@ function AssignmentRuleRow({
   onOpenChange: (open: boolean) => void;
   members: readonly StepMemberOption[];
   peopleSource: VisualAssigneeSource;
-  canMoveUp: boolean;
-  canMoveDown: boolean;
-  onMoveUp: () => void;
-  onMoveDown: () => void;
   onRemove: () => void;
   onChange: (rule: VisualAssignmentRule) => void;
 }) {
@@ -5492,13 +5390,16 @@ function AssignmentRuleRow({
       padding="1.5u"
     >
       <Row spacing="1u" alignY="start" width="auto">
+        <SortableHandle />
         <button
           type="button"
           className="-m-1 flex min-w-0 flex-1 flex-col gap-1.5 rounded-md p-1 text-start outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring"
           aria-expanded={open}
-          aria-label={intl.formatMessage(messages.pickAssigneeEditRule, { number })}
           onClick={() => onOpenChange(!open)}
         >
+          <VisuallyHidden>
+            <FormattedMessage {...messages.pickAssigneeEditRule} values={{ number }} />
+          </VisuallyHidden>
           {rule.name.trim() ? (
             <Text tagName="span" size="xsmall" weight="medium" tone="subtle">
               {rule.name}
@@ -5528,26 +5429,7 @@ function AssignmentRuleRow({
           </span>
         </button>
         <Box display="flex" flexSize="fixed" alignY="center">
-          <Button
-            type="button"
-            variant="ghost"
-            size="icon-sm"
-            disabled={!canMoveUp}
-            aria-label={intl.formatMessage(messages.pickAssigneeMoveRuleUp, { number })}
-            onClick={onMoveUp}
-          >
-            <CaretUpIcon />
-          </Button>
-          <Button
-            type="button"
-            variant="ghost"
-            size="icon-sm"
-            disabled={!canMoveDown}
-            aria-label={intl.formatMessage(messages.pickAssigneeMoveRuleDown, { number })}
-            onClick={onMoveDown}
-          >
-            <CaretDownIcon />
-          </Button>
+          <SortableArrows />
           <Button
             type="button"
             variant="ghost"
@@ -5560,138 +5442,142 @@ function AssignmentRuleRow({
         </Box>
       </Row>
 
-      {open ? (
-        <Box display="grid" spacing="1.5u" border="top" paddingTop="1.5u">
-          {shownConditions.map((condition) => (
-            <Box key={condition.value} display="grid" spacing="1u">
-              <Row spacing="1u" alignX="spaceBetween" alignY="center" width="auto">
-                <Text tagName="span" size="small" weight="medium">
-                  <FormattedMessage {...condition.label} />
-                </Text>
-                <Button
-                  type="button"
-                  variant="ghost"
-                  size="xs"
-                  aria-label={intl.formatMessage(messages.pickAssigneeRemoveCondition, {
-                    condition: intl.formatMessage(condition.label),
-                  })}
-                  onClick={() => removeCondition(condition.value)}
-                >
-                  <XIcon aria-hidden />
-                </Button>
-              </Row>
-              {condition.value === "locales" ? (
-                <RuleLocalesField
-                  id={`${idPrefix}-locales`}
-                  value={rule.locales}
-                  onChange={(locales) => onChange({ ...rule, locales })}
-                />
-              ) : condition.value === "jobTypes" ? (
-                <Row spacing="1u" wrap="wrap" constrainChildren={false} width="auto">
-                  {TASK_STEPS.map((step) => {
-                    const pressed = rule.jobTypes.includes(step.value);
-                    return (
-                      <Button
-                        key={step.value}
-                        type="button"
-                        size="xs"
-                        variant={pressed ? "secondary" : "outline"}
-                        aria-pressed={pressed}
-                        onClick={() =>
-                          onChange({
-                            ...rule,
-                            jobTypes: pressed
-                              ? rule.jobTypes.filter((value) => value !== step.value)
-                              : TASK_STEPS.map((entry) => entry.value).filter(
-                                  (value) => value === step.value || rule.jobTypes.includes(value),
-                                ),
-                          })
-                        }
-                      >
-                        {pressed ? <CheckIcon aria-hidden data-icon="inline-start" /> : null}
-                        <FormattedMessage {...step.message} />
-                      </Button>
-                    );
-                  })}
+      <SortableDetails>
+        {" "}
+        {open ? (
+          <Box display="grid" spacing="1.5u" border="top" paddingTop="1.5u">
+            {shownConditions.map((condition) => (
+              <Box key={condition.value} display="grid" spacing="1u">
+                <Row spacing="1u" alignX="spaceBetween" alignY="center" width="auto">
+                  <Text tagName="span" size="small" weight="medium">
+                    <FormattedMessage {...condition.label} />
+                  </Text>
+                  <Button
+                    type="button"
+                    variant="ghost"
+                    size="xs"
+                    aria-label={intl.formatMessage(messages.pickAssigneeRemoveCondition, {
+                      condition: intl.formatMessage(condition.label),
+                    })}
+                    onClick={() => removeCondition(condition.value)}
+                  >
+                    <XIcon aria-hidden />
+                  </Button>
                 </Row>
-              ) : condition.value === "size" ? (
-                <Grid columns={2} spacing="1u">
-                  <NumberField
-                    id={`${idPrefix}-min-size`}
-                    label={intl.formatMessage(messages.pickAssigneeRuleMinSize)}
-                    value={rule.minSize}
-                    onChange={(value) => onChange({ ...rule, minSize: readCount(value) })}
+                {condition.value === "locales" ? (
+                  <RuleLocalesField
+                    id={`${idPrefix}-locales`}
+                    value={rule.locales}
+                    onChange={(locales) => onChange({ ...rule, locales })}
                   />
+                ) : condition.value === "jobTypes" ? (
+                  <Row spacing="1u" wrap="wrap" constrainChildren={false} width="auto">
+                    {TASK_STEPS.map((step) => {
+                      const pressed = rule.jobTypes.includes(step.value);
+                      return (
+                        <Button
+                          key={step.value}
+                          type="button"
+                          size="xs"
+                          variant={pressed ? "secondary" : "outline"}
+                          aria-pressed={pressed}
+                          onClick={() =>
+                            onChange({
+                              ...rule,
+                              jobTypes: pressed
+                                ? rule.jobTypes.filter((value) => value !== step.value)
+                                : TASK_STEPS.map((entry) => entry.value).filter(
+                                    (value) =>
+                                      value === step.value || rule.jobTypes.includes(value),
+                                  ),
+                            })
+                          }
+                        >
+                          {pressed ? <CheckIcon aria-hidden data-icon="inline-start" /> : null}
+                          <FormattedMessage {...step.message} />
+                        </Button>
+                      );
+                    })}
+                  </Row>
+                ) : condition.value === "size" ? (
+                  <Grid columns={2} spacing="1u">
+                    <NumberField
+                      id={`${idPrefix}-min-size`}
+                      label={intl.formatMessage(messages.pickAssigneeRuleMinSize)}
+                      value={rule.minSize}
+                      onChange={(value) => onChange({ ...rule, minSize: readCount(value) })}
+                    />
+                    <NumberField
+                      id={`${idPrefix}-max-size`}
+                      label={intl.formatMessage(messages.pickAssigneeRuleMaxSize)}
+                      value={rule.maxSize}
+                      onChange={(value) => onChange({ ...rule, maxSize: readCount(value) })}
+                    />
+                  </Grid>
+                ) : (
                   <NumberField
-                    id={`${idPrefix}-max-size`}
-                    label={intl.formatMessage(messages.pickAssigneeRuleMaxSize)}
-                    value={rule.maxSize}
-                    onChange={(value) => onChange({ ...rule, maxSize: readCount(value) })}
+                    id={`${idPrefix}-due-within`}
+                    label={intl.formatMessage(messages.pickAssigneeRuleDueWithin)}
+                    description={intl.formatMessage(messages.pickAssigneeRuleDueWithinHint)}
+                    value={rule.dueWithinHours}
+                    onChange={(value) => onChange({ ...rule, dueWithinHours: readCount(value) })}
                   />
-                </Grid>
-              ) : (
-                <NumberField
-                  id={`${idPrefix}-due-within`}
-                  label={intl.formatMessage(messages.pickAssigneeRuleDueWithin)}
-                  description={intl.formatMessage(messages.pickAssigneeRuleDueWithinHint)}
-                  value={rule.dueWithinHours}
-                  onChange={(value) => onChange({ ...rule, dueWithinHours: readCount(value) })}
-                />
-              )}
-            </Box>
-          ))}
-          {hiddenConditions.length > 0 ? (
-            <Row spacing="1u" alignY="center" wrap="wrap" constrainChildren={false} width="auto">
-              <Text tagName="span" size="xsmall" tone="subtle">
-                <FormattedMessage {...messages.pickAssigneeAddCondition} />
-              </Text>
-              {hiddenConditions.map((condition) => (
-                <Button
-                  key={condition.value}
-                  type="button"
-                  variant="outline"
-                  size="xs"
+                )}
+              </Box>
+            ))}
+            {hiddenConditions.length > 0 ? (
+              <Row spacing="1u" alignY="center" wrap="wrap" constrainChildren={false} width="auto">
+                <Text tagName="span" size="xsmall" tone="subtle">
+                  <FormattedMessage {...messages.pickAssigneeAddCondition} />
+                </Text>
+                {hiddenConditions.map((condition) => (
+                  <Button
+                    key={condition.value}
+                    type="button"
+                    variant="outline"
+                    size="xs"
 
-                  onClick={() =>
-                    setAddedConditions((current) => new Set(current).add(condition.value))
-                  }
-                >
-                  <PlusIcon aria-hidden data-icon="inline-start" />
-                  <FormattedMessage {...condition.label} />
-                </Button>
-              ))}
-            </Row>
-          ) : null}
-          <AssigneePeopleField
-            id={`${idPrefix}-people`}
-            label={intl.formatMessage(messages.pickAssigneeGiveTo)}
-            description={
-              nobody ? intl.formatMessage(messages.pickAssigneeRulePeopleRequired) : undefined
-            }
-            source={peopleSource}
-            members={members}
-            value={rule.assigneeIds}
-            onChange={(ids) => onChange({ ...rule, assigneeIds: ids })}
-          />
-          <TextField
-            id={`${idPrefix}-name`}
-            label={intl.formatMessage(messages.pickAssigneeRuleName)}
-            optional
-            value={rule.name}
-            placeholder={intl.formatMessage(messages.pickAssigneeRuleNamePlaceholder)}
-            onChange={(name) => onChange({ ...rule, name })}
-          />
-          <Button
-            type="button"
-            variant="outline"
-            size="sm"
-            selfAlign="end"
-            onClick={() => onOpenChange(false)}
-          >
-            <FormattedMessage {...messages.pickAssigneeDoneEditing} />
-          </Button>
-        </Box>
-      ) : null}
+                    onClick={() =>
+                      setAddedConditions((current) => new Set(current).add(condition.value))
+                    }
+                  >
+                    <PlusIcon aria-hidden data-icon="inline-start" />
+                    <FormattedMessage {...condition.label} />
+                  </Button>
+                ))}
+              </Row>
+            ) : null}
+            <AssigneePeopleField
+              id={`${idPrefix}-people`}
+              label={intl.formatMessage(messages.pickAssigneeGiveTo)}
+              description={
+                nobody ? intl.formatMessage(messages.pickAssigneeRulePeopleRequired) : undefined
+              }
+              source={peopleSource}
+              members={members}
+              value={rule.assigneeIds}
+              onChange={(ids) => onChange({ ...rule, assigneeIds: ids })}
+            />
+            <TextField
+              id={`${idPrefix}-name`}
+              label={intl.formatMessage(messages.pickAssigneeRuleName)}
+              optional
+              value={rule.name}
+              placeholder={intl.formatMessage(messages.pickAssigneeRuleNamePlaceholder)}
+              onChange={(name) => onChange({ ...rule, name })}
+            />
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              selfAlign="end"
+              onClick={() => onOpenChange(false)}
+            >
+              <FormattedMessage {...messages.pickAssigneeDoneEditing} />
+            </Button>
+          </Box>
+        ) : null}
+      </SortableDetails>
     </Box>
   );
 }

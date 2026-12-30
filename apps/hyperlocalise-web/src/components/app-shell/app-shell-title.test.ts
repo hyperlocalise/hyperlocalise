@@ -593,7 +593,7 @@ describe("the path of every page", () => {
     ["glossaries/g1/concepts/c1/history", "[Glossaries] / [g1] / Concept history"],
     ["translation-memories/m1/settings", "[Translation Memories] / [m1] / Settings"],
     ["translation-memories/m1/analysis", "[Translation Memories] / [m1] / Match analysis"],
-    ["evals/e1/review", "[Evals] / Blind review"],
+    ["evals/e1/review", "Evals / Blind review"],
     ["hyperlab/experiments/new", "[Hyperlab] / [Experiments] / New experiment"],
     ["settings/integrations/storage", "[Settings] / [Integrations] / Storage"],
     ["integrations/canva/claim", "[Integrations] / Connect Canva"],
@@ -608,6 +608,7 @@ describe("the path of every page", () => {
     ["projects/p1/releases/flags/f1", "[Projects] / [p1] / [Releases]"],
     ["dictionaries/d1", "[Dictionaries]"],
     ["evals/e1", "[Evals]"],
+    ["evals/batches/b1", "[Evals]"],
     ["hyperlab/flags/f1", "[Hyperlab] / [Flags]"],
   ])("links %s to its list", (page, expected) => {
     expect(pathNames(`/org/acme/${page}`).join(" / ")).toBe(expected);

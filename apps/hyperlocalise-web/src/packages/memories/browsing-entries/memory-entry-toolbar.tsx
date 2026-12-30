@@ -53,7 +53,7 @@ import {
 import { languageFilterOption } from "@/components/ui/view-toolbar-language-option";
 
 import type {
-  MemoryEntryReviewStatus,
+  MemoryEntryShownStatus,
   MemoryEntryUsage,
 } from "@/packages/memories/describing-entries/memory-entry";
 import { memoryEntryOriginOption } from "@/packages/memories/describing-entries/memory-entry-origin";
@@ -62,9 +62,9 @@ import { MEMORY_ENTRY_ORIGINS, type MemoryEntryFilters } from "./memory-entry-fi
 import { memoryEntryToolbarMessages as messages } from "./memory-entry-toolbar.messages";
 import { formatFullDay } from "@/lib/time-zone/format-timestamp";
 
-type ReviewView = "all" | MemoryEntryReviewStatus;
+type ReviewView = "all" | MemoryEntryShownStatus;
 
-const REVIEW_VIEWS: ReviewView[] = ["all", "approved", "pending", "rejected"];
+const REVIEW_VIEWS: ReviewView[] = ["all", "approved", "pending", "rejected", "archived"];
 
 function reviewViewLabel(
   intl: IntlShape,
@@ -80,6 +80,8 @@ function reviewViewLabel(
       return intl.formatMessage(messages.reviewTabDrafts, { count: counts.pending });
     case "rejected":
       return intl.formatMessage(messages.reviewTabRejected, { count: counts.rejected });
+    case "archived":
+      return intl.formatMessage(messages.reviewTabArchived);
   }
 }
 
@@ -371,7 +373,7 @@ export function MemoryEntryToolbar({
     onSelectView: (view: string, fromSaved = false) => {
       if (fromSaved) onClearFilters();
       onStateChange({
-        reviewStatus: view === "all" ? undefined : (view as MemoryEntryReviewStatus),
+        reviewStatus: view === "all" ? undefined : (view as MemoryEntryShownStatus),
       });
     },
   };

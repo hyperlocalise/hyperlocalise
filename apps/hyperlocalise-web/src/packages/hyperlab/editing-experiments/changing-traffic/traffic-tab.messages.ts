@@ -23,16 +23,6 @@ export const trafficTabMessages = defineMessages({
     id: "mnbqOj7NGl",
     description: "Heading for experiment details card",
   },
-  rolloutCardTitle: {
-    defaultMessage: "Who sees it, and how many",
-    id: "Ja/m0N2Vv1",
-    description: "Heading for experiment rollout card",
-  },
-  rolloutHint: {
-    defaultMessage: "100% means everyone in the audience can enter the test.",
-    id: "g/VG7uvDiS",
-    description: "Hint for experiment rollout percentage",
-  },
   changeFailed: {
     defaultMessage: "Couldn't save the change",
     id: "KaDNOHQg1Z",

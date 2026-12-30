@@ -23,7 +23,7 @@ import { db } from "@/lib/database/client";
 import { env } from "@/lib/env";
 import { createLogger } from "@/lib/log";
 import {
-  markAutoTopupFailuresRead,
+  settleAutoTopupFailures,
   notifyAutoTopupFailed,
 } from "@/lib/notifications/auto-topup-notifications";
 import { verifyWebhookSignature } from "@/lib/outbound-webhooks/webhook-signing";
@@ -52,14 +52,13 @@ const FAILURES: Record<string, AutoTopupFailure> = {
   failed_attempt_limit_reached: "paused",
   purchase_limit_reached: "monthly_limit",
   missing_payment_method: "no_payment_method",
-  // Autumn doesn't pause for these and would fail each time, while the AI checks let work go on.
-  payment_method_not_supported: "turned_off",
-  missing_customer_email: "turned_off",
-  missing_customer_product: "turned_off",
-  invalid_amount: "turned_off",
-  grant_limit_reached: "turned_off",
-  configuration_unavailable: "turned_off",
 };
+
+/**
+ * Autumn doesn't pause for any other reason, such as `invalid_amount`. Top-ups would fail each time
+ * while the AI checks let work go on, so it is turned off. A reason we don't know counts too.
+ */
+const ANY_OTHER_FAILURE: AutoTopupFailure = "turned_off";
 
 /** Autumn's own trouble. It tries again by itself, and admins can do nothing about it. */
 const PASSING_REASONS: ReadonlySet<string> = new Set([
@@ -121,7 +120,7 @@ export function createAutumnWebhookRoutes(options: { secret?: string } = {}) {
       const organizationId = data.customer_id;
       const at = occurredAt(event.data.occurred_at);
       if (type === "billing.auto_topup_succeeded") {
-        await markAutoTopupFailuresRead(db, { organizationId, occurredAt: at });
+        await settleAutoTopupFailures(db, { organizationId, occurredAt: at });
         logger.info({ organizationId }, "auto top-up succeeded");
         return c.json({ ok: true });
       }
@@ -131,7 +130,7 @@ export function createAutumnWebhookRoutes(options: { secret?: string } = {}) {
         logger.warn({ organizationId, reason }, "auto top-up failed for now");
         return c.json({ ok: true, ignored: true });
       }
-      const failure = FAILURES[reason] ?? "other";
+      const failure = FAILURES[reason] ?? ANY_OTHER_FAILURE;
       if (failure === "turned_off") {
         const secretKey = getAutumnSecretKey();
         // An error answers 500, and Autumn sends the event again.

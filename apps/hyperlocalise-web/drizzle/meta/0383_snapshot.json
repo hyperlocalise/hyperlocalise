@@ -1,5 +1,5 @@
 {
-  "id": "65a5d1e5-59bc-471a-bac2-46965edb2299",
+  "id": "1400b963-b3b5-4a7a-906e-ebd4f2023c88",
   "prevId": "4ccb9401-e75f-4a63-a006-2275b9e6add0",
   "version": "7",
   "dialect": "postgresql",
@@ -7289,25 +7289,6 @@
           "primaryKey": false,
           "notNull": false
         },
-        "queued_at": {
-          "name": "queued_at",
-          "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "attempts": {
-          "name": "attempts",
-          "type": "integer",
-          "primaryKey": false,
-          "notNull": true,
-          "default": 0
-        },
-        "send_after": {
-          "name": "send_after",
-          "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": false
-        },
         "created_at": {
           "name": "created_at",
           "type": "timestamp with time zone",
@@ -7367,22 +7348,6 @@
             }
           ],
           "isUnique": false,
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
-        },
-        "idx_memory_import_attempts_waiting": {
-          "name": "idx_memory_import_attempts_waiting",
-          "columns": [
-            {
-              "expression": "send_after",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": false,
-          "where": "\"memory_import_attempts\".\"status\" in ('queued', 'running')",
           "concurrently": false,
           "method": "btree",
           "with": {}
@@ -10038,25 +10003,6 @@
           "primaryKey": false,
           "notNull": false
         },
-        "queued_at": {
-          "name": "queued_at",
-          "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "attempts": {
-          "name": "attempts",
-          "type": "integer",
-          "primaryKey": false,
-          "notNull": true,
-          "default": 0
-        },
-        "send_after": {
-          "name": "send_after",
-          "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": false
-        },
         "created_at": {
           "name": "created_at",
           "type": "timestamp with time zone",
@@ -10110,22 +10056,6 @@
             }
           ],
           "isUnique": false,
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
-        },
-        "idx_glossary_import_runs_waiting": {
-          "name": "idx_glossary_import_runs_waiting",
-          "columns": [
-            {
-              "expression": "send_after",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": false,
-          "where": "\"glossary_import_runs\".\"status\" in ('queued', 'running')",
           "concurrently": false,
           "method": "btree",
           "with": {}
@@ -52784,6 +52714,13 @@
           "type": "text",
           "primaryKey": false,
           "notNull": true
+        },
+        "reference_origin": {
+          "name": "reference_origin",
+          "type": "project_translation_origin",
+          "typeSchema": "public",
+          "primaryKey": false,
+          "notNull": false
         }
       },
       "indexes": {},

@@ -68,7 +68,7 @@ async function switchTo(page: Page, identity: EmulatorIdentity) {
   await loginAsIdentity(page, identity);
 }
 
-/** The history's rows below its header, as text: release, status, person, changes, locales. */
+/** The history's rows below its header, as text: release, status, person, changes. */
 function readHistory(page: Page) {
   return page
     .getByRole("region", { name: uiText(messages.historyTitle) })
@@ -76,7 +76,7 @@ function readHistory(page: Page) {
     .filter({ hasNot: page.getByRole("columnheader") })
     .evaluateAll((rows) =>
       rows.map((row) =>
-        [...row.children].slice(0, 5).map((cell) => {
+        [...row.children].slice(0, 4).map((cell) => {
           // Without the label that a phone shows beside the value.
           const value = cell.querySelector("[data-slot=table-cell-value]") ?? cell;
           return value.textContent.trim();
@@ -105,7 +105,7 @@ async function viewChanges(page: Page, sequence: number) {
     .click();
   const comparison = page.getByTestId("release-comparison");
   await comparison
-    .getByRole("heading", { level: 3 })
+    .getByRole("heading", { level: 2 })
     .waitFor({ state: "visible", timeout: RELEASE_TIMEOUT_MS });
   return comparison;
 }
@@ -183,10 +183,16 @@ async function expectActivity(page: Page, entries: readonly string[]) {
 }
 
 function pickKind(page: Page, kind: "Publishing" | "Distributions" | "Experiments") {
-  return page
-    .getByRole("radiogroup", { name: uiText(releasesActivityMessages.categoryLabel) })
-    .getByRole("radio", { name: uiText(releasesActivityMessages[`category${kind}`]), exact: true })
-    .click();
+  return pickFilter(
+    page,
+    uiText(releasesActivityMessages.categoryLabel),
+    uiText(releasesActivityMessages[`category${kind}`]),
+  );
+}
+
+/** Goes back to a distribution through the path above the page. */
+async function backToDistribution(page: Page, name: string) {
+  await page.locator("[data-slot=breadcrumb]").getByRole("link", { name, exact: true }).click();
 }
 
 const released = (sequence: number, name: string) =>
@@ -246,13 +252,13 @@ describe("Releases: history", () => {
       const threeDaysAgo = new Date(Date.now() - 3 * DAY_MS);
       await changeRelease(oldest!.id, { releasedAt: threeDaysAgo });
 
-      await openReleases(page, project, { distribution: id, view: "history" });
+      await openReleases(page, project, { distribution: id });
       await expectHistory(page, [3, 2, 1], 3);
       const rows = await readHistory(page);
-      expect(rows.map(([, , person, changes, locales]) => [person, changes, locales])).toEqual([
-        [expect.stringContaining(fullName(annaName)), "1", "1 of 1"],
-        [expect.stringContaining(fullName(benName)), "3", "1 of 1"],
-        [expect.stringContaining(fullName(annaName)), "2", "1 of 1"],
+      expect(rows.map(([, , person, changes]) => [person, changes])).toEqual([
+        [expect.stringContaining(fullName(annaName)), "1"],
+        [expect.stringContaining(fullName(benName)), "3"],
+        [expect.stringContaining(fullName(annaName)), "2"],
       ]);
       const times = await page
         .getByRole("region", { name: uiText(messages.historyTitle) })
@@ -269,9 +275,7 @@ describe("Releases: history", () => {
         ["greeting", french, second.greeting, third.greeting],
       ]);
 
-      await comparison
-        .getByRole("button", { name: uiText(messages.backToHistory, { name: "Shop" }) })
-        .click();
+      await backToDistribution(page, "Shop");
       await viewChanges(page, 2);
       expect(second).toEqual({ greeting: "Salut", save: "Enregistrer" });
       const changes = [
@@ -280,7 +284,7 @@ describe("Releases: history", () => {
         ["save", french, null, second.save],
       ];
       expect(await readComparison(page)).toEqual(changes);
-      const kinds = comparison.getByRole("radiogroup", {
+      const kinds = comparison.getByRole("group", {
         name: uiText(messages.changeFilterLabel),
       });
       for (const [kind, change] of [
@@ -288,13 +292,11 @@ describe("Releases: history", () => {
         [messages.filterUpdated, changes[1]],
         [messages.filterAdded, changes[2]],
       ] as const) {
-        await kinds.getByRole("radio", { name: uiText(kind, { count: 1 }) }).click();
+        await kinds.getByRole("button", { name: uiText(kind, { count: 1 }) }).click();
         await vi.waitFor(async () => expect(await readComparison(page)).toEqual([change]), LISTED);
       }
 
-      await comparison
-        .getByRole("button", { name: uiText(messages.backToHistory, { name: "Shop" }) })
-        .click();
+      await backToDistribution(page, "Shop");
       await viewChanges(page, 1);
       await comparison.getByText(uiText(messages.comparedWithNothing)).waitFor();
       expect(await readComparison(page)).toEqual([
@@ -302,15 +304,15 @@ describe("Releases: history", () => {
         ["greeting", french, null, first.greeting],
       ]);
 
-      await openReleases(page, project, { distribution: id, view: "history" });
+      await openReleases(page, project, { distribution: id });
       await pickFilter(page, uiText(messages.publisherFilter), fullName(benName));
       await expectHistory(page, [2]);
-      await openReleases(page, project, { distribution: id, view: "history" });
+      await openReleases(page, project, { distribution: id });
       await pickFilter(page, uiText(messages.publisherFilter), fullName(annaName));
       await expectHistory(page, [3, 1], 3);
       await pickDates(page, { from: threeDaysAgo, to: threeDaysAgo });
       await expectHistory(page, [1]);
-      await openReleases(page, project, { distribution: id, view: "history" });
+      await openReleases(page, project, { distribution: id });
       await pickDates(page, { from: new Date(Date.now() - DAY_MS) });
       await expectHistory(page, [3, 2], 3);
     },
@@ -340,12 +342,12 @@ describe("Releases: history", () => {
       await publishDistribution(page, project, id);
       expect(await readLiveStrings(manifestUrl, "de-DE")).toEqual({ greeting: "Guten Tag" });
 
-      await openReleases(page, project, { distribution: id, view: "history" });
+      await openReleases(page, project, { distribution: id });
       await viewChanges(page, 2);
       expect(await readComparison(page)).toEqual([
         ["greeting", "French (France)", "Bonjour", "Salut"],
       ]);
-      await openReleases(page, project, { distribution: id, view: "history" });
+      await openReleases(page, project, { distribution: id });
       await viewChanges(page, 3);
       expect(await readComparison(page)).toEqual([
         ["greeting", "German (Germany)", "Hallo", "Guten Tag"],
@@ -395,7 +397,7 @@ describe("Releases: history", () => {
       await openMembersPage(page, owner);
       await removeMember(page, leaver.email);
 
-      await openReleases(page, project, { distribution: id, view: "history" });
+      await openReleases(page, project, { distribution: id });
       const newestFirst = Array.from({ length: total }, (_, index) => total - index);
       await expectHistory(page, newestFirst.slice(0, HISTORY_PAGE_SIZE), total);
       await showMoreButton(page).click();
@@ -514,9 +516,9 @@ describe("Releases: activity", () => {
       expect(new URL(page.url()).searchParams.get("distribution")).toBe(webId);
 
       // Apps get nothing from a revoked distribution, so none of its releases is live.
-      await openReleases(page, project, { distribution: webId, view: "history" });
+      await openReleases(page, project, { distribution: webId });
       await expectHistory(page, [1]);
-      await openReleases(page, project, { distribution: mobileId, view: "history" });
+      await openReleases(page, project, { distribution: mobileId });
       await expectHistory(page, [1], 1);
     },
   );
@@ -568,11 +570,16 @@ describe("Releases: activity", () => {
         await openReleases(page, project, { tab: "activity" });
         await expectActivity(page, releases);
         await waitForSettledPage(page);
-        const kinds = page.getByRole("radiogroup", {
-          name: uiText(releasesActivityMessages.categoryLabel),
-        });
-        expect(await kinds.getByRole("radio").allTextContents()).toEqual([
-          uiText(releasesActivityMessages.categoryAll),
+        await page
+          .getByTestId("page-project-releases")
+          .getByRole("button", { name: uiText(messages.filterLabel), exact: true })
+          .click();
+        await page
+          .getByRole("menuitem", { name: uiText(releasesActivityMessages.categoryLabel) })
+          .dispatchEvent("click");
+        const kinds = page.getByRole("menuitemcheckbox");
+        await kinds.first().waitFor();
+        expect(await kinds.allTextContents()).toEqual([
           uiText(releasesActivityMessages.categoryPublishing),
           uiText(releasesActivityMessages.categoryDistributions),
         ]);

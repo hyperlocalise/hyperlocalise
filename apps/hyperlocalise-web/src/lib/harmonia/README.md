@@ -136,8 +136,13 @@ and sorts by `position`, then name, then id, with position zero last.
 
 Rows, and the first page of each opened list, are saved for a quick start. They are dropped on sign-out, in every tab, and when another
 person or workspace opens. Use `SignOutLink` for every link that signs out: it asks about unsaved
-work before it ends live sync. Edits that were not sent
-stay until the same person is back in that workspace.
+work before it ends live sync.
+
+Edits that were not sent, and refused ones, are nowhere else. They stay while the person is signed in,
+also when they switch workspace. Signing out deletes them in every workspace, because a refused edit
+also holds what someone else wrote and their name, which the next person at a shared computer could
+read. `signOut` asks first when there are any. When someone's session ended without signing out, their
+edits stay for them, and are deleted when another person opens the app in this browser.
 
 The rows are in the database `harmonia-rows`, apart from the unsent edits in `harmonia`, because it is
 deleted as a whole: Firefox and Safari leave rows that are only cleared in their files. Signing out

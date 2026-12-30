@@ -75,17 +75,6 @@ export const projectRepositoriesPanelMessages = defineMessages({
     description:
       "Empty state text when the project links no repositories and the workspace has none enabled",
   },
-  moveUp: {
-    defaultMessage: "Move {repository} up",
-    id: "jPVRXcJx1z",
-    description:
-      "Accessible label of the button that moves a repository earlier in the search order",
-  },
-  moveDown: {
-    defaultMessage: "Move {repository} down",
-    id: "DK6hsvFzB3",
-    description: "Accessible label of the button that moves a repository later in the search order",
-  },
   remove: {
     defaultMessage: "Remove {repository}",
     id: "a9e5v/ly+w",

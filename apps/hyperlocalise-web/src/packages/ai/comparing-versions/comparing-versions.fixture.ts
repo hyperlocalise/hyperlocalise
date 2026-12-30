@@ -60,16 +60,23 @@ export const betterSummary: EvalSummary = {
   strings: 300,
   compared: 296,
   ties: 118,
+  references: 214,
   baseline: {
     wins: 62,
     broken: 9,
     similarity: 71.4,
+    editEffort: 31.2,
+    unedited: 74,
+    problems: { terminology: 48, style: 39, fluency: 17, meaning: 6 },
     usage: { calls: 304, inputTokens: 482_100, outputTokens: 9_830, milliseconds: 1_276_800 },
   },
   candidate: {
     wins: 116,
     broken: 3,
     similarity: 83.9,
+    editEffort: 17.5,
+    unedited: 121,
+    problems: { style: 31, fluency: 14, meaning: 9 },
     usage: { calls: 303, inputTokens: 914_500, outputTokens: 9_610, milliseconds: 1_848_300 },
   },
   judge: { calls: 560, inputTokens: 288_000, outputTokens: 6_100, milliseconds: 1_910_000 },
@@ -103,6 +110,7 @@ export function namedRun(changes: Partial<EvalRun> = {}): NamedEvalRun {
     baseline: baselineVersion,
     candidate: candidateVersion,
     testSet,
+    costs: { baseline: 0.084, candidate: null },
   };
 }
 
@@ -111,6 +119,8 @@ export const unchecked: EvalJudgeCheck = {
   choices: 12,
   agreement: 0.83,
   choicesNeeded: 50,
+  possible: true,
+  people: 2,
 };
 
 const answer = (text: string, similarity: number, status = "accepted") => ({
@@ -129,6 +139,8 @@ export const stringResults: EvalStringResult[] = [
     candidate: answer("Schließe deinen Einkauf ab", 48),
     winner: "baseline",
     decidedBy: "judge",
+    problem: "terminology",
+    reason: '"Einkauf" is not the glossary\'s term for "purchase", which is "Kauf".',
     failureCode: null,
   },
   {
@@ -151,6 +163,8 @@ export const stringResults: EvalStringResult[] = [
     candidate: answer("Willkommen zurück, {name}! Deine gemerkten Artikel warten auf dich.", 100),
     winner: "candidate",
     decidedBy: "judge",
+    problem: "style",
+    reason: 'Uses the formal "Ihre" and "Sie", but the guidelines ask for "du".',
     failureCode: null,
   },
   {
@@ -158,6 +172,7 @@ export const stringResults: EvalStringResult[] = [
     key: "footer.imprint",
     sourceText: "Legal notice",
     referenceText: "Impressum",
+    referenceFromAI: true,
     baseline: answer("Impressum", 100),
     candidate: answer("Impressum", 100),
     winner: "tie",
@@ -180,12 +195,14 @@ export const stringResults: EvalStringResult[] = [
 export const blindPairs: BlindPair[] = [
   {
     stringId: "00000000-0000-4000-8000-000000000003",
+    key: "account.welcome_back",
     sourceText: "Welcome back, {name}! Your saved items are waiting for you.",
     first: "Willkommen zurück, {name}! Deine gemerkten Artikel warten auf dich.",
     second: "Willkommen zurück, {name}! Ihre gespeicherten Artikel warten auf Sie.",
   },
   {
     stringId: "00000000-0000-4000-8000-000000000001",
+    key: "checkout.cta",
     sourceText: "Complete your purchase",
     first: "Kauf abschließen",
     second: "Schließe deinen Einkauf ab",

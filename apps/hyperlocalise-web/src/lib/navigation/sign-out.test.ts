@@ -11,9 +11,14 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { create } from "@bufbuild/protobuf";
+import { IDBFactory, IDBKeyRange } from "fake-indexeddb";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test";
 
-import { onSignOut } from "@/lib/harmonia/saved-rows";
+import { ScopeSchema } from "@/lib/harmonia/gen/harmonia/v1/subscribe_pb";
+import { IndexedDbReplica } from "@/lib/harmonia/indexed-db-replica";
+import { pendingEdit } from "@/lib/harmonia/replica";
+import { hasSavedEdits, onSignOut } from "@/lib/harmonia/saved-rows";
 
 import { SIGN_OUT_HREF, signOut, signOutIfLeadsThere } from "./sign-out";
 
@@ -32,6 +37,7 @@ describe("signing out", () => {
     stop();
     window.removeEventListener("beforeunload", warn);
     vi.restoreAllMocks();
+    vi.unstubAllGlobals();
   });
 
   it("leaves live editing running when the person stays with unsaved work", async () => {
@@ -64,6 +70,27 @@ describe("signing out", () => {
     expect(confirmLeave).not.toHaveBeenCalled();
     expect(ended).toHaveBeenCalledTimes(1);
     expect(assign).toHaveBeenCalledExactlyOnceWith(SIGN_OUT_HREF);
+  });
+
+  it("asks when edits wait in this browser, and keeps them when the person stays", async () => {
+    vi.stubGlobal("indexedDB", new IDBFactory());
+    vi.stubGlobal("IDBKeyRange", IDBKeyRange);
+    const owner = { userId: "alice", organizationId: "org" };
+    const scope = create(ScopeSchema, { organizationId: "org", projectId: "p", fileId: "f" });
+    const value = { keyId: "a", locale: "fr", text: "Salut" };
+    await new IndexedDbReplica().enqueue(
+      owner,
+      pendingEdit(scope, { case: "saveTranslation", value }),
+    );
+    const confirmLeave = vi.fn(() => false);
+    await signOut(confirmLeave);
+    expect(confirmLeave).toHaveBeenCalledTimes(1);
+    expect(assign).not.toHaveBeenCalled();
+    expect(await hasSavedEdits()).toBe(true);
+    confirmLeave.mockReturnValue(true);
+    await signOut(confirmLeave);
+    expect(assign).toHaveBeenCalledTimes(1);
+    expect(await hasSavedEdits()).toBe(false);
   });
 
   it("takes over only the way to the sign-out page", async () => {

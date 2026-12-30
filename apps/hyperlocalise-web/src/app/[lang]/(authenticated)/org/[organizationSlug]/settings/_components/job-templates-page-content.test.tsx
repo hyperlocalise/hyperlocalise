@@ -239,7 +239,7 @@ describe("JobTemplatesPageContent", () => {
 
     await user.click(await screen.findByRole("button", { name: "Edit" }));
     const dialog = await screen.findByRole("dialog", { name: "Edit job template" });
-    await user.click(within(dialog).getByRole("button", { name: "Move step 2 up" }));
+    await user.click(within(dialog).getByRole("button", { name: "Move Final check up" }));
     await user.click(within(dialog).getByRole("button", { name: "Save template" }));
 
     await waitFor(() => expect(mocks.patch).toHaveBeenCalledTimes(1));

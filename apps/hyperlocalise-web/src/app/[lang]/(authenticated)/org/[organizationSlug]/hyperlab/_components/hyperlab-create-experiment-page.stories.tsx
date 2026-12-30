@@ -36,7 +36,7 @@ type Story = StoryObj<typeof meta>;
 
 export const Default: Story = {
   play: async ({ canvas }) => {
-    await expect(canvas.getByLabelText("Name")).toBeInTheDocument();
+    await expect(canvas.getByRole("textbox", { name: "Name" })).toBeInTheDocument();
     await expect(canvas.getByRole("button", { name: "Save draft" })).toBeEnabled();
   },
 };

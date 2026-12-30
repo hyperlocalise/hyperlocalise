@@ -15,7 +15,7 @@
  * Version 2.0 or later.
  */
 import { useWorkspaceSavedViews } from "@/components/saved-views/use-workspace-saved-views";
-import type { ProjectScreenshotsQueryState } from "@/packages/screenshots/managing-screenshots/screenshots-page";
+import type { GalleryQuery } from "@/packages/screenshots/describing-screenshots/gallery";
 import { screenshotsViewFormat } from "@/packages/screenshots/managing-screenshots/screenshots-view-format";
 
 /** The person's saved views of screenshots. */
@@ -27,8 +27,8 @@ export function useProjectScreenshotsSavedViews({
 }: {
   organizationSlug: string;
   projectId: string;
-  state: ProjectScreenshotsQueryState;
-  onOpen: (state: ProjectScreenshotsQueryState) => void;
+  state: GalleryQuery;
+  onOpen: (state: GalleryQuery) => void;
 }) {
   return useWorkspaceSavedViews({
     organizationSlug,

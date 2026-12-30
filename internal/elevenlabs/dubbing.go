@@ -38,6 +38,10 @@ type DubRequest struct {
 	Speakers int
 	// PollInterval overrides how often the dub's status is checked.
 	PollInterval time.Duration
+	// ID continues a dub that was started before, instead of starting one from Media.
+	ID string
+	// Started is told the ID of a dub as soon as it was started. It may be nil.
+	Started func(id string)
 }
 
 // Dub is a finished dub: the dubbed media in the container it was given in.
@@ -74,18 +78,25 @@ func DubbingLanguage(locale string) string {
 }
 
 // CreateDub runs a dub to completion: starts it, polls until ElevenLabs has
-// dubbed it (or ctx ends), then downloads the dubbed media.
+// dubbed it (or ctx ends), then downloads the dubbed media. With an ID it continues that dub.
 func (c *Client) CreateDub(ctx context.Context, req DubRequest) (Dub, error) {
-	if len(req.Media) == 0 {
+	if req.ID == "" && len(req.Media) == 0 {
 		return Dub{}, newError(ErrorCodeValidation, "media is required", dubbingPath, 0)
 	}
 	target := DubbingLanguage(req.TargetLanguage)
 	if target == "" {
 		return Dub{}, newError(ErrorCodeValidation, "target language is required", dubbingPath, 0)
 	}
-	id, err := c.startDub(ctx, req, target)
-	if err != nil {
-		return Dub{}, err
+	id := req.ID
+	if id == "" {
+		started, err := c.startDub(ctx, req, target)
+		if err != nil {
+			return Dub{}, err
+		}
+		id = started
+		if req.Started != nil {
+			req.Started(id)
+		}
 	}
 	interval := req.PollInterval
 	if interval <= 0 {

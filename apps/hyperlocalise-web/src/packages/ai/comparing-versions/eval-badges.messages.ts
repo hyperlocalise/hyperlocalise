@@ -14,6 +14,11 @@
 import { defineMessages } from "react-intl";
 
 export const evalBadgesMessages = defineMessages({
+  waiting: {
+    defaultMessage: "Waiting",
+    id: "7xGUv+YZg2",
+    description: "Status of an eval that starts when another one ends",
+  },
   preparing: {
     defaultMessage: "Preparing",
     id: "OUuKEuBYhp",
@@ -48,6 +53,11 @@ export const evalBadgesMessages = defineMessages({
     defaultMessage: "No clear difference",
     id: "TcCaIh1rVR",
     description: "Result of an eval in which neither version won clearly",
+  },
+  unreliable: {
+    defaultMessage: "Result not reliable",
+    id: "s2yFb9aNLa",
+    description: "Result of an eval whose AI judge chose differently from people",
   },
   too_few: {
     defaultMessage: "Too few to tell",

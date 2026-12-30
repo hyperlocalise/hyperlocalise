@@ -38,4 +38,10 @@ export const libraryMessages = defineMessages({
     id: "6DFNRt5PJL",
     description: "Label of the active search text in a Hyperlab library",
   },
+  filterUse: {
+    defaultMessage: "Use",
+    id: "0KPpLMlcTb",
+    description:
+      "Filter of the flags or audiences by where they are used, such as in this project or nowhere",
+  },
 });

@@ -12,6 +12,9 @@
  */
 import { generateAuthenticatedPageMetadata } from "@/lib/seo/authenticated-page-metadata";
 
+import { requireAppCapability } from "@/lib/workos/app-auth";
+
+import { evalsCapability } from "./_components/evals-capability";
 import { EvalsPageContent } from "./_components/evals-page-content";
 
 type EvalsPageParams = Promise<{ organizationSlug: string }>;
@@ -26,5 +29,7 @@ export default function EvalsPage({ params }: { params: EvalsPageParams }) {
 
 async function EvalsPageLoader({ params }: { params: EvalsPageParams }) {
   const { organizationSlug } = await params;
+  // Admins and localization managers, as in go-svc.
+  await requireAppCapability(evalsCapability, { organizationSlug });
   return <EvalsPageContent organizationSlug={organizationSlug} />;
 }

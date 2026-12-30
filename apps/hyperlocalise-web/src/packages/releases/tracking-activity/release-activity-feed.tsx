@@ -19,13 +19,11 @@ import { Button } from "@/components/ui/button";
 import { ChangedText } from "@/components/ui/changed-text";
 import { Box } from "@/components/ui/layout/box";
 import { Rows } from "@/components/ui/layout/rows";
-import { SegmentedControl, SegmentedControlItem } from "@/components/ui/segmented-control";
+import { ListToolbar } from "@/components/ui/list-toolbar";
 import { Timeline, TimelineEntry, type TimelineAction } from "@/components/ui/timeline";
 import { Text, TypographyP } from "@/components/ui/typography";
 import {
-  ViewToolbar,
   ViewToolbarActiveFilters,
-  ViewToolbarControls,
   ViewToolbarFilterMenu,
   type ViewToolbarActiveFilter,
 } from "@/components/ui/view-toolbar";
@@ -54,11 +52,10 @@ import { releasesActivityMessages as messages } from "./releases-activity.messag
 type DistributionEntry = Extract<ReleaseActivityEntry, { category: "distributions" }>;
 
 const CATEGORY_MESSAGES = {
-  all: messages.categoryAll,
   publishing: messages.categoryPublishing,
   distributions: messages.categoryDistributions,
   experiments: messages.categoryExperiments,
-} as const satisfies Record<ReleaseActivityFilters["category"], MessageDescriptor>;
+} as const satisfies Record<ReleaseActivityEntry["category"], MessageDescriptor>;
 
 const DISTRIBUTION_EVENTS = {
   created: { message: messages.distributionCreated, action: "add" },
@@ -103,7 +100,7 @@ const LINK_MESSAGES = {
   experiments: messages.viewExperiment,
 } as const satisfies Record<ReleaseActivityEntry["category"], MessageDescriptor>;
 
-type FilterField = "distributionId" | "actorId" | "dates";
+type FilterField = "category" | "distributionId" | "actorId" | "dates";
 
 /** What happened to this project's releases, newest first, with links to each thing. */
 export function ReleaseActivity({
@@ -116,6 +113,8 @@ export function ReleaseActivity({
   older,
   entryLink,
   onFiltersChange,
+  views,
+  instead,
   now,
 }: {
   entries: readonly ReleaseActivityEntry[];
@@ -133,13 +132,17 @@ export function ReleaseActivity({
   /** An empty link to what an entry is about, which the feed fills. */
   entryLink: (entry: ReleaseActivityEntry) => ReactElement;
   onFiltersChange: (filters: ReleaseActivityFilters) => void;
+  /** The views of the Releases page, which start the line above the activity. */
+  views?: ReactNode;
+  /** Takes the place of the activity while there is none, such as while it loads. */
+  instead?: ReactNode;
   /** Fixes today, for stories and tests. */
   now?: number;
 }) {
   const intl = useIntl();
-  const categories = (
-    Object.keys(CATEGORY_MESSAGES) as ReleaseActivityFilters["category"][]
-  ).filter((category) => category !== "experiments" || showsExperiments);
+  const categories = (Object.keys(CATEGORY_MESSAGES) as ReleaseActivityEntry["category"][]).filter(
+    (category) => category !== "experiments" || showsExperiments,
+  );
 
   const updateFilters = (next: Partial<ReleaseActivityFilters>) =>
     onFiltersChange({ ...filters, ...next });
@@ -151,6 +154,16 @@ export function ReleaseActivity({
     personFilterOption({ userId: person.id, name: personName(intl, person) }),
   );
   const activeFilters: ViewToolbarActiveFilter<FilterField>[] = [
+    ...(filters.category !== "all"
+      ? [
+          {
+            id: "category",
+            field: "category" as const,
+            fieldLabel: intl.formatMessage(messages.categoryLabel),
+            valueLabel: intl.formatMessage(CATEGORY_MESSAGES[filters.category]),
+          },
+        ]
+      : []),
     ...(filters.distributionId
       ? [
           {
@@ -188,116 +201,122 @@ export function ReleaseActivity({
         ]
       : []),
   ];
-  const isFiltered = filters.category !== "all" || activeFilters.length > 0;
+  const isFiltered = activeFilters.length > 0;
 
-  if (entries.length === 0 && !isFiltered) {
-    return (
-      <ReleasesFirstUse
-        title={<FormattedMessage {...messages.activityEmptyTitle} />}
-        description={<FormattedMessage {...messages.activityEmptyDescription} />}
-      />
-    );
-  }
+  const isShown = !instead && (entries.length > 0 || isFiltered);
 
   return (
     <Rows spacing="2u">
-      <Box>
-        <ViewToolbar variant="page">
-          <SegmentedControl<ReleaseActivityFilters["category"]>
-            variant="pill"
-            value={filters.category}
-            aria-label={intl.formatMessage(messages.categoryLabel)}
-            onValueChange={(category) => updateFilters({ category })}
-          >
-            {categories.map((category) => (
-              <SegmentedControlItem key={category} value={category}>
-                <FormattedMessage {...CATEGORY_MESSAGES[category]} />
-              </SegmentedControlItem>
-            ))}
-          </SegmentedControl>
-          <ViewToolbarControls>
-            <DateRangeFilter value={filters.dates} onChange={(dates) => updateFilters({ dates })} />
-            <ViewToolbarFilterMenu<"distributionId" | "actorId">
-              categories={[
-                {
-                  id: "distributionId",
-                  label: distributionLabel,
-                  options: (distributions ?? []).map((item) => ({
-                    value: item.id,
-                    label: item.name,
-                  })),
-                },
-                {
-                  id: "actorId",
-                  label: personLabel,
-                  options: personOptions,
-                },
-              ]}
-              selectedValues={{
-                ...(filters.distributionId ? { distributionId: [filters.distributionId] } : {}),
-                ...(filters.actorId ? { actorId: [filters.actorId] } : {}),
-              }}
-              onToggleValue={(field, value) =>
-                updateFilters({ [field]: filters[field] === value ? null : value })
-              }
-              activeCount={(filters.distributionId ? 1 : 0) + (filters.actorId ? 1 : 0)}
-              ariaLabel={intl.formatMessage(releaseHistoryMessages.filterLabel)}
-            />
-          </ViewToolbarControls>
-        </ViewToolbar>
+      <ListToolbar
+        views={views}
+        controls={
+          isShown ? (
+            <>
+              <DateRangeFilter
+                value={filters.dates}
+                onChange={(dates) => updateFilters({ dates })}
+              />
+              <ViewToolbarFilterMenu<"category" | "distributionId" | "actorId">
+                categories={[
+                  {
+                    id: "category",
+                    label: intl.formatMessage(messages.categoryLabel),
+                    options: categories.map((category) => ({
+                      value: category,
+                      label: intl.formatMessage(CATEGORY_MESSAGES[category]),
+                    })),
+                  },
+                  {
+                    id: "distributionId",
+                    label: distributionLabel,
+                    options: (distributions ?? []).map((item) => ({
+                      value: item.id,
+                      label: item.name,
+                    })),
+                  },
+                  { id: "actorId", label: personLabel, options: personOptions },
+                ]}
+                selectedValues={{
+                  ...(filters.category !== "all" ? { category: [filters.category] } : {}),
+                  ...(filters.distributionId ? { distributionId: [filters.distributionId] } : {}),
+                  ...(filters.actorId ? { actorId: [filters.actorId] } : {}),
+                }}
+                onToggleValue={(field, value) =>
+                  updateFilters({
+                    [field]: filters[field] === value ? EMPTY_ACTIVITY_FILTERS[field] : value,
+                  })
+                }
+                activeCount={
+                  (filters.category !== "all" ? 1 : 0) +
+                  (filters.distributionId ? 1 : 0) +
+                  (filters.actorId ? 1 : 0)
+                }
+                ariaLabel={intl.formatMessage(releaseHistoryMessages.filterLabel)}
+              />
+            </>
+          ) : null
+        }
+      >
         <ViewToolbarActiveFilters
           variant="page"
           filters={activeFilters}
           onRemove={(field) => updateFilters({ [field]: EMPTY_ACTIVITY_FILTERS[field] })}
-          onClearAll={() =>
-            updateFilters({ ...EMPTY_ACTIVITY_FILTERS, category: filters.category })
-          }
+          onClearAll={() => updateFilters(EMPTY_ACTIVITY_FILTERS)}
         />
-      </Box>
+      </ListToolbar>
 
-      {entries.length === 0 ? (
-        <NothingFound
-          things="activity"
-          isFiltered
-          onClearFilters={() => onFiltersChange(EMPTY_ACTIVITY_FILTERS)}
-        />
-      ) : (
-        <Box display="flex" flexDirection="column" spacing="2u" pending={isRefreshing}>
-          <TypographyP size="small" tone="subtle">
-            <FormattedMessage {...messages.timeZone} values={{ timeZone: displayTimeZone(intl) }} />
-          </TypographyP>
-          <Timeline
-            items={entries}
-            keyOf={(entry) => `${entry.category}:${entry.id}`}
-            timeOf={(entry) => entry.at}
-            now={now}
-          >
-            {(entry) => <ActivityRow entry={entry} link={entryLink(entry)} />}
-          </Timeline>
-          {older?.hasFailed ? (
-            <TypographyP size="small" tone="subtle" role="alert">
-              <FormattedMessage {...messages.loadOlderFailed} />
+      {instead ??
+        (!isShown ? (
+          <ReleasesFirstUse
+            title={<FormattedMessage {...messages.activityEmptyTitle} />}
+            description={<FormattedMessage {...messages.activityEmptyDescription} />}
+          />
+        ) : entries.length === 0 ? (
+          <NothingFound
+            things="activity"
+            isFiltered
+            onClearFilters={() => onFiltersChange(EMPTY_ACTIVITY_FILTERS)}
+          />
+        ) : (
+          <Box display="flex" flexDirection="column" spacing="2u" pending={isRefreshing}>
+            <TypographyP size="small" tone="subtle">
+              <FormattedMessage
+                {...messages.timeZone}
+                values={{ timeZone: displayTimeZone(intl) }}
+              />
             </TypographyP>
-          ) : null}
-          {older ? (
-            <Button
-              type="button"
-              size="sm"
-              variant="outline"
-              selfAlign="center"
-              pending={older.isLoading}
-              disabled={isRefreshing}
-              onClick={older.onLoad}
+            <Timeline
+              items={entries}
+              keyOf={(entry) => `${entry.category}:${entry.id}`}
+              timeOf={(entry) => entry.at}
+              now={now}
             >
-              <FormattedMessage {...messages.loadOlder} />
-            </Button>
-          ) : (
-            <TypographyP alignment="center" size="small" tone="subtle">
-              <FormattedMessage {...messages.endOfActivity} />
-            </TypographyP>
-          )}
-        </Box>
-      )}
+              {(entry) => <ActivityRow entry={entry} link={entryLink(entry)} />}
+            </Timeline>
+            {older?.hasFailed ? (
+              <TypographyP size="small" tone="subtle" role="alert">
+                <FormattedMessage {...messages.loadOlderFailed} />
+              </TypographyP>
+            ) : null}
+            {older ? (
+              <Button
+                type="button"
+                size="sm"
+                variant="outline"
+                selfAlign="center"
+                pending={older.isLoading}
+                disabled={isRefreshing}
+                onClick={older.onLoad}
+              >
+                <FormattedMessage {...messages.loadOlder} />
+              </Button>
+            ) : (
+              <TypographyP alignment="center" size="small" tone="subtle">
+                <FormattedMessage {...messages.endOfActivity} />
+              </TypographyP>
+            )}
+          </Box>
+        ))}
     </Rows>
   );
 }

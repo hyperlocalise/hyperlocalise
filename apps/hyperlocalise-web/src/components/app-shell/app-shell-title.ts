@@ -640,6 +640,22 @@ function formatTranslationMemoryImportReportTitle(intl: IntlShape): string {
   });
 }
 
+function formatTranslationMemoryCleanUpTitle(intl: IntlShape): string {
+  return intl.formatMessage({
+    defaultMessage: "Same text, different translations",
+    id: "p3bSGJ9t5d",
+    description: "App shell breadcrumb title for cleaning up texts with several translations",
+  });
+}
+
+function formatTranslationMemoryOrphansTitle(intl: IntlShape): string {
+  return intl.formatMessage({
+    defaultMessage: "No longer in a project",
+    id: "3vfxDhAjs6",
+    description: "App shell breadcrumb title for memory entries whose text no project has",
+  });
+}
+
 function formatTranslationMemoryAlignTitle(intl: IntlShape): string {
   return intl.formatMessage({
     defaultMessage: "Align files",
@@ -968,12 +984,10 @@ export function getAppShellBreadcrumbs(
   }
 
   if (section === "evals" && subsection) {
-    return [
-      routeCrumb(intl, "evals", buildOrgPath(organizationSlug, "evals")),
-      ...(projectSection === "review"
-        ? [{ label: formatBlindReviewTitle(intl), isSubpage: true }]
-        : []),
-    ];
+    // Reviewers open only the review page, so its path doesn't lead to the list.
+    return projectSection === "review"
+      ? [routeCrumb(intl, "evals"), { label: formatBlindReviewTitle(intl), isSubpage: true }]
+      : [routeCrumb(intl, "evals", buildOrgPath(organizationSlug, "evals"))];
   }
 
   if (section === "dictionaries" && subsection) {
@@ -1111,6 +1125,10 @@ export function getAppShellBreadcrumbs(
       crumbs.push({ label: formatTranslationMemoryAlignTitle(intl) });
     } else if (subSection === "analysis") {
       crumbs.push({ label: formatTranslationMemoryAnalysisTitle(intl) });
+    } else if (subSection === "clean-up") {
+      crumbs.push({ label: formatTranslationMemoryCleanUpTitle(intl) });
+    } else if (subSection === "orphans") {
+      crumbs.push({ label: formatTranslationMemoryOrphansTitle(intl) });
     } else if (subSection === "settings") {
       crumbs.push(routeCrumb(intl, "settings"));
     }

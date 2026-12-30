@@ -108,6 +108,16 @@ The feed includes:
 - **Detailed steps** — expand a run card to see stages such as strings extracted, translation memory reuse, per-locale progress updates, locale retries, and completion.
 - **Your actions** — cancel, retry, mark as failed, or mark done appear as separate rows when you use those controls. Proofread and post-edit jobs show who marked the job done.
 
+### Review while the job is running
+
+When a job translates a file of a project, its strings are saved to the project as they finish. Open the file in the [Content Editor](/platform/cat) to review the first ones as **Needs review** while AI works on the rest. Small jobs often finish before you see a difference.
+
+- What you edit, approve or lock stays as you left it when the job ends.
+- The translated files, and the jobs that wait for this one, come when the job is done.
+- If you cancel the job, the strings saved so far stay in the project. [Undo the job's translations](#undo-a-jobs-translations) to take them back.
+
+Files uploaded to a job alone, outside a project, have only their translated files at the end.
+
 Jobs started before activity logging was enabled may show only **Created** and the current status. If activity fails to load, an inline message appears; the rest of the job page still works. The jobs list and kanban do not show this feed yet; open the job detail page to follow progress.
 
 ## Share files between translators

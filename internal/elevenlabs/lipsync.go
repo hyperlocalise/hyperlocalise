@@ -3,6 +3,7 @@ package elevenlabs
 import (
 	"context"
 	"encoding/json"
+	"errors"
 	"io"
 	"net/http"
 	"net/url"
@@ -49,6 +50,11 @@ type LipsyncRequest struct {
 	// caller's own size cap and address checks. Without it the client
 	// downloads over https with its own HTTP client.
 	Download func(ctx context.Context, signedURL string) ([]byte, error)
+	// ID continues a job that was started before, instead of starting one from Video.
+	ID string
+	// Started is told the ID of a job as soon as it was started. Set it when another call may
+	// continue the job: a call that is canceled then leaves the job at ElevenLabs.
+	Started func(id string)
 }
 
 // Lipsync is a finished lipsync: the synced video, in MP4.
@@ -82,16 +88,28 @@ type lipsyncOutputs struct {
 
 // CreateLipsync runs a lipsync to completion: starts the job, polls until
 // ElevenLabs has synced the video (or ctx ends), downloads the synced video,
-// then deletes the job so ElevenLabs keeps none of the media.
+// then deletes the job so ElevenLabs keeps none of the media. With an ID it continues that job.
 func (c *Client) CreateLipsync(ctx context.Context, req LipsyncRequest) (Lipsync, error) {
-	if len(req.Video) == 0 {
+	if req.ID == "" && len(req.Video) == 0 {
 		return Lipsync{}, newError(ErrorCodeValidation, "video is required", lipsyncPath, 0)
 	}
-	id, err := c.startLipsync(ctx, req)
-	if err != nil {
-		return Lipsync{}, err
+	id := req.ID
+	if id == "" {
+		started, err := c.startLipsync(ctx, req)
+		if err != nil {
+			return Lipsync{}, err
+		}
+		id = started
+		if req.Started != nil {
+			req.Started(id)
+		}
 	}
-	defer c.deleteLipsync(ctx, id)
+	defer func() {
+		if req.Started != nil && errors.Is(ctx.Err(), context.Canceled) {
+			return
+		}
+		c.deleteLipsync(ctx, id)
+	}()
 
 	interval := req.PollInterval
 	if interval <= 0 {

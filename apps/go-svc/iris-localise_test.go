@@ -266,10 +266,10 @@ func TestNewIrisTextModelPrefersGatewayThenOpenAI(t *testing.T) {
 	t.Setenv("AI_GATEWAY_API_KEY", "")
 	t.Setenv("AI_GATEWAY_BASE_URL", "")
 	t.Setenv("OPENAI_API_KEY", "")
-	require.Nil(t, newIrisTextModel())
+	require.Nil(t, newIrisTextModel(irisProviderKeysFromEnv()))
 
 	t.Setenv("OPENAI_API_KEY", "sk-test")
-	openai := newIrisTextModel()
+	openai := newIrisTextModel(irisProviderKeysFromEnv())
 	require.NotNil(t, openai)
 	provider, ok := openai.(*irisGatewayProvider)
 	require.True(t, ok)
@@ -278,7 +278,7 @@ func TestNewIrisTextModelPrefersGatewayThenOpenAI(t *testing.T) {
 	require.Equal(t, defaultIrisOpenAITranslateModel, irisTranslateModelID(openai))
 
 	t.Setenv("AI_GATEWAY_API_KEY", "gw-test")
-	gateway := newIrisTextModel()
+	gateway := newIrisTextModel(irisProviderKeysFromEnv())
 	require.NotNil(t, gateway)
 	provider, ok = gateway.(*irisGatewayProvider)
 	require.True(t, ok)

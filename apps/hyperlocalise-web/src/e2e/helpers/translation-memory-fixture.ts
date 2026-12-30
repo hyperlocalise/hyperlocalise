@@ -75,6 +75,8 @@ export type SeedEntry = {
   context?: string;
   /** The project whose string the entry came from. */
   projectId?: string;
+  /** What wrote the entry, such as `approved_job`. By hand when left out. */
+  provenance?: string;
 };
 
 // ---------------------------------------------------------------------------------------------
@@ -95,6 +97,7 @@ export async function seedEntries(memoryId: string, entries: readonly SeedEntry[
         targetText: entry.targetText,
         reviewStatus: entry.reviewStatus ?? "approved",
         externalKey: entry.externalKey,
+        ...(entry.provenance ? { provenance: entry.provenance } : {}),
         metadata: {
           ...(entry.stringKey ? { segmentKey: entry.stringKey } : {}),
           ...(entry.context ? { context: entry.context } : {}),

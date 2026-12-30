@@ -46,8 +46,10 @@ type Error struct {
 func (e *Error) Error() string { return e.Code }
 
 // ServerCallToken proves a call comes from a service that holds the WorkOS cookie password.
-func ServerCallToken() string {
-	mac := hmac.New(sha256.New, []byte(os.Getenv("WORKOS_COOKIE_PASSWORD")))
+func ServerCallToken() string { return callToken(os.Getenv("WORKOS_COOKIE_PASSWORD")) }
+
+func callToken(cookiePassword string) string {
+	mac := hmac.New(sha256.New, []byte(cookiePassword))
 	_, _ = mac.Write([]byte(serverTokenMessage))
 	return hex.EncodeToString(mac.Sum(nil))
 }
@@ -63,8 +65,16 @@ func BaseURLFromEnv() string {
 
 // Call runs one action and returns its result and HTTP status.
 func Call(ctx context.Context, path, action string, payload map[string]any) (any, int, error) {
-	baseURL := strings.TrimRight(BaseURLFromEnv(), "/")
-	if baseURL == "" || strings.TrimSpace(os.Getenv("WORKOS_COOKIE_PASSWORD")) == "" {
+	return Client{BaseURL: BaseURLFromEnv(), CookiePassword: os.Getenv("WORKOS_COOKIE_PASSWORD")}.Call(ctx, path, action, payload)
+}
+
+// Client calls the web app for a service whose cookie password is not in its environment.
+type Client struct{ BaseURL, CookiePassword string }
+
+// Call runs an action of the web app and gives its result.
+func (c Client) Call(ctx context.Context, path, action string, payload map[string]any) (any, int, error) {
+	baseURL := strings.TrimRight(c.BaseURL, "/")
+	if baseURL == "" || strings.TrimSpace(c.CookiePassword) == "" {
 		return nil, 0, &Error{
 			Status: http.StatusServiceUnavailable, Code: "project_workflow_unconfigured",
 			Message: "This action needs the web app workflow service.", Rejected: true,
@@ -82,7 +92,7 @@ func Call(ctx context.Context, path, action string, payload map[string]any) (any
 	}
 	req.Header.Set("Accept", "application/json")
 	req.Header.Set("Content-Type", "application/json")
-	req.Header.Set(TokenHeader, ServerCallToken())
+	req.Header.Set(TokenHeader, callToken(c.CookiePassword))
 	client := &http.Client{CheckRedirect: func(*http.Request, []*http.Request) error { return http.ErrUseLastResponse }}
 	resp, err := client.Do(req)
 	if err != nil {

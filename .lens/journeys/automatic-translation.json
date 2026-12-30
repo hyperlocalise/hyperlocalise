@@ -241,6 +241,11 @@
               "who": "System"
             },
             {
+              "id": "translate.file.early",
+              "title": "Finished strings show in the project while AI works on the rest",
+              "who": "Translator"
+            },
+            {
               "id": "translate.file.numbers",
               "title": "A match with other numbers or tags gets the string's own",
               "who": "System"

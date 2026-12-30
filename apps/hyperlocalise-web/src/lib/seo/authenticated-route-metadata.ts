@@ -114,6 +114,8 @@ export const AUTHENTICATED_PAGE_KEYS = [
   "translationMemoryDetail",
   "translationMemoryImport",
   "translationMemoryAlign",
+  "translationMemoryCleanUp",
+  "translationMemoryOrphans",
   "translationMemorySettings",
   "translationMemoryAnalysis",
   "visualWorkflowDetail",
@@ -1340,6 +1342,32 @@ const AUTHENTICATED_ROUTE_COPY = {
       id: "XN6KP9YG3r",
       description:
         "Document description for the page that makes memory entries from translated files",
+    },
+  },
+  translationMemoryCleanUp: {
+    title: {
+      defaultMessage: "Same text, different translations",
+      id: "cU8pTm3XzK",
+      description: "Document title for the page that cleans up texts with several translations",
+    },
+    description: {
+      defaultMessage: "Choose which translation of a text a translation memory suggests.",
+      id: "dK2wNq7VbE",
+      description:
+        "Document description for the page that cleans up texts with several translations",
+    },
+  },
+  translationMemoryOrphans: {
+    title: {
+      defaultMessage: "No longer in a project",
+      id: "hT4vR9sLwY",
+      description: "Document title for the page with memory entries whose text no project has",
+    },
+    description: {
+      defaultMessage: "Delete translation memory entries whose text is no longer in a project.",
+      id: "n8JcZ2mXqD",
+      description:
+        "Document description for the page with memory entries whose text no project has",
     },
   },
   translationMemorySettings: {

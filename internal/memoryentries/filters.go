@@ -33,8 +33,10 @@ type Filters struct {
 	ImportBatchID   string
 	// NeverSuggested is "true" for entries with no suggestion in the last six months.
 	NeverSuggested string
-	Sort           string
-	SortDir        string
+	// Orphan is one of OrphanReasons, for entries whose text no project has any more.
+	Orphan  string
+	Sort    string
+	SortDir string
 	// HideProvenance keeps Search away from what the reader may not see: who and which project an
 	// entry comes from. It is the server's to set. ParseFilters never does.
 	HideProvenance bool
@@ -54,6 +56,15 @@ const visibleSearchSQL = `e.management_search_vector @@ to_tsquery('simple', ?)
 		|| to_tsvector('simple', coalesce(e.external_key, ''))
 		|| jsonb_to_tsvector('simple', coalesce(e.metadata, '{}'::jsonb) - $KEYS::text[], '["string"]')) @@ to_tsquery('simple', ?)`
 
+// ReviewStatusArchived is the status of an entry put away by a clean up. It is never suggested, and
+// lists, exports and bulk actions leave it out unless they ask for it.
+const ReviewStatusArchived = "archived"
+
+// NotArchivedSQL leaves archived entries (alias e) out.
+const NotArchivedSQL = `e.review_status <> '` + ReviewStatusArchived + `'`
+
+var reviewStatuses = []string{"approved", "pending", "rejected", ReviewStatusArchived}
+
 // sorts are the values of an entry that a list can be ordered by.
 var sorts = []string{"created_at", "updated_at", "source_text", "target_text", "review_status", "suggested_count"}
 
@@ -72,19 +83,23 @@ func ParseFilters(query url.Values) (Filters, error) {
 		ModifiedTo:      strings.TrimSpace(query.Get("modifiedTo")),
 		ImportBatchID:   strings.ToLower(strings.TrimSpace(query.Get("importBatchId"))),
 		NeverSuggested:  strings.TrimSpace(query.Get("neverSuggested")),
+		Orphan:          strings.TrimSpace(query.Get("orphan")),
 		Sort:            strings.TrimSpace(query.Get("sort")),
 		SortDir:         strings.ToLower(strings.TrimSpace(query.Get("sortDir"))),
 	}
 	if len(filters.Search) > 200 {
 		return filters, ErrInvalidFilter
 	}
-	if filters.ReviewStatus != "" && filters.ReviewStatus != "approved" && filters.ReviewStatus != "pending" && filters.ReviewStatus != "rejected" {
+	if filters.ReviewStatus != "" && !slices.Contains(reviewStatuses, filters.ReviewStatus) {
 		return filters, ErrInvalidFilter
 	}
 	if filters.SameAsSource != "" && filters.SameAsSource != "true" {
 		return filters, ErrInvalidFilter
 	}
 	if filters.NeverSuggested != "" && filters.NeverSuggested != "true" {
+		return filters, ErrInvalidFilter
+	}
+	if filters.Orphan != "" && !slices.Contains(OrphanReasons, filters.Orphan) {
 		return filters, ErrInvalidFilter
 	}
 	if filters.CreatedByUserID != "" && !validID(filters.CreatedByUserID) {
@@ -159,12 +174,17 @@ func Where(memoryID string, readLocales []string, filters Filters) (string, []an
 	}
 	if filters.ReviewStatus != "" {
 		add(`e.review_status=?`, filters.ReviewStatus)
+	} else {
+		where += ` and ` + NotArchivedSQL
 	}
 	if filters.SameAsSource == "true" {
 		where += ` and e.source_text=e.target_text`
 	}
 	if filters.NeverSuggested == "true" {
 		where += neverSuggestedSQL
+	}
+	if filters.Orphan != "" {
+		add(`e.id in (select o.id from (`+OrphansSQL+`) o where o.reason=?)`, filters.Orphan)
 	}
 	if filters.Origin != "" {
 		add(`e.provenance=?`, filters.Origin)

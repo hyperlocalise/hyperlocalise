@@ -12,19 +12,21 @@
  */
 "use client";
 
-import { useState } from "react";
+import { useState, type ReactNode } from "react";
 import { useSearchParams } from "next/navigation";
 import { PlusIcon } from "@phosphor-icons/react";
 import { useQueryClient } from "@tanstack/react-query";
 import { FormattedMessage, useIntl } from "react-intl";
 
+import { buildProjectPath } from "@/components/app-shell/navigation-config";
 import { ReleasesIcon } from "@/components/ui/app-icons";
 import { Button } from "@/components/ui/button";
 import { useDoneMark } from "@/components/ui/done-mark";
 import { doneMarkMessages } from "@/components/ui/done-mark.messages";
-import { Box } from "@/components/ui/layout/box";
 import { Rows } from "@/components/ui/layout/rows";
-import { Title, TypographyP } from "@/components/ui/typography";
+import { PageHeader } from "@/components/ui/page-header";
+import { useCopy } from "@/components/ui/use-copy";
+import { hasUnreleasedChanges } from "@/packages/releases/browsing-distributions/distribution";
 import { DistributionList } from "@/packages/releases/browsing-distributions/distribution-list";
 import { distributionsMessages as messages } from "@/packages/releases/browsing-distributions/distributions.messages";
 import {
@@ -34,12 +36,14 @@ import {
   ReleasesLoadError,
   ReleasesLoadingRows,
 } from "@/packages/releases/browsing-distributions/releases-states";
+import { releasesStatesMessages } from "@/packages/releases/browsing-distributions/releases-states.messages";
 import {
   EMPTY_REVIEW_FILTERS,
   type ReviewFilters,
 } from "@/packages/releases/reviewing-releases/release-review";
 import { DistributionSettingsDialog } from "@/packages/releases/setting-up-distributions/distribution-settings-dialog";
 
+import { DistributionPath, ReleasesLink } from "./distribution-path";
 import {
   distributionsApi,
   isReleasesAccessDenied,
@@ -63,10 +67,13 @@ export function ReleaseDistributionsTab({
   organizationSlug,
   projectId,
   canManage,
+  views,
 }: {
   organizationSlug: string;
   projectId: string;
   canManage: boolean;
+  /** The views of the page, which start the line above the list. */
+  views?: ReactNode;
 }) {
   const intl = useIntl();
   const queryClient = useQueryClient();
@@ -93,6 +100,7 @@ export function ReleaseDistributionsTab({
   const listQuery = useOtaDistributionsQuery(organizationSlug, projectId);
 
   const done = useDoneMark();
+  const { copy } = useCopy();
 
   const invalidate = () => invalidateReleaseData(queryClient, param);
 
@@ -107,7 +115,8 @@ export function ReleaseDistributionsTab({
     setSelection({ urlKey, location: next });
     const url = new URL(window.location.href);
     writeDistributionLocation(url.searchParams, next);
-    window.history.replaceState(window.history.state, "", url);
+    // Each is a page of its own, so the browser's Back leaves it again.
+    window.history.pushState(null, "", url);
   }
 
   function openDetail(distributionId: string | null) {
@@ -131,33 +140,49 @@ export function ReleaseDistributionsTab({
       ? undefined
       : distributions.find((distribution) => distribution.id === detailId);
   const createButton = canManage ? (
-    <Button type="button" size="sm" onClick={() => setIsCreateOpen(true)}>
+    <Button
+      type="button"
+      size="sm"
+      // A distribution that waits for a release has the solid button.
+      variant={distributions.some(hasUnreleasedChanges) ? "outline" : "default"}
+      onClick={() => setIsCreateOpen(true)}
+    >
       <PlusIcon data-icon="inline-start" />
       <FormattedMessage {...messages.addButton} />
     </Button>
   ) : null;
 
-  let body;
-  if (listQuery.isPending) {
-    body = <ReleasesLoadingRows />;
-  } else if (listQuery.isError && (!listQuery.data || isReleasesAccessDenied(listQuery.error))) {
-    body = isReleasesAccessDenied(listQuery.error) ? (
+  const detailHref = (distributionId: string) =>
+    `${buildProjectPath(organizationSlug, projectId, "releases")}${distributionLocationSearch({
+      distributionId,
+      view: "overview",
+      releaseId: null,
+    })}`;
+
+  // A failed reload keeps what is here.
+  const isMissing = !listQuery.data || isReleasesAccessDenied(listQuery.error);
+  const loadState = listQuery.isPending ? (
+    <ReleasesLoadingRows />
+  ) : listQuery.isError && isMissing ? (
+    isReleasesAccessDenied(listQuery.error) ? (
       <ReleasesAccessDenied />
     ) : (
       <ReleasesLoadError onRetry={() => void listQuery.refetch()} />
-    );
-  } else if (detail) {
+    )
+  ) : undefined;
+
+  let body;
+  if (detail && !loadState) {
     body = (
       <WorkspaceDistributionDetail
         key={detail.id}
         scope={param}
         distribution={detail}
-        data={listQuery.data}
+        data={listQuery.data!}
         canManage={canManage}
         view={location.view}
         releaseId={location.releaseId}
         onNavigate={(to) => openLocation({ ...to, distributionId: detail.id })}
-        onBack={() => openDetail(null)}
         onOpenSettings={() => setSettingsId(detail.id)}
         settingsMark={done.markAt(detail.id)}
         onReview={() => updateReview(detail.id, EMPTY_REVIEW_FILTERS)}
@@ -166,59 +191,74 @@ export function ReleaseDistributionsTab({
     );
   } else if (detailId !== null) {
     body = (
-      <ReleasesEmpty
-        icon={ReleasesIcon}
-        title={<FormattedMessage {...messages.notFoundTitle} />}
-        description={<FormattedMessage {...messages.notFoundDescription} />}
-        action={
-          <Button type="button" size="sm" variant="outline" onClick={() => openDetail(null)}>
-            <FormattedMessage {...messages.showAll} />
-          </Button>
-        }
-      />
-    );
-  } else if (distributions.length === 0) {
-    body = (
-      <ReleasesFirstUse
-        title={<FormattedMessage {...messages.emptyTitle} />}
-        description={
-          canManage ? (
-            <FormattedMessage {...messages.emptyDescription} />
-          ) : (
-            <FormattedMessage {...messages.emptyReadOnlyDescription} />
-          )
-        }
-        action={createButton}
-      />
+      <>
+        <DistributionPath
+          scope={param}
+          name={listQuery.isPending ? undefined : intl.formatMessage(messages.notFoundTitle)}
+          isLoading={listQuery.isPending}
+          distributionHref={detailHref(detailId)}
+          page={undefined}
+        />
+        {loadState ?? (
+          <ReleasesEmpty
+            icon={ReleasesIcon}
+            title={<FormattedMessage {...messages.notFoundTitle} />}
+            description={<FormattedMessage {...messages.notFoundDescription} />}
+            action={
+              <Button type="button" size="sm" variant="outline" onClick={() => openDetail(null)}>
+                <FormattedMessage {...messages.showAll} />
+              </Button>
+            }
+          />
+        )}
+      </>
     );
   } else {
     body = (
-      <DistributionList
-        distributions={distributions}
-        canManage={canManage}
-        renderMark={(distribution) => done.markAt(distribution.id)}
-        onOpen={(distribution) => openDetail(distribution.id)}
-        onOpenSettings={(distribution) => setSettingsId(distribution.id)}
-        onReview={(distribution) => updateReview(distribution.id, EMPTY_REVIEW_FILTERS)}
-      />
+      <>
+        <PageHeader title={intl.formatMessage(releasesStatesMessages.pageTitle)} />
+        <DistributionList
+          distributions={distributions}
+          canManage={canManage}
+          views={views}
+          createAction={createButton}
+          instead={
+            loadState ??
+            (distributions.length > 0 ? undefined : (
+              <ReleasesFirstUse
+                title={<FormattedMessage {...messages.emptyTitle} />}
+                description={
+                  canManage ? (
+                    <FormattedMessage {...messages.emptyDescription} />
+                  ) : (
+                    <FormattedMessage {...messages.emptyReadOnlyDescription} />
+                  )
+                }
+                action={createButton}
+              />
+            ))
+          }
+          renderMark={(distribution) => done.markAt(distribution.id)}
+          distributionLink={(distribution) => (
+            <ReleasesLink
+              href={detailHref(distribution.id)}
+              onOpen={() => openDetail(distribution.id)}
+            />
+          )}
+          onCopyUrl={async ({ id, manifestUrl }) => {
+            if (manifestUrl && (await copy(manifestUrl))) {
+              done.show(intl.formatMessage(messages.copied), id);
+            }
+          }}
+          onOpenSettings={(distribution) => setSettingsId(distribution.id)}
+          onReview={(distribution) => updateReview(distribution.id, EMPTY_REVIEW_FILTERS)}
+        />
+      </>
     );
   }
 
   return (
-    <Rows tagName="section" spacing="2u" aria-labelledby="releases-distributions-heading">
-      {/* The detail has its own heading and actions. */}
-      <div className={detail ? "sr-only" : "flex flex-wrap items-start justify-between gap-3"}>
-        <Box display="grid" spacing="0.5u">
-          <Title tagName="h2" id="releases-distributions-heading" typographyRole="group-title">
-            <FormattedMessage {...messages.title} />
-          </Title>
-          <TypographyP size="small" tone="subtle">
-            <FormattedMessage {...messages.description} />
-          </TypographyP>
-        </Box>
-        {distributions.length > 0 && !detail ? createButton : null}
-      </div>
-
+    <Rows spacing="2u">
       {/* A failed reload keeps the page: an open dialog may hold the only copy of its result. */}
       {listQuery.isError && listQuery.data && !isReleasesAccessDenied(listQuery.error) ? (
         <ReleasesLoadError size="compact" onRetry={() => void listQuery.refetch()} />

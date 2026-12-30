@@ -1203,14 +1203,9 @@ export class ContentEditorWorkspaceOrchestrator {
     }
   }
 
-  beginReview(options?: { includeAi?: boolean; showFormatChecksLoading?: boolean }): number {
+  beginReview(): number {
     this.reviewSequence += 1;
-    if (options?.includeAi) {
-      this.intelligenceState.setGeneratingAiRecommendation(true);
-    }
-    if (options?.showFormatChecksLoading) {
-      this.intelligenceState.setRunningFormatChecks(true);
-    }
+    this.intelligenceState.setRunningFormatChecks(true);
     return this.reviewSequence;
   }
 
@@ -1246,18 +1241,9 @@ export class ContentEditorWorkspaceOrchestrator {
     this.intelligenceState.clearFormatCheckLoading();
   }
 
-  setReviewPhaseLoading(sequence: number, phase: "ai" | "formatChecks", loading: boolean): void {
-    if (!this.isReviewCurrent(sequence)) {
-      return;
-    }
-
-    switch (phase) {
-      case "ai":
-        this.intelligenceState.setGeneratingAiRecommendation(loading);
-        break;
-      case "formatChecks":
-        this.intelligenceState.setRunningFormatChecks(loading);
-        break;
+  completeReview(sequence: number): void {
+    if (this.isReviewCurrent(sequence)) {
+      this.intelligenceState.setRunningFormatChecks(false);
     }
   }
 

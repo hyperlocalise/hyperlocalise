@@ -462,6 +462,69 @@ jobs:
             echo "- Commit: \`${GITHUB_SHA}\`"
           } >> "${GITHUB_STEP_SUMMARY}"
 
+  iris_generation_deploy:
+    name: Build and deploy iris-generation Lambda
+    if: github.ref == 'refs/heads/prod'
+    runs-on: blacksmith-4vcpu-ubuntu-2404
+    timeout-minutes: 20
+    concurrency:
+      group: lambda-deploy-iris-generation-${{ github.ref }}
+      cancel-in-progress: true
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          fetch-depth: 0
+
+      - name: Ensure push deploy is not superseded
+        uses: ./.github/actions/ensure-deploy-main-tip
+        with:
+          event-name: ${{ github.event_name }}
+
+      - name: Bootstrap Go toolchain
+        uses: ./.github/actions/go-bootstrap
+        with:
+          go-version-file: go.mod
+
+      - name: Test iris-generation Lambda
+        run: go test ./apps/go-svc -run Iris
+
+      - name: Configure AWS credentials
+        uses: aws-actions/configure-aws-credentials@789683517d297d8e6dae7a179e3ab5483a61a739 # v6
+        with:
+          role-to-assume: ${{ env.AWS_DEPLOY_ROLE_ARN }}
+          aws-region: ${{ env.AWS_REGION }}
+          role-session-name: github-actions-lambda-deploy
+
+      - name: Build and deploy iris-generation Lambda artifact
+        id: deploy
+        uses: ./.github/actions/deploy-lambda-artifact
+        with:
+          bucket-parameter-name: ${{ env.LAMBDA_ARTIFACT_BUCKET_PARAMETER_NAME }}
+          function-parameter-name: /hyperlocalise/prod/lambda/file-translation-iris-generation/function_name
+          build-command: make build-iris-generation-lambda
+          binary-path: dist/iris-generation-lambda/bootstrap
+          s3-key: file-translation-iris-generation/bootstrap.zip
+
+      - name: Summarize iris-generation deployment
+        shell: bash
+        env:
+          S3_URI: ${{ steps.deploy.outputs.s3-uri }}
+          VERSION_ID: ${{ steps.deploy.outputs.version-id }}
+          FUNCTION_NAME: ${{ steps.deploy.outputs.function-name }}
+          UPDATE: ${{ steps.deploy.outputs.update }}
+        run: |
+          {
+            echo "## Iris-generation Lambda deployed"
+            echo
+            echo "- Function: \`${FUNCTION_NAME}\`"
+            echo "- Object: \`${S3_URI}\`"
+            echo "- Version: \`${VERSION_ID}\`"
+            echo "- Update: \`${UPDATE}\`"
+            echo "- Commit: \`${GITHUB_SHA}\`"
+          } >> "${GITHUB_STEP_SUMMARY}"
+
   memory_match_deploy:
     name: Build and deploy memory-match Lambda
     if: github.ref == 'refs/heads/prod'
@@ -659,6 +722,8 @@ jobs:
 
   file_translation_prepare_deploy:
     name: Build and deploy file-translation-prepare Lambda
+    # Prepare leaves out the strings that are already translated. The others must know that first.
+    needs: [file_translation_chunk_deploy, file_translation_finish_deploy]
     if: github.ref == 'refs/heads/prod'
     runs-on: blacksmith-4vcpu-ubuntu-2404
     timeout-minutes: 20

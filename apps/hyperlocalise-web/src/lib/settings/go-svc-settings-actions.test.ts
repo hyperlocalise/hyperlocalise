@@ -12,6 +12,7 @@
  */
 import { beforeEach, describe, expect, it, vi } from "vite-plus/test";
 
+import { env } from "@/lib/env";
 import { err, ok } from "@/lib/primitives/result/results";
 
 import { runGoSvcSettingsAction } from "./go-svc-settings-actions";
@@ -75,6 +76,21 @@ describe("runGoSvcSettingsAction", () => {
       status: 404,
       body: { error: "webhook_endpoint_not_found" },
     });
+  });
+
+  it.each([
+    ["whsec_test", true],
+    [undefined, false],
+  ])("says whether auto top-up can be turned on with the secret %s", async (secret, ready) => {
+    const original = env.AUTUMN_WEBHOOK_SECRET;
+    Object.assign(env, { AUTUMN_WEBHOOK_SECRET: secret });
+    try {
+      expect(
+        await runGoSvcSettingsAction("read_auto_topup_readiness", { organizationId: "org" }),
+      ).toEqual({ status: 200, body: { result: { ready } } });
+    } finally {
+      Object.assign(env, { AUTUMN_WEBHOOK_SECRET: original });
+    }
   });
 
   it("reads one Slack channel, and says why it can't", async () => {

@@ -118,7 +118,9 @@ export type FileTranslationSegmentStatus =
 
 /**
  * One string in one locale of a pipeline job, with the one outcome it ends with. Statuses only
- * move forward, so a repeated delivery or a retried step never changes a settled string.
+ * move forward, so a repeated delivery or a retried step never changes a settled string. A string
+ * that was already translated in the project has no row: the job leaves it alone, and the finished
+ * file takes its text from the project.
  */
 export const fileTranslationSegments = pgTable(
   "file_translation_segments",
@@ -136,7 +138,7 @@ export const fileTranslationSegments = pgTable(
     tmScore: integer("tm_score"),
     approved: boolean("approved").notNull().default(false),
     locked: boolean("locked").notNull().default(false),
-    // A project translation the job keeps even if it breaks a custom placeholder.
+    // Only on jobs planned when project translations were still copied here. Not written any more.
     projectApproved: boolean("project_approved").notNull().default(false),
     // Times this string was sent to the model.
     attempts: integer("attempts").notNull().default(0),
@@ -146,6 +148,10 @@ export const fileTranslationSegments = pgTable(
     // joblifecycle's causes). A pending string keeps its last model error here.
     failureCode: text("failure_code"),
     chunkId: uuid("chunk_id"),
+    // Whether the project took this string while the job was still translating. Null when it was not
+    // offered yet. The finish step leaves out the strings that are already saved, and offers the
+    // others.
+    projectSaved: boolean("project_saved"),
     // The similar translations the model saw with this string (promptctx.TranslationExample in
     // Go), closest first. Null when it saw none, or on jobs from before this column.
     examples: jsonb("examples").$type<Array<{ source: string; target: string; score?: number }>>(),
@@ -159,6 +165,12 @@ export const fileTranslationSegments = pgTable(
       table.status,
     ),
     index("idx_file_translation_segments_chunk").on(table.chunkId),
+    // Finished strings to save while the job is translating.
+    index("idx_file_translation_segments_unsaved")
+      .on(table.jobId, table.locale)
+      .where(
+        sql`${table.projectSaved} is null and ${table.status} in ('prefilled', 'accepted', 'review')`,
+      ),
     check(
       "file_translation_segments_status_check",
       sql`${table.status} in ('pending', 'prefilled', 'accepted', 'review', 'held', 'failed')`,

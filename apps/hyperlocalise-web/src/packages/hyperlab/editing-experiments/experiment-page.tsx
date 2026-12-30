@@ -19,12 +19,15 @@ import { FormattedMessage, useIntl } from "react-intl";
 import { LockedNote } from "@/components/ui/locked";
 import { useDoneMark } from "@/components/ui/done-mark";
 import { doneMarkMessages } from "@/components/ui/done-mark.messages";
+import { Box } from "@/components/ui/layout/box";
 import { Row } from "@/components/ui/layout/row";
 import { Rows } from "@/components/ui/layout/rows";
+import { LoadingFields } from "@/components/ui/loading-shapes";
 import { SaveForm } from "@/components/ui/save-form";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { TypographyP } from "@/components/ui/typography";
 import { ViewOnlyFields } from "@/components/ui/view-only-fields";
+import { VisuallyHidden } from "@/components/ui/visually-hidden";
 import type { HyperlabAudience } from "@/packages/hyperlab/building-audiences/audience";
 import type { HyperlabAssignment, HyperlabFlag } from "@/packages/hyperlab/editing-flags/flag";
 import type {
@@ -44,7 +47,6 @@ import { HyperlabStatusBadge } from "@/packages/hyperlab/running-experiments/sta
 import { formatScheduleRange } from "@/packages/hyperlab/scheduling-experiments/experiment-schedule";
 import { HyperlabLoadError } from "@/packages/hyperlab/showing-pages/load-error";
 import type { Loaded } from "@/packages/hyperlab/showing-pages/loaded";
-import { HyperlabLoadingRows } from "@/packages/hyperlab/showing-pages/loading-rows";
 import { HyperlabPageShell } from "@/packages/hyperlab/showing-pages/page-shell";
 import { HyperlabAllocationBar } from "@/packages/hyperlab/splitting-traffic/allocation-bar";
 
@@ -171,159 +173,175 @@ export const HyperlabExperimentPage = observer(function HyperlabExperimentPage({
         ) : null
       }
     >
-      <SaveForm
-        spacing="2u"
-        changes={store.changed.size}
-        isWrong={mistakes.variants + mistakes.traffic > 0}
-        mistakesElsewhere={
-          (tab === "variants" ? 0 : mistakes.variants) + (tab === "traffic" ? 0 : mistakes.traffic)
-        }
-        onWrong={() => {
-          if (
-            tab === "traffic"
-              ? mistakes.traffic === 0
-              : tab !== "variants" || mistakes.variants === 0
-          ) {
-            setTab(mistakes.variants > 0 ? "variants" : "traffic");
+      <Box maxWidth="article">
+        <SaveForm
+          spacing="2u"
+          changes={store.changed.size}
+          isWrong={mistakes.variants + mistakes.traffic > 0}
+          mistakesElsewhere={
+            (tab === "variants" ? 0 : mistakes.variants) +
+            (tab === "traffic" ? 0 : mistakes.traffic)
           }
-        }}
-        onSave={() => save.start(undefined)}
-        onDiscard={() => {
-          failure.clear();
-          store.discardChanges();
-        }}
-        pending={save.isPending}
-        done={saved.labelAt()}
-        failure={failure.notice}
-      >
-        {detail.error ? <HyperlabLoadError error={detail.error} onRetry={detail.onRetry} /> : null}
-        {detail.isPending ? <HyperlabLoadingRows /> : null}
-        {experiment ? (
-          <>
-            <TypographyP size="small" tone="subtle">
-              {formatScheduleRange(
-                experiment.startAt,
-                experiment.endAt,
-                experiment.timezone || "UTC",
-                intl.locale,
-              )}
-            </TypographyP>
-            {!canWrite || experiment.status === "archived" ? (
-              canWrite ? (
-                <LockedNote
-                  kind="locked"
-                  title={<FormattedMessage {...messages.archivedNoticeTitle} />}
-                >
-                  <FormattedMessage {...messages.archivedNotice} />
-                </LockedNote>
-              ) : (
-                <LockedNote kind="viewOnly">
-                  <FormattedMessage {...messages.readOnlyNotice} />
-                </LockedNote>
-              )
-            ) : null}
-            <OpenProblems
-              renderIssueLink={renderIssueLink}
-              experiment={experiment}
-              issues={readiness.data?.issues ?? []}
-            />
-            {readiness.error ? (
-              <HyperlabLoadError
-                size="compact"
-                error={readiness.error}
-                onRetry={readiness.onRetry}
+          onWrong={() => {
+            if (
+              tab === "traffic"
+                ? mistakes.traffic === 0
+                : tab !== "variants" || mistakes.variants === 0
+            ) {
+              setTab(mistakes.variants > 0 ? "variants" : "traffic");
+            }
+          }}
+          onSave={() => save.start(undefined)}
+          onDiscard={() => {
+            failure.clear();
+            store.discardChanges();
+          }}
+          pending={save.isPending}
+          done={saved.labelAt()}
+          failure={failure.notice}
+        >
+          {detail.error ? (
+            <HyperlabLoadError error={detail.error} onRetry={detail.onRetry} />
+          ) : null}
+          {detail.isPending ? <LoadingFields fields={5} /> : null}
+          {experiment ? (
+            <>
+              <TypographyP size="small" tone="subtle">
+                {formatScheduleRange(
+                  experiment.startAt,
+                  experiment.endAt,
+                  experiment.timezone || "UTC",
+                  intl.locale,
+                )}
+              </TypographyP>
+              {!canWrite || experiment.status === "archived" ? (
+                canWrite ? (
+                  <LockedNote
+                    kind="locked"
+                    title={<FormattedMessage {...messages.archivedNoticeTitle} />}
+                  >
+                    <FormattedMessage {...messages.archivedNotice} />
+                  </LockedNote>
+                ) : (
+                  <LockedNote kind="viewOnly">
+                    <FormattedMessage {...messages.readOnlyNotice} />
+                  </LockedNote>
+                )
+              ) : null}
+              <OpenProblems
+                renderIssueLink={renderIssueLink}
+                experiment={experiment}
+                issues={readiness.data?.issues ?? []}
               />
-            ) : null}
-            {failedList ? (
-              <HyperlabLoadError
-                size="compact"
-                error={failedList.error}
-                onRetry={() => lists.forEach((list) => list.onRetry())}
-              />
-            ) : null}
-            <Tabs value={tab} onValueChange={(value) => setTab(String(value))}>
-              <TabsList variant="line">
-                <TabsTrigger value="variants">
-                  <FormattedMessage {...messages.tabVariants} />
-                </TabsTrigger>
-                <TabsTrigger value="traffic">
-                  <FormattedMessage {...messages.tabTraffic} />
-                </TabsTrigger>
-                <TabsTrigger value="activity">
-                  <FormattedMessage {...messages.tabActivity} />
-                </TabsTrigger>
-              </TabsList>
-              <TabsContent value="variants">
-                <Rows spacing="2u">
-                  <HyperlabAllocationBar
-                    rolloutPercentage={experiment.rolloutPercentage}
-                    variants={variants}
-                  />
-                  <Row spacing="1.5u" align="spaceBetween" alignY="center">
-                    <Row spacing="1u" alignY="center">
-                      <TypographyP weight="medium">
-                        <FormattedMessage {...messages.variantsTitle} />
-                      </TypographyP>
-                      {done.markAt()}
-                    </Row>
-                    {canEdit && isAb ? (
-                      <AddVariantDialog
-                        variants={variants}
-                        isActive={experiment.status === "active"}
-                        onAdd={(variant) => changes.addVariant(variant)}
-                        onReload={onReload}
-                        onAdded={(variantId) =>
-                          done.show(intl.formatMessage(doneMarkMessages.added), variantId)
-                        }
-                      />
-                    ) : null}
-                  </Row>
-                  {variants.length === 0 ? (
-                    <TypographyP size="small" tone="subtle">
-                      <FormattedMessage {...messages.noVariants} />
-                    </TypographyP>
-                  ) : (
-                    <ViewOnlyFields when={!canEdit}>
-                      {variants.map((variant) => (
-                        <HyperlabVariantCard
-                          key={variant.id}
-                          store={store}
-                          changes={changes}
-                          renderPackLink={renderPackLink}
-                          variant={variant}
-                          flags={flags}
-                          assignments={assignmentsByVariant.get(variant.id) ?? EMPTY_ASSIGNMENTS}
-                          distributions={distributions}
-                          canEdit={canEdit}
-                          isAb={isAb}
-                          hasSiblings={variants.length > 1}
-                          isNew={done.labelAt(variant.id) !== null}
-                          onReload={onReload}
-                          onDeleted={() => done.show(intl.formatMessage(doneMarkMessages.removed))}
+              {readiness.error ? (
+                <HyperlabLoadError
+                  size="compact"
+                  error={readiness.error}
+                  onRetry={readiness.onRetry}
+                />
+              ) : null}
+              {failedList ? (
+                <HyperlabLoadError
+                  size="compact"
+                  error={failedList.error}
+                  onRetry={() => lists.forEach((list) => list.onRetry())}
+                />
+              ) : null}
+              <Tabs value={tab} onValueChange={(value) => setTab(String(value))}>
+                <TabsList variant="line">
+                  <TabsTrigger value="variants">
+                    <FormattedMessage {...messages.tabVariants} />
+                  </TabsTrigger>
+                  <TabsTrigger value="traffic">
+                    <FormattedMessage {...messages.tabTraffic} />
+                  </TabsTrigger>
+                  <TabsTrigger value="activity">
+                    <FormattedMessage {...messages.tabActivity} />
+                  </TabsTrigger>
+                </TabsList>
+                <TabsContent value="variants">
+                  <Box paddingTop="1u">
+                    <Rows spacing="4u">
+                      <Rows spacing="2u">
+                        {/* The tab says it for people who see the page. */}
+                        <VisuallyHidden tagName="h2">
+                          <FormattedMessage {...messages.variantsTitle} />
+                        </VisuallyHidden>
+                        <HyperlabAllocationBar
+                          rolloutPercentage={experiment.rolloutPercentage}
+                          variants={variants}
                         />
-                      ))}
+                        {variants.length === 0 ? (
+                          <TypographyP size="small" tone="subtle">
+                            <FormattedMessage {...messages.noVariants} />
+                          </TypographyP>
+                        ) : (
+                          <ViewOnlyFields when={!canEdit}>
+                            {variants.map((variant) => (
+                              <HyperlabVariantCard
+                                key={variant.id}
+                                store={store}
+                                changes={changes}
+                                renderPackLink={renderPackLink}
+                                variant={variant}
+                                flags={flags}
+                                assignments={
+                                  assignmentsByVariant.get(variant.id) ?? EMPTY_ASSIGNMENTS
+                                }
+                                distributions={distributions}
+                                canEdit={canEdit}
+                                isAb={isAb}
+                                hasSiblings={variants.length > 1}
+                                isNew={done.labelAt(variant.id) !== null}
+                                onReload={onReload}
+                                onDeleted={() =>
+                                  done.show(intl.formatMessage(doneMarkMessages.removed))
+                                }
+                              />
+                            ))}
+                          </ViewOnlyFields>
+                        )}
+                        <Row spacing="1u" alignY="center">
+                          {canEdit && isAb ? (
+                            <AddVariantDialog
+                              variants={variants}
+                              isActive={experiment.status === "active"}
+                              onAdd={(variant) => changes.addVariant(variant)}
+                              onReload={onReload}
+                              onAdded={(variantId) =>
+                                done.show(intl.formatMessage(doneMarkMessages.added), variantId)
+                              }
+                            />
+                          ) : null}
+                          {done.markAt()}
+                        </Row>
+                      </Rows>
+                      {isAb ? packComparison : null}
+                    </Rows>
+                  </Box>
+                </TabsContent>
+                <TabsContent value="traffic">
+                  <Box paddingTop="1u">
+                    <ViewOnlyFields when={!canEdit}>
+                      <HyperlabTrafficTab
+                        store={store}
+                        audiences={audiences}
+                        renderAudienceLink={renderAudienceLink}
+                        experiment={experiment}
+                        variants={variants}
+                        canEdit={canEdit}
+                      />
                     </ViewOnlyFields>
-                  )}
-                  {isAb ? packComparison : null}
-                </Rows>
-              </TabsContent>
-              <TabsContent value="traffic">
-                <ViewOnlyFields when={!canEdit}>
-                  <HyperlabTrafficTab
-                    store={store}
-                    audiences={audiences}
-                    renderAudienceLink={renderAudienceLink}
-                    experiment={experiment}
-                    variants={variants}
-                    canEdit={canEdit}
-                  />
-                </ViewOnlyFields>
-              </TabsContent>
-              <TabsContent value="activity">{activity}</TabsContent>
-            </Tabs>
-          </>
-        ) : null}
-      </SaveForm>
+                  </Box>
+                </TabsContent>
+                <TabsContent value="activity">
+                  <Box paddingTop="1u">{activity}</Box>
+                </TabsContent>
+              </Tabs>
+            </>
+          ) : null}
+        </SaveForm>
+      </Box>
     </HyperlabPageShell>
   );
 });

@@ -18,6 +18,7 @@ import { createHmac, randomUUID } from "node:crypto";
 
 import { and, count, desc, eq, isNull, or } from "drizzle-orm";
 import type { Page } from "playwright";
+import type { MessageDescriptor } from "react-intl";
 import { expect, vi } from "vite-plus/test";
 
 import { webhooksPageContentMessages as messages } from "@/packages/workspace/sending-webhooks/webhooks.messages";
@@ -272,11 +273,7 @@ export function retryDelayMinutes({
 
 /** The deliveries that the open settings page shows. */
 export function deliveryRows(page: Page) {
-  // The innermost items: the endpoint is a list item around them.
-  return page
-    .getByTestId("page-webhooks")
-    .getByRole("listitem")
-    .filter({ hasNot: page.getByRole("listitem") });
+  return page.getByTestId("page-webhooks").getByRole("listitem");
 }
 
 /** Waits until the open settings page says that the test event did not arrive, and why. */
@@ -287,11 +284,19 @@ export async function expectTestFailed(page: Page, reason: string) {
     .waitFor({ state: "visible", timeout: UI_TIMEOUT_MS });
 }
 
+/** Picks something from the menu of the only endpoint on the open settings page. */
+export async function pickFromEndpointMenu(page: Page, item: MessageDescriptor) {
+  await page
+    .getByRole("button", { name: uiText(messages.actionsFor, { url: "" }) })
+    .click({ timeout: UI_TIMEOUT_MS });
+  await page
+    .getByRole("menuitem", { name: uiText(item), exact: true })
+    .click({ timeout: UI_TIMEOUT_MS });
+}
+
 /** Opens an endpoint's recent deliveries on the open settings page, and returns their rows. */
 export async function openRecentDeliveries(page: Page) {
-  await page
-    .getByRole("button", { name: uiText(messages.showDeliveries), exact: true })
-    .click({ timeout: UI_TIMEOUT_MS });
+  await pickFromEndpointMenu(page, messages.showDeliveries);
   const rows = deliveryRows(page);
   await rows.first().waitFor({ state: "visible", timeout: UI_TIMEOUT_MS });
   return rows;

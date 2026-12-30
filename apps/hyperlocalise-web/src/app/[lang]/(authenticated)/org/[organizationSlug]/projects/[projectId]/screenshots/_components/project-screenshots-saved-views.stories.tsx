@@ -15,14 +15,14 @@ import { http, HttpResponse } from "msw";
 import { useState } from "react";
 import { expect, fn, userEvent } from "storybook/test";
 
+import { DEFAULT_GALLERY_QUERY } from "@/packages/screenshots/describing-screenshots/gallery";
 import {
-  projectScreenshotFilesFixture,
-  projectScreenshotsFixture,
-} from "@/packages/screenshots/managing-screenshots/screenshots.fixture";
-import {
-  DEFAULT_PROJECT_SCREENSHOTS_QUERY,
-  ScreenshotsPage,
-} from "@/packages/screenshots/managing-screenshots/screenshots-page";
+  galleryCoverageFixture,
+  galleryFactsFixture,
+  galleryFilesFixture,
+  galleryItemsFixture,
+} from "@/packages/screenshots/managing-screenshots/gallery.fixture";
+import { ScreenshotsPage } from "@/packages/screenshots/managing-screenshots/screenshots-page";
 
 import { useProjectScreenshotsSavedViews } from "./use-project-screenshots-saved-views";
 
@@ -36,12 +36,17 @@ const meta = {
     isLoading: false,
     isError: false,
     onRetry: fn(),
-    screenshots: projectScreenshotsFixture,
-    total: projectScreenshotsFixture.length,
+    items: galleryItemsFixture,
+    ...galleryFactsFixture,
+    coverage: galleryCoverageFixture,
+    openId: null,
+    onOpenItem: fn(),
+    renderPanel: () => null,
+    onTagStrings: fn(),
     pageSize: 48,
-    query: DEFAULT_PROJECT_SCREENSHOTS_QUERY,
+    query: DEFAULT_GALLERY_QUERY,
     onQueryChange: fn(),
-    files: projectScreenshotFilesFixture,
+    files: galleryFilesFixture,
     matchStatusById: {},
     selectedIds: new Set<string>(),
     onSelectedIdsChange: fn(),

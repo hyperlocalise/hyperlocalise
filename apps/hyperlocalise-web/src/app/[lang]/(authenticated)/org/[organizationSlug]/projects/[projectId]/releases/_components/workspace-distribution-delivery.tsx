@@ -12,6 +12,7 @@
  */
 "use client";
 
+import type { ComponentProps } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import { useIntl } from "react-intl";
 
@@ -49,9 +50,12 @@ export function WorkspaceDistributionDelivery({
   scope,
   distribution,
   canEdit,
-  onOpenMapping,
+  next,
+  renderEditorLink,
+  mappingLink,
   onChanged,
-}: DeliveryProps & { onOpenMapping: () => void }) {
+}: DeliveryProps &
+  Pick<ComponentProps<typeof DistributionDelivery>, "next" | "renderEditorLink" | "mappingLink">) {
   const intl = useIntl();
   const queryClient = useQueryClient();
   const query = useDeliveryQuery(scope, distribution.id);
@@ -81,14 +85,16 @@ export function WorkspaceDistributionDelivery({
     <DistributionDelivery
       distributionName={distribution.name}
       delivery={query.data}
+      next={next}
       canEdit={canEdit}
+      renderEditorLink={renderEditorLink}
       renderWithImpact={(render) => (
         <WithDistributionImpact scope={scope} distributionId={distribution.id}>
           {render}
         </WithDistributionImpact>
       )}
       renderExperimentLink={experimentLink(scope.organizationSlug)}
-      onOpenMapping={onOpenMapping}
+      mappingLink={mappingLink}
       onChangeLocale={changeLocale}
     />
   );
@@ -99,12 +105,10 @@ export function WorkspaceLanguageMapping({
   scope,
   distribution,
   canEdit,
-  onBack,
   onOpenSettings,
   onReview,
   onChanged,
 }: DeliveryProps & {
-  onBack: () => void;
   onOpenSettings: () => void;
   onReview: () => void;
 }) {
@@ -127,7 +131,6 @@ export function WorkspaceLanguageMapping({
     <LanguageMapping
       delivery={query.data}
       canEdit={canEdit}
-      onBack={onBack}
       onOpenSettings={onOpenSettings}
       onReview={onReview}
       onSaveRule={(rule: MappingRule) =>

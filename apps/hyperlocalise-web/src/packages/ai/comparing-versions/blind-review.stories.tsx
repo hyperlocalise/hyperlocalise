@@ -38,6 +38,7 @@ type Story = StoryObj<typeof meta>;
 export const Default: Story = {
   play: async ({ canvas, userEvent, args }) => {
     await expect(canvas.getByText("7 strings compared")).toBeInTheDocument();
+    await expect(canvas.getByText("account.welcome_back")).toBeInTheDocument();
     await userEvent.click(canvas.getByRole("button", { name: /The second is better/ }));
     await expect(args.onChoose).toHaveBeenLastCalledWith(blindPairs[0], "second");
     await userEvent.keyboard("3");
@@ -61,6 +62,15 @@ export const NoneLeft: Story = {
   args: { pair: null, comparedCount: 50 },
   play: async ({ canvas }) => {
     await expect(canvas.getByRole("link", { name: "Open the eval" })).toBeInTheDocument();
+  },
+};
+
+/** For a reviewer, who can't open the result. */
+export const NoneLeftForReviewers: Story = {
+  args: { pair: null, comparedCount: 50, evalLink: undefined },
+  play: async ({ canvas }) => {
+    await expect(canvas.getByText(/Your choices help your team/)).toBeInTheDocument();
+    await expect(canvas.queryByRole("link")).not.toBeInTheDocument();
   },
 };
 

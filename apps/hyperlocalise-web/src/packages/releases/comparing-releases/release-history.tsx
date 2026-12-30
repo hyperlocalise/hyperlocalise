@@ -12,6 +12,7 @@
  */
 "use client";
 
+import type { ReactNode } from "react";
 import { FormattedMessage, useIntl } from "react-intl";
 
 import { NextIcon } from "@/components/ui/app-icons";
@@ -27,7 +28,7 @@ import { RowName } from "@/components/ui/row-name";
 import { StatusBadge, statusSortValue, type StatusKind } from "@/components/ui/status-badge";
 import { TableColumnsMenu } from "@/components/ui/table-columns-menu";
 import { useTableLayout } from "@/components/ui/use-table-layout";
-import { Text, Title, TypographyP } from "@/components/ui/typography";
+import { Title, TypographyP } from "@/components/ui/typography";
 import {
   ViewToolbar,
   ViewToolbarActiveFilters,
@@ -52,31 +53,30 @@ import { NothingFound } from "@/components/ui/nothing-found";
 
 type FilterField = "publishedBy" | "dates";
 
-/** A release's number, and whether apps get it. */
-export function ReleaseName({
+/** Whether apps get a release, got it before, or never did. */
+export function ReleaseStatusBadge({
   release,
 }: {
-  release: Pick<ReleaseSummary, "sequence" | "isLive" | "status">;
+  release: Pick<ReleaseSummary, "isLive" | "status">;
 }) {
+  const kind = releaseStatusKind(release);
   return (
-    <Box tagName="span" display="inline-flex" flexWrap="wrap" alignY="center" spacing="1u">
-      <Text tagName="span" weight="medium" size="inherit">
-        <FormattedMessage {...messages.releaseName} values={{ sequence: release.sequence }} />
-      </Text>
-      {release.isLive ? (
-        <StatusBadge status="done">
-          <FormattedMessage {...messages.live} />
-        </StatusBadge>
-      ) : release.status !== "success" ? (
-        <StatusBadge status="failed">
-          <FormattedMessage {...messages.failed} />
-        </StatusBadge>
-      ) : null}
-    </Box>
+    <StatusBadge status={kind}>
+      <FormattedMessage
+        {...(kind === "done"
+          ? messages.live
+          : kind === "failed"
+            ? messages.failed
+            : messages.replaced)}
+      />
+    </StatusBadge>
   );
 }
 
-const releaseStatusKind = ({ isLive, status }: ReleaseSummary): StatusKind =>
+const releaseStatusKind = ({
+  isLive,
+  status,
+}: Pick<ReleaseSummary, "isLive" | "status">): StatusKind =>
   isLive ? "done" : status === "success" ? "stopped" : "failed";
 
 const changeCount = ({ changes }: ReleaseSummary) =>
@@ -105,26 +105,13 @@ function useReleaseColumns(
       width: "compact",
       minRem: 7.5,
       sortValue: (release) => statusSortValue(releaseStatusKind(release)),
-      cell: (release) => {
-        const kind = releaseStatusKind(release);
-        return (
-          <StatusBadge status={kind}>
-            <FormattedMessage
-              {...(kind === "done"
-                ? messages.live
-                : kind === "failed"
-                  ? messages.failed
-                  : messages.replaced)}
-            />
-          </StatusBadge>
-        );
-      },
+      cell: (release) => <ReleaseStatusBadge release={release} />,
     },
     {
       id: "published-by",
       label: intl.formatMessage(messages.columnPublishedBy),
-      width: "medium",
-      minRem: 9.5,
+      width: "wide",
+      minRem: 10,
       sortValue: ({ publishedBy }) => publishedBy && personName(intl, publishedBy),
       cell: ({ publishedBy }) => (
         <Row spacing="1u" alignY="center" constrainChildren={false}>
@@ -139,8 +126,8 @@ function useReleaseColumns(
       id: "translations",
       label: intl.formatMessage(messages.columnTranslations),
       numeric: true,
-      width: "medium",
-      minRem: 10,
+      width: "compact",
+      minRem: 7,
       sortValue: changeCount,
       cell: (release) => {
         const count = changeCount(release);
@@ -149,6 +136,7 @@ function useReleaseColumns(
     },
     {
       id: "languages",
+      optional: true,
       label: intl.formatMessage(messages.columnLocales),
       numeric: true,
       width: "medium",
@@ -178,20 +166,19 @@ function useReleaseColumns(
       hideLabel: true,
       actions: true,
       align: "end",
-      width: "compact",
+      width: "icon",
       cell: ({ id, sequence }) => (
         <Button
           type="button"
-          size="xs"
-          variant="ghost"
+          size="icon-xs"
+          variant="quiet"
           aria-label={intl.formatMessage(messages.viewChangesLabel, { sequence })}
           onClick={(event) => {
             event.stopPropagation();
             onOpenRelease(id);
           }}
         >
-          <FormattedMessage {...messages.viewChanges} />
-          <NextIcon data-icon="inline-end" />
+          <NextIcon />
         </Button>
       ),
     },
@@ -206,6 +193,7 @@ export function ReleaseHistory({
   onFiltersChange,
   onShowMore,
   isLoadingMore = false,
+  actions,
   onOpenRelease,
 }: {
   history: ReleaseHistoryList;
@@ -217,6 +205,8 @@ export function ReleaseHistory({
   /** Gets the older releases. Leave it out when all are here. */
   onShowMore?: () => void;
   isLoadingMore?: boolean;
+  /** After the filters, such as a link to all activity. */
+  actions?: ReactNode;
   onOpenRelease: (releaseId: string) => void;
 }) {
   const intl = useIntl();
@@ -278,7 +268,7 @@ export function ReleaseHistory({
       <Box>
         <ViewToolbar variant="page">
           <Row spacing="1u" alignY="baseline" wrap="wrap" constrainChildren={false} width="auto">
-            <Title tagName="h3" typographyRole="group-title">
+            <Title tagName="h2" typographyRole="section-title">
               <FormattedMessage {...messages.historyTitle} />
             </Title>
             <TypographyP size="small" tone="subtle" aria-live="polite">
@@ -303,6 +293,7 @@ export function ReleaseHistory({
               ariaLabel={intl.formatMessage(messages.filterLabel)}
             />
             <TableColumnsMenu columns={columns} table={table} />
+            {actions}
           </ViewToolbarControls>
         </ViewToolbar>
         <ViewToolbarActiveFilters

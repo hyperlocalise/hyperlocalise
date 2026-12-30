@@ -30,11 +30,13 @@ const (
 	ResultsMaxLimit = 200
 	// MaxWorkingRuns is how many runs a workspace may have at once.
 	MaxWorkingRuns = 3
+	// MaxOpenRuns counts those that wait for their turn too.
+	MaxOpenRuns    = 20
 	publishTimeout = 10 * time.Second
 )
 
-// modelPattern is an AI Gateway model name, such as "openai/gpt-6-luna".
-var modelPattern = regexp.MustCompile(`^[a-z0-9-]+/[a-z0-9][a-z0-9._-]*$`)
+// modelPattern is an AI Gateway model name, such as "openai/gpt-6-luna", or an engine's (IsEngine).
+var modelPattern = regexp.MustCompile(`^[a-z0-9_-]+/[a-z0-9][a-z0-9._-]*$`)
 
 // Codes of a Refusal that callers tell apart.
 const (
@@ -267,6 +269,9 @@ func (v NewVersion) clean() (NewVersion, error) {
 	if utf8.RuneCountInString(v.BasePrompt) > promptMaxLength || utf8.RuneCountInString(v.Instructions) > promptMaxLength {
 		return v, invalid("prompt_too_long", "A prompt has at most "+strconv.Itoa(promptMaxLength)+" characters")
 	}
+	if IsEngine(v.Model) && (v.BasePrompt != "" || v.Instructions != "" || v.ExampleCount != 0) {
+		return v, invalid("engine_takes_no_prompt", "A translation engine takes no prompt, instructions or examples")
+	}
 	if v.ExampleCount < 0 || v.ExampleCount > MaxExamples {
 		return v, invalid("invalid_example_count", "Send between 0 and "+strconv.Itoa(MaxExamples)+" examples with a string")
 	}
@@ -306,22 +311,26 @@ func (s *Service) findOrCreateVersion(ctx context.Context, organizationID, userI
 
 // Run is one comparison of two versions on a test set.
 type Run struct {
-	ID                 string          `json:"id"`
-	ProjectID          string          `json:"projectId"`
-	TestSetID          string          `json:"testSetId"`
-	BaselineVersionID  string          `json:"baselineVersionId"`
-	CandidateVersionID string          `json:"candidateVersionId"`
-	JudgeModel         string          `json:"judgeModel"`
-	Status             string          `json:"status"`
-	FailureCode        *string         `json:"failureCode"`
-	CallLimit          int             `json:"callLimit"`
-	CallsUsed          int             `json:"callsUsed"`
-	PromptVersion      string          `json:"promptVersion"`
-	ChunksTotal        int             `json:"chunksTotal"`
-	ChunksSettled      int             `json:"chunksSettled"`
-	Summary            json.RawMessage `json:"summary"`
-	CreatedAt          time.Time       `json:"createdAt"`
-	CompletedAt        *time.Time      `json:"completedAt"`
+	ID                 string `json:"id"`
+	ProjectID          string `json:"projectId"`
+	TestSetID          string `json:"testSetId"`
+	BaselineVersionID  string `json:"baselineVersionId"`
+	CandidateVersionID string `json:"candidateVersionId"`
+	JudgeModel         string `json:"judgeModel"`
+	Status             string `json:"status"`
+	// Waiting is a RunPreparing whose turn hasn't come.
+	Waiting bool `json:"waiting"`
+	// BatchID is set for a run that was started together with others.
+	BatchID       *string         `json:"batchId"`
+	FailureCode   *string         `json:"failureCode"`
+	CallLimit     int             `json:"callLimit"`
+	CallsUsed     int             `json:"callsUsed"`
+	PromptVersion string          `json:"promptVersion"`
+	ChunksTotal   int             `json:"chunksTotal"`
+	ChunksSettled int             `json:"chunksSettled"`
+	Summary       json.RawMessage `json:"summary"`
+	CreatedAt     time.Time       `json:"createdAt"`
+	CompletedAt   *time.Time      `json:"completedAt"`
 }
 
 // RunFilter picks runs. An empty ProjectID means every project.
@@ -331,13 +340,13 @@ type RunFilter struct {
 }
 
 const runColumns = `id::text, project_id, test_set_id::text, baseline_version_id::text, candidate_version_id::text, judge_model,
-    status, failure_code, call_limit, calls_used, prompt_version, chunks_total, chunks_settled, summary, created_at, completed_at`
+    status, (status = 'preparing' and started_at is null), batch_id::text, failure_code, call_limit, calls_used, prompt_version, chunks_total, chunks_settled, summary, created_at, completed_at`
 
 func scanRun(row pgx.CollectableRow) (Run, error) {
 	var run Run
 	var summary []byte
 	err := row.Scan(&run.ID, &run.ProjectID, &run.TestSetID, &run.BaselineVersionID, &run.CandidateVersionID, &run.JudgeModel,
-		&run.Status, &run.FailureCode, &run.CallLimit, &run.CallsUsed, &run.PromptVersion, &run.ChunksTotal, &run.ChunksSettled,
+		&run.Status, &run.Waiting, &run.BatchID, &run.FailureCode, &run.CallLimit, &run.CallsUsed, &run.PromptVersion, &run.ChunksTotal, &run.ChunksSettled,
 		&summary, &run.CreatedAt, &run.CompletedAt)
 	run.Summary = summary
 	return run, err
@@ -423,6 +432,9 @@ func chooseJudge(judge, baselineModel, candidateModel string) (string, error) {
 	if err != nil {
 		return "", err
 	}
+	if IsEngine(judge) {
+		return "", invalid("engine_cannot_judge", "Choose an AI model as the judge, not a translation engine")
+	}
 	if !IndependentJudge(judge, baselineModel, candidateModel) {
 		return "", invalid("judge_not_independent", "Choose a judge from another provider than both versions' models")
 	}
@@ -451,27 +463,13 @@ func (s *Service) CreateRun(ctx context.Context, organizationID, userID string, 
 	if err != nil {
 		return Run{}, err
 	}
-	baselineID, err := parseID(in.BaselineVersionID, CodeVersionNotFound, "Version not found")
+	versions, err := s.runVersions(ctx, organizationID, in.BaselineVersionID, in.CandidateVersionID)
 	if err != nil {
 		return Run{}, err
-	}
-	candidateID, err := parseID(in.CandidateVersionID, CodeVersionNotFound, "Version not found")
-	if err != nil {
-		return Run{}, err
-	}
-	if baselineID == candidateID {
-		return Run{}, invalid("same_version", "Choose two different versions")
 	}
 	set, err := s.testSet(ctx, organizationID, testSetID)
 	if err != nil {
 		return Run{}, err
-	}
-	versions, err := s.Versions(ctx, organizationID, baselineID, candidateID)
-	if err != nil {
-		return Run{}, err
-	}
-	if len(versions) != 2 {
-		return Run{}, notFound(CodeVersionNotFound, "Version not found")
 	}
 	judge, err := chooseJudge(in.JudgeModel, versions[0].Model, versions[1].Model)
 	if err != nil {
@@ -493,9 +491,9 @@ func (s *Service) CreateRun(ctx context.Context, organizationID, userID string, 
 	err = s.DB.QueryRow(ctx, `
         insert into eval_runs (organization_id, project_id, test_set_id, baseline_version_id, candidate_version_id, judge_model, call_limit, created_by_user_id)
         select $1, $2, $3::uuid, $4::uuid, $5::uuid, $6, $7, $8
-        where (select count(*) from eval_runs where organization_id = $1 and status in ('preparing', 'running')) < $9
+        where (select count(*) from eval_runs where organization_id = $1 and status in ('preparing', 'running') and started_at is not null) < $9
         returning id::text`,
-		organizationID, set.ProjectID, testSetID, baselineID, candidateID, judge, callLimit, userID, MaxWorkingRuns).Scan(&runID)
+		organizationID, set.ProjectID, testSetID, versions[0].ID, versions[1].ID, judge, callLimit, userID, MaxWorkingRuns).Scan(&runID)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return Run{}, errTooManyRuns
 	}
@@ -562,7 +560,7 @@ func (s *Service) Compare(ctx context.Context, organizationID, userID string, in
 	// CreateRun checks this again, for requests that arrive together.
 	var working int
 	if err := s.DB.QueryRow(ctx, `
-        select count(*) from eval_runs where organization_id = $1 and status in ('preparing', 'running')`, organizationID).Scan(&working); err != nil {
+        select count(*) from eval_runs where organization_id = $1 and status in ('preparing', 'running') and started_at is not null`, organizationID).Scan(&working); err != nil {
 		return Run{}, err
 	}
 	if working >= MaxWorkingRuns {
@@ -623,20 +621,26 @@ func (s *Service) CancelRun(ctx context.Context, organizationID, id string) (Run
 	if tag.RowsAffected() == 0 {
 		return Run{}, refuse(http.StatusConflict, CodeRunEnded, "This eval has already ended")
 	}
+	s.startWaiting(ctx, organizationID)
 	return run, nil
 }
 
 // StringResult is what became of one string of a run.
 type StringResult struct {
-	StringID      string          `json:"stringId"`
-	Key           string          `json:"key"`
-	SourceText    string          `json:"sourceText"`
-	ReferenceText string          `json:"referenceText"`
-	Baseline      json.RawMessage `json:"baseline"`
-	Candidate     json.RawMessage `json:"candidate"`
-	Winner        *string         `json:"winner"`
-	DecidedBy     *string         `json:"decidedBy"`
-	FailureCode   *string         `json:"failureCode"`
+	StringID      string `json:"stringId"`
+	Key           string `json:"key"`
+	SourceText    string `json:"sourceText"`
+	ReferenceText string `json:"referenceText"`
+	// ReferenceFromAI means that the approved text is an AI draft nobody changed.
+	ReferenceFromAI bool            `json:"referenceFromAI"`
+	Baseline        json.RawMessage `json:"baseline"`
+	Candidate       json.RawMessage `json:"candidate"`
+	Winner          *string         `json:"winner"`
+	DecidedBy       *string         `json:"decidedBy"`
+	// Problem and Reason say what the judge found wrong with the losing translation.
+	Problem     *string `json:"problem"`
+	Reason      *string `json:"reason"`
+	FailureCode *string `json:"failureCode"`
 }
 
 // ResultFilter picks a run's strings. Winner is Baseline, Candidate, Tie, "none" for those that
@@ -663,7 +667,8 @@ func (s *Service) Results(ctx context.Context, organizationID, runID string, fil
 		return nil, 0, err
 	}
 	rows, err := s.DB.Query(ctx, `
-        select t.id::text, t.key, t.source_text, t.reference_text, e.baseline, e.candidate, e.winner, e.decided_by, e.failure_code
+        select t.id::text, t.key, t.source_text, t.reference_text, coalesce(t.reference_origin = 'machine', false), e.baseline, e.candidate, e.winner, e.decided_by,
+          case when e.winner is not null then e.problem end, case when e.winner is not null then e.reason end, e.failure_code
         from eval_results e join eval_test_strings t on t.id = e.test_string_id
         where e.run_id = $1 and ($2 = '' or coalesce(e.winner, 'none') = $2)
         order by case e.winner when 'baseline' then 0 when 'candidate' then 1 when 'tie' then 2 else 3 end, t.ordinal
@@ -674,8 +679,8 @@ func (s *Service) Results(ctx context.Context, organizationID, runID string, fil
 	results, err := pgx.CollectRows(rows, func(row pgx.CollectableRow) (StringResult, error) {
 		var result StringResult
 		var baseline, candidate []byte
-		err := row.Scan(&result.StringID, &result.Key, &result.SourceText, &result.ReferenceText, &baseline, &candidate,
-			&result.Winner, &result.DecidedBy, &result.FailureCode)
+		err := row.Scan(&result.StringID, &result.Key, &result.SourceText, &result.ReferenceText, &result.ReferenceFromAI, &baseline, &candidate,
+			&result.Winner, &result.DecidedBy, &result.Problem, &result.Reason, &result.FailureCode)
 		result.Baseline, result.Candidate = baseline, candidate
 		return result, err
 	})

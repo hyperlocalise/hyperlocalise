@@ -7,11 +7,14 @@ load("//tools/itest:defs.bzl", "go_integration_test")
 go_library(
     name = "evals",
     srcs = [
+        "batch.go",
         "create.go",
+        "engine.go",
         "evals.go",
         "examples.go",
         "judge.go",
         "publisher.go",
+        "report.go",
         "service.go",
         "store.go",
         "summary.go",
@@ -22,13 +25,16 @@ go_library(
     deps = [
         "//internal/aipolicy",
         "//internal/autumn",
+        "//internal/csvsafe",
         "//internal/filetranslation/chunktranslate",
         "//internal/filetranslation/joblifecycle",
         "//internal/filetranslation/pipeline",
         "//internal/filetranslation/projecttm",
         "//internal/filetranslation/promptctx",
+        "//internal/filetranslation/reportcapture",
         "//internal/i18n/memoryinterchange",
         "//internal/i18n/translator",
+        "//internal/webworkflow",
         "@com_github_aws_aws_sdk_go_v2_config//:config",
         "@com_github_aws_aws_sdk_go_v2_service_sqs//:sqs",
         "@com_github_google_uuid//:uuid",
@@ -41,6 +47,7 @@ go_library(
 go_integration_test(
     name = "evals_test",
     srcs = [
+        "engine_test.go",
         "evals_test.go",
         "integration_test.go",
     ],
@@ -52,6 +59,7 @@ go_integration_test(
         "//internal/i18n/translator",
         "//internal/memorymatch",
         "//internal/testenv",
+        "//internal/webworkflow",
         "@com_github_google_uuid//:uuid",
         "@com_github_jackc_pgx_v5//pgxpool",
         "@com_github_stretchr_testify//require",

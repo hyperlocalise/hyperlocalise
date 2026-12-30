@@ -21,6 +21,7 @@ Current workers:
 | qa-validate | `apps/qa-validate-lambda/**` | `qa_validate_deploy` | `lambda-deploy-qa-validate-…` |
 | eval | `apps/eval-lambda/**` | `eval_deploy` | `lambda-deploy-eval-…` |
 | operations | `apps/operations-lambda/**` | `operations_deploy` | `lambda-deploy-operations-…` |
+| iris-generation | `apps/go-svc/iris-generation*.go` | `iris_generation_deploy` | `lambda-deploy-iris-generation-…` |
 
 Concurrency groups append `${{ github.ref }}` (for example `refs/heads/prod`). Every deploy job uses the same AWS role session name: `github-actions-lambda-deploy`.
 
@@ -62,11 +63,12 @@ The eval worker compares two models or prompts on a project's own approved trans
 - An EventBridge schedule that invokes the same function every few minutes.
 - Lambda environment:
   - `EVAL_QUEUE_URL`, and `GO_SVC_BASE_URL` for guidelines.
+  - `HYPERLOCALISE_WEB_INTERNAL_URL`, the web app that translates with Lara, DeepL and Google Translate. It holds their keys. Without the variable, evals of these engines fail and say that the engine can't be used.
   - `DATABASE_URL_SECRET_ARN`, `DATABASE_SECRET_KEY` and `DATABASE_POOLER_SECRET_KEY`.
   - `AI_GATEWAY_ARN` and `AI_GATEWAY_KEY`, `AUTUMN_API_KEY_ARN` and `AUTUMN_API_KEY_KEY`, `WORKOS_COOKIE_PASSWORD_ARN` and `WORKOS_COOKIE_PASSWORD_KEY`.
   - Optional: `EVAL_CONCURRENCY` (calls at once to each version's model, 8) and `EVAL_MAX_RECEIVES` (3, the queue's `maxReceiveCount`).
 
-The function must exist before the first `prod` deploy, or its deploy job fails. Migration `0348_eval_service` must run before go-svc and the function are deployed. Only workspaces with the `workspace-evals` flag on can use evals.
+The function must exist before the first `prod` deploy, or its deploy job fails. Migrations `0348_eval_service`, `0383_eval_reference_origin`, `0384_eval_judge_reason` and `0385_eval_batches` must run before go-svc, public-api and the function are deployed. Deploy the function before go-svc and the web app: an older function never starts the languages that wait for their turn. Evals of translation engines work once the web app is deployed too. Only workspaces with the `workspace-evals` flag on can use evals.
 
 Decision record: [Eval service](https://github.com/hyperlocalise/hyperlocalise/blob/main/docs/adr/2026-12-25-eval-service-design.md).
 
@@ -83,9 +85,25 @@ The operations worker does slow actions that a client started and polls, such as
   - `DATABASE_URL_SECRET_ARN`, `DATABASE_SECRET_KEY` and `DATABASE_POOLER_SECRET_KEY`. It needs both databases: see [PgBouncer](#pgbouncer).
   - The `OBJECT_STORAGE_*` variables of memory-interchange, with delete access to the go-svc bucket. A merge deletes the screenshots it replaces.
 
-The function must exist before the first `prod` deploy, or its deploy job fails. Migrations `0372_operations` and `0383_interchange_run_attempts` must run before go-svc, the public API and the operations, glossary-interchange and memory-interchange functions are deployed.
+The function must exist before the first `prod` deploy, or its deploy job fails. Migrations `0372_operations` and `0388_interchange_run_attempts` must run before go-svc, the public API and the operations, glossary-interchange and memory-interchange functions are deployed.
 
 Decision record: [Operations](https://github.com/hyperlocalise/hyperlocalise/blob/main/docs/adr/2026-12-27-operations-design.md).
+
+### iris-generation
+
+The iris-generation worker runs the image, video and audio jobs of Iris. It is go-svc's own program, built without cgo by `make build-iris-generation-lambda`: `main` starts the worker when `AWS_LAMBDA_RUNTIME_API` is set, which only the Lambda runtime does. The generation code is shared with go-svc's chat and localisation routes, so it has no package of its own under `apps/`. The infra repository provides:
+
+- An SQS queue with a DLQ, a visibility timeout of 90 minutes and a `maxReceiveCount` of 5. go-svc sends to it through `IRIS_GENERATION_QUEUE_URL` and needs `sqs:SendMessage`. Without the variable go-svc runs the jobs itself.
+- A Lambda with a 15 minute timeout, an event source batch size of 1, and partial batch responses enabled. A provider gets at most 9 minutes; the rest is for storing the files and the charge. It needs `sqs:SendMessage` and `sqs:ChangeMessageVisibility` on its own queue. The function name is in the SSM parameter `/hyperlocalise/prod/lambda/file-translation-iris-generation/function_name`.
+- An EventBridge schedule that invokes the same function every minute. It sends a job again when its worker died or its message was lost.
+- Lambda environment:
+  - `IRIS_GENERATION_QUEUE_URL`.
+  - `DATABASE_URL_SECRET_ARN`, `DATABASE_SECRET_KEY` and `DATABASE_POOLER_SECRET_KEY`.
+  - `<NAME>_ARN` and `<NAME>_KEY` for `AI_GATEWAY`, `OPENAI_API_KEY`, `ELEVENLABS_API_KEY`, `FAL_KEY`, `AUTUMN_API_KEY` and `WORKOS_API_KEY`. All are required.
+  - The `OBJECT_STORAGE_*` variables of memory-interchange. It reads, writes and deletes under `iris/generation/`, and needs `s3:ListBucket`: without it S3 answers 403 instead of 404 for an object that does not exist.
+  - Any `IRIS_*` or `AI_CREDIT_*` variable that is set on go-svc and concerns generation.
+
+The function must exist before the first `prod` deploy, or its deploy job fails.
 
 ## PgBouncer
 
@@ -156,6 +174,14 @@ A failure the customer can act on, or one that will be tried again, is `WARN`. O
 The infra repository sets `DD_ENV` to `production` on each function, the name the web app uses, so one search covers every service. `dd.service` is the worker's name and `dd.version` is the commit the binary was built from. Set `DD_SERVICE` or `DD_VERSION` on a function only to override them.
 
 ## Operations
+
+### Saving strings while a file job runs
+
+`file-translation-chunk` sends a message to the finish queue each time a language's progress is reported, not only after a job's last chunk. `file-translation-finish` looks at the job's run: while it is translating, it saves the strings finished so far to the project, for at most a minute, and logs `file_translation.finish.saved`. Once the run is ready to finish, it finishes the job. A save that fails is logged and not tried again by itself: the strings are saved with the job's next message, or at the end.
+
+One Lambda at a time works on a job. A message that finds the job locked is dropped with `in_progress`, and the one that holds the lock looks at the job again after it lets go.
+
+Migration `0386_happy_nemesis` must run before `file-translation-finish` is deployed. It adds `file_translation_segments.project_saved`, and the function can't finish jobs without it.
 
 ### Shorter waits between file translation attempts
 

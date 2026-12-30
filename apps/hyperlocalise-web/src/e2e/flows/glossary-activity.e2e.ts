@@ -42,6 +42,7 @@ import {
 } from "../fixtures/browser";
 import type { EmulatorIdentity, PersonName } from "../helpers/emulator-identity";
 import { readTermIds } from "../helpers/glossary-bulk-fixture";
+import { pickDeleteConcept } from "../helpers/glossary-concept-fixture";
 import { importCsvInApp } from "../helpers/glossary-interchange-fixture";
 import { localIds, seedGlossary, waitForPathId } from "../helpers/library-fixture";
 import { uiPattern, uiText } from "../helpers/ui-text";
@@ -351,9 +352,7 @@ describe("glossary activity", () => {
 
       const stopAccepting = acceptDialogs(page);
       try {
-        await page
-          .getByRole("button", { name: uiText(detailMessages.deleteConcept), exact: true })
-          .click();
+        await pickDeleteConcept(page);
         await page
           .getByRole("alertdialog", { name: uiPattern(detailMessages.confirmDeleteConceptTitle) })
           .getByRole("button", { name: uiText(detailMessages.deleteConcept), exact: true })

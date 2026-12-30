@@ -21,7 +21,7 @@ import type { GroupedTableColumn } from "@/components/ui/grouped-table";
 import { Box } from "@/components/ui/layout/box";
 import { Row } from "@/components/ui/layout/row";
 import { RowName } from "@/components/ui/row-name";
-import { Text, TypographyP } from "@/components/ui/typography";
+import { Text } from "@/components/ui/typography";
 import { HyperlabCreateFlagDialog } from "@/packages/hyperlab/editing-flags/create-flag-dialog";
 import {
   FLAG_KIND_MESSAGES,
@@ -47,6 +47,8 @@ import { flagLibraryMessages as messages } from "./flag-library.messages";
 export function HyperlabFlagLibrary({
   flags,
   projectId,
+  views,
+  note,
   onCreate,
   keysLink,
   renderFlagLink,
@@ -54,6 +56,10 @@ export function HyperlabFlagLibrary({
   flags: Loaded<readonly HyperlabFlagListItem[]>;
   /** Set inside a project's Releases. The library still lists the whole workspace. */
   projectId?: string;
+  /** The views of the page around it. The library's own views are then in the filter menu. */
+  views?: ReactNode;
+  /** Below the line above the list, such as who else uses it. */
+  note?: ReactNode;
   /** Null when this person can't create a flag. */
   onCreate: ComponentProps<typeof HyperlabCreateFlagDialog>["onCreate"] | null;
   /** A link without content, to the keys that apps connect with. */
@@ -64,14 +70,13 @@ export function HyperlabFlagLibrary({
   const updated = useUpdatedColumn<HyperlabFlagListItem>();
   const createAction = onCreate ? <HyperlabCreateFlagDialog onCreate={onCreate} /> : null;
 
+  let instead: ReactNode;
   if (flags.isPending) {
-    return <HyperlabLoadingRows />;
-  }
-  if (!flags.data) {
-    return <HyperlabLoadError error={flags.error} onRetry={flags.onRetry} />;
-  }
-  if (flags.data.length === 0) {
-    return (
+    instead = <HyperlabLoadingRows />;
+  } else if (!flags.data) {
+    instead = <HyperlabLoadError error={flags.error} onRetry={flags.onRetry} />;
+  } else if (flags.data.length === 0) {
+    instead = (
       <HyperlabEmptyState
         scene="memory"
         title={<FormattedMessage {...messages.flagsEmptyTitle} />}
@@ -124,7 +129,10 @@ export function HyperlabFlagLibrary({
       listId="hyperlab-flags"
       things="flags"
       ariaLabel={intl.formatMessage(messages.tableLabel)}
-      items={flags.data}
+      items={flags.data ?? []}
+      views={views}
+      note={note}
+      instead={instead}
       projectId={projectId}
       searchTextOf={(flag) => `${flag.key} ${flag.description ?? ""}`}
       kinds={{ labels: FLAG_KIND_MESSAGES, of: (flag) => flag.kind }}
@@ -132,14 +140,9 @@ export function HyperlabFlagLibrary({
       createAction={createAction}
       columns={columns}
       footer={
-        <>
-          <TypographyP size="small" tone="subtle">
-            <FormattedMessage {...messages.flagCount} values={{ count: flags.data.length }} />
-          </TypographyP>
-          <Button size="sm" variant="link" render={keysLink}>
-            <FormattedMessage {...messages.manageKeys} />
-          </Button>
-        </>
+        <Button size="sm" variant="link" render={keysLink}>
+          <FormattedMessage {...messages.manageKeys} />
+        </Button>
       }
     />
   );

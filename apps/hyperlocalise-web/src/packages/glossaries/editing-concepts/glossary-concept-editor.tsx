@@ -11,7 +11,12 @@
  * Version 2.0 or later.
  */
 import { Fragment, useState, type ReactElement } from "react";
-import { ClockCounterClockwiseIcon, PlusIcon, TrashIcon } from "@phosphor-icons/react";
+import {
+  ClockCounterClockwiseIcon,
+  DotsThreeIcon,
+  PlusIcon,
+  TrashIcon,
+} from "@phosphor-icons/react";
 import { observer } from "mobx-react-lite";
 import { FormattedMessage, useIntl } from "react-intl";
 
@@ -20,14 +25,24 @@ import { DeleteDialog } from "@/components/ui/delete-dialog";
 import { useDoneMark } from "@/components/ui/done-mark";
 import { doneMarkMessages } from "@/components/ui/done-mark.messages";
 import { FailureNotice, useFailureNotice } from "@/components/ui/failure-notice";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
 import { Box } from "@/components/ui/layout/box";
+import { Column } from "@/components/ui/layout/column";
+import { Columns } from "@/components/ui/layout/columns";
+import { Row } from "@/components/ui/layout/row";
+import { Rows } from "@/components/ui/layout/rows";
+import { ListEnd, type ListEndProps } from "@/components/ui/list-end";
 import { LockedNote } from "@/components/ui/locked";
 import { PageHeader } from "@/components/ui/page-header";
 import { SearchField } from "@/components/ui/search-field";
 import { TableCell, TableRow } from "@/components/ui/table";
 import { Text } from "@/components/ui/typography";
 import { ViewOnlyFields } from "@/components/ui/view-only-fields";
-import { cn } from "@/lib/primitives/cn";
 
 import { ConceptFields } from "./describing-concepts/concept-fields";
 import type { UploadConceptPicture } from "./describing-concepts/concept-picture-field";
@@ -71,13 +86,7 @@ export const GlossaryConceptEditor = observer(function GlossaryConceptEditor({
   canContribute: boolean;
   historyLink?: ReactElement;
   /** Which of the saved terms are loaded. */
-  termsPage?: {
-    returned: number;
-    total: number;
-    hasMore: boolean;
-    nextCursor: string | null;
-    loading: boolean;
-  };
+  termsPage?: Pick<ListEndProps, "shown" | "total" | "onShowMore" | "isLoadingMore">;
   /** Where to load a stored picture from. */
   pictureUrl: (fileId: string) => string;
   /** Left out where the glossary can't hold pictures. */
@@ -91,9 +100,11 @@ export const GlossaryConceptEditor = observer(function GlossaryConceptEditor({
   const saveFailure = useFailureNotice();
   const savedMark = useDoneMark();
   const [saving, setSaving] = useState(false);
+  const [askingToDelete, setAskingToDelete] = useState(false);
   const [deleting, setDeleting] = useState(false);
   const [deleteError, setDeleteError] = useState<string | null>(null);
   const { isCreatingConcept, sourceTermText, isDirty, termGroups } = store;
+  const canDelete = canContribute && !isCreatingConcept;
 
   const save = async () => {
     saveFailure.clear();
@@ -130,7 +141,6 @@ export const GlossaryConceptEditor = observer(function GlossaryConceptEditor({
     .filter((group) => group.locale !== sourceLocale)
     .flatMap((group) => group.terms)
     .find((term) => !store.deletedTermIds.has(term.id));
-  // The review panel only takes a column when it has a term to review.
   const showReviewPanel = Boolean(!isCreatingConcept && canContribute && reviewTerm);
 
   return (
@@ -149,18 +159,18 @@ export const GlossaryConceptEditor = observer(function GlossaryConceptEditor({
         title={
           isCreatingConcept ? <FormattedMessage {...messages.addTermPageTitle} /> : sourceTermText
         }
-        description={
-          isCreatingConcept || !canContribute ? null : (
-            <FormattedMessage {...messages.editTermPageTitle} />
-          )
-        }
         controls={
-          historyLink ? (
-            <Button variant="outline" render={historyLink}>
-              <ClockCounterClockwiseIcon data-icon="inline-start" />
-              <FormattedMessage {...messages.conceptHistory} />
-            </Button>
-          ) : null
+          <>
+            {historyLink ? (
+              <Button variant="outline" render={historyLink}>
+                <ClockCounterClockwiseIcon data-icon="inline-start" />
+                <FormattedMessage {...messages.conceptHistory} />
+              </Button>
+            ) : null}
+            {canDelete ? (
+              <ConceptMenu name={conceptName} onDelete={() => setAskingToDelete(true)} />
+            ) : null}
+          </>
         }
         actions={
           canContribute ? (
@@ -190,21 +200,106 @@ export const GlossaryConceptEditor = observer(function GlossaryConceptEditor({
         </LockedNote>
       )}
       {saveFailure.notice}
-      <Box
-        tagName="section"
-        display="grid"
-        spacing="3u"
-        borderRadius="medium"
-        border="standard"
-        padding="2u"
-      >
-        <ViewOnlyFields when={!canContribute}>
-          <div
-            className={cn("grid gap-5", showReviewPanel && "xl:grid-cols-[minmax(0,1fr)_16rem]")}
-          >
-            <div className="grid min-h-0 gap-5 lg:grid-cols-[15rem_minmax(0,1fr)]">
+      <ViewOnlyFields when={!canContribute}>
+        <Columns spacing="4u" collapseBelow="large">
+          <Column width="fluid">
+            <Rows spacing="2u">
+              <Row
+                spacing="1u"
+                alignX="spaceBetween"
+                alignY="center"
+                constrainChildren={false}
+                collapseBelow="small"
+              >
+                <Column width="fluid">
+                  <SearchField
+                    label={intl.formatMessage(messages.filterLanguages)}
+                    placeholder={intl.formatMessage(messages.filterLanguages)}
+                    value={store.languageFilter}
+                    disabled={isDirty}
+                    onValueChange={(value) => store.setLanguageFilter(value)}
+                  />
+                </Column>
+                {canContribute ? (
+                  <Button
+                    type="button"
+                    variant="outline"
+                    width="full-on-mobile"
+                    disabled={locales.length === 0}
+                    onClick={() => store.setLocalePickerOpen(true)}
+                  >
+                    <PlusIcon />
+                    <FormattedMessage {...messages.addTerm} />
+                  </Button>
+                ) : null}
+              </Row>
+              <TermLanguageDialog
+                open={store.localePickerOpen}
+                onOpenChange={(open) => store.setLocalePickerOpen(open)}
+                locales={locales}
+                onPick={addTerm}
+              />
+              <Box display="grid" spacing="2u">
+                {isCreatingConcept
+                  ? store.creatingTermGroups.map((group) => (
+                      <LanguageTerms
+                        key={group.locale}
+                        locale={group.locale}
+                        isSource={group.locale === sourceLocale}
+                        onAddTerm={canContribute ? () => addTerm(group.locale) : undefined}
+                      >
+                        {group.terms.map((term) => (
+                          <CreatingTerm
+                            key={term.id}
+                            store={store}
+                            termId={term.id}
+                            isSource={term.locale === sourceLocale}
+                            matchingDefaults={matchingDefaults}
+                          />
+                        ))}
+                      </LanguageTerms>
+                    ))
+                  : null}
+                {termGroups.map((group) => (
+                  <LanguageTerms
+                    key={group.locale}
+                    locale={group.locale}
+                    isSource={group.locale === sourceLocale}
+                    onAddTerm={canContribute ? () => store.startNewTerm(group.locale) : undefined}
+                  >
+                    {group.terms.map((term) => (
+                      <SavedTerm
+                        key={term.id}
+                        store={store}
+                        term={term}
+                        canContribute={canContribute}
+                        matchingDefaults={matchingDefaults}
+                      />
+                    ))}
+                    {store.newTermLocale === group.locale && canContribute ? (
+                      <AddedTerm store={store} matchingDefaults={matchingDefaults} />
+                    ) : null}
+                  </LanguageTerms>
+                ))}
+              </Box>
+              {!isCreatingConcept &&
+              termsPage &&
+              (termsPage.onShowMore || !store.languageFilter) ? (
+                <ListEnd things="terms" {...termsPage} />
+              ) : null}
+            </Rows>
+          </Column>
+          <Column width="19rem">
+            <Rows spacing="3u">
+              {showReviewPanel && reviewTerm ? (
+                <TermReviewPanel
+                  locale={reviewTerm.locale}
+                  draft={store.termDraftFor(reviewTerm)}
+                  onStatusChange={(status) => store.updateTermDraft(reviewTerm.id, { status })}
+                />
+              ) : null}
               <ConceptFields
-                primaryTerm={sourceTermText}
+                name={sourceTermText}
                 draft={store.conceptDraft}
                 uploadingPicture={store.uploadingPicture}
                 pictureUrl={pictureUrl}
@@ -212,172 +307,59 @@ export const GlossaryConceptEditor = observer(function GlossaryConceptEditor({
                 onUploadingPictureChange={(uploading) => store.setUploadingPicture(uploading)}
                 onChange={(patch) => store.updateConceptDraft(patch)}
               />
-              <Box minHeight="0" minWidth="0">
-                <Box
-                  paddingBottom="2u"
-                  display="flex"
-                  spacing="1u"
-                  alignY="center"
-                  alignX="spaceBetween"
-                  collapseBelow="small"
-                >
-                  <Box minWidth="0" flexSize="grow">
-                    <SearchField
-                      label={intl.formatMessage(messages.filterLanguages)}
-                      placeholder={intl.formatMessage(messages.filterLanguages)}
-                      value={store.languageFilter}
-                      disabled={isDirty}
-                      onValueChange={(value) => store.setLanguageFilter(value)}
-                    />
-                  </Box>
-                  {canContribute ? (
-                    <Button
-                      type="button"
-                      variant="outline"
-                      width="full-on-mobile"
-                      disabled={locales.length === 0}
-                      onClick={() => store.setLocalePickerOpen(true)}
-                    >
-                      <PlusIcon />
-                      <FormattedMessage {...messages.addTerm} />
-                    </Button>
-                  ) : null}
-                </Box>
-                {!isCreatingConcept && termsPage && (termsPage.hasMore || store.termCursor) ? (
-                  <Box
-                    display="flex"
-                    alignY="center"
-                    alignX="spaceBetween"
-                    spacing="1u"
-                    border="bottom"
-                    paddingBottom="1.5u"
-                  >
-                    <Button
-                      type="button"
-                      size="sm"
-                      variant="outline"
-                      disabled={!store.termCursor || isDirty || termsPage.loading}
-                      onClick={() => store.goToPreviousTermPage()}
-                    >
-                      <FormattedMessage {...messages.previousTerms} />
-                    </Button>
-                    <Text size="xsmall" tone="subtle" numeric="tabular">
-                      <FormattedMessage
-                        {...messages.termsShownOfTotal}
-                        values={{
-                          shown: termsPage.returned,
-                          total: termsPage.total,
-                        }}
-                      />
-                    </Text>
-                    <Button
-                      type="button"
-                      size="sm"
-                      variant="outline"
-                      disabled={!termsPage.nextCursor || isDirty || termsPage.loading}
-                      onClick={() => store.goToNextTermPage(termsPage.nextCursor)}
-                    >
-                      <FormattedMessage {...messages.nextTerms} />
-                    </Button>
-                  </Box>
-                ) : null}
-                <TermLanguageDialog
-                  open={store.localePickerOpen}
-                  onOpenChange={(open) => store.setLocalePickerOpen(open)}
-                  locales={locales}
-                  onPick={addTerm}
-                />
-                <Box display="grid" spacing="2u">
-                  {isCreatingConcept
-                    ? store.creatingTermGroups.map((group) => (
-                        <LanguageTerms
-                          key={group.locale}
-                          locale={group.locale}
-                          isSource={group.locale === sourceLocale}
-                          onAddTerm={canContribute ? () => addTerm(group.locale) : undefined}
-                        >
-                          {group.terms.map((term) => (
-                            <CreatingTerm
-                              key={term.id}
-                              store={store}
-                              termId={term.id}
-                              isSource={term.locale === sourceLocale}
-                              matchingDefaults={matchingDefaults}
-                            />
-                          ))}
-                        </LanguageTerms>
-                      ))
-                    : null}
-                  {termGroups.map((group) => (
-                    <LanguageTerms
-                      key={group.locale}
-                      locale={group.locale}
-                      isSource={group.locale === sourceLocale}
-                      onAddTerm={canContribute ? () => store.startNewTerm(group.locale) : undefined}
-                    >
-                      {group.terms.map((term) => (
-                        <SavedTerm
-                          key={term.id}
-                          store={store}
-                          term={term}
-                          canContribute={canContribute}
-                          matchingDefaults={matchingDefaults}
-                        />
-                      ))}
-                      {store.newTermLocale === group.locale && canContribute ? (
-                        <AddedTerm store={store} matchingDefaults={matchingDefaults} />
-                      ) : null}
-                    </LanguageTerms>
-                  ))}
-                </Box>
-              </Box>
-            </div>
-            {showReviewPanel && reviewTerm ? (
-              <TermReviewPanel
-                locale={reviewTerm.locale}
-                draft={store.termDraftFor(reviewTerm)}
-                onStatusChange={(status) => store.updateTermDraft(reviewTerm.id, { status })}
-              />
-            ) : null}
-          </div>
-        </ViewOnlyFields>
-        {canContribute ? (
-          <Box display="flex" width="full" alignX="end" border="top" paddingTop="2u">
-            <DeleteDialog
-              trigger={
-                <Button type="button" variant="destructive">
-                  <TrashIcon />
-                  <FormattedMessage {...messages.deleteConcept} />
-                </Button>
-              }
-              title={
-                <FormattedMessage
-                  {...messages.confirmDeleteConceptTitle}
-                  values={{ name: conceptName }}
-                />
-              }
-              description={<FormattedMessage {...messages.confirmDeleteConceptDescription} />}
-              confirmLabel={<FormattedMessage {...messages.deleteConcept} />}
-              pending={deleting}
-              failure={
-                deleteError !== null ? (
-                  <FailureNotice
-                    title={intl.formatMessage(messages.deleteConceptFailed)}
-                    reason={deleteError}
-                  />
-                ) : null
-              }
-              onOpenChange={(open) => {
-                if (!open) setDeleteError(null);
-              }}
-              onConfirm={() => void deleteConcept()}
+            </Rows>
+          </Column>
+        </Columns>
+      </ViewOnlyFields>
+      <DeleteDialog
+        open={askingToDelete}
+        title={
+          <FormattedMessage
+            {...messages.confirmDeleteConceptTitle}
+            values={{ name: conceptName }}
+          />
+        }
+        description={<FormattedMessage {...messages.confirmDeleteConceptDescription} />}
+        confirmLabel={<FormattedMessage {...messages.deleteConcept} />}
+        pending={deleting}
+        failure={
+          deleteError !== null ? (
+            <FailureNotice
+              title={intl.formatMessage(messages.deleteConceptFailed)}
+              reason={deleteError}
             />
-          </Box>
-        ) : null}
-      </Box>
+          ) : null
+        }
+        onOpenChange={(open) => {
+          setAskingToDelete(open);
+          if (!open) setDeleteError(null);
+        }}
+        onConfirm={() => void deleteConcept()}
+      />
     </Box>
   );
 });
+
+/** What people rarely do with a concept, and can't take back. */
+function ConceptMenu({ name, onDelete }: { name: string; onDelete: () => void }) {
+  const intl = useIntl();
+  const label = intl.formatMessage(messages.moreActions, { name });
+  return (
+    <DropdownMenu presentation="auto">
+      <DropdownMenuTrigger
+        render={<Button type="button" size="icon" variant="quiet" aria-label={label} />}
+      >
+        <DotsThreeIcon weight="bold" />
+      </DropdownMenuTrigger>
+      <DropdownMenuContent align="end" aria-label={label}>
+        <DropdownMenuItem variant="destructive" onClick={onDelete}>
+          <TrashIcon />
+          <FormattedMessage {...messages.deleteConcept} />
+        </DropdownMenuItem>
+      </DropdownMenuContent>
+    </DropdownMenu>
+  );
+}
 
 /** A term of a concept that is not saved yet. */
 const CreatingTerm = observer(function CreatingTerm({

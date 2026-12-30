@@ -175,7 +175,7 @@ describe("HyperlabExperimentsPage", () => {
 describe("HyperlabCreateExperimentPage", () => {
   async function fillFlagOnly(user: ReturnType<typeof userEvent.setup>) {
     renderPage(<HyperlabCreateExperimentPage organizationSlug="acme" />);
-    await user.type(screen.getByLabelText("Name"), "Banner");
+    await user.type(screen.getByRole("textbox", { name: "Name" }), "Banner");
     await user.click(screen.getByRole("button", { name: "New flag" }));
     await user.type(screen.getByPlaceholderText("japan-checkout-cta"), "banner");
   }
@@ -204,11 +204,13 @@ describe("HyperlabCreateExperimentPage", () => {
     await user.click(screen.getByRole("button", { name: "Continue" }));
     expect(screen.getByText("Give the experiment a name.")).toBeTruthy();
 
-    await user.type(screen.getByLabelText("Name"), "Banner");
+    await user.type(screen.getByRole("textbox", { name: "Name" }), "Banner");
     await user.click(screen.getByRole("button", { name: "Continue" }));
-    expect(screen.queryByLabelText("Name")).toBeNull();
+    expect(screen.queryByRole("textbox", { name: "Name" })).toBeNull();
     await user.click(screen.getByRole("button", { name: "Back" }));
-    expect((screen.getByLabelText("Name") as HTMLInputElement).value).toBe("Banner");
+    expect((screen.getByRole("textbox", { name: "Name" }) as HTMLInputElement).value).toBe(
+      "Banner",
+    );
   });
 
   it("leaves a draft instead of starting when the server finds a conflict", async () => {

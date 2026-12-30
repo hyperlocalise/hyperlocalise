@@ -63,8 +63,9 @@ export const FirstEval: Story = {
         testSet: {
           id: null,
           projectId: "project_app",
-          name: expect.stringMatching(/^Mobile app, Japanese, /),
-          targetLocale: "ja-JP",
+          languages: [
+            { targetLocale: "ja-JP", name: expect.stringMatching(/^Mobile app, Japanese, /) },
+          ],
           size: 300,
         },
         baseline: {
@@ -84,6 +85,33 @@ export const FirstEval: Story = {
           exampleCount: 0,
         },
       }),
+    );
+  },
+};
+
+export const SeveralLanguages: Story = {
+  play: async ({ userEvent, args }) => {
+    await userEvent.click(await screen.findByRole("button", { name: /^Project/ }));
+    await userEvent.click(await screen.findByRole("option", { name: /Website/ }));
+    await userEvent.click(await screen.findByRole("button", { name: /^Languages/ }));
+    // The list stays open for the next one.
+    await userEvent.click(await screen.findByRole("option", { name: /French/ }));
+    await userEvent.click(await screen.findByRole("option", { name: /German/ }));
+    await userEvent.keyboard("{Escape}");
+    await expect(await screen.findByText("2 languages")).toBeInTheDocument();
+    await expect(screen.getByText("About 2,400 AI calls")).toBeInTheDocument();
+    await userEvent.click(screen.getByRole("button", { name: "Start eval" }));
+    await waitFor(() =>
+      expect(args.onStart).toHaveBeenCalledWith(
+        expect.objectContaining({
+          testSet: expect.objectContaining({
+            languages: [
+              expect.objectContaining({ targetLocale: "fr-FR" }),
+              expect.objectContaining({ targetLocale: "de-DE" }),
+            ],
+          }),
+        }),
+      ),
     );
   },
 };
@@ -133,7 +161,50 @@ export const WithEarlierEvals: Story = {
     await userEvent.click(await screen.findByRole("option", { name: /300 strings/ }));
     await expect(screen.getByText("About 1,200 AI calls")).toBeInTheDocument();
     await waitFor(() =>
-      expect(screen.queryByRole("button", { name: /^Language/ })).not.toBeInTheDocument(),
+      expect(screen.queryByRole("button", { name: /^Languages/ })).not.toBeInTheDocument(),
+    );
+  },
+};
+
+/** The workspace translates German with another model than our default. */
+export const ModelInUse: Story = {
+  args: {
+    modelInUse: (locale) => (locale === "de-DE" ? "openai/gpt-6-astra" : undefined),
+  },
+  play: async ({ userEvent }) => {
+    await userEvent.click(await screen.findByRole("button", { name: /^Project/ }));
+    await userEvent.click(await screen.findByRole("option", { name: /Website/ }));
+    await userEvent.click(await screen.findByRole("button", { name: /^Languages/ }));
+    await userEvent.click(await screen.findByRole("option", { name: /German/ }));
+    await waitFor(() =>
+      expect(screen.getByRole("combobox", { name: /^Current/ })).toHaveTextContent("GPT-6 Astra"),
+    );
+    await expect(screen.getByRole("combobox", { name: /^New/ })).toHaveTextContent("GPT-6 Luna");
+  },
+};
+
+/** The workspace translates with DeepL. An engine takes no prompt, so prompts start with our model. */
+export const EngineInUse: Story = {
+  args: {
+    engines: [
+      {
+        key: "engines",
+        label: "Translation engines",
+        models: [{ key: "deepl/deepl", name: "DeepL", provider: "deepl", source: "byok" }],
+      },
+    ],
+    modelInUse: () => "deepl/deepl",
+  },
+  play: async ({ userEvent }) => {
+    await userEvent.click(await screen.findByRole("button", { name: /^Project/ }));
+    await userEvent.click(await screen.findByRole("option", { name: /Mobile app/ }));
+    await waitFor(() =>
+      expect(screen.getByRole("combobox", { name: /^Current/ })).toHaveTextContent("DeepL"),
+    );
+    await expect(screen.getByText("Prompt of GPT-6 Astra")).toBeInTheDocument();
+    await userEvent.click(screen.getByRole("radio", { name: "Prompts" }));
+    await waitFor(() =>
+      expect(screen.getByRole("combobox", { name: /^Model/ })).toHaveTextContent("GPT-6 Luna"),
     );
   },
 };

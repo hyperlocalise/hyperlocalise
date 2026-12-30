@@ -25,6 +25,8 @@ type irisPendingJob struct {
 	OrgID  string `json:"organizationId"`
 	UserID string `json:"userId"`
 	JobID  string `json:"jobId"`
+	// SentAt is when the job was last sent to the queue; empty when it was not.
+	SentAt string `json:"sentAt,omitempty"`
 }
 
 type irisPendingIndex struct {
@@ -81,6 +83,11 @@ type irisJobRecord struct {
 	// from, and EditHistory the instructions that made it, oldest first.
 	ParentOutputKey string   `json:"-"`
 	EditHistory     []string `json:"-"`
+	// Attempts counts how often the job was started, shutdowns and crashes included.
+	Attempts int `json:"-"`
+	// ProviderJob is the vendor's own job, once it has accepted one. A restarted job waits for
+	// it instead of paying for another.
+	ProviderJob *irisProviderJob `json:"-"`
 }
 
 type irisStoredJob struct {
@@ -95,9 +102,22 @@ type irisStoredJob struct {
 	ThreadTitle    string              `json:"threadTitle,omitempty"`
 	TokenUsage     []irisTokenUsage    `json:"tokenUsage,omitempty"`
 	// GatewayGenerations is kept with the job so a resumed charge can look it up.
-	GatewayGenerations []string `json:"gatewayGenerations,omitempty"`
-	ParentOutputKey    string   `json:"parentOutputKey,omitempty"`
-	EditHistory        []string `json:"editHistory,omitempty"`
+	GatewayGenerations []string         `json:"gatewayGenerations,omitempty"`
+	ParentOutputKey    string           `json:"parentOutputKey,omitempty"`
+	EditHistory        []string         `json:"editHistory,omitempty"`
+	Attempts           int              `json:"attempts,omitempty"`
+	ProviderJob        *irisProviderJob `json:"providerJob,omitempty"`
+}
+
+// irisProviderJob names a job on the vendor's side, so any instance can wait for it.
+type irisProviderJob struct {
+	// Provider and Endpoint say where the job runs. A job is only continued on the same ones.
+	Provider irisModelProvider `json:"provider"`
+	Endpoint string            `json:"endpoint"`
+	ID       string            `json:"id"`
+	// StatusURL and ResponseURL are where fal answers for the job.
+	StatusURL   string `json:"statusUrl,omitempty"`
+	ResponseURL string `json:"responseUrl,omitempty"`
 }
 
 type irisJobAsset struct {
@@ -173,29 +193,31 @@ func (api *irisGenerationAPI) presigner(ctx context.Context) (objectstore.Presig
 }
 
 func (api *irisGenerationAPI) putJSON(ctx context.Context, key string, value any) error {
-	return api.writeJSON(ctx, objectstore.PutInput{Key: key}, value)
+	_, err := api.writeJSON(ctx, objectstore.PutInput{Key: key}, value)
+	return err
 }
 
 func (api *irisGenerationAPI) putJSONIfAbsent(ctx context.Context, key string, value any) error {
-	return api.writeJSON(ctx, objectstore.PutInput{Key: key, IfAbsent: true}, value)
+	_, err := api.writeJSON(ctx, objectstore.PutInput{Key: key, IfAbsent: true}, value)
+	return err
 }
 
-func (api *irisGenerationAPI) writeJSON(ctx context.Context, input objectstore.PutInput, value any) error {
+func (api *irisGenerationAPI) writeJSON(ctx context.Context, input objectstore.PutInput, value any) (objectstore.Info, error) {
 	reg, err := api.registry()
 	if err != nil {
-		return err
+		return objectstore.Info{}, err
 	}
 	body, err := json.Marshal(value)
 	if err != nil {
-		return err
+		return objectstore.Info{}, err
 	}
 	input.Body = bytes.NewReader(body)
 	input.Size = int64(len(body))
 	if input.ContentType == "" {
 		input.ContentType = "application/json"
 	}
-	_, _, err = reg.Put(ctx, input)
-	return err
+	_, info, err := reg.Put(ctx, input)
+	return info, err
 }
 
 func (api *irisGenerationAPI) deleteObject(ctx context.Context, key string) error {
@@ -296,7 +318,7 @@ func (api *irisGenerationAPI) getBytes(ctx context.Context, key string) ([]byte,
 }
 
 func (api *irisGenerationAPI) saveJob(ctx context.Context, job irisJobRecord) error {
-	stored := irisStoredJob{irisJobRecord: job, OutputKeys: job.OutputKeys, UserID: job.UserID, OrgID: job.OrgID, Pronunciations: job.Pronunciations, Keyterms: job.Keyterms, Voices: job.Voices, ThreadID: job.ThreadID, ThreadTitle: job.ThreadTitle, TokenUsage: job.TokenUsage, GatewayGenerations: job.GatewayGenerations, ParentOutputKey: job.ParentOutputKey, EditHistory: job.EditHistory}
+	stored := irisStoredJob{irisJobRecord: job, OutputKeys: job.OutputKeys, UserID: job.UserID, OrgID: job.OrgID, Pronunciations: job.Pronunciations, Keyterms: job.Keyterms, Voices: job.Voices, ThreadID: job.ThreadID, ThreadTitle: job.ThreadTitle, TokenUsage: job.TokenUsage, GatewayGenerations: job.GatewayGenerations, ParentOutputKey: job.ParentOutputKey, EditHistory: job.EditHistory, Attempts: job.Attempts, ProviderJob: job.ProviderJob}
 	return api.putJSON(ctx, irisJobKey(job.OrgID, job.ID), stored)
 }
 
@@ -318,6 +340,8 @@ func (api *irisGenerationAPI) loadJob(ctx context.Context, orgID, jobID string) 
 	job.GatewayGenerations = stored.GatewayGenerations
 	job.ParentOutputKey = stored.ParentOutputKey
 	job.EditHistory = stored.EditHistory
+	job.Attempts = stored.Attempts
+	job.ProviderJob = stored.ProviderJob
 	if job.OrgID == "" {
 		job.OrgID = orgID
 	}
@@ -371,34 +395,16 @@ func (api *irisGenerationAPI) cancelRequested(ctx context.Context, userID, jobID
 	return api.getJSON(ctx, irisCancelKey(userID, jobID), &stored) == nil
 }
 
-func (api *irisGenerationAPI) acquireRunLock(ctx context.Context, jobID string) bool {
-	until := api.clock().Add(irisProviderTimeout + time.Minute).Format(time.RFC3339)
-	err := api.putJSONIfAbsent(ctx, irisRunLockKey(jobID), map[string]string{"until": until})
-	if err == nil {
-		return true
-	}
-	if !errors.Is(err, objectstore.ErrAlreadyExists) {
-		return false
-	}
-	var lock struct {
-		Until string `json:"until"`
-	}
-	if err := api.getJSON(ctx, irisRunLockKey(jobID), &lock); err != nil {
-		return false
-	}
-	expires, err := time.Parse(time.RFC3339, lock.Until)
-	if err != nil || !expires.After(api.clock()) {
-		_ = api.deleteObject(ctx, irisRunLockKey(jobID))
-		return api.putJSONIfAbsent(ctx, irisRunLockKey(jobID), map[string]string{"until": until}) == nil
-	}
-	return false
-}
-
 const irisPendingIndexAttempts = 32
 
 func (api *irisGenerationAPI) enqueuePending(ctx context.Context, job irisJobRecord) error {
 	item := irisPendingJob{OrgID: job.OrgID, UserID: job.UserID, JobID: job.ID}
-	if err := api.putJSON(ctx, irisPendingKey(job.ID), item); err != nil {
+	entry := item
+	if api.queue != nil {
+		// The caller sends it next.
+		entry.SentAt = api.clock().Format(time.RFC3339Nano)
+	}
+	if err := api.putJSON(ctx, irisPendingKey(job.ID), entry); err != nil {
 		return err
 	}
 	return api.mutatePendingIndex(ctx, func(index *irisPendingIndex) bool {
@@ -453,7 +459,7 @@ func (api *irisGenerationAPI) mutatePendingIndex(ctx context.Context, mutate fun
 		} else {
 			put.IfMatch = info.ETag
 		}
-		err = api.writeJSON(ctx, put, index)
+		_, err = api.writeJSON(ctx, put, index)
 		if err == nil {
 			return nil
 		}

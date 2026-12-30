@@ -13,6 +13,7 @@
  * Version 2.0 or later.
  */
 import { EraserIcon } from "@phosphor-icons/react";
+import type { ReactElement } from "react";
 import { FormattedMessage } from "react-intl";
 
 import {
@@ -36,12 +37,21 @@ export function MemoryCleanupSubmenu({
   counts,
   canDelete,
   onReviewDrafts,
+  differingTextsLink,
+  orphansLink,
   onDelete,
 }: {
   counts: Record<MemoryCleanupKind | "pending", number>;
   canDelete: boolean;
   /** Shows the drafts in the list of entries. */
   onReviewDrafts: () => void;
+  /**
+   * A link without content to the texts with different translations. Left out for people who can't
+   * review. It has no count, because counting them reads the whole memory.
+   */
+  differingTextsLink?: ReactElement;
+  /** A link without content to the entries whose text is gone. It has no count either. */
+  orphansLink?: ReactElement;
   onDelete: (kind: MemoryCleanupKind, count: number) => void;
 }) {
   return (
@@ -54,6 +64,16 @@ export function MemoryCleanupSubmenu({
         <DropdownMenuItem disabled={counts.pending === 0} onClick={onReviewDrafts}>
           <FormattedMessage {...messages.cleanupDrafts} values={{ count: counts.pending }} />
         </DropdownMenuItem>
+        {differingTextsLink ? (
+          <DropdownMenuItem render={differingTextsLink}>
+            <FormattedMessage {...messages.cleanupDiffering} />
+          </DropdownMenuItem>
+        ) : null}
+        {canDelete && orphansLink ? (
+          <DropdownMenuItem render={orphansLink}>
+            <FormattedMessage {...messages.cleanupOrphans} />
+          </DropdownMenuItem>
+        ) : null}
         {canDelete ? (
           <>
             <DropdownMenuSeparator />

@@ -10,7 +10,7 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
-import type { MemoryEntryReviewStatus } from "@/packages/memories/describing-entries/memory-entry";
+import type { MemoryEntryShownStatus } from "@/packages/memories/describing-entries/memory-entry";
 
 /** Where an entry can come from. */
 export const MEMORY_ENTRY_ORIGINS = [
@@ -36,7 +36,7 @@ export type MemoryEntryFilters = {
   search: string;
   sourceLocale?: string;
   targetLocale?: string;
-  reviewStatus?: MemoryEntryReviewStatus;
+  reviewStatus?: MemoryEntryShownStatus;
   sameAsSource?: boolean;
   origin?: string;
   provider?: string;

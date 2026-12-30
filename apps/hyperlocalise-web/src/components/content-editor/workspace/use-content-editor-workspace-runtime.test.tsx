@@ -675,7 +675,7 @@ describe("useContentEditorWorkspaceRuntime", () => {
     );
   });
 
-  it("records AI recommendation failures as format checks", async () => {
+  it("says why there is no AI suggestion", async () => {
     const { result, store } = renderController(undefined, {
       services: {
         generateAiRecommendation: vi.fn().mockRejectedValue(new Error("Model overloaded")),
@@ -686,14 +686,9 @@ describe("useContentEditorWorkspaceRuntime", () => {
       await result.current.dependencies.review.onReviewWithAi("seg-02");
     });
 
-    expect(store.intelligenceState.segmentFormatChecks["seg-02"]).toEqual(
-      expect.arrayContaining([
-        expect.objectContaining({
-          id: "ai-recommendation-failed-seg-02",
-          message: "Model overloaded",
-        }),
-      ]),
-    );
+    expect(store.intelligenceState.aiSuggestions.failureOf("seg-02")).toEqual({
+      message: "Model overloaded",
+    });
   });
 
   it("advances to the next segment after a successful approve", async () => {

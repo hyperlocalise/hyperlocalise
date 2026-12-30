@@ -17,23 +17,26 @@ import {
   EVAL_NAME_MAX_LENGTH,
   EVAL_PROMPT_MAX_LENGTH,
   type EvalTestSet,
+  isTranslationEngine,
   type EvalVersion,
   type NewEval,
 } from "./eval";
 
 /** How many strings to pick. go-svc takes 30 to 1,000, and fewer if fewer are approved. */
 export const SAMPLE_SIZES = ["100", "300", "1000"] as const;
-export const EXAMPLE_COUNTS = ["0", "3", "5", "10"] as const;
+/** What file translation can be set to: it sends up to 3. The API takes other counts too. */
+export const EXAMPLE_COUNTS = ["0", "3"] as const;
 
 /** What an eval changes. The rest is the same in both versions, so the result has one cause. */
 export type EvalSubject = "models" | "prompts";
 
-/** Everything that a version tells its model. */
+/**
+ * What a version tells its model besides our own prompt. File translation keeps that one, because it
+ * protects placeholders and glossary terms, so an eval doesn't offer to replace it either.
+ */
 export type PromptDraft = {
   exampleCount: (typeof EXAMPLE_COUNTS)[number];
   instructions: string;
-  hasOwnPrompt: boolean;
-  basePrompt: string;
   /** Empty for the generated name. */
   name: string;
 };
@@ -42,7 +45,8 @@ export type EvalDraft = {
   projectId: string | null;
   /** A test set from an earlier eval, or null for a new sample. */
   testSetId: string | null;
-  targetLocale: string | null;
+  /** Each gets an eval of its own. */
+  targetLocales: readonly string[];
   size: (typeof SAMPLE_SIZES)[number];
   subject: EvalSubject;
   /** The keys of `ModelOption`s. An eval of prompts uses only the baseline. */
@@ -54,8 +58,6 @@ export type EvalDraft = {
 export const EMPTY_PROMPT: PromptDraft = {
   exampleCount: "0",
   instructions: "",
-  hasOwnPrompt: false,
-  basePrompt: "",
   name: "",
 };
 
@@ -66,19 +68,23 @@ export function versionsOf({ subject, models, prompts }: EvalDraft): {
   baseline: VersionDraft;
   candidate: VersionDraft;
 } {
+  const version = (model: string, prompt: PromptDraft): VersionDraft => ({
+    model,
+    prompt: isTranslationEngine(model) ? EMPTY_PROMPT : prompt,
+  });
   return {
-    baseline: { model: models.baseline, prompt: prompts.baseline },
+    baseline: version(models.baseline, prompts.baseline),
     candidate:
       subject === "models"
-        ? { model: models.candidate, prompt: prompts.baseline }
-        : { model: models.baseline, prompt: prompts.candidate },
+        ? version(models.candidate, prompts.baseline)
+        : version(models.baseline, prompts.candidate),
   };
 }
 
 /** Everything but the name, which doesn't change what a prompt does. */
 function promptSettings(draft: PromptDraft) {
   return {
-    basePrompt: draft.hasOwnPrompt ? draft.basePrompt.trim() : null,
+    basePrompt: null,
     instructions: draft.instructions.trim(),
     exampleCount: Number(draft.exampleCount),
   };
@@ -95,23 +101,24 @@ export function isSameVersion(draft: EvalDraft) {
   );
 }
 
-export type PromptProblem = "nameTooLong" | "instructionsTooLong" | "noPrompt" | "promptTooLong";
+export type PromptProblem = "nameTooLong" | "instructionsTooLong";
 
 export function promptProblems(draft: PromptDraft): ReadonlySet<PromptProblem> {
   const problems = new Set<PromptProblem>();
   if (draft.name.trim().length > EVAL_NAME_MAX_LENGTH) problems.add("nameTooLong");
   if (draft.instructions.trim().length > EVAL_PROMPT_MAX_LENGTH)
     problems.add("instructionsTooLong");
-  if (draft.hasOwnPrompt && !draft.basePrompt.trim()) problems.add("noPrompt");
-  if (draft.hasOwnPrompt && draft.basePrompt.trim().length > EVAL_PROMPT_MAX_LENGTH)
-    problems.add("promptTooLong");
   return problems;
 }
 
-/** Earlier versions whose prompt people can start from: each prompt once, without the plain one. */
+/**
+ * Earlier versions whose prompt people can start from: each prompt once, without the plain one and
+ * those that replaced our own.
+ */
 export function earlierPrompts(versions: readonly EvalVersion[]): EvalVersion[] {
   const seen = new Set([settingsKey(promptSettings(EMPTY_PROMPT))]);
   return versions.filter((version) => {
+    if (version.basePrompt !== null) return false;
     const key = settingsKey(version);
     if (seen.has(key)) return false;
     seen.add(key);
@@ -122,12 +129,8 @@ export function earlierPrompts(versions: readonly EvalVersion[]): EvalVersion[] 
 /** The prompt of an earlier version, to use as it is or to change. */
 export function promptFrom(version: EvalVersion): Omit<PromptDraft, "name"> {
   return {
-    exampleCount:
-      EXAMPLE_COUNTS.find((count) => Number(count) === version.exampleCount) ??
-      EMPTY_PROMPT.exampleCount,
+    exampleCount: version.exampleCount > 0 ? "3" : "0",
     instructions: version.instructions,
-    hasOwnPrompt: version.basePrompt !== null,
-    basePrompt: version.basePrompt ?? "",
   };
 }
 
@@ -138,15 +141,15 @@ export function promptFrom(version: EvalVersion): Omit<PromptDraft, "name"> {
 export function newEvalFrom(
   draft: EvalDraft,
   names: {
-    testSet: string;
+    testSet: (targetLocale: string) => string;
     version: (version: VersionDraft) => string;
     /** For the new version, when both would have the same name. */
     second: (name: string) => string;
   },
   earlier: readonly EvalVersion[],
 ): NewEval | null {
-  const { projectId, testSetId, targetLocale } = draft;
-  if (!projectId || (!testSetId && !targetLocale)) return null;
+  const { projectId, testSetId, targetLocales } = draft;
+  if (!projectId || (!testSetId && targetLocales.length === 0)) return null;
   const { baseline, candidate } = versionsOf(draft);
   // Only an eval of prompts asks for names.
   const nameOf = (version: VersionDraft) =>
@@ -176,8 +179,10 @@ export function newEvalFrom(
       : {
           id: null,
           projectId,
-          name: names.testSet.slice(0, EVAL_NAME_MAX_LENGTH),
-          targetLocale: targetLocale ?? "",
+          languages: targetLocales.map((targetLocale) => ({
+            targetLocale,
+            name: names.testSet(targetLocale).slice(0, EVAL_NAME_MAX_LENGTH),
+          })),
           size: Number(draft.size),
         },
     baseline: version(baseline, baselineName),
@@ -188,7 +193,45 @@ export function newEvalFrom(
 /** How many calls to expect at most. A new sample can turn out smaller. */
 export function expectedCalls(draft: EvalDraft, testSets: readonly EvalTestSet[]) {
   const testSet = testSets.find(({ id }) => id === draft.testSetId);
-  return testSet?.estimatedCalls ?? Number(draft.size) * EVAL_CALLS_PER_STRING;
+  return (
+    testSet?.estimatedCalls ??
+    Number(draft.size) * EVAL_CALLS_PER_STRING * Math.max(1, draft.targetLocales.length)
+  );
+}
+
+/** The languages of the strings, once they are known. */
+export function languagesOf(
+  { testSetId, targetLocales }: Pick<EvalDraft, "testSetId" | "targetLocales">,
+  testSets: readonly EvalTestSet[],
+): readonly string[] {
+  if (!testSetId) return targetLocales;
+  const testSet = testSets.find(({ id }) => id === testSetId);
+  return testSet ? [testSet.targetLocale] : [];
+}
+
+/** The model that translates all of the languages today, or undefined when they differ. */
+export function sharedModelInUse(
+  languages: readonly string[],
+  modelInUse: (locale: string) => string | undefined,
+): string | undefined {
+  const models = new Set(languages.map(modelInUse));
+  return models.size === 1 ? [...models][0] : undefined;
+}
+
+/**
+ * The models to compare: what people picked, or else the model in use against another one. In use is
+ * what the workspace translates these languages with, if evals have it.
+ */
+export function modelsOf(
+  picked: Partial<EvalDraft["models"]>,
+  start: EvalDraft["models"],
+  inUse: string | undefined,
+): EvalDraft["models"] {
+  const baseline = picked.baseline ?? inUse ?? start.baseline;
+  // The start's own candidate can be the model in use.
+  const candidate =
+    picked.candidate ?? (start.candidate === baseline ? start.baseline : start.candidate);
+  return { baseline, candidate };
 }
 
 export function findModel(

@@ -15,31 +15,6 @@
 import { defineMessages } from "react-intl";
 
 export const distributionDeliveryMessages = defineMessages({
-  turnedOff: {
-    defaultMessage: "Apps stop loading it after their next refresh.",
-    id: "T8eldIR8+f",
-    description: "Under the switch of a language that was just turned off",
-  },
-  turnedOn: {
-    defaultMessage: "Apps can load it after their next refresh.",
-    id: "lWvWnsQuUG",
-    description: "Under the switch of a language that was just turned on",
-  },
-  appliesNextRelease: {
-    defaultMessage: "Applies from the next release.",
-    id: "lykP9aYqFN",
-    description: "Under the switch of a language that is not live, after the switch changed",
-  },
-  tab: {
-    defaultMessage: "Delivery",
-    id: "Ht2yZnn6Jg",
-    description: "Tab with the languages apps may load and how app locales map to them",
-  },
-  availabilityTitle: {
-    defaultMessage: "Language availability",
-    id: "wJOsS7lfFR",
-    description: "Heading of the list of languages apps may load",
-  },
   enabledCount: {
     defaultMessage: "{enabled, number} of {total, number} on",
     id: "7pchuVVEQU",
@@ -56,45 +31,15 @@ export const distributionDeliveryMessages = defineMessages({
     id: "qKCxMR3+uv",
     description: "When a change to language availability reaches apps",
   },
-  unreleasedHelp: {
-    defaultMessage: "Nothing is live yet. These settings apply from the first release.",
-    id: "tk/ksJH2y0",
-    description: "Shown above the languages before the first release",
-  },
   columnLanguage: {
     defaultMessage: "Language",
     id: "h2j+5HV4P4",
     description: "Table column",
   },
-  columnDisplayName: {
-    defaultMessage: "Display name",
-    id: "X/nxocM5q2",
-    description: "Table column with the name set for a language",
-  },
   columnStrings: {
     defaultMessage: "Live strings",
     id: "DtbJcXLhNm",
     description: "Table column with the number of strings in the live release",
-  },
-  columnAvailability: {
-    defaultMessage: "Availability",
-    id: "p/WK7VIWpj",
-    description: "Table column",
-  },
-  displayNameHelp: {
-    defaultMessage: "Display names are saved here for your team. Apps do not receive them yet.",
-    id: "DHb0SCfYSx",
-    description: "Explains that display names are not in the manifest",
-  },
-  noDisplayName: {
-    defaultMessage: "Not set",
-    id: "brmFC3tbZB",
-    description: "No display name was set for a language",
-  },
-  editDisplayName: {
-    defaultMessage: "Edit display name for {language}",
-    id: "9npTJ3afYV",
-    description: "Accessible name of the edit button of a display name",
   },
   on: {
     defaultMessage: "On",
@@ -110,11 +55,6 @@ export const distributionDeliveryMessages = defineMessages({
     defaultMessage: "Updating…",
     id: "s3g6UrPDzv",
     description: "Shown next to a switch while its change is saved",
-  },
-  required: {
-    defaultMessage: "Required",
-    id: "NwevhzjkNS",
-    description: "Badge on the last language that is turned on",
   },
   switchLabel: {
     defaultMessage: "Apps can load {language}",
@@ -265,11 +205,6 @@ export const distributionDeliveryMessages = defineMessages({
     defaultMessage: "Couldn't save. Nothing was changed.",
     id: "64cOAYLKnJ",
     description: "Error when saving delivery settings fails",
-  },
-  back: {
-    defaultMessage: "Language availability",
-    id: "KtJ4hlg5Ql",
-    description: "Accessible name of the button that goes back to the languages",
   },
   mappingHelp: {
     defaultMessage:
@@ -598,5 +533,93 @@ export const distributionDeliveryMessages = defineMessages({
       "After the next release, apps that ask for it use their bundled strings, if they have them.",
     id: "ANs2YD2rzq",
     description: "Under a removed mapping rule when no language matches",
+  },
+  turnedOff: {
+    defaultMessage: "Apps stop loading {language} after their next refresh.",
+    id: "rOLZnnrhBU",
+    description: "Below the languages of a distribution, after one was turned off",
+  },
+  turnedOn: {
+    defaultMessage: "Apps can load {language} after their next refresh.",
+    id: "mqVbC9U0lz",
+    description: "Below the languages of a distribution, after one was turned on",
+  },
+  appliesNextRelease: {
+    defaultMessage: "The change to {language} applies from the next release.",
+    id: "xgiRBGqm40",
+    description:
+      "Below the languages of a distribution, after the switch of one that is not live changed",
+  },
+  availabilityTitle: {
+    defaultMessage: "Languages",
+    id: "peZP2KmR2s",
+    description: "Heading of the languages of a distribution on its page",
+  },
+  columnAlsoUsedFor: {
+    defaultMessage: "Also used for",
+    id: "+O9U901go1",
+    description:
+      "Table column with the app locales that get the strings of a language, by the language mapping",
+  },
+  columnWaiting: {
+    defaultMessage: "Waiting",
+    id: "Es63ZbbZ+S",
+    description: "Table column with how many strings of a language the next release changes",
+  },
+  waitingHelp: {
+    defaultMessage: "New, changed and removed strings that apps get with the next release.",
+    id: "DmVPw+1WPR",
+    description: "Explains the Waiting column of a distribution's languages",
+  },
+  waitingFirstHelp: {
+    defaultMessage: "Approved strings that apps get with the first release.",
+    id: "tV9QkOieWp",
+    description:
+      "Explains the Waiting column of a distribution's languages before its first release",
+  },
+  columnNotApproved: {
+    defaultMessage: "Not approved",
+    id: "qkrtZ1Q9zq",
+    description: "Table column with how many strings of a language the next release leaves out",
+  },
+  notApprovedHelp: {
+    defaultMessage:
+      "Strings that stay out of the next release. Only approved translations are published.",
+    id: "E62zNPMwsQ",
+    description: "Explains the Not approved column of a distribution's languages",
+  },
+  openLeftOut: {
+    defaultMessage:
+      "{count, plural, one {# string} other {# strings}} not approved in {language}. Open Content Editor.",
+    id: "Gx0DIK3Ti/",
+    description:
+      "Accessible name of the link on a number of strings that opens them in the Content Editor",
+  },
+  columnAvailability: {
+    defaultMessage: "Apps can load",
+    id: "vdO4e1w2CX",
+    description: "Table column with a switch that lets apps load a language",
+  },
+  rowMenu: {
+    defaultMessage: "Actions for {language}",
+    id: "xQXpRPL7Bv",
+    description: "Accessible name of the menu of a language of a distribution",
+  },
+  leftOutToApprove: {
+    defaultMessage: "{count, plural, one {# to approve} other {# to approve}}",
+    id: "vljatst2ZW",
+    description:
+      "How many strings of a language stay out of the next release because nobody approved them yet",
+  },
+  leftOutToTranslate: {
+    defaultMessage: "{count, plural, one {# to translate} other {# to translate}}",
+    id: "2SQphjTsXc",
+    description:
+      "How many strings of a language stay out of the next release because they have no translation",
+  },
+  required: {
+    defaultMessage: "Required",
+    id: "OmTp1/+ews",
+    description: "Beside the switch of a language that has to stay on",
   },
 });

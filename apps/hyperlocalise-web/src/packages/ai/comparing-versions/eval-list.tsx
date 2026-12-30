@@ -86,8 +86,8 @@ export function EvalList({
       kind: "status",
       width: "wide",
       minRem: 9,
-      sortValue: ({ run }) => statusSortValue(evalStatusKind(run)),
-      cell: ({ run }) => <EvalBadge run={run} />,
+      sortValue: (evalRun) => statusSortValue(evalStatusKind(evalRun)),
+      cell: ({ run, judgeCheck }) => <EvalBadge run={run} judgeCheck={judgeCheck} />,
     },
     {
       id: "project",

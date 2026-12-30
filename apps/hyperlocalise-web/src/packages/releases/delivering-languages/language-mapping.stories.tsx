@@ -22,7 +22,6 @@ const meta = {
   args: {
     delivery: deliveryFixture,
     canEdit: true,
-    onBack: fn(),
     onOpenSettings: fn(),
     onReview: fn(),
     onSaveRule: fn(async () => deliveryFixture),

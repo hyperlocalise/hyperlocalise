@@ -120,16 +120,6 @@ export const projectIssueColumnsSettingsMessages = defineMessages({
     id: "kLjTn4JPez",
     description: "Accessibility label to hide an issue column",
   },
-  moveUp: {
-    defaultMessage: "Move up",
-    id: "k8haXRuhS3",
-    description: "Button to move an issue column earlier in sort order",
-  },
-  moveDown: {
-    defaultMessage: "Move down",
-    id: "IVUthO1+r5",
-    description: "Button to move an issue column later in sort order",
-  },
   delete: {
     defaultMessage: "Delete",
     id: "eWt/E3rn/c",

@@ -21,6 +21,10 @@ import { memoryEntryToolbarMessages } from "@/packages/memories/browsing-entries
 import { memoryEntriesViewMessages } from "@/packages/memories/browsing-entries/memory-entries-view.messages";
 import { memoryCleanupSubmenuMessages } from "@/packages/memories/deleting-entries/memory-cleanup-submenu.messages";
 import { deleteMemoryEntriesDialogMessages } from "@/packages/memories/deleting-entries/delete-memory-entries-dialog.messages";
+import { archiveDraftsOfferMessages } from "@/packages/memories/choosing-translations/archive-drafts-offer.messages";
+import { textListMessages } from "@/packages/memories/choosing-translations/text-list.messages";
+import { textQuestionMessages } from "@/packages/memories/choosing-translations/text-question.messages";
+import { orphansPageMessages } from "@/packages/memories/finding-orphans/orphans-page.messages";
 import { memoryEntryReviewMessages } from "@/packages/memories/describing-entries/memory-entry-review.messages";
 import { workspaceMemoryEntriesMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/translation-memories/[memoryId]/_components/workspace-memory-entries.messages";
 import { memoryEntrySheetMessages } from "@/packages/memories/editing-entries/memory-entry-sheet.messages";
@@ -34,6 +38,7 @@ import { deleteDialogMessages } from "@/components/ui/delete-dialog.messages";
 import { randomUUID } from "node:crypto";
 
 import { eq, inArray, sql } from "drizzle-orm";
+import type { MessageDescriptor } from "react-intl";
 import type { Locator, Page } from "playwright";
 import { describe, expect, it, vi } from "vite-plus/test";
 
@@ -1132,6 +1137,128 @@ describe("translation memory entries", () => {
       await details
         .getByText(uiText(historyMessages.restored, { name, version: 1 }), { exact: true })
         .waitFor({ state: "visible", timeout: UI_TIMEOUT_MS });
+    },
+    TEST_TIMEOUT_MS,
+  );
+
+  // @journey tm.tidy.differing
+  it(
+    "archives the drafts beside an approved translation, then asks which approved translation to keep",
+    async () => {
+      const page = getE2ePage();
+      const { slug, memory, entryIds } = await signInWithMemory(page, [
+        { sourceText: "Save", targetText: "Enregistrer", externalKey: "save" },
+        {
+          sourceText: "Save",
+          targetText: "Sauver",
+          reviewStatus: "pending",
+          externalKey: "save.2",
+        },
+        { sourceText: "Open", targetText: "Ouvrir", externalKey: "open" },
+        { sourceText: "Open", targetText: "Ouvert", externalKey: "open.2" },
+        { sourceText: "Close", targetText: "Fermer", externalKey: "close" },
+      ]);
+      const [, draft, kept, other] = entryIds as [string, string, string, string, string];
+      const archivedIds = async () =>
+        Object.values(await snapshotEntries(memory.id))
+          .filter(({ reviewStatus }) => reviewStatus === "archived")
+          .map(({ id }) => id)
+          .toSorted();
+      const waitForArchived = (ids: string[]) =>
+        vi.waitFor(async () => expect(await archivedIds()).toEqual(ids.toSorted()), {
+          timeout: UI_TIMEOUT_MS,
+        });
+
+      await openMemoryPage(page, slug, memory.id);
+      await chooseCleanup(page, uiText(listMessages.cleanupDiffering));
+      await page
+        .getByRole("button", { name: uiText(archiveDraftsOfferMessages.archive, { count: 1 }) })
+        .click({ timeout: UI_TIMEOUT_MS });
+      await waitForArchived([draft]);
+
+      // Two approved translations: nothing is chosen for people.
+      await page
+        .getByRole("heading", { name: uiText(textQuestionMessages.question, { text: "Open" }) })
+        .waitFor({ state: "visible", timeout: UI_TIMEOUT_MS });
+      const choice = page.getByRole("radio", { name: "Ouvrir" });
+      expect(await choice.isChecked()).toBe(false);
+      await choice.click();
+      await page
+        .getByRole("button", { name: uiText(textQuestionMessages.keep, { count: 1 }) })
+        .click();
+      await waitForArchived([draft, other]);
+
+      await page.getByRole("button", { name: uiText(textListMessages.undo) }).click();
+      await waitForArchived([draft]);
+      expect((await snapshotEntries(memory.id))[kept]!.reviewStatus).toBe("approved");
+    },
+    TEST_TIMEOUT_MS,
+  );
+
+  // @journey tm.tidy.orphans
+  it(
+    "lists the entries of a deleted project, a removed string and a changed string, and deletes only the ticked ones",
+    async () => {
+      const page = getE2ePage();
+      const { identity, slug, memory } = await signInWithMemory(page);
+      const project = await provisionNativeProjectFixture(identity, "Orphans E2E");
+      const { organizationId, projectId } = project;
+      await db.insert(schema.projectTranslationKeys).values(
+        [
+          { key: "save", sourceText: "Save" },
+          { key: "title", sourceText: "Welcome back" },
+        ].map(({ key, sourceText }) => ({
+          organizationId,
+          projectId,
+          key,
+          sourceText,
+          normalizedSourceText: sourceText.toLowerCase(),
+        })),
+      );
+      const from = { projectId, provenance: "approved_job" };
+      const entryIds = await seedEntries(memory.id, [
+        { sourceText: "Save", targetText: "Enregistrer", stringKey: "save", ...from },
+        { sourceText: "Welcome", targetText: "Bienvenue", stringKey: "title", ...from },
+        { sourceText: "Send a fax", targetText: "Envoyer un fax", stringKey: "fax", ...from },
+        { sourceText: "Join the beta", targetText: "Rejoindre la bêta", stringKey: "b", ...from },
+        {
+          sourceText: "Old campaign",
+          targetText: "Ancienne campagne",
+          stringKey: "campaign",
+          provenance: "approved_job",
+          projectId: `project_${randomUUID()}`,
+        },
+        // Added by hand, so it had no string to lose.
+        { sourceText: "Thank you", targetText: "Merci" },
+      ]);
+      const [, , fax] = entryIds as [string, string, string, string, string, string];
+      const before = await snapshotEntries(memory.id);
+
+      await openMemoryPage(page, slug, memory.id);
+      await chooseCleanup(page, uiText(listMessages.cleanupOrphans));
+      const view = (message: MessageDescriptor, count: number) =>
+        page.getByRole("button", { name: uiText(message, { count }), exact: true });
+      await view(orphansPageMessages.projectDeleted, 1).waitFor({ timeout: UI_TIMEOUT_MS });
+      await page.getByText("Ancienne campagne").waitFor({ timeout: UI_TIMEOUT_MS });
+
+      // The old wording beside the new one.
+      await view(orphansPageMessages.textChanged, 1).click();
+      await page.getByText("Bienvenue").waitFor({ timeout: UI_TIMEOUT_MS });
+      expect(await changedWords(page.locator("table"), "ins")).toEqual(["back"]);
+
+      await view(orphansPageMessages.textRemoved, 2).click();
+      const checkbox = page.getByRole("checkbox", {
+        name: uiText(orphansPageMessages.selectEntry, { text: "Send a fax" }),
+      });
+      await checkbox.waitFor({ timeout: UI_TIMEOUT_MS });
+      expect(await checkbox.isChecked()).toBe(false);
+      expect(await page.getByText("Merci").count()).toBe(0);
+      await checkbox.click();
+      await selectionButton(page, uiText(orphansPageMessages.delete)).click();
+      await confirmDelete(page, 1);
+
+      await view(orphansPageMessages.textRemoved, 1).waitFor({ timeout: UI_TIMEOUT_MS });
+      expect(await snapshotEntries(memory.id)).toEqual(without(before, [fax]));
     },
     TEST_TIMEOUT_MS,
   );

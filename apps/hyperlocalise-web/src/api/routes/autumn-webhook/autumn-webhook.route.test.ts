@@ -130,6 +130,32 @@ describe("autumn webhook", () => {
     expect((await notices())[0]!.readAt).not.toBeNull();
   });
 
+  it("tells of a failure again on the same day, once a top-up has worked in between", async () => {
+    const { organizationId, notices, send } = await setup();
+    const at = (hour: string) => `2027-01-15T${hour}:00:00Z`;
+    const succeed = (hour: string) =>
+      deliver({
+        type: "billing.auto_topup_succeeded",
+        occurred_at: Date.parse(at(hour)),
+        data: { customer_id: organizationId, feature_id: "ai_tokens" },
+      });
+    await deliver(failed(organizationId, "charge_failed", { at: at("09") }));
+    // The admin reads it and gets a new card.
+    await db
+      .update(schema.issueNotifications)
+      .set({ readAt: new Date("2027-01-15T09:30:00Z") })
+      .where(eq(schema.issueNotifications.organizationId, organizationId));
+    expect((await succeed("10")).status).toBe(200);
+    expect((await succeed("11")).status).toBe(200);
+    expect((await notices())[0]!.readAt).toEqual(new Date("2027-01-15T09:30:00Z"));
+
+    await deliver(failed(organizationId, "charge_failed", { at: at("15") }));
+    await deliver(failed(organizationId, "charge_failed", { at: at("16") }));
+    const unread = (await notices()).filter(({ readAt }) => readAt === null);
+    expect(unread).toMatchObject([{ createdAt: new Date(at("15")) }]);
+    expect(send).toHaveBeenCalledWith([unread[0]!.id]);
+  });
+
   it("turns it off when each try would fail, and leaves the others on", async () => {
     const { organizationId, notices } = await setup();
     await deliver(failed(organizationId, "charge_failed"));
@@ -139,6 +165,14 @@ describe("autumn webhook", () => {
     expect(new Set((await notices()).map(({ payload }) => payload.errorCode))).toEqual(
       new Set(["payment_failed", "turned_off"]),
     );
+  });
+
+  it.each(["a_reason_we_do_not_know", null])("turns it off for the reason %s", async (reason) => {
+    const { organizationId, notices } = await setup();
+    const event = failed(organizationId, "");
+    await deliver({ ...event, data: { ...event.data, reason } });
+    expect(turnOffMock).toHaveBeenCalledWith(organizationId, "key");
+    expect(await notices()).toMatchObject([{ payload: { errorCode: "turned_off" } }]);
   });
 
   it("asks for the event again when it can't be turned off", async () => {

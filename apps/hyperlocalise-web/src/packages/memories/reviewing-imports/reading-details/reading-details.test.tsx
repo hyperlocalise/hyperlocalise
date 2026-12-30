@@ -17,7 +17,8 @@ import { describe, expect, it } from "vite-plus/test";
 
 import { renderWithIntl } from "@/packages/render-with-intl";
 
-import { ImportFailureDetails } from "./import-details";
+import { finishedImport } from "../memory-import.fixture";
+import { ImportDetails, ImportedLanguages, ImportFailure } from "./import-details";
 import { ImportDiagnosticList } from "./import-diagnostics";
 import { memoryImportCountItems } from "./import-results";
 import { memoryImportSamples } from "./import-samples";
@@ -112,23 +113,72 @@ describe("memoryImportSamples", () => {
   });
 });
 
-describe("ImportFailureDetails", () => {
+describe("ImportFailure", () => {
   it("shows the recorded reason when an export fails", () => {
     renderWithIntl(
-      <ImportFailureDetails
+      <ImportFailure
+        operation="export"
         failureCode="export_failed"
         failureMessage="The export file could not be written."
       />,
     );
 
-    expect(screen.getByText("export_failed")).toBeInTheDocument();
-    expect(screen.getByText("Failure reason")).toBeInTheDocument();
+    expect(screen.getByText("Export failed")).toBeInTheDocument();
     expect(screen.getByText("The export file could not be written.")).toBeInTheDocument();
+    expect(screen.queryByText("export_failed")).not.toBeInTheDocument();
   });
 
-  it("hides a blank failure reason", () => {
-    renderWithIntl(<ImportFailureDetails failureCode={null} failureMessage="   " />);
+  it("falls back to the code, and says when there is no reason at all", () => {
+    const { unmount } = renderWithIntl(
+      <ImportFailure operation="export" failureCode="export_failed" failureMessage="   " />,
+    );
+    expect(screen.getByText("export_failed")).toBeInTheDocument();
+    unmount();
 
-    expect(screen.queryByText("Failure reason")).not.toBeInTheDocument();
+    renderWithIntl(<ImportFailure operation="import" failureCode={null} />);
+    expect(screen.getByText("No reason was recorded. Try again.")).toBeInTheDocument();
+  });
+});
+
+describe("ImportDetails", () => {
+  it("says in words which languages and choices an import ran with", () => {
+    const memoryImport = finishedImport({
+      headerSrclang: "*all*",
+      options: {
+        localeMapping: { en: "en-US", ja: null },
+        reviewStatus: "approved",
+        conflictMode: "overwrite",
+      },
+    });
+    renderWithIntl(
+      <>
+        <ImportDetails memoryName="Marketing site" memoryImport={memoryImport} />
+        <ImportedLanguages memoryImport={memoryImport} />
+      </>,
+    );
+
+    expect(screen.getByText("from en")).toBeInTheDocument();
+    expect(screen.getByText("Not imported")).toBeInTheDocument();
+    expect(screen.getByText("Approved")).toBeInTheDocument();
+    expect(screen.getByText("Overwritten")).toBeInTheDocument();
+  });
+
+  it("names the source language of a TMX file only when the file does", () => {
+    const { unmount } = renderWithIntl(
+      <ImportDetails
+        memoryName="Marketing site"
+        memoryImport={finishedImport({ headerSrclang: "en-US", options: {} })}
+      />,
+    );
+    expect(screen.getByText("Source language")).toBeInTheDocument();
+    unmount();
+
+    renderWithIntl(
+      <ImportDetails
+        memoryName="Marketing site"
+        memoryImport={finishedImport({ headerSrclang: "*all*", options: {} })}
+      />,
+    );
+    expect(screen.queryByText("Source language")).not.toBeInTheDocument();
   });
 });

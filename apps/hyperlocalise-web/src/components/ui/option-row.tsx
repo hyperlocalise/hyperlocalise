@@ -118,12 +118,18 @@ export function OptionRow({
  * it apart from what is above.
  */
 export function OptionSection({
+  start,
   title,
+  badge,
   value,
   actions,
   children,
 }: {
+  /** Before the title, such as the `SortableHandle` of a list that people put in order. */
+  start?: ReactNode;
   title: ReactNode;
+  /** After the title, such as a `Badge` that says what this one is among others. */
+  badge?: ReactNode;
   /** What the whole section is about, beside its title, such as an `OptionSelect`. */
   value?: ReactNode;
   /** Buttons for the whole section at the end of the line, such as Remove. */
@@ -136,17 +142,22 @@ export function OptionSection({
       aria-labelledby={titleId}
       className="flex flex-col gap-1 border-t border-border pt-3 pb-1"
     >
-      <div className="flex min-h-7 items-start gap-2">
+      <div className="flex min-h-7 flex-wrap items-start gap-x-2">
+        {start}
         <div
           className={cn(
-            "flex min-w-0 flex-1 flex-wrap items-center gap-x-1",
+            // Buttons too wide to stay beside the title go below it.
+            "flex min-w-0 flex-1 basis-40 flex-wrap items-center gap-x-1",
             // The value lines up with the values of the rows below.
             value && "sm:grid sm:grid-cols-[8.5rem_minmax(0,1fr)] sm:gap-x-3",
           )}
         >
-          <h3 id={titleId} className="py-1 text-sm font-semibold">
+          <h3 id={titleId} className="min-w-0 py-1 text-sm font-semibold wrap-anywhere">
             {title}
           </h3>
+          {badge ? (
+            <div className="flex min-w-0 flex-wrap items-center gap-x-2 ps-1">{badge}</div>
+          ) : null}
           {value ? <div className="flex min-w-0 sm:-ms-2">{value}</div> : null}
         </div>
         {actions ? <div className="flex shrink-0">{actions}</div> : null}

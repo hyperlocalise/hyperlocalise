@@ -25,6 +25,7 @@ import {
 } from "drizzle-orm/pg-core";
 import { sql } from "drizzle-orm";
 
+import { projectTranslationOriginEnum } from "./enums";
 import { organizations, users } from "./organizations";
 import { projects } from "./projects";
 
@@ -75,6 +76,8 @@ export const evalTestStrings = pgTable(
     normalizedSourceText: text("normalized_source_text").notNull(),
     // The translation a person approved.
     referenceText: text("reference_text").notNull(),
+    // Who wrote that translation, as project_translations.origin had it. Null in older sets.
+    referenceOrigin: projectTranslationOriginEnum("reference_origin"),
   },
   (table) => [unique("eval_test_strings_set_ordinal").on(table.testSetId, table.ordinal)],
 );
@@ -107,6 +110,30 @@ export const evalVersions = pgTable(
   ],
 );
 
+/** Runs of the same two versions in several languages of a project, started together. */
+export const evalBatches = pgTable(
+  "eval_batches",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    organizationId: uuid("organization_id")
+      .notNull()
+      .references(() => organizations.id, { onDelete: "cascade" }),
+    projectId: text("project_id")
+      .notNull()
+      .references(() => projects.id, { onDelete: "cascade" }),
+    // Languages that people chose, but with too few approved translations for a run.
+    skippedLocales: text("skipped_locales")
+      .array()
+      .notNull()
+      .default(sql`'{}'::text[]`),
+    createdByUserId: uuid("created_by_user_id").references(() => users.id, {
+      onDelete: "set null",
+    }),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (table) => [index("idx_eval_batches_org").on(table.organizationId)],
+);
+
 /** One comparison of a candidate version with a baseline, on one test set. */
 export const evalRuns = pgTable(
   "eval_runs",
@@ -127,6 +154,7 @@ export const evalRuns = pgTable(
     candidateVersionId: uuid("candidate_version_id")
       .notNull()
       .references(() => evalVersions.id, { onDelete: "cascade" }),
+    batchId: uuid("batch_id").references(() => evalBatches.id, { onDelete: "set null" }),
     judgeModel: text("judge_model").notNull(),
     // preparing → running → done | failed | cancelled
     status: text("status")
@@ -155,9 +183,12 @@ export const evalRuns = pgTable(
       onDelete: "set null",
     }),
     createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+    // Null while the run waits for its turn, because the workspace has enough of them at work.
+    startedAt: timestamp("started_at", { withTimezone: true }).defaultNow(),
     completedAt: timestamp("completed_at", { withTimezone: true }),
   },
   (table) => [
+    index("idx_eval_runs_batch").on(table.batchId),
     index("idx_eval_runs_org").on(table.organizationId, table.createdAt),
     // The sweeper looks for runs that are still working.
     index("idx_eval_runs_working")
@@ -218,6 +249,11 @@ export const evalResults = pgTable(
     winner: text("winner").$type<"baseline" | "candidate" | "tie">(),
     // checks: only one version passed the fixed checks. identical: both gave the same text.
     decidedBy: text("decided_by").$type<"checks" | "identical" | "judge">(),
+    // What the judge found wrong with the losing translation, and in one sentence why.
+    problem: text("problem").$type<
+      "meaning" | "terminology" | "style" | "fluency" | "formatting"
+    >(),
+    reason: text("reason"),
     // Why the string could not be compared.
     failureCode: text("failure_code"),
   },

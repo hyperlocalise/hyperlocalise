@@ -349,7 +349,7 @@ func (api *editorCatAPI) editImage(r *http.Request, actor editorCatActor, projec
 	if err != nil {
 		return nil, 0, err
 	}
-	return api.storeEditorCatImageVariantOutput(r, actor, project, sourcePath, targetLocale, sourceFileID, storedFileID, edited, request.Kind, "agent", usage)
+	return api.storeEditorCatImageVariantOutput(r, actor, project, sourcePath, targetLocale, sourceFileID, storedFileID, edited, request.Kind, "agent", force, usage)
 }
 
 func (api *editorCatAPI) ensureEditorCatImageAI(ctx context.Context, organizationID, projectID string) error {
@@ -510,7 +510,7 @@ func (api *editorCatAPI) replaceVideoVariantBytes(
 	if err != nil {
 		return nil, 0, err
 	}
-	return api.updateEditorCatVideoVariantStored(r, actor, project, sourcePath, targetLocale, sourceFileID, storedID, "needs_review", "manual", baseFileID)
+	return api.updateEditorCatVideoVariantStored(r, actor, project, sourcePath, targetLocale, sourceFileID, storedID, "needs_review", "manual", force, baseFileID)
 }
 
 func (api *editorCatAPI) regenerateFileBackedImageVariant(
@@ -547,7 +547,7 @@ func (api *editorCatAPI) regenerateFileBackedImageVariant(
 		return nil, 0, err
 	}
 	filename := editorCatLocalizedImageFilename(sourceName, targetLocale, output.contentType)
-	return api.persistEditorCatImageVariant(r, actor, project, sourcePath, targetLocale, sourceFileID, filename, output.bytes, output.contentType, "agent", usage)
+	return api.persistEditorCatImageVariant(r, actor, project, sourcePath, targetLocale, sourceFileID, filename, output.bytes, output.contentType, "agent", force, usage)
 }
 
 func (api *editorCatAPI) regenerateImageUrlTranslation(
@@ -670,7 +670,7 @@ func (api *editorCatAPI) replaceImageVariantBytes(
 	if err != nil {
 		return nil, 0, err
 	}
-	return api.updateEditorCatImageVariantStored(r, actor, project, sourcePath, targetLocale, sourceFileID, storedID, "needs_review", "manual", baseFileID)
+	return api.updateEditorCatImageVariantStored(r, actor, project, sourcePath, targetLocale, sourceFileID, storedID, "needs_review", "manual", force, baseFileID)
 }
 
 func (api *editorCatAPI) replaceImageUrlTranslationBytes(
@@ -999,6 +999,7 @@ func (api *editorCatAPI) persistEditorCatImageVariant(
 	sourcePath, targetLocale, sourceFileID, filename string,
 	content []byte,
 	contentType, provenance string,
+	force bool,
 	_ []irisTokenUsage,
 ) (any, int, error) {
 	if err := api.ensureEditorCatImageVariant(r, actor, project, sourcePath, targetLocale, sourceFileID); err != nil {
@@ -1012,7 +1013,7 @@ func (api *editorCatAPI) persistEditorCatImageVariant(
 	if err != nil {
 		return nil, 0, err
 	}
-	return api.updateEditorCatImageVariantStored(r, actor, project, sourcePath, targetLocale, sourceFileID, storedID, "needs_review", provenance, nil)
+	return api.updateEditorCatImageVariantStored(r, actor, project, sourcePath, targetLocale, sourceFileID, storedID, "needs_review", provenance, force, nil)
 }
 
 func (api *editorCatAPI) storeEditorCatImageVariantOutput(
@@ -1022,6 +1023,7 @@ func (api *editorCatAPI) storeEditorCatImageVariantOutput(
 	sourcePath, targetLocale, sourceFileID, previousStoredID string,
 	edited editorCatImageOutput,
 	editKind, provenance string,
+	force bool,
 	_ []irisTokenUsage,
 ) (any, int, error) {
 	filename := editorCatLocalizedImageFilename(path.Base(sourcePath), targetLocale, edited.contentType)
@@ -1036,7 +1038,7 @@ func (api *editorCatAPI) storeEditorCatImageVariantOutput(
 		return nil, 0, err
 	}
 	// The edit took a while: it never replaces an image someone saved meanwhile.
-	return api.updateEditorCatImageVariantStored(r, actor, project, sourcePath, targetLocale, sourceFileID, storedID, "needs_review", provenance, &previousStoredID)
+	return api.updateEditorCatImageVariantStored(r, actor, project, sourcePath, targetLocale, sourceFileID, storedID, "needs_review", provenance, force, &previousStoredID)
 }
 
 func (api *editorCatAPI) updateEditorCatImageVariantStored(
@@ -1044,6 +1046,7 @@ func (api *editorCatAPI) updateEditorCatImageVariantStored(
 	actor editorCatActor,
 	project editorCatProject,
 	sourcePath, targetLocale, sourceFileID, storedFileID, status, provenance string,
+	force bool,
 	baseFileID *string,
 ) (any, int, error) {
 	var id, variantStatus string
@@ -1059,7 +1062,7 @@ func (api *editorCatAPI) updateEditorCatImageVariantStored(
           and ($9::text is null or stored_file_id is not distinct from nullif($9::text, ''))
           and ($10::boolean or status <> 'approved')
         returning id, status`,
-		actor.OrganizationID, project.ID, sourcePath, targetLocale, storedFileID, status, provenance, strings.TrimSpace(sourceFileID), baseFileID, actor.CanApproveLocale(targetLocale),
+		actor.OrganizationID, project.ID, sourcePath, targetLocale, storedFileID, status, provenance, strings.TrimSpace(sourceFileID), baseFileID, force && actor.CanApproveLocale(targetLocale),
 	).Scan(&id, &variantStatus)
 	if errors.Is(err, pgx.ErrNoRows) {
 		// Someone else's save or approval landed after this one was checked.
@@ -1070,7 +1073,7 @@ func (api *editorCatAPI) updateEditorCatImageVariantStored(
 		if baseFileID != nil && currentFileID != *baseFileID {
 			return nil, 0, editorCatStaleFile(actor, project, currentFileID)
 		}
-		if err := rejectApprovedEditorCatFile(actor, targetLocale, currentStatus, true); err != nil {
+		if err := rejectApprovedEditorCatFile(actor, targetLocale, currentStatus, force); err != nil {
 			return nil, 0, err
 		}
 		return nil, 0, editorCatFailure(400, "variant_not_found", "File variant not found")
@@ -1125,6 +1128,7 @@ func (api *editorCatAPI) updateEditorCatVideoVariantStored(
 	actor editorCatActor,
 	project editorCatProject,
 	sourcePath, targetLocale, sourceFileID, storedFileID, status, provenance string,
+	force bool,
 	baseFileID *string,
 ) (any, int, error) {
 	var id, variantStatus string
@@ -1140,7 +1144,7 @@ func (api *editorCatAPI) updateEditorCatVideoVariantStored(
           and ($9::text is null or stored_file_id is not distinct from nullif($9::text, ''))
           and ($10::boolean or status <> 'approved')
         returning id, status`,
-		actor.OrganizationID, project.ID, sourcePath, targetLocale, storedFileID, status, provenance, strings.TrimSpace(sourceFileID), baseFileID, actor.CanApproveLocale(targetLocale),
+		actor.OrganizationID, project.ID, sourcePath, targetLocale, storedFileID, status, provenance, strings.TrimSpace(sourceFileID), baseFileID, force && actor.CanApproveLocale(targetLocale),
 	).Scan(&id, &variantStatus)
 	if errors.Is(err, pgx.ErrNoRows) {
 		// Someone else's save or approval landed after this one was checked.
@@ -1151,7 +1155,7 @@ func (api *editorCatAPI) updateEditorCatVideoVariantStored(
 		if baseFileID != nil && currentFileID != *baseFileID {
 			return nil, 0, editorCatStaleFile(actor, project, currentFileID)
 		}
-		if err := rejectApprovedEditorCatFile(actor, targetLocale, currentStatus, true); err != nil {
+		if err := rejectApprovedEditorCatFile(actor, targetLocale, currentStatus, force); err != nil {
 			return nil, 0, err
 		}
 		return nil, 0, editorCatFailure(400, "variant_not_found", "File variant not found")

@@ -31,7 +31,7 @@ import (
 
 // These tests run against a migrated database: set DATABASE_URL to one created for tests, such
 // as postgresql://hyperlocalise:hyperlocalise@localhost:5432/hyperlocalise_pipeline.
-func integrationPool(t *testing.T) *pgxpool.Pool {
+func integrationPool(t testing.TB) *pgxpool.Pool {
 	t.Helper()
 	return testenv.NewPool(t)
 }
@@ -52,7 +52,7 @@ func (noGuidelines) RetrieveGuidelines(context.Context, string, promptctx.Guidel
 	return promptctx.GuidelineRetrieveResult{}, nil
 }
 
-func allowAllAutumn(t *testing.T) *autumn.Client {
+func allowAllAutumn(t testing.TB) *autumn.Client {
 	t.Helper()
 	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		w.Header().Set("Content-Type", "application/json")
@@ -65,7 +65,7 @@ func allowAllAutumn(t *testing.T) *autumn.Client {
 }
 
 // seed makes a project with one memory and a stored JSON source file holding content.
-func seed(t *testing.T, pool *pgxpool.Pool, content string) fixture {
+func seed(t testing.TB, pool *pgxpool.Pool, content string) fixture {
 	t.Helper()
 	ctx := context.Background()
 	f := fixture{pool: pool, objects: memory.New()}
@@ -106,14 +106,14 @@ values ($1, $2, $3, 'source', 'chat_upload', 'primary', $4, $4, 'messages.json',
 	return f
 }
 
-func mustExec(t *testing.T, pool *pgxpool.Pool, sql string, args ...any) {
+func mustExec(t testing.TB, pool *pgxpool.Pool, sql string, args ...any) {
 	t.Helper()
 	_, err := pool.Exec(context.Background(), sql, args...)
 	require.NoError(t, err, sql)
 }
 
 // job adds a queued file job for fr-FR and de-DE with the given extra input.
-func (f fixture) job(t *testing.T, extra map[string]any) string {
+func (f fixture) job(t testing.TB, extra map[string]any) string {
 	t.Helper()
 	jobID := "job_" + uuid.NewString()
 	input := map[string]any{
@@ -129,6 +129,19 @@ func (f fixture) job(t *testing.T, extra map[string]any) string {
 		jobID, f.orgID, f.projectID, string(payload))
 	mustExec(t, f.pool, `insert into translation_job_details (job_id, type) values ($1, 'file')`, jobID)
 	return jobID
+}
+
+// projectFile makes the job's file a file of the project and returns its ID.
+func (f fixture) projectFile(t testing.TB, placeholderPatterns string) string {
+	t.Helper()
+	var fileID string
+	require.NoError(t, f.pool.QueryRow(context.Background(), `
+insert into repository_source_files (organization_id, project_id, source_path, branch_name, placeholder_patterns)
+values ($1, $2, 'messages.json', 'main', $3::jsonb) returning id::text`, f.orgID, f.projectID, placeholderPatterns).Scan(&fileID))
+	mustExec(t, f.pool, `
+insert into repository_source_file_versions (organization_id, project_id, repository_source_file_id, stored_file_id, source_path)
+values ($1, $2, $3, $4, 'messages.json')`, f.orgID, f.projectID, fileID, f.fileID)
+	return fileID
 }
 
 func (f fixture) addMemory(t *testing.T, source, target string) {
@@ -352,21 +365,15 @@ func TestPrepareWithNothingForTheModelRequestsFinish(t *testing.T) {
 	require.Equal(t, 90, count(t, pool, `select count(*) from reporting_analyses where job_id = $1 and is_current`, jobID), "people still have them to do")
 }
 
-// Strings the project already has translated are not work for the job, so Reports does not record
-// them, whether the memory holds the same text or not. Reused text that fails its check is work.
-func TestPrepareRecordsOnlyTheWorkLeftInReports(t *testing.T) {
+// Strings the project already has translated are not work for the job, whether the memory holds the
+// same text or not: they get no segment, and Reports does not record them.
+func TestPreparePlansOnlyTheUntranslatedStrings(t *testing.T) {
 	pool := integrationPool(t)
 	ctx := context.Background()
 	f := seed(t, pool, `{"broken": "Pay now", "drafted": "Save the file", "hidden": "Secret", "memory": "Hello", "new": "Goodbye", "same": "Thanks", "saved": "Welcome", "term": "Open the basket"}`)
 	f.addMemory(t, "Hello", "Bonjour")
 	f.addMemory(t, "Thanks", "Merci")
-	var fileID string
-	require.NoError(t, pool.QueryRow(ctx, `
-insert into repository_source_files (organization_id, project_id, source_path, branch_name, placeholder_patterns)
-values ($1, $2, 'messages.json', 'main', '["now"]'::jsonb) returning id::text`, f.orgID, f.projectID).Scan(&fileID))
-	mustExec(t, pool, `
-insert into repository_source_file_versions (organization_id, project_id, repository_source_file_id, stored_file_id, source_path)
-values ($1, $2, $3, $4, 'messages.json')`, f.orgID, f.projectID, fileID, f.fileID)
+	fileID := f.projectFile(t, `["now"]`)
 	mustExec(t, pool, `
 insert into project_translation_keys (organization_id, project_id, repository_source_file_id, key, source_text, normalized_source_text, is_hidden)
 select $1, $2, $3, k.key, k.source, k.source, k.key = 'hidden'
@@ -390,6 +397,39 @@ join project_translation_keys k on k.project_id = $2 and k.key = v.key`, f.orgID
 	require.Equal(t, "broken drafted memory new term", recorded)
 	require.Equal(t, 1, count(t, pool, `select count(*) from job_events where job_id = $1 and type = 'translations_reused'
         and payload = '{"reusedCount": 4, "totalCount": 8}'`, jobID))
+	var segments string
+	require.NoError(t, pool.QueryRow(ctx, `select string_agg(key || ':' || status, ' ' order by key) from file_translation_segments where job_id = $1`, jobID).Scan(&segments))
+	require.Equal(t, "broken:pending drafted:pending memory:prefilled new:pending term:pending", segments)
+	require.Equal(t, 8, count(t, pool, `select count(*) from file_translation_strings where job_id = $1`, jobID), "the file is made of all of them")
+	require.Equal(t, 1, count(t, pool, `select count(*) from job_events where job_id = $1 and type = 'locale_progress'
+        and payload = '{"translatedCount": 4, "totalCount": 8}'`, jobID))
+	require.Equal(t, 3, outcome.KeptCount)
+	require.Equal(t, 4, outcome.PendingCount)
+	require.Len(t, outcome.ChunkIDs, 1)
+}
+
+func TestPrepareOfATranslatedFileAsksForItsFinish(t *testing.T) {
+	pool := integrationPool(t)
+	f := seed(t, pool, `{"greeting": "Hello"}`)
+	// The memory has other words, which changes nothing: the string is translated.
+	f.addMemory(t, "Hello", "Bonjour")
+	fileID := f.projectFile(t, `[]`)
+	mustExec(t, pool, `
+insert into project_translation_keys (organization_id, project_id, repository_source_file_id, key, source_text, normalized_source_text)
+values ($1, $2, $3, 'greeting', 'Hello', 'hello')`, f.orgID, f.projectID, fileID)
+	require.NoError(t, synctag.InTx(t.Context(), pool, synctag.Tags{ActorKind: synctag.System}, func(tx pgx.Tx) error {
+		_, err := tx.Exec(t.Context(), `
+insert into project_translations (organization_id, project_id, translation_key_id, target_locale, text, status, provenance)
+select $1, $2, id, 'fr-FR', 'Salut', 'needs_review', 'manual' from project_translation_keys where project_id = $2`, f.orgID, f.projectID)
+		return err
+	}))
+	jobID := f.job(t, map[string]any{"targetLocales": []string{"fr-FR"}, "pretranslation": map[string]any{"confirmExactMatches": true}})
+	outcome, err := f.preparer.Prepare(t.Context(), pipeline.PrepareMessage{Version: 1, JobID: jobID, RunID: "ftp_" + uuid.NewString()}, false)
+	require.NoError(t, err)
+	require.Equal(t, outcomePrepared, outcome.Status, outcome.Reason)
+	require.True(t, outcome.FinishRequested)
+	require.Empty(t, outcome.ChunkIDs)
+	require.Zero(t, count(t, pool, `select count(*) from file_translation_segments where job_id = $1`, jobID))
 }
 
 func TestPrepareFailsAJobWhoseSourceFileIsMissing(t *testing.T) {

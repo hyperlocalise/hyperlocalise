@@ -10,9 +10,11 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
-import { afterEach, describe, expect, it, vi } from "vite-plus/test";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test";
 
 vi.mock("@/lib/billing/autumn-config", () => ({ getAutumnApiUrl: () => "https://autumn.test" }));
+
+import { env } from "@/lib/env";
 
 import { autoTopupIsComing, turnOffAutoTopup } from "./auto-topup";
 
@@ -50,7 +52,14 @@ function answer(body: unknown, status = 200) {
   return fetchMock;
 }
 
+const originalSecret = env.AUTUMN_WEBHOOK_SECRET;
+
+beforeEach(() => {
+  Object.assign(env, { AUTUMN_WEBHOOK_SECRET: "whsec_test" });
+});
+
 afterEach(() => {
+  Object.assign(env, { AUTUMN_WEBHOOK_SECRET: originalSecret });
   vi.unstubAllGlobals();
 });
 
@@ -78,6 +87,13 @@ describe("autoTopupIsComing", () => {
   ])("is false when %s", async (_why, change) => {
     answer(customer(change));
     expect(await autoTopupIsComing("org_1", "key")).toBe(false);
+  });
+
+  it("is false when Autumn's webhooks can't tell us that top-ups fail", async () => {
+    Object.assign(env, { AUTUMN_WEBHOOK_SECRET: undefined });
+    const fetchMock = answer(customer());
+    expect(await autoTopupIsComing("org_1", "key")).toBe(false);
+    expect(fetchMock).not.toHaveBeenCalled();
   });
 
   it("has no limit without a purchase limit", async () => {

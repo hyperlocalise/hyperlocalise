@@ -670,10 +670,8 @@ describe("ContentEditorReviewController", () => {
       expect(generateAiRecommendation.mock.calls[0]?.[3]).toEqual({
         acceptsMachineTranslation: true,
       });
-      expect(workspace.intelligenceState.segmentFormatChecks["seg-02"]?.[0]).toMatchObject({
-        id: "ai-recommendation-failed-seg-02",
-        status: "fail",
-        aiCreditExhausted: true,
+      expect(workspace.intelligenceState.aiSuggestions.failureOf("seg-02")).toEqual({
+        creditExhausted: true,
         message: expect.stringContaining("Your workspace has used all of its AI credit."),
       });
     });
@@ -687,12 +685,98 @@ describe("ContentEditorReviewController", () => {
 
       await controller.runReview("seg-02", { includeAi: true });
 
-      const [failure] = workspace.intelligenceState.segmentFormatChecks["seg-02"] ?? [];
-      expect(failure).toMatchObject({
-        id: "ai-recommendation-failed-seg-02",
-        message: "Model unavailable",
+      const { aiSuggestions, segmentFormatChecks } = workspace.intelligenceState;
+      expect(aiSuggestions.failureOf("seg-02")).toEqual({ message: "Model unavailable" });
+      expect(aiSuggestions.isWaiting("seg-02")).toBe(false);
+      // It says nothing about the translation, so it is no QA check.
+      expect(segmentFormatChecks["seg-02"] ?? []).toEqual([]);
+    });
+
+    describe("while a suggestion is written", () => {
+      function askSlowly() {
+        const replies = new Map<string, PromiseWithResolvers<{ aiSuggestion: string }>>();
+        const generateAiRecommendation = vi.fn((segment: { id: string }) => {
+          const reply = Promise.withResolvers<{ aiSuggestion: string }>();
+          replies.set(segment.id, reply);
+          return reply.promise;
+        });
+        const { controller, workspace } = createController(undefined, {
+          services: { generateAiRecommendation, validateFormat: vi.fn().mockResolvedValue([]) },
+        });
+        workspace.attachControllers(controller);
+        const { intelligenceState } = workspace;
+        return {
+          controller,
+          workspace,
+          replies,
+          generateAiRecommendation,
+          suggestions: intelligenceState.aiSuggestions,
+          textOf: (id: string) => intelligenceState.bySegment[id]?.aiSuggestion,
+        };
+      }
+
+      it("keeps it when someone types on", async () => {
+        const { controller, workspace, replies, textOf } = askSlowly();
+        const review = controller.runReview("seg-02", { includeAi: true });
+        await vi.waitFor(() => expect(replies.has("seg-02")).toBe(true));
+
+        workspace.setTargetText("seg-02", "Mine");
+        controller.scheduleChecks(workspace.getSegmentView("seg-02")!, "Mine");
+        replies.get("seg-02")!.resolve({ aiSuggestion: "Theirs" });
+        await review;
+
+        expect(textOf("seg-02")).toBe("Theirs");
+        expect(workspace.getSegmentView("seg-02")?.targetText).toBe("Mine");
       });
-      expect(failure).not.toHaveProperty("aiCreditExhausted");
+
+      it("keeps each string's own when another string is opened and asks too", async () => {
+        const { controller, workspace, replies, suggestions, textOf } = askSlowly();
+        const first = controller.runReview("seg-02", { includeAi: true });
+        workspace.setSelectedSegmentId("seg-03");
+        expect(suggestions.isWaiting("seg-02")).toBe(true);
+        expect(suggestions.isWaiting("seg-03")).toBe(false);
+
+        const second = controller.runReview("seg-03", { includeAi: true });
+        await vi.waitFor(() => expect(replies.size).toBe(2));
+        replies.get("seg-02")!.reject(new Error("Model unavailable"));
+        await first;
+        expect(suggestions.failureOf("seg-02")?.message).toBe("Model unavailable");
+        expect(suggestions.isWaiting("seg-02")).toBe(false);
+        expect(suggestions.isWaiting("seg-03")).toBe(true);
+
+        replies.get("seg-03")!.resolve({ aiSuggestion: "Third one" });
+        await second;
+        expect(textOf("seg-03")).toBe("Third one");
+        expect(suggestions.failureOf("seg-03")).toBeUndefined();
+      });
+
+      it("asks once, however often people press", async () => {
+        const { controller, replies, generateAiRecommendation } = askSlowly();
+        const review = controller.runReview("seg-02", { includeAi: true });
+        await controller.runReview("seg-02", { includeAi: true });
+        await vi.waitFor(() => expect(replies.has("seg-02")).toBe(true));
+        replies.get("seg-02")!.resolve({ aiSuggestion: "Once" });
+        await review;
+
+        expect(generateAiRecommendation).toHaveBeenCalledTimes(1);
+      });
+
+      it("drops it once another file is open", async () => {
+        const { controller, workspace, replies, suggestions, textOf } = askSlowly();
+        const review = controller.runReview("seg-02", { includeAi: true });
+        await vi.waitFor(() => expect(replies.has("seg-02")).toBe(true));
+
+        workspace.prepareFileScopeChange({
+          sourcePath: "locales/other.json",
+          sourceLocale: "en-US",
+          targetLocale: "fr-FR",
+        });
+        expect(suggestions.isWaiting("seg-02")).toBe(false);
+        replies.get("seg-02")!.resolve({ aiSuggestion: "For the old file" });
+        await review;
+
+        expect(textOf("seg-02")).toBeUndefined();
+      });
     });
   });
 

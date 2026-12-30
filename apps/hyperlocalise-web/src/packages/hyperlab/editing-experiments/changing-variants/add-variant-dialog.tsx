@@ -77,7 +77,8 @@ export function AddVariantDialog({
     <>
       <Button
         type="button"
-        variant="secondary"
+        variant="outline"
+        size="sm"
         onClick={() => {
           failure.clear();
           setOpen(true);

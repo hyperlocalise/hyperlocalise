@@ -361,6 +361,16 @@
           "who": "Manager",
           "steps": [
             {
+              "id": "tm.tidy.differing",
+              "title": "Choose between different translations of the same text, and undo",
+              "who": "Manager"
+            },
+            {
+              "id": "tm.tidy.orphans",
+              "title": "Delete entries whose text is no longer in a project",
+              "who": "Manager"
+            },
+            {
               "id": "tm.tidy.unused",
               "title": "Find entries nobody was offered for six months",
               "who": "Manager"

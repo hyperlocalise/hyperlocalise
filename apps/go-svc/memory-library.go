@@ -224,7 +224,9 @@ func (api *memoryAPI) memoryLibraryTotalsHandler(r *http.Request, actor memoryAc
 		return nil, 0, memoryFailure(http.StatusBadRequest, "invalid_query", "source is not valid")
 	}
 	// The languages a person may read are checked once for each language pair, not for each entry.
-	units := `(select count(*) from readable m join memory_entries e on e.memory_id=m.id where m.source='native')`
+	// Archived entries are taken off after the count, which then needs only an index.
+	units := `(select count(*) from readable m join memory_entries e on e.memory_id=m.id where m.source='native')
+    - (select count(*) from readable m join memory_entries e on e.memory_id=m.id where m.source='native' and e.review_status='archived')`
 	if !actor.orgWideAccess() {
 		units = `(select count(*) from readable m
     cross join lateral (
@@ -233,7 +235,9 @@ func (api *memoryAPI) memoryLibraryTotalsHandler(r *http.Request, actor memoryAc
       where ` + memoryEntryReadPredicate("m", "e", 1, 2, 3) + `
     ) readable_locales
     join memory_entries e on e.memory_id=m.id and e.target_locale=any(readable_locales.locales)
-    where m.source='native')`
+    where m.source='native')
+    - (select count(*) from readable m join memory_entries e on e.memory_id=m.id
+      where m.source='native' and e.review_status='archived' and ` + memoryEntryReadPredicate("m", "e", 1, 2, 3) + `)`
 	}
 	var totals memoryLibraryTotals
 	err := readMemoryLibrary(r.Context(), api.pool, func(tx pgx.Tx) error {

@@ -11,6 +11,7 @@
  * Version 2.0 or later.
  */
 import type { Meta, StoryObj } from "@storybook/nextjs-vite";
+import { expect } from "storybook/test";
 
 import { customFieldValuesFixture } from "@/packages/custom-fields/defining-fields/custom-fields.fixture";
 import {
@@ -67,5 +68,23 @@ export const Default: Story = {};
 
 /** In a project, every job is of that project. */
 export const InAProject: Story = { args: { showProject: false } };
+
+/** "Show more" adds the other jobs in an order of their own. */
+export const NewestFirst: Story = {
+  tags: ["!autodocs"],
+  args: {
+    jobs: ["2026-06-01", "2026-06-03", "2026-06-02"].map((day) => ({
+      ...jobs[0]!,
+      id: day,
+      name: day,
+      updatedAt: `${day}T09:00:00.000Z`,
+    })),
+    limit: 2,
+  },
+  play: async ({ canvas }) => {
+    const names = canvas.getAllByRole("link", { name: /2026-06/ }).map((link) => link.textContent);
+    await expect(names).toEqual(["2026-06-03", "2026-06-02"]);
+  },
+};
 
 export const Loading: Story = { args: { jobs: [], isLoading: true } };

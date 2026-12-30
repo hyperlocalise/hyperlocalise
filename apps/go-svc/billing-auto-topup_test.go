@@ -1,7 +1,9 @@
 package main
 
 import (
+	"context"
 	"encoding/json"
+	"errors"
 	"maps"
 	"net/http"
 	"net/http/httptest"
@@ -58,8 +60,18 @@ func (f *fakeTopupAutumn) client(t *testing.T) *autumn.Client {
 	return client
 }
 
+func topupReadiness(ready bool) settingsWorkflow {
+	return func(_ context.Context, action string, _ map[string]any) (any, int, error) {
+		if action != "read_auto_topup_readiness" {
+			return nil, 0, errors.New(action)
+		}
+		return map[string]any{"ready": ready}, http.StatusOK, nil
+	}
+}
+
 func TestAutoTopup(t *testing.T) {
 	api, scope := billingTestAPI(t, "admin")
+	api.webActions = topupReadiness(true)
 	fake := &fakeTopupAutumn{planItems: prepaidAICredit, paymentMethod: map[string]any{"type": "card"}}
 	api.autumn = fake.client(t)
 	path := scope.OrgPath("/billing/auto-topup")
@@ -90,6 +102,32 @@ func TestAutoTopup(t *testing.T) {
 	require.Equal(t, http.StatusConflict, noCard.Code)
 	require.Contains(t, noCard.Body.String(), "payment_method_required")
 	require.Equal(t, 2, fake.updates)
+}
+
+// Only Autumn's webhooks turn it off when each top-up fails.
+func TestAutoTopupNeedsTheWebhook(t *testing.T) {
+	const on = `{"enabled":true,"thresholdUsd":5,"amountUsd":20,"monthlyLimitUsd":null}`
+	for name, webActions := range map[string]settingsWorkflow{
+		"no secret": topupReadiness(false),
+		"no answer": func(context.Context, string, map[string]any) (any, int, error) { return nil, 0, errors.New("down") },
+	} {
+		t.Run(name, func(t *testing.T) {
+			api, scope := billingTestAPI(t, "admin")
+			api.webActions = webActions
+			fake := &fakeTopupAutumn{planItems: prepaidAICredit, paymentMethod: map[string]any{"type": "card"}}
+			api.autumn = fake.client(t)
+			path := scope.OrgPath("/billing/auto-topup")
+			refused := billingJSONRequest(api, scope.WorkOSUserID, http.MethodPut, path, on)
+			require.Equal(t, http.StatusServiceUnavailable, refused.Code)
+			require.Contains(t, refused.Body.String(), "auto_topup_not_ready")
+			require.Zero(t, fake.updates)
+
+			fake.settings = map[string]any{"feature_id": "ai_tokens", "enabled": true, "threshold": 5, "quantity": 20}
+			off := billingJSONRequest(api, scope.WorkOSUserID, http.MethodPut, path, `{"enabled":false}`)
+			require.Equal(t, http.StatusOK, off.Code, off.Body.String())
+			require.Equal(t, false, fake.settings["enabled"])
+		})
+	}
 }
 
 func TestAutoTopupRefusesWrongAmounts(t *testing.T) {

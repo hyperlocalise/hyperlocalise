@@ -29,7 +29,7 @@ import {
   OptionRow,
   OptionSelect,
 } from "@/components/ui/option-row";
-import { ScrollArea } from "@/components/ui/scroll-area";
+import { SortableArrows, SortableHandle, SortableList } from "@/components/ui/sortable-list";
 
 import {
   CUSTOM_FIELD_TYPES,
@@ -321,12 +321,22 @@ function ChoiceList({
   return (
     <Box width="full">
       <Rows spacing="0.5u" ref={list}>
-        <ScrollArea maxHeight="medium">
-          {choices.map((choice, index) => {
+        <SortableList
+          maxHeight="medium"
+          spacing="0"
+          disabled={disabled}
+          items={choices}
+          keyOf={(choice) => choice.rowId}
+          nameOf={(choice, index) =>
+            choice.value.trim() ||
+            intl.formatMessage(messages.choiceNumber, { position: index + 1 })
+          }
+          onReorder={onChange}
+        >
+          {(choice, index) => {
             const position = index + 1;
             return (
               <Row
-                key={choice.rowId}
                 spacing="0.5u"
                 alignY="center"
                 onPaste={(event) => {
@@ -336,6 +346,7 @@ function ChoiceList({
                   paste(index, text);
                 }}
               >
+                <SortableHandle />
                 <OptionInput
                   label={intl.formatMessage(messages.choiceNumber, { position })}
                   width="full"
@@ -362,6 +373,7 @@ function ChoiceList({
                     }
                   }}
                 />
+                <SortableArrows />
                 <Button
                   type="button"
                   variant="quiet"
@@ -376,8 +388,8 @@ function ChoiceList({
                 </Button>
               </Row>
             );
-          })}
-        </ScrollArea>
+          }}
+        </SortableList>
         <Button
           type="button"
           variant="quiet"
