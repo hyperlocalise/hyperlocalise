@@ -2717,6 +2717,13 @@
       "when": 1798605189550,
       "tag": "0388_goofy_rattler",
       "breakpoints": true
+    },
+    {
+      "idx": 389,
+      "version": "7",
+      "when": 1798608395822,
+      "tag": "0389_chilly_thunderbolt",
+      "breakpoints": true
     }
   ]
 }

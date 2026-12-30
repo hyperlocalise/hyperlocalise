@@ -16,6 +16,16 @@
           "steps": [
             { "id": "people.signin.out", "title": "Sign out", "who": "Anyone" },
             {
+              "id": "people.signin.device",
+              "title": "Sign out another device, and erase its unsent changes",
+              "who": "Anyone"
+            },
+            {
+              "id": "people.signin.everywhere",
+              "title": "Sign out everywhere else",
+              "who": "Anyone"
+            },
+            {
               "id": "people.signin.sso",
               "title": "Sign in through the company's own sign-in service",
               "who": "Anyone"
