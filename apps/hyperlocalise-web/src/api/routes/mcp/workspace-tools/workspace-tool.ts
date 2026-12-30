@@ -10,8 +10,7 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
-import type { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
-import type { ToolAnnotations } from "@modelcontextprotocol/sdk/types.js";
+import type { McpServer, ToolAnnotations } from "@modelcontextprotocol/server";
 import { z } from "zod";
 
 import {
@@ -158,7 +157,7 @@ export function registerWorkspaceTool<Shape extends z.ZodRawShape>(
       annotations: config.annotations,
       inputSchema: config.input as z.ZodObject,
     },
-    async (args, extra) => {
+    async (args, ctx) => {
       const org = registry.organizationSlug;
       if (!org) {
         return mcpToolError("workspace_unavailable", "This workspace has no address yet");
@@ -169,7 +168,7 @@ export function registerWorkspaceTool<Shape extends z.ZodRawShape>(
           org,
           client,
           hiddenFromAi: registry.hiddenFromAi,
-          signal: extra.signal,
+          signal: ctx.mcpReq.signal,
         });
         return mcpToolJson(output);
       } catch (error) {
