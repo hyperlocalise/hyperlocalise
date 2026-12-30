@@ -1,5 +1,5 @@
 {
-  "id": "694dccbc-695e-41bb-8689-d3eddf9baf95",
+  "id": "438ebba1-8391-4aeb-bd16-b46ad88ee086",
   "prevId": "a01072d2-e0f0-41a3-a3d5-95ddd88bb27f",
   "version": "7",
   "dialect": "postgresql",
@@ -3610,13 +3610,6 @@
           "primaryKey": false,
           "notNull": true,
           "default": false
-        },
-        "live_preview_urls": {
-          "name": "live_preview_urls",
-          "type": "jsonb",
-          "primaryKey": false,
-          "notNull": true,
-          "default": "'[]'::jsonb"
         },
         "cat_grouping_revision": {
           "name": "cat_grouping_revision",
@@ -12332,6 +12325,24 @@
         "client_id": {
           "name": "client_id",
           "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "client_name": {
+          "name": "client_name",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "client_host": {
+          "name": "client_host",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "last_used_at": {
+          "name": "last_used_at",
+          "type": "timestamp with time zone",
           "primaryKey": false,
           "notNull": false
         },

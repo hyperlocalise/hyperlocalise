@@ -15,6 +15,7 @@ import { GoSvcApiKeyApi } from "./go-svc-api-key-api";
 import { GoSvcAutomationApi } from "./go-svc-automation-api";
 import { GoSvcBillingApi } from "./go-svc-billing-api";
 import { GoSvcCatApi } from "./go-svc-cat-api";
+import { GoSvcConnectedAgentApi } from "./go-svc-connected-agent-api";
 import { GoSvcConversationApi } from "./go-svc-conversation-api";
 import { GoSvcDictionaryApi } from "./go-svc-dictionary-api";
 import { GoSvcEditorExportApi } from "./go-svc-editor-export-api";
@@ -73,6 +74,7 @@ export class GoSvcClient {
   readonly account: GoSvcAccountApi;
   readonly activityLog: GoSvcActivityLogApi;
   readonly apiKey: GoSvcApiKeyApi;
+  readonly connectedAgent: GoSvcConnectedAgentApi;
   readonly automation: GoSvcAutomationApi;
   readonly billing: GoSvcBillingApi;
   readonly cat: GoSvcCatApi;
@@ -125,6 +127,7 @@ export class GoSvcClient {
     this.account = new GoSvcAccountApi(request);
     this.activityLog = new GoSvcActivityLogApi(request);
     this.apiKey = new GoSvcApiKeyApi(request);
+    this.connectedAgent = new GoSvcConnectedAgentApi(request);
     this.automation = new GoSvcAutomationApi(request);
     this.billing = new GoSvcBillingApi(request);
     this.cat = new GoSvcCatApi(request);

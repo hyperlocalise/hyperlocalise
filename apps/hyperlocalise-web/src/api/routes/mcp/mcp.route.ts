@@ -362,6 +362,7 @@ function issueAuthorizationCodeRedirect(
 ) {
   const code = createAuthorizationCode({
     clientId: request.clientId,
+    clientName: request.clientName,
     redirectUri: request.redirectUri,
     codeChallenge: request.codeChallenge,
     codeChallengeMethod: request.codeChallengeMethod,
@@ -3391,6 +3392,10 @@ export function createMcpRoutes(
             scope: payload.scope,
             resource,
             clientId: payload.clientId,
+            clientName: payload.clientName?.trim() || null,
+            // Where the code went, as on the consent page. The host of a client document would let
+            // any program on the person's computer pass as that client.
+            clientHost: new URL(payload.redirectUri).hostname,
             accessTokenHash: hashMcpToken(accessToken),
             refreshTokenHash: hashMcpToken(refreshToken),
             workosAccessTokenEncrypted: null,
@@ -3468,12 +3473,15 @@ export function createMcpRoutes(
             refreshTokenHash: hashMcpToken(refreshToken),
             expiresAt: accessTokenExpiresAt,
             refreshExpiresAt: refreshTokenExpiresAt,
+            lastUsedAt: new Date(),
             updatedAt: new Date(),
           })
           .where(
             and(
               eq(schema.mcpSessions.id, session.id),
               eq(schema.mcpSessions.refreshTokenHash, hashMcpToken(parsed.data.refresh_token)),
+              // The person may have disconnected the agent since the session was read.
+              isNull(schema.mcpSessions.revokedAt),
             ),
           )
           .returning({ id: schema.mcpSessions.id });
