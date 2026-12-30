@@ -4,7 +4,7 @@
 # A workspace's own key is sent to its provider's fixed HTTPS address, so the mock also serves those
 # addresses, with a certificate from a CA made here, at build time. Nothing is committed: server.mjs
 # copies the CA certificate to /ca at start so web can trust it (NODE_EXTRA_CA_CERTS, SSL_CERT_DIR).
-FROM ghcr.io/copilotkit/aimock:1.59.1
+FROM ghcr.io/copilotkit/aimock:1.62.0
 USER root
 # /ca: a named volume takes this folder's owner on first mount, so node can write the CA there.
 # Keep the names in subjectAltName the same as PROVIDER_HOSTS in server.mjs.
