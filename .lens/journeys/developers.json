@@ -333,6 +333,11 @@
           "title": "Choose which workspace the assistant works in",
           "who": "Developer"
         },
+        {
+          "id": "dev.assistant.disconnect",
+          "title": "Disconnect an assistant",
+          "who": "Developer"
+        },
         { "id": "dev.assistant-project", "title": "Set up and change a project", "who": "Admin" },
         {
           "id": "dev.assistant-file",

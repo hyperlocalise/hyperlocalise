@@ -160,6 +160,7 @@ func main() {
 		h.irisGeneration.queue = irisQueue
 	}
 	h.apiKeys = &apiKeyAPI{activityLog: activityLogPublisher}
+	h.connectedAgents = &connectedAgentAPI{}
 	h.settings = &settingsAPI{activityLog: activityLogPublisher, webhookSecrets: newWebhookSecretMinterFromEnv()}
 	h.issueSheets = &issueSheetAPI{activityLog: activityLogPublisher}
 	h.notifications = &notificationsAPI{}
@@ -287,6 +288,7 @@ func main() {
 			h.irisGeneration.pool = traced
 		}
 		h.apiKeys.pool = traced
+		h.connectedAgents.pool = traced
 		h.settings.pool = traced
 		h.activityLogs.pool = traced
 		h.billing.pool = traced
@@ -424,6 +426,7 @@ func main() {
 	h.workspaceSettings.membership = membershipLookup
 	h.sampleWorkspace.membership = membershipLookup
 	h.apiKeys.membership = membershipLookup
+	h.connectedAgents.membership = membershipLookup
 	h.settings.membership = membershipLookup
 	h.issueSheets.membership = membershipLookup
 	h.notifications.membership = membershipLookup
