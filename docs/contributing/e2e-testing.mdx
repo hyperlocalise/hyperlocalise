@@ -412,7 +412,7 @@ Limits:
 
 ### Websites and DNS
 
-A test that claims or audits a website makes one. `newWebsiteDomain` in `helpers/domain-fixture.ts` gives a new name below `website-mock.test`, `publishWebsite` serves its pages, and `setDnsRecords` gives it TXT records or another address. The gateway answers DNS for these names, so they need no network alias.
+A test that claims or audits a website, or signs in an MCP agent with a client document, makes one. `newWebsiteDomain` in `helpers/domain-fixture.ts` gives a new name below `website-mock.test`, `publishWebsite` serves its pages, and `setDnsRecords` gives it TXT records or another address. The gateway answers DNS for these names, so they need no network alias.
 
 - Use one level only, such as `shop-1a2b.website-mock.test`. The gateway's certificate does not cover deeper names.
 - The browser runs on your machine and cannot open these websites.
@@ -848,7 +848,7 @@ Start from these helpers:
 | `helpers/workspace-settings.ts` | Change a workspace's name or slug on General or through go-svc, and read what the database and WorkOS hold. |
 | `helpers/public-api.ts` | Create an API key in the UI, choose its scopes, edit or revoke it, and call public-api. |
 | `helpers/mcp-agent.ts` | Sign an MCP agent in as a person or as a new teammate with a role, upload a JSON source file as it does, and check the calls it is refused. |
-| `helpers/mcp-client.ts` | Sign an MCP client in through the browser, with its callback on an IPv4 or IPv6 local address, refresh its tokens, call a tool, and list the projects it can open. |
+| `helpers/mcp-client.ts` | Sign an MCP client in through the browser, with its callback on an IPv4 or IPv6 local address or with a client document as Claude and ChatGPT have, refresh its tokens, call a tool, and list the projects it can open. |
 | `helpers/hl-computer.ts` | Run `hl` without a Hyperlocalise project, with the mocks as the AI provider and the TMS. |
 | `helpers/hl-tms-fixture.ts` | Make a Crowdin, Smartling, Phrase, Lokalise, POEditor, LILT, Weblate, Tolgee, Transifex or Pontoon account for `hl`, act as its team, and read what it holds. |
 | `helpers/github-action.ts` | Run our GitHub Action in a folder, as a pull request does. |
