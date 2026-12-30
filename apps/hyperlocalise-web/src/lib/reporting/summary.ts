@@ -166,11 +166,6 @@ const STATEMENT_TIMEOUT_MS = 90_000;
 /** Postgres's `query_canceled`, which a statement past `statement_timeout` ends with. */
 const QUERY_CANCELED = "57014";
 /**
- * How often every string of a project that changed is counted from the start, which repairs a
- * number that something other than Reports' own writes made wrong.
- */
-const REBUILD_AFTER_DAYS = 7;
-/**
  * A running job writes a project's strings over and over, language by language, and each write
  * marks them. With this many marks or more, the project waits for its running jobs to end, so a
  * large job's strings are counted once and not on every run. Fewer are cheap to count at once.
@@ -178,8 +173,6 @@ const REBUILD_AFTER_DAYS = 7;
 const MARKS_WORTH_HOLDING = 1_000;
 /** The longest a project waits for that, so that a long or stuck job cannot leave Reports old. */
 const MAX_HOLD_MINUTES = 60;
-/** Projects being rebuilt at once by that rule, so the rebuilds spread over the runs. */
-const MAX_DUE_REBUILDS = 5;
 
 function isQueryCanceled(error: unknown): boolean {
   let at: unknown = error;
@@ -771,7 +764,7 @@ export async function refreshPendingSummary(
   let stringsRefreshed = 0;
   let projectsSkipped = 0;
   await markStringsOfMarkedDays(input.organizationIds);
-  await markDeletedTasksStrings(input.organizationIds);
+  await markMismatchedTasksStrings(input.organizationIds);
   // A rebuild whose strings are all counted may still have to replace the rows.
   let turn = (
     await db.execute<SummaryProject>(sql`
@@ -861,49 +854,60 @@ async function passOver(
 }
 
 /**
- * Marks the strings that a deleted task left unfinished, which are then counted as abandoned.
- * Tasks are deleted in many places, and with their project's other rows, so nothing marks them
- * at the time. A task whose strings are all finished or abandoned counts the same without it.
+ * Marks the strings of tasks whose summary rows do not match whether the task is open: a task that
+ * ended or was deleted with unfinished strings not counted as abandoned, or an open one with some
+ * that are. Tasks are deleted, and change status, in many places, and a mark written after a status
+ * change is lost when that write fails. So this compares the two instead of relying on marks.
  */
-async function markDeletedTasksStrings(organizationIds: string[] | undefined) {
+async function markMismatchedTasksStrings(organizationIds: string[] | undefined) {
   await db.execute(sql`
     insert into reporting_summary_strings (organization_id, project_id, segment_id)
     select distinct a.organization_id, a.project_id, a.segment_id
     from (
       select distinct d.organization_id, d.project_id, d.job_id
       from reporting_daily_by_task d
-      -- The first condition is the partial index's.
+      left join jobs j on j.id = d.job_id
+      -- The first condition is the partial index's. An abandoned string is an unfinished one, so
+      -- it holds for both kinds of mismatch.
       where d.arrived_strings > d.arrived_done_strings
-        and d.arrived_strings > d.arrived_done_strings + d.abandoned_strings
         and d.job_id is not null
-        and not exists (select 1 from jobs j where j.id = d.job_id)
+        and case
+          when coalesce(j.status in ('queued', 'running', 'waiting_for_review'), false)
+            then d.abandoned_strings > 0
+          else d.arrived_strings > d.arrived_done_strings + d.abandoned_strings
+        end
         -- A rebuild counts them anyway.
         and not exists (
           select 1 from reporting_summary_projects p
           where p.project_id = d.project_id and p.rebuilding
         )
         ${inOrganizations("d.organization_id", organizationIds)}
-    ) deleted
-    join reporting_analyses a on a.organization_id = deleted.organization_id
-      and a.job_id = deleted.job_id and a.project_id = deleted.project_id and a.is_current
+    ) mismatched
+    join reporting_analyses a on a.organization_id = mismatched.organization_id
+      and a.job_id = mismatched.job_id and a.project_id = mismatched.project_id and a.is_current
+    -- A project can wait for its running jobs, or for its turn, over several runs.
+    where not exists (
+      select 1 from reporting_summary_strings m
+      where m.organization_id = a.organization_id and m.project_id = a.project_id
+        and m.segment_id = a.segment_id
+    )
   `);
 }
 
 /**
- * Marks every string of a workspace's projects, or of one project, and keeps the summary rows as
- * they are until all are counted.
+ * Marks every string of a workspace's projects, and keeps the summary rows as they are until all
+ * are counted.
  */
-async function queueRebuild(organizationId: string, projectId?: string) {
-  const ofProject = projectId ? sql`and project_id = ${projectId}` : sql``;
+async function queueRebuild(organizationId: string) {
   await db.transaction(async (tx) => {
     // Every string is about to be marked, so days marked until now need not be.
     await tx.execute(sql`
-      delete from reporting_summary_queue where organization_id = ${organizationId} ${ofProject}
+      delete from reporting_summary_queue where organization_id = ${organizationId}
     `);
     await tx.execute(sql`
       insert into reporting_summary_projects (organization_id, project_id, rebuilding)
       select organization_id, id, true from projects p
-      where organization_id = ${organizationId} ${projectId ? sql`and id = ${projectId}` : sql``}
+      where organization_id = ${organizationId}
         and exists (
           select 1 from reporting_analyses a
           where a.organization_id = p.organization_id and a.project_id = p.id
@@ -914,14 +918,12 @@ async function queueRebuild(organizationId: string, projectId?: string) {
     await tx.execute(sql`
       insert into reporting_summary_strings (organization_id, project_id, segment_id)
       select distinct ${organizationId}::uuid, project_id, segment_id from reporting_analyses
-      where organization_id = ${organizationId} and project_id is not null ${ofProject}
+      where organization_id = ${organizationId} and project_id is not null
     `);
-    if (!projectId) {
-      await tx.execute(sql`
-        update reporting_workspaces set summary_version = ${SUMMARY_VERSION}
-        where organization_id = ${organizationId}
-      `);
-    }
+    await tx.execute(sql`
+      update reporting_workspaces set summary_version = ${SUMMARY_VERSION}
+      where organization_id = ${organizationId}
+    `);
   });
 }
 
@@ -959,31 +961,11 @@ export async function ensureSummaryBuilt(input: { organizationIds?: string[] } =
   return workspaces.length;
 }
 
-/** Starts a rebuild of the projects that changed and were last rebuilt `REBUILD_AFTER_DAYS` ago. */
-export async function rebuildDueProjects(input: { organizationIds?: string[] } = {}) {
-  const due = await db.execute<SummaryProject>(sql`
-    select organization_id as "organizationId", project_id as "projectId"
-    from reporting_summary_projects
-    where not rebuilding and refreshed_at > rebuilt_at
-      and rebuilt_at < now() - make_interval(days => ${REBUILD_AFTER_DAYS})
-      ${inOrganizations("organization_id", input.organizationIds)}
-    order by rebuilt_at
-    limit greatest(0, ${MAX_DUE_REBUILDS}::integer - (
-      select count(*)::integer from reporting_summary_projects where rebuilding
-    ))
-  `);
-  for (const { organizationId, projectId } of due.rows) {
-    await queueRebuild(organizationId, projectId);
-  }
-  return due.rows.length;
-}
-
 /** Starts the rebuilds that are needed, then counts marked strings, within `signal`'s time. */
 export async function refreshReportingSummary(
   input: { signal?: AbortSignal } = {},
 ): Promise<SummaryRefreshResult> {
   const workspacesQueuedForBuild = await ensureSummaryBuilt();
-  await rebuildDueProjects();
   const refreshed = await refreshPendingSummary({
     signal: input.signal,
     holdMarks: MARKS_WORTH_HOLDING,
