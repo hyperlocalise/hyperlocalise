@@ -832,6 +832,34 @@ export const memoryEntryVersions = pgTable(
 );
 
 /**
+ * Texts whose different translations somebody looked at and kept, so that the clean up of a memory
+ * does not ask again. A text comes back when its translations change, because the hash then differs.
+ * go-svc writes it (`apps/go-svc/memory-differing-translations.go`).
+ */
+export const memoryKeptTranslations = pgTable(
+  "memory_kept_translations",
+  {
+    memoryId: uuid("memory_id")
+      .notNull()
+      .references(() => memories.id, { onDelete: "cascade" }),
+    sourceLocale: text("source_locale").notNull(),
+    targetLocale: text("target_locale").notNull(),
+    // MD5 of the entries' normalized source text, which can be too long for an index.
+    sourceHash: text("source_hash").notNull(),
+    // MD5 of the different translations that were kept.
+    translationsHash: text("translations_hash").notNull(),
+    keptByUserId: uuid("kept_by_user_id").references(() => users.id, { onDelete: "set null" }),
+    keptAt: timestamp("kept_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (table) => [
+    primaryKey({
+      columns: [table.memoryId, table.sourceLocale, table.targetLocale, table.sourceHash],
+    }),
+    index("idx_memory_kept_translations_kept_by").on(table.keptByUserId),
+  ],
+);
+
+/**
  * How often an entry was suggested. It is apart from `memory_entries` so that counting never
  * touches the entry's version, search documents or row lock. go-svc and the file translation job
  * write it in batches (Go: `internal/memoryusage`). An entry without a row was not suggested since

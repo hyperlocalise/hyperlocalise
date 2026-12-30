@@ -8,6 +8,7 @@ import (
 	"time"
 
 	"github.com/google/uuid"
+	"github.com/hyperlocalise/hyperlocalise/internal/memoryentries"
 	"github.com/jackc/pgx/v5"
 )
 
@@ -332,7 +333,7 @@ func (s *postgresStore) listMemoryEntries(ctx context.Context, actor principal, 
 	if err != nil {
 		return nil, 0, err
 	}
-	where := newSQLFilter("e.memory_id = $1", item.ID)
+	where := newSQLFilter("e.memory_id = $1 AND "+memoryentries.NotArchivedSQL, item.ID)
 	if item.readLocales != nil {
 		where.add("e.target_locale = ANY(?)", item.readLocales)
 	}
