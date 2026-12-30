@@ -239,7 +239,31 @@ func CaptureAnalysis(ctx context.Context, db DB, in AnalysisInput) ([]SummaryMar
 // where an earlier attempt recorded them and did not finish them. It returns the ones it changed.
 func releaseSavedStrings(ctx context.Context, tx pgx.Tx, in AnalysisInput) ([]SummaryMark, error) {
 	var released []SummaryMark
-	for start := 0; start < len(in.SavedKeys); start += batchSize {
+	if len(in.SavedKeys) == 0 {
+		return released, nil
+	}
+	// A job's first attempt has recorded nothing of them, and later ones little.
+	rows, err := tx.Query(ctx, `SELECT segment_id FROM reporting_analyses
+		WHERE job_id = $1 AND organization_id = $2::uuid AND target_locale = $3 AND step = $4 AND is_current`,
+		in.JobID, in.OrganizationID, in.TargetLocale, stepTranslation)
+	if err != nil {
+		return nil, fmt.Errorf("find saved strings: %w", err)
+	}
+	recorded := map[string]struct{}{}
+	var segmentID string
+	if _, err := pgx.ForEachRow(rows, []any{&segmentID}, func() error {
+		recorded[segmentID] = struct{}{}
+		return nil
+	}); err != nil {
+		return nil, fmt.Errorf("find saved strings: %w", err)
+	}
+	keys := []string{}
+	for _, key := range in.SavedKeys {
+		if _, ok := recorded[key]; ok {
+			keys = append(keys, key)
+		}
+	}
+	for start := 0; start < len(keys); start += batchSize {
 		rows, err := tx.Query(ctx, `UPDATE reporting_analyses a SET is_current = false
 			WHERE a.job_id = $1 AND a.organization_id = $2::uuid AND a.segment_id = ANY($3::text[])
 				AND a.target_locale = $4 AND a.step = $5 AND a.is_current
@@ -247,11 +271,10 @@ func releaseSavedStrings(ctx context.Context, tx pgx.Tx, in AnalysisInput) ([]Su
 					WHERE c.organization_id = a.organization_id
 						AND c.operation_key = 'completion:' || a.id || ':' || a.step)
 			RETURNING a.segment_id`,
-			in.JobID, in.OrganizationID, in.SavedKeys[start:min(start+batchSize, len(in.SavedKeys))], in.TargetLocale, stepTranslation)
+			in.JobID, in.OrganizationID, keys[start:min(start+batchSize, len(keys))], in.TargetLocale, stepTranslation)
 		if err != nil {
 			return nil, fmt.Errorf("release saved strings: %w", err)
 		}
-		var segmentID string
 		if _, err := pgx.ForEachRow(rows, []any{&segmentID}, func() error {
 			released = append(released, SummaryMark{ProjectID: in.ProjectID, SegmentID: segmentID})
 			return nil

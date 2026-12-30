@@ -101,6 +101,7 @@ func (h *prepareHandler) handleRecord(ctx context.Context, record events.SQSMess
 		"strings", outcome.StringCount,
 		"locales", outcome.LocaleCount,
 		"failed_locales", outcome.FailedLocaleCount,
+		"kept", outcome.KeptCount,
 		"reused", outcome.ReusedCount,
 		"pending", outcome.PendingCount,
 		"chunks", len(outcome.ChunkIDs),

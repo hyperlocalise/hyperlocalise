@@ -81,7 +81,7 @@ func (s *fakeStore) MarkSaved(_ context.Context, _ runState, locale string, keys
 
 func (s *fakeStore) SavedCount(context.Context, string) (int, error) { return s.saved, nil }
 
-func (s *fakeStore) RenderEntries(_ context.Context, _, locale string) ([]renderRow, error) {
+func (s *fakeStore) RenderEntries(_ context.Context, _ runState, locale string) ([]renderRow, error) {
 	return s.render[locale], s.renderErr
 }
 
