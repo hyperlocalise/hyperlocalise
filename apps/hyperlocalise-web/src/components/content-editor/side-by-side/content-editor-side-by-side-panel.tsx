@@ -62,6 +62,7 @@ import {
 import { ContentEditorSectionErrorBoundary } from "@/components/content-editor/workspace/content-editor-section-error-boundary";
 
 import { ContentEditorWorkspaceSideBySideRow } from "./content-editor-workspace-side-by-side-row";
+import type { AiSuggestionStore } from "@/packages/content-editor/suggesting-translations/suggestion-store";
 
 /** One row that fails says so in its place, and the others stay. */
 const renderRow = (props: ComponentProps<typeof ContentEditorWorkspaceSideBySideRow>) => (
@@ -119,15 +120,13 @@ export const ContentEditorSideBySidePanel = observer(function ContentEditorSideB
   isLookingUpContext,
   isApproving = false,
   isSavingDraft = false,
-  isAiSuggestionLoading = false,
+  aiSuggestions,
   isFormatChecksLoading = false,
   isImageBusy = false,
   isImageGenerating = false,
   generatingImageSegmentId,
   canUseAiRecommendation = false,
   focusedIntelligence = null,
-  aiRecommendationError,
-  aiRecommendationCreditExhausted = false,
   formatChecks = [],
   segmentFormatChecks,
   formatCheckLoadingSegmentIds,
@@ -189,16 +188,15 @@ export const ContentEditorSideBySidePanel = observer(function ContentEditorSideB
   isLookingUpContext: boolean;
   isApproving?: boolean;
   isSavingDraft?: boolean;
-  isAiSuggestionLoading?: boolean;
+  /** The AI suggestions of the open file, each with its own string. */
+  aiSuggestions?: AiSuggestionStore;
   isFormatChecksLoading?: boolean;
   isImageBusy?: boolean;
   isImageGenerating?: boolean;
   generatingImageSegmentId?: string;
   canUseAiRecommendation?: boolean;
   focusedIntelligence?: ContentEditorSegmentIntelligence | null;
-  aiRecommendationError?: string;
   /** The suggestion was refused for used-up AI credit; its QA check already says so. */
-  aiRecommendationCreditExhausted?: boolean;
   formatChecks?: ContentEditorFormatCheck[];
   segmentFormatChecks?: Record<string, ContentEditorFormatCheck[]>;
   formatCheckLoadingSegmentIds?: ReadonlySet<string>;
@@ -354,15 +352,13 @@ export const ContentEditorSideBySidePanel = observer(function ContentEditorSideB
                 isSavingDraft={isSavingDraft}
                 isPostingComment={isPostingComment}
                 isLookingUpContext={isLookingUpContext}
-                isAiSuggestionLoading={isAiSuggestionLoading}
+                aiSuggestions={aiSuggestions}
                 isFormatChecksLoading={isFormatChecksLoading}
                 isImageBusy={isImageBusy}
                 isImageGenerating={isImageGenerating}
                 generatingImageSegmentId={generatingImageSegmentId}
                 canUseAiRecommendation={canUseAiRecommendation}
                 focusedIntelligence={focusedIntelligence}
-                aiRecommendationError={aiRecommendationError}
-                aiRecommendationCreditExhausted={aiRecommendationCreditExhausted}
                 formatChecks={formatChecks}
                 segmentFormatChecks={segmentFormatChecks}
                 formatCheckLoadingSegmentIds={formatCheckLoadingSegmentIds}

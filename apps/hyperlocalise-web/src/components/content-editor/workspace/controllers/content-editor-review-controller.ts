@@ -84,6 +84,7 @@ export type ContentEditorReviewWorkspace = Pick<
   | "bulk"
   | "clearChecked"
   | "clearFormatCheckLoading"
+  | "completeReview"
   | "completeValidation"
   | "endCommentPost"
   | "endCommentResolve"
@@ -110,7 +111,6 @@ export type ContentEditorReviewWorkspace = Pick<
   | "segments"
   | "setFormatCheckLoading"
   | "setFormatChecks"
-  | "setReviewPhaseLoading"
   | "setSegmentStatus"
   | "setSegmentsHidden"
   | "setSegmentsLocked"
@@ -840,17 +840,38 @@ export class ContentEditorReviewController {
     }
   }
 
+  /**
+   * Checks a string again. With `includeAi` it first asks for an AI suggestion, which people don't
+   * have to wait for: they can type, or open other strings.
+   */
   async runReview(segmentId: string, options?: { includeAi?: boolean }) {
     const segment = this.workspace.getSegmentView(segmentId);
     if (!segment) {
       return;
     }
 
-    const { generateAiRecommendation, lookupSegmentConcordance, validateFormat, runQaChecks } =
-      this.ports.services ?? {};
+    const { generateAiRecommendation, validateFormat, runQaChecks } = this.ports.services ?? {};
     const includeAi = options?.includeAi === true && Boolean(generateAiRecommendation);
     const includeFormatChecks = Boolean(validateFormat || runQaChecks);
     if (!includeAi && !includeFormatChecks) {
+      return;
+    }
+
+    let recommendation: ContentEditorAiRecommendationResult | undefined;
+    if (includeAi) {
+      recommendation = await this.askForAiSuggestion(segment);
+      const isStillOpen = this.workspace.queue.selectedSegmentId === segmentId;
+      const text = this.workspace.getSegmentView(segmentId)?.targetText;
+      // The checks of another string or of newer text have run since, and must stay.
+      if (!recommendation || !isStillOpen || text !== segment.targetText) return;
+    } else {
+      await this.ports.review?.onReviewWithAi?.(segmentId);
+    }
+    if (recommendation?.formatChecks) {
+      this.commitFormatChecks(segmentId, recommendation.formatChecks);
+      return;
+    }
+    if (!includeFormatChecks) {
       return;
     }
 
@@ -861,88 +882,24 @@ export class ContentEditorReviewController {
     this.validationAbortController?.abort();
     const abortController = new AbortController();
     this.validationAbortController = abortController;
-
-    await this.ports.review?.onReviewWithAi?.(segmentId);
-    const sequence = this.workspace.beginReview({
-      includeAi,
-      showFormatChecksLoading: includeFormatChecks && !includeAi,
-    });
+    const sequence = this.workspace.beginReview();
 
     try {
-      if (includeAi && lookupSegmentConcordance) {
-        await this.ports.loadConcordance?.(segmentId);
-        if (this.disposed || !this.workspace.isReviewCurrent(sequence)) {
-          return;
-        }
-      }
-
       const intelligence =
         this.workspace.intelligenceState.bySegment[segmentId] ??
         this.workspace.intelligenceState.fileIntelligence;
       const segmentForReview = this.workspace.getSegmentView(segmentId) ?? segment;
-      let recommendation: ContentEditorAiRecommendationResult | undefined;
-      let aiFailureCheck: ContentEditorFormatCheck | undefined;
-
-      if (includeAi && generateAiRecommendation) {
-        try {
-          recommendation = await generateAiRecommendation(
+      const scanChecks = runQaChecks
+        ? await runQaChecks(segmentForReview, segmentForReview.targetText)
+        : [];
+      const formatChecks = validateFormat
+        ? await validateFormat(
             segmentForReview,
             segmentForReview.targetText,
-            intelligence,
-            { acceptsMachineTranslation: true },
-          );
-        } catch (error) {
-          if (this.disposed || !this.workspace.isReviewCurrent(sequence)) {
-            return;
-          }
-          const aiCreditExhausted = isAiCreditExhaustedError(error);
-          aiFailureCheck = {
-            id: `ai-recommendation-failed-${segmentId}`,
-            label: this.ports.intl.formatMessage(
-              contentEditorWorkspaceContainerMessages.aiRecommendationLabel,
-            ),
-            status: "fail",
-            message: aiCreditExhausted
-              ? this.ports.intl.formatMessage(aiCreditExhaustedMessages.exhausted)
-              : error instanceof Error
-                ? error.message
-                : this.ports.intl.formatMessage(
-                    contentEditorWorkspaceContainerMessages.aiRecommendationFailed,
-                  ),
-            category: "qa",
-            ...(aiCreditExhausted ? { aiCreditExhausted } : {}),
-          };
-        }
-      }
-
-      if (
-        this.disposed ||
-        abortController.signal.aborted ||
-        !this.workspace.isReviewCurrent(sequence)
-      )
-        return;
-      if (recommendation) {
-        this.workspace.mergeSegmentIntelligence(segmentId, {
-          aiSuggestion: recommendation.aiSuggestion,
-          aiReasoning: recommendation.aiReasoning,
-        });
-      }
-      this.workspace.setReviewPhaseLoading(sequence, "ai", false);
-      this.workspace.setReviewPhaseLoading(sequence, "formatChecks", includeFormatChecks);
-
-      const scanChecks =
-        includeFormatChecks && runQaChecks
-          ? await runQaChecks(segmentForReview, segmentForReview.targetText)
-          : [];
-      const formatChecks =
-        includeFormatChecks && validateFormat
-          ? await validateFormat(
-              segmentForReview,
-              segmentForReview.targetText,
-              intelligence.glossaryTerms,
-              { signal: abortController.signal },
-            )
-          : [];
+            intelligence.glossaryTerms,
+            { signal: abortController.signal },
+          )
+        : [];
       if (
         this.disposed ||
         abortController.signal.aborted ||
@@ -950,22 +907,7 @@ export class ContentEditorReviewController {
       ) {
         return;
       }
-
-      const withoutAiFailure = (checks: ContentEditorFormatCheck[]) =>
-        checks.filter((check) => check.id !== `ai-recommendation-failed-${segmentId}`);
-      const baseChecks = withoutAiFailure(
-        recommendation?.formatChecks ?? mergeLiveAndScanFormatChecks(formatChecks, scanChecks),
-      );
-      const checks = aiFailureCheck
-        ? [aiFailureCheck, ...baseChecks.filter((check) => check.id !== aiFailureCheck.id)]
-        : baseChecks;
-      this.commitFormatChecks(segmentId, checks);
-      if (recommendation) {
-        this.workspace.mergeSegmentIntelligence(segmentId, {
-          aiSuggestion: recommendation.aiSuggestion,
-          aiReasoning: recommendation.aiReasoning,
-        });
-      }
+      this.commitFormatChecks(segmentId, mergeLiveAndScanFormatChecks(formatChecks, scanChecks));
     } catch (error) {
       if (!abortController.signal.aborted && (error as Error)?.name !== "AbortError") {
         throw error;
@@ -974,8 +916,62 @@ export class ContentEditorReviewController {
       if (this.validationAbortController === abortController) {
         this.validationAbortController = null;
       }
-      this.workspace.setReviewPhaseLoading(sequence, "ai", false);
-      this.workspace.setReviewPhaseLoading(sequence, "formatChecks", false);
+      this.workspace.completeReview(sequence);
+    }
+  }
+
+  /**
+   * Asks for a suggestion and keeps it, or why there is none, with its string. It has used AI
+   * credit, so only another file or language drops it, never typing or opening another string.
+   */
+  private async askForAiSuggestion(
+    segment: ContentEditorSegment,
+  ): Promise<ContentEditorAiRecommendationResult | undefined> {
+    const { generateAiRecommendation, lookupSegmentConcordance } = this.ports.services ?? {};
+    const { aiSuggestions } = this.workspace.intelligenceState;
+    const { id: segmentId } = segment;
+    // Asking twice would pay twice.
+    if (!generateAiRecommendation || aiSuggestions.isWaiting(segmentId)) return undefined;
+
+    const { fileScopeGeneration } = this.workspace;
+    aiSuggestions.start(segmentId, lookupSegmentConcordance ? "lookingUp" : "writing");
+    try {
+      await this.ports.review?.onReviewWithAi?.(segmentId);
+      if (lookupSegmentConcordance) {
+        await this.ports.loadConcordance?.(segmentId);
+        if (!this.isCurrentFileScope(fileScopeGeneration)) return undefined;
+        aiSuggestions.startWriting(segmentId);
+      }
+      const latest = this.workspace.getSegmentView(segmentId) ?? segment;
+      const recommendation = await generateAiRecommendation(
+        latest,
+        latest.targetText,
+        this.workspace.intelligenceState.bySegment[segmentId] ??
+          this.workspace.intelligenceState.fileIntelligence,
+        { acceptsMachineTranslation: true },
+      );
+      if (!this.isCurrentFileScope(fileScopeGeneration)) return undefined;
+      this.workspace.mergeSegmentIntelligence(segmentId, {
+        aiSuggestion: recommendation.aiSuggestion,
+        aiReasoning: recommendation.aiReasoning,
+      });
+      return recommendation;
+    } catch (error) {
+      if (!this.isCurrentFileScope(fileScopeGeneration)) return undefined;
+      const creditExhausted = isAiCreditExhaustedError(error);
+      aiSuggestions.fail(segmentId, {
+        message: creditExhausted
+          ? this.ports.intl.formatMessage(aiCreditExhaustedMessages.exhausted)
+          : error instanceof Error
+            ? error.message
+            : this.ports.intl.formatMessage(
+                contentEditorWorkspaceContainerMessages.aiRecommendationFailed,
+              ),
+        ...(creditExhausted ? { creditExhausted } : {}),
+      });
+      return undefined;
+    } finally {
+      if (this.workspace.isFileScopeCurrent(fileScopeGeneration)) aiSuggestions.finish(segmentId);
     }
   }
 
@@ -1039,6 +1035,7 @@ export class ContentEditorReviewController {
         targetText,
         nextStatus as ContentEditorSegmentStatus,
       );
+      this.workspace.intelligenceState.aiSuggestions.close(segmentId);
       if (currentText !== undefined && currentText !== draftAtSubmission) {
         this.workspace.setTargetText(segmentId, currentText);
       }

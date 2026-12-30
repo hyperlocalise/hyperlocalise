@@ -23,7 +23,15 @@ import {
 } from "@/packages/strings/describing-strings/length-limit";
 import { withoutSaveFailureChecks } from "@/packages/strings/describing-strings/string-types";
 import { useSplitAndJoinShortcuts } from "@/packages/content-editor/changing-strings/use-split-and-join-shortcuts";
-import { ContentEditorSideBySideAiSuggestion } from "@/packages/content-editor/suggesting-translations/row-ai-suggestion";
+import {
+  StringSuggestionButton,
+  StringSuggestionCard,
+} from "@/packages/content-editor/suggesting-translations/string-suggestion";
+import type { AiSuggestionStore } from "@/packages/content-editor/suggesting-translations/suggestion-store";
+import {
+  useStringSuggestion,
+  useStringSuggestionState,
+} from "@/packages/content-editor/suggesting-translations/use-string-suggestion";
 import { useContentEditorLiveEditing } from "@/packages/content-editor/working-together/live-editing";
 import type { ContentEditorGroupVariantsAi } from "@/packages/content-editor/translating-identical-strings/different-translations";
 import {
@@ -47,7 +55,6 @@ import { ContentEditorStringFailure } from "@/packages/content-editor/showing-fa
 import { ContentEditorStringResult } from "@/packages/content-editor/showing-results/result-notices";
 import { Column } from "@/components/ui/layout/column";
 import { contentEditorPluralFormsMessages } from "@/packages/content-editor/translating-plurals/plural-forms.messages";
-import { UnicornIcon } from "@/components/unicorn-icon/unicorn-icon";
 import { observer } from "mobx-react-lite";
 import { useMemo, useRef, useState, type ComponentProps, type ReactNode } from "react";
 import { useHotkeys } from "@/hooks/use-hotkeys";
@@ -126,7 +133,6 @@ import { sideBySideMessages } from "./side-by-side.messages";
 import { translationActionsMessages } from "@/packages/content-editor/writing-translations/translation-actions.messages";
 import { translatingMediaMessages } from "@/packages/content-editor/translating-media/media.messages";
 import { stringTextActionsMessages } from "@/packages/content-editor/changing-strings/string-actions.messages";
-import { suggestionsMessages } from "@/packages/content-editor/suggesting-translations/suggestions.messages";
 import { contentEditorSourceReviewMessages } from "@/packages/strings/describing-strings/source-review.messages";
 import { contentEditorOutsideTaskMessages } from "@/packages/strings/describing-strings/outside-task-badge.messages";
 import { contentEditorLockedStringMessages } from "@/packages/strings/describing-strings/locked-string.messages";
@@ -143,9 +149,6 @@ import type { ContentEditorDensity } from "@/packages/content-editor/browsing-st
 
 import { ContentEditorSideBySideTmSuggestion } from "@/packages/content-editor/suggesting-translations/row-memory-suggestion";
 import { glossarySourceTermsToHighlight } from "@/packages/content-editor/using-glossaries/glossary-checks";
-import { SmallAiActionLabel } from "@/packages/ai/pricing-small-actions/small-ai-action-label";
-import { useSmallAiCost } from "@/packages/ai/pricing-small-actions/small-ai-costs";
-import { isOutOfCredit } from "@/components/ui/ai-cost";
 import { MatchScore } from "@/components/ui/match-score";
 import {
   AiMark,
@@ -310,14 +313,12 @@ export const ContentEditorSideBySideRow = observer(function ContentEditorSideByS
   isTargetLoading,
   isApproving = false,
   isSavingDraft = false,
-  isAiSuggestionLoading = false,
+  aiSuggestions,
   isFormatChecksLoading = false,
   isImageBusy = false,
   isImageGenerating = false,
   canUseAiRecommendation = false,
   intelligence = null,
-  aiRecommendationError,
-  aiRecommendationCreditExhausted = false,
   formatChecks: allFormatChecks = NO_FORMAT_CHECKS,
   primaryActionLabel,
   segmentShareUrl = null,
@@ -369,14 +370,13 @@ export const ContentEditorSideBySideRow = observer(function ContentEditorSideByS
   isSavingDraft?: boolean;
   isPostingComment?: boolean;
   isLookingUpContext?: boolean;
-  isAiSuggestionLoading?: boolean;
+  /** The AI suggestions of the open file. Without it the row keeps its own. */
+  aiSuggestions?: AiSuggestionStore;
   isFormatChecksLoading?: boolean;
   isImageBusy?: boolean;
   isImageGenerating?: boolean;
   canUseAiRecommendation?: boolean;
   intelligence?: ContentEditorSegmentIntelligence | null;
-  aiRecommendationError?: string;
-  aiRecommendationCreditExhausted?: boolean;
   formatChecks?: ContentEditorFormatCheck[];
   primaryActionLabel?: string;
   segmentShareUrl?: string | null;
@@ -534,6 +534,31 @@ export const ContentEditorSideBySideRow = observer(function ContentEditorSideByS
     (canUseAiRecommendation || Boolean(upgradeButton)) &&
     Boolean(intelligence) &&
     Boolean(onUseAiSuggestion);
+  // Identical strings with different translations ask for theirs above the list of versions.
+  const aiSuggestion = useStringSuggestion({
+    enabled: showAiSuggestion && !upgradeButton && !hasTranslationVariants,
+    store: aiSuggestions,
+    segment,
+    intelligence,
+    onUse: onUseAiSuggestion,
+    onGenerate: onGenerateAiRecommendation,
+    onTargetChange,
+  });
+  const aiWait = useStringSuggestionState(aiSuggestions, segment.id);
+  const aiButton = upgradeButton ? (
+    showAiSuggestion && !isCompact ? (
+      upgradeButton
+    ) : null
+  ) : aiSuggestion && (aiSuggestion.ask || aiSuggestion.text) ? (
+    <StringSuggestionButton suggestion={aiSuggestion} size={isCompact ? "icon-2xs" : "icon-sm"} />
+  ) : null;
+  const aiCard = aiSuggestion ? (
+    <StringSuggestionCard
+      suggestion={aiSuggestion}
+      placement={isCompact ? "floating" : "inline"}
+      pluralTarget={pluralSuggestionTarget}
+    />
+  ) : null;
   const bestTmMatch =
     isFocused && canEditTarget && !isAssetSegment && onUseTmMatch
       ? bestInlineTmMatch(intelligence?.translationMemoryMatches)
@@ -932,34 +957,6 @@ export const ContentEditorSideBySideRow = observer(function ContentEditorSideByS
   ) : null;
   // Compact edits in the cell: Approve and a menu sit at the end of the row, and the rest of
   // the string's edits move into that menu, so the row you are on keeps its height.
-  // Compact rows offer the AI suggestion from the ⋯ menu: generate it, then use it.
-  const aiCost = useSmallAiCost("suggestion");
-  const aiSuggestionText = intelligence?.aiSuggestion?.trim() ?? "";
-  const compactAiItem =
-    isCompact && showAiSuggestion && onUseAiSuggestion && !upgradeButton ? (
-      isAiSuggestionLoading ? (
-        <DropdownMenuItem disabled>
-          <Spinner />
-          <FormattedMessage {...suggestionsMessages.generatingAiSuggestion} />
-        </DropdownMenuItem>
-      ) : aiSuggestionText ? (
-        <DropdownMenuItem disabled={isTargetLoading} onClick={onUseAiSuggestion}>
-          <UnicornIcon aria-hidden />
-          <FormattedMessage {...translationActionsMessages.useAiSuggestion} />
-        </DropdownMenuItem>
-      ) : onGenerateAiRecommendation ? (
-        <DropdownMenuItem
-          align="start"
-          disabled={isOutOfCredit(aiCost)}
-          onClick={onGenerateAiRecommendation}
-        >
-          <UnicornIcon aria-hidden />
-          <SmallAiActionLabel cost={aiCost}>
-            <FormattedMessage {...suggestionsMessages.generateAiSuggestion} />
-          </SmallAiActionLabel>
-        </DropdownMenuItem>
-      ) : null
-    ) : null;
   const stringFailure = showsFailure ? (
     <ContentEditorStringFailure
       segmentId={segment.id}
@@ -1009,7 +1006,6 @@ export const ContentEditorSideBySideRow = observer(function ContentEditorSideByS
           <FormattedMessage {...translationActionsMessages.draftAction} />
         </DropdownMenuItem>
       ) : null}
-      {compactAiItem}
       {canApproveSource ? (
         <DropdownMenuItem
           disabled={isActionBlocked || sourceReview?.isPending}
@@ -1035,8 +1031,7 @@ export const ContentEditorSideBySideRow = observer(function ContentEditorSideByS
     canApproveSource ||
     showCopyClearActions ||
     (showReviewActions && Boolean(onSaveDraft)) ||
-    showToolbarLockToggle ||
-    Boolean(compactAiItem);
+    showToolbarLockToggle;
   // An empty string that can't be translated says so, and doesn't invite a click.
   const emptyReadOnlyMessage = segment.isLocked
     ? contentEditorLockedStringMessages.locked
@@ -1067,10 +1062,15 @@ export const ContentEditorSideBySideRow = observer(function ContentEditorSideByS
         {lockReason}
       </LockedNote>
     ) : null;
+  // A Compact plural row moves Approve, the menu and the QA mark under its forms, beside the
+  // Forms/ICU switch, so each form line gets the cell's full width.
+  const hasPluralFooter =
+    isCompact &&
+    ((showPluralForms && !isLockedTextTarget) || Boolean(pluralForms && isFocused && canEdit));
   const compactEditActions = (
     <div
       data-slot="cell-actions"
-      className="flex h-(--editor-line-height) shrink-0 items-center gap-0.5"
+      className="relative flex h-(--editor-line-height) shrink-0 items-center gap-0.5"
     >
       <ContentEditorApproveSourceButton segment={segment} />
       {compactLock}
@@ -1098,6 +1098,13 @@ export const ContentEditorSideBySideRow = observer(function ContentEditorSideByS
           </TooltipContent>
         </Tooltip>
       ) : null}
+      {/* On the line of the key, where there is room: beside Approve it would make the text narrower,
+          and so some rows taller. */}
+      {hasPluralFooter ? (
+        aiButton
+      ) : (
+        <span className="absolute end-0 top-full flex">{aiButton}</span>
+      )}
       {renderActionsMenu({
         size: "icon-2xs",
         segment,
@@ -1138,16 +1145,12 @@ export const ContentEditorSideBySideRow = observer(function ContentEditorSideByS
       />
     </div>
   );
-  // A Compact plural row moves Approve, the menu and the QA mark under its forms, beside the
-  // Forms/ICU switch, so each form line gets the cell's full width.
-  const pluralFooterActions =
-    isCompact &&
-    ((showPluralForms && !isLockedTextTarget) || (pluralForms && isFocused && canEdit)) ? (
-      <>
-        {showCompactEditActions ? compactEditActions : null}
-        {showCollapsedQaStatus ? collapsedQaStatus : null}
-      </>
-    ) : null;
+  const pluralFooterActions = hasPluralFooter ? (
+    <>
+      {showCompactEditActions ? compactEditActions : null}
+      {showCollapsedQaStatus ? collapsedQaStatus : null}
+    </>
+  ) : null;
   const lockedText = (
     <div className={cn(cellBoxClassName, !isCompact && "bg-muted-faint")}>
       {segment.targetText.trim() ? (
@@ -1487,6 +1490,13 @@ export const ContentEditorSideBySideRow = observer(function ContentEditorSideByS
       </div>
 
       <div
+        onKeyDown={(event) => {
+          if (event.key !== "Escape" || !aiSuggestion?.isOpen) return;
+          // A menu of the row closes itself. The field always claims Escape, so that says nothing.
+          if (!event.currentTarget.contains(event.target as Node)) return;
+          event.preventDefault();
+          aiSuggestion.close();
+        }}
         className={cn(
           SIDE_BY_SIDE_TARGET_AREA_CLASS_NAME,
           "relative",
@@ -1528,8 +1538,7 @@ export const ContentEditorSideBySideRow = observer(function ContentEditorSideByS
                     onFormChange={(formId, value) => onPluralFormChange?.(formId, value)}
                   />
                   {/* TM and AI work on the form being edited: each form is its own string. */}
-                  {(bestTmMatch && onUseTmMatch) ||
-                  (!isCompact && showAiSuggestion && intelligence && onUseAiSuggestion) ? (
+                  {(bestTmMatch && onUseTmMatch) || (!isCompact && aiSuggestion?.isOpen) ? (
                     <Text size="xsmall" tone="subtle">
                       <FormattedMessage
                         {...contentEditorPluralFormsMessages.suggestionForForm}
@@ -1546,22 +1555,8 @@ export const ContentEditorSideBySideRow = observer(function ContentEditorSideByS
                       onUse={() => onUseTmMatch(bestTmMatch)}
                     />
                   ) : null}
-                  {isCompact ? null : showAiSuggestion && intelligence && onUseAiSuggestion ? (
-                    <ContentEditorSideBySideAiSuggestion
-                      locale={segment.targetLocale}
-                      upgradeButton={upgradeButton}
-                      key={segment.id}
-                      intelligence={intelligence}
-                      isLoading={isAiSuggestionLoading}
-                      error={aiRecommendationError}
-                      aiCreditExhausted={aiRecommendationCreditExhausted}
-                      onUseAiSuggestion={onUseAiSuggestion}
-                      onGenerateAiRecommendation={onGenerateAiRecommendation}
-                      renderToolbar={renderTargetToolbar}
-                    />
-                  ) : (
-                    reviewActions
-                  )}
+                  {isCompact ? null : aiCard}
+                  {renderTargetToolbar(isCompact ? null : aiButton)}
                 </Rows>
               ) : (
                 // Opens the row, like an ordinary row's preview. A list can't go inside a <button>.
@@ -1643,9 +1638,9 @@ export const ContentEditorSideBySideRow = observer(function ContentEditorSideByS
                     intelligence && (canUseAiRecommendation || Boolean(upgradeButton))
                       ? {
                           intelligence,
-                          isLoading: Boolean(isAiSuggestionLoading),
-                          error: aiRecommendationError,
-                          aiCreditExhausted: aiRecommendationCreditExhausted,
+                          isLoading: aiWait.isWaiting,
+                          error: aiWait.failure?.message,
+                          aiCreditExhausted: aiWait.failure?.creditExhausted,
                           onGenerateAiRecommendation,
                         }
                       : undefined,
@@ -1654,7 +1649,7 @@ export const ContentEditorSideBySideRow = observer(function ContentEditorSideByS
                   compact: isCompact,
                   children: isCompact ? (
                     // Edits in the cell. QA opens from the row's status mark and the AI
-                    // suggestion from the ⋯ menu, so the row stays one string tall.
+                    // suggestion floats, so the row stays one string tall.
                     <ContentEditorPresenceField
                       segmentIds={[segment.id]}
                       targetLocale={segment.targetLocale}
@@ -1761,23 +1756,8 @@ export const ContentEditorSideBySideRow = observer(function ContentEditorSideByS
                           onUse={() => onUseTmMatch(bestTmMatch)}
                         />
                       ) : null}
-                      {showAiSuggestion && intelligence && onUseAiSuggestion ? (
-                        <ContentEditorSideBySideAiSuggestion
-                          locale={segment.targetLocale}
-                          upgradeButton={upgradeButton}
-                          key={segment.id}
-                          pluralTarget={pluralSuggestionTarget}
-                          intelligence={intelligence}
-                          isLoading={isAiSuggestionLoading}
-                          error={aiRecommendationError}
-                          aiCreditExhausted={aiRecommendationCreditExhausted}
-                          onUseAiSuggestion={onUseAiSuggestion}
-                          onGenerateAiRecommendation={onGenerateAiRecommendation}
-                          renderToolbar={renderTargetToolbar}
-                        />
-                      ) : (
-                        renderTargetToolbar(null)
-                      )}
+                      {aiCard}
+                      {renderTargetToolbar(aiButton)}
                     </Rows>
                   ),
                 })
@@ -1913,6 +1893,7 @@ export const ContentEditorSideBySideRow = observer(function ContentEditorSideByS
         </Row>
         {rowToolbar}
         {compactLockNote}
+        {isCompact ? aiCard : null}
         {isCompact ? stringFailure : null}
         <ContentEditorStringResult segmentId={segment.id} />
         {isDirty ? (

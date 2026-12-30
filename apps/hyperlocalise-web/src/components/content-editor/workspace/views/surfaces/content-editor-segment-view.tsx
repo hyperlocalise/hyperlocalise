@@ -63,7 +63,7 @@ const ContentEditorSegmentView = observer(function ContentEditorSegmentView() {
     selectEditorNavigation(store);
   const formatChecks = selectSegmentFormatChecks(store, segment.id);
   const { aiRecommendationError, aiRecommendationCreditExhausted } = selectAiRecommendationFailure(
-    formatChecks,
+    store,
     segment.id,
   );
   // An Android <plurals> (a key per form) is edited form by form here too (HL-1410).
@@ -94,7 +94,9 @@ const ContentEditorSegmentView = observer(function ContentEditorSegmentView() {
         isApproving={isApproving}
         isSavingDraft={isSavingDraft}
         isLookingUpContext={store.isLookingUpContext}
-        isAiSuggestionLoading={intelligence.isGeneratingAiRecommendation && canUseAiRecommendation}
+        isAiSuggestionLoading={
+          intelligence.aiSuggestions.isWaiting(segment.id) && canUseAiRecommendation
+        }
         isFormatChecksLoading={intelligence.isRunningFormatChecks || intelligence.isValidating}
         isCommentsLoading={store.isCommentsLoading}
         isSegmentTargetLoading={store.isSegmentTargetLoading}

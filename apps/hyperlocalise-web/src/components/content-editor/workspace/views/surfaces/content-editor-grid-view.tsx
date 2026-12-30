@@ -41,7 +41,6 @@ import {
 import {
   readViewInputs,
   selectAiMarkRows,
-  selectAiRecommendationFailure,
   selectEditorNavigation,
   selectSegmentFormatChecks,
   selectSegmentIntelligence,
@@ -134,10 +133,6 @@ const ContentEditorGrid = observer(function ContentEditorGrid({
   const permissions = selectWorkspacePermissions(store);
   const { hasPreviousSegment, hasNextSegment } = selectEditorNavigation(store);
   const formatChecks = selectSegmentFormatChecks(store, focusedSegment.id);
-  const { aiRecommendationError, aiRecommendationCreditExhausted } = selectAiRecommendationFailure(
-    formatChecks,
-    focusedSegment.id,
-  );
   const explainGuideline = review.onExplainGuideline
     ? (segmentId: string, check: ContentEditorFormatCheck) => {
         void attemptOnString(segmentId, failureMessages.explain, () =>
@@ -164,15 +159,13 @@ const ContentEditorGrid = observer(function ContentEditorGrid({
         isLookingUpContext={store.isLookingUpContext}
         isApproving={store.isApproving}
         isSavingDraft={store.isSavingDraft}
-        isAiSuggestionLoading={intelligence.isGeneratingAiRecommendation && canUseAiRecommendation}
+        aiSuggestions={intelligence.aiSuggestions}
         isFormatChecksLoading={intelligence.isRunningFormatChecks || intelligence.isValidating}
         isImageBusy={inputs.isImageBusy ?? false}
         isImageGenerating={inputs.isImageGenerating ?? false}
         generatingImageSegmentId={inputs.generatingImageSegmentId}
         canUseAiRecommendation={canUseAiRecommendation}
         focusedIntelligence={selectSegmentIntelligence(store, focusedSegment.id)}
-        aiRecommendationError={aiRecommendationError}
-        aiRecommendationCreditExhausted={aiRecommendationCreditExhausted}
         formatChecks={formatChecks}
         segmentFormatChecks={shell.segmentFormatChecks}
         formatCheckLoadingSegmentIds={intelligence.formatCheckLoadingSegmentIds}
