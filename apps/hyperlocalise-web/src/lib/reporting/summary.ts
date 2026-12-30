@@ -858,13 +858,13 @@ async function passOver(
  * ended or was deleted with unfinished strings not counted as abandoned, or an open one with some
  * that are. Tasks are deleted, and change status, in many places, and a mark written after a status
  * change is lost when that write fails. So this compares the two instead of relying on marks.
+ * BenchmarkDatabaseReportingStatusCheck in go-svc times a copy of these queries: change both.
  */
 async function markMismatchedTasksStrings(organizationIds: string[] | undefined) {
-  await db.execute(sql`
-    insert into reporting_summary_strings (organization_id, project_id, segment_id)
-    select distinct a.organization_id, a.project_id, a.segment_id
-    from (
-      select distinct d.organization_id, d.project_id, d.job_id
+  const mismatched = (
+    await db.execute<SummaryProject & { jobId: string }>(sql`
+      select distinct d.organization_id as "organizationId", d.project_id as "projectId",
+        d.job_id as "jobId"
       from reporting_daily_by_task d
       left join jobs j on j.id = d.job_id
       -- The first condition is the partial index's. An abandoned string is an unfinished one, so
@@ -882,9 +882,21 @@ async function markMismatchedTasksStrings(organizationIds: string[] | undefined)
           where p.project_id = d.project_id and p.rebuilding
         )
         ${inOrganizations("d.organization_id", organizationIds)}
-    ) mismatched
-    join reporting_analyses a on a.organization_id = mismatched.organization_id
-      and a.job_id = mismatched.job_id and a.project_id = mismatched.project_id and a.is_current
+    `)
+  ).rows;
+  if (mismatched.length === 0) return;
+  // In a statement of its own, so the planner knows how few tasks there are and looks their
+  // analyses up by index. In one statement it expects many, and reads every analysis.
+  await db.execute(sql`
+    insert into reporting_summary_strings (organization_id, project_id, segment_id)
+    select distinct a.organization_id, a.project_id, a.segment_id
+    from unnest(
+      ${sql.param(mismatched.map((task) => task.organizationId))}::uuid[],
+      ${sql.param(mismatched.map((task) => task.projectId))}::text[],
+      ${sql.param(mismatched.map((task) => task.jobId))}::text[]
+    ) as task (organization_id, project_id, job_id)
+    join reporting_analyses a on a.organization_id = task.organization_id
+      and a.job_id = task.job_id and a.project_id = task.project_id and a.is_current
     -- A project can wait for its running jobs, or for its turn, over several runs.
     where not exists (
       select 1 from reporting_summary_strings m
