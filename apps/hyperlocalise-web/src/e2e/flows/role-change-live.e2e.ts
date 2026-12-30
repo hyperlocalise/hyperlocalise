@@ -169,16 +169,12 @@ async function opensWebhooksSettings(page: Page, person: EmulatorIdentity) {
     waitUntil: "domcontentloaded",
     timeout: 60_000,
   });
-  await page.waitForURL(
-    (url) => url.pathname === "/auth/access-denied" || url.pathname.endsWith("/settings/webhooks"),
-    { timeout: 30_000 },
-  );
-  if (new URL(page.url()).pathname === "/auth/access-denied") {
-    await page.getByTestId("page-access-denied").waitFor({ state: "visible", timeout: 30_000 });
-    return false;
-  }
-  await page.getByTestId("page-webhooks").waitFor({ state: "visible", timeout: 30_000 });
-  return true;
+  // Someone refused is at the settings address too until the redirect arrives with the streamed
+  // page, so wait for either page, not for its address.
+  const denied = page.getByTestId("page-access-denied").filter({ visible: true });
+  const webhooks = page.getByTestId("page-webhooks").filter({ visible: true });
+  await denied.or(webhooks).first().waitFor({ state: "visible", timeout: 30_000 });
+  return (await denied.count()) === 0;
 }
 
 /** The roles go-svc lets this person assign, as the Members page reads them. */
