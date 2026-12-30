@@ -28,6 +28,7 @@ on:
       - scripts/e2e-base-images.sh
       - docker-compose.e2e.yml
       - docker-compose.e2e-base.yml
+      - docker-compose.e2e-billing.yml
       - docker/*-e2e/**
       - docker/e2e-base/**
       - .github/workflows/e2e-base-images.yml

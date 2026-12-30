@@ -7,9 +7,11 @@
  *   node scripts/e2e-stack.mjs tag <service>...         # name the images just built after their files
  *   node scripts/e2e-stack.mjs save                     # remember what the running stack was made from, after `plan`
  *
+ * With E2E_BILLING_REPO, the stack also has the private billing service: docker-compose.e2e-billing.yml.
+ *
  * An image is named after a hash of its Dockerfile and of every file that its COPY lines take from
- * this checkout, so uncommitted changes count. The COPY lines are read from the Dockerfile: there is
- * no second list to keep up to date.
+ * this checkout, or from another one that the build names, so uncommitted changes count. The COPY
+ * lines are read from the Dockerfile: there is no second list to keep up to date.
  *
  * `plan` prints one instruction on each line:
  *   build <service>    no image has these files
@@ -35,7 +37,11 @@ import { dirname, join, relative, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 
 const ROOT = fileURLToPath(new URL("..", import.meta.url));
-const COMPOSE_FILE = join(ROOT, "docker-compose.e2e.yml");
+/** The same files as `compose` in e2e.sh. */
+const COMPOSE_FILES = [
+  "docker-compose.e2e.yml",
+  ...(process.env.E2E_BILLING_REPO ? ["docker-compose.e2e-billing.yml"] : []),
+];
 const STATE_FILE = join(ROOT, "apps/hyperlocalise-web/.cache/e2e-stack.json");
 const PLAN_FILE = join(ROOT, "apps/hyperlocalise-web/.cache/e2e-plan.json");
 const MIGRATIONS = join(ROOT, "apps/hyperlocalise-web/drizzle");
@@ -46,17 +52,20 @@ const KEPT_IMAGES = 2;
  * They keep nothing in memory that a test needs, so they can be replaced while the rest runs. Keep the
  * list the same as app_services in e2e.sh.
  */
-const REPLACEABLE = ["web", "go-svc", "public-api", "harmonia"];
+const REPLACEABLE = ["web", "go-svc", "public-api", "harmonia", "billing-svc"];
 /** They do their work at the start, then exit. */
-const ONE_OFF = ["workers", "migrate", "seed"];
+const ONE_OFF = ["workers", "migrate", "seed", "billing-login"];
 
 const run = (command, args, options = {}) =>
   execFileSync(command, args, { encoding: "utf8", maxBuffer: 256 * 1024 * 1024, ...options });
 const lines = (text) => text.split("\n").filter(Boolean);
 const sha = (text) => createHash("sha256").update(text).digest("hex");
 
-/** The paths that a Dockerfile's COPY and ADD lines take from the build context. */
-export function copiedPaths(dockerfile) {
+/**
+ * The paths that a Dockerfile's COPY and ADD lines take from the build context, or from the stage or
+ * additional context named `from`.
+ */
+export function copiedPaths(dockerfile, from) {
   const paths = [];
   for (const line of dockerfile.replace(/\\\n/g, " ").split("\n")) {
     if (/^\s*RUN\s.*--mount=\S*type=bind/i.test(line)) {
@@ -65,7 +74,8 @@ export function copiedPaths(dockerfile) {
     const match = /^\s*(?:COPY|ADD)\s+(.*)$/i.exec(line);
     if (!match) continue;
     const words = match[1].trim().split(/\s+/);
-    if (words.some((word) => word.startsWith("--from="))) continue;
+    const source = words.find((word) => word.startsWith("--from="))?.slice("--from=".length);
+    if (source !== from) continue;
     const args = words.filter((word) => !word.startsWith("--"));
     if (args.some((arg) => /^(?:\[|<<|https?:)/.test(arg)) || args.length < 2) {
       throw new Error(`e2e-stack.mjs cannot read this line: ${line.trim()}`);
@@ -139,13 +149,13 @@ export function openCheckout(root) {
   }
 
   /** The files that a build takes from the checkout, relative to its top. */
-  function buildFiles({ context, dockerfile }) {
+  function buildFiles({ context, dockerfile, from }) {
     const ignoreFile = [`${dockerfile}.dockerignore`, join(context, ".dockerignore")].find((file) =>
       existsSync(file),
     );
     const files = contextFiles(context, ignoreFile);
     const taken = new Set();
-    for (const path of copiedPaths(readFileSync(dockerfile, "utf8"))) {
+    for (const path of copiedPaths(readFileSync(dockerfile, "utf8"), from)) {
       const source = join(relative(root, context), path).replace(/\/$/, "");
       const matches = files.filter((file) => isCopied(source, file));
       if (matches.length === 0) throw new Error(`${dockerfile} copies ${path}, which has no files`);
@@ -171,10 +181,16 @@ export function openCheckout(root) {
   }
 
   /** Changes with everything that decides what is in the image, except the public images it starts from. */
-  function imageHash({ context, dockerfile, args = {}, target = "" }) {
+  function imageHash({ context, dockerfile, args = {}, target = "", otherContexts = {} }) {
     const platform = process.env.DOCKER_DEFAULT_PLATFORM ?? "";
     const parts = [JSON.stringify([args, target, platform]), readFileSync(dockerfile, "utf8")];
     for (const file of buildFiles({ context, dockerfile })) parts.push(fileHash(file));
+    for (const [name, folder] of Object.entries(otherContexts)) {
+      const checkout = openCheckout(folder);
+      for (const file of checkout.buildFiles({ context: folder, dockerfile, from: name })) {
+        parts.push(checkout.fileHash(file));
+      }
+    }
     return sha(parts.join("\0")).slice(0, 16);
   }
 
@@ -210,7 +226,15 @@ export function planStack({ saved, wanted, containers }) {
 }
 
 function composeConfig() {
-  return JSON.parse(run("docker", ["compose", "-f", COMPOSE_FILE, "config", "--format", "json"]));
+  return JSON.parse(
+    run("docker", [
+      "compose",
+      ...COMPOSE_FILES.flatMap((file) => ["-f", join(ROOT, file)]),
+      "config",
+      "--format",
+      "json",
+    ]),
+  );
 }
 
 function imageName(service, definition) {
@@ -222,11 +246,13 @@ function wantedImages(config, checkout) {
     .filter(([, definition]) => definition.build)
     .map(([service, definition]) => {
       const { context, dockerfile, args, target } = definition.build;
+      const otherContexts = definition.build.additional_contexts;
       const hash = checkout.imageHash({
         context,
         dockerfile: resolve(context, dockerfile),
         args,
         target,
+        otherContexts,
       });
       return { service, name: imageName(service, definition), hash };
     });

@@ -88,6 +88,25 @@ test("an image's hash changes only with the files that are in it", () => {
   });
 });
 
+test("an image's hash covers the files it takes from another checkout", () => {
+  const dockerfile = "COPY go.mod ./\nCOPY --from=other service ./service\n";
+  withCheckout({ Dockerfile: dockerfile, "go.mod": "module a" }, ({ root }) => {
+    withCheckout({ "service/a.go": "package a", "readme.md": "docs" }, (other) => {
+      const image = {
+        context: root,
+        dockerfile: join(root, "Dockerfile"),
+        otherContexts: { other: other.root },
+      };
+      const hash = () => openCheckout(root).imageHash(image);
+      const before = hash();
+      other.write("readme.md", "changed");
+      assert.equal(hash(), before);
+      other.write("service/a.go", "package a // changed");
+      assert.notEqual(hash(), before);
+    });
+  });
+});
+
 test("a file's own .dockerignore wins over the one of the context", () => {
   const files = {
     "web/Dockerfile.e2e": "COPY . .\n",
