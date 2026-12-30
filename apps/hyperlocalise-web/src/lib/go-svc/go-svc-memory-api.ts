@@ -18,6 +18,9 @@ import type {
   MemoryArchiveResult,
   MemoryDifferingText,
   MemoryDifferingTextsPage,
+  MemoryOrphan,
+  MemoryOrphanCount,
+  MemoryOrphanReason,
   GoSvcRequestOptions,
   MemoryEntry,
   MemoryEntryDetail,
@@ -385,6 +388,27 @@ export class GoSvcMemoryEntriesApi {
     return this.request.json<{ bulkReview: { updated: number; hasMore?: boolean } }>(
       orgPath(organizationSlug, "translation-memories", memoryId, "entries", "bulk-review"),
       { method: "POST", body, ...options },
+    );
+  }
+
+  /** How many entries have a source text that no project has any more. */
+  orphanCounts(organizationSlug: string, memoryId: string, options: GoSvcRequestOptions = {}) {
+    return this.request.json<{ counts: MemoryOrphanCount[] }>(
+      orgPath(organizationSlug, "translation-memories", memoryId, "entries", "orphans"),
+      options,
+    );
+  }
+
+  /** Those entries, for one reason. The filter `orphan` deletes and exports the same ones. */
+  orphans(
+    organizationSlug: string,
+    memoryId: string,
+    query: { reason: MemoryOrphanReason; targetLocale?: string; cursor?: string; limit?: number },
+    options: GoSvcRequestOptions = {},
+  ) {
+    return this.request.json<{ orphans: MemoryOrphan[]; nextCursor: string | null }>(
+      orgPath(organizationSlug, "translation-memories", memoryId, "entries", "orphans"),
+      { query, ...options },
     );
   }
 

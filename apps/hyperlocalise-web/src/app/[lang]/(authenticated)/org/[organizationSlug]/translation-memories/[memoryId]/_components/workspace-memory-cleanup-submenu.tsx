@@ -85,6 +85,9 @@ export const WorkspaceMemoryCleanupSubmenu = observer(function WorkspaceMemoryCl
           <OrgNavLink href={`/org/${organizationSlug}/translation-memories/${memoryId}/clean-up`} />
         ) : undefined
       }
+      orphansLink={
+        <OrgNavLink href={`/org/${organizationSlug}/translation-memories/${memoryId}/orphans`} />
+      }
       onDelete={(kind, count) =>
         store.requestCleanup({ kind, count, filters: CLEANUP_FILTERS[kind] })
       }

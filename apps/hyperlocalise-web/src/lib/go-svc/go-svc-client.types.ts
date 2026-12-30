@@ -842,6 +842,24 @@ export type MemoryDifferingTextsPage = {
   };
 };
 
+/** Why no project has the source text of an entry any more. */
+export type MemoryOrphanReason = "projectDeleted" | "textRemoved" | "textChanged";
+
+export type MemoryOrphanCount = {
+  reason: MemoryOrphanReason;
+  targetLocale: string;
+  entries: number;
+};
+
+export type MemoryOrphan = {
+  entry: MemoryEntry;
+  /** Null for a deleted project, and for one that the reader can't open. */
+  projectName: string | null;
+  /** The new text of the string, where it has one that the reader may see. */
+  currentSourceText: string | null;
+  lastSuggestedAt: string | null;
+};
+
 /** `archivedAt` is what an undo sends back, or null when nothing was archived. */
 export type MemoryArchiveResult = {
   archived: number;
