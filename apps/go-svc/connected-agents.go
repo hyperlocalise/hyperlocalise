@@ -72,7 +72,8 @@ func (api *connectedAgentAPI) handle(fn func(http.ResponseWriter, *http.Request,
 	})
 }
 
-// list returns the person's own agents that can still work or sign in again, newest first.
+// list returns the person's own agents that can still work or sign in again, newest first. An agent
+// from before the name was stored has it in mcp_oauth_clients, if it registered there.
 func (api *connectedAgentAPI) list(w http.ResponseWriter, r *http.Request, actor organizationActor) {
 	agents, err := api.load(r.Context(), actor)
 	if err != nil {
@@ -84,11 +85,13 @@ func (api *connectedAgentAPI) list(w http.ResponseWriter, r *http.Request, actor
 
 func (api *connectedAgentAPI) load(ctx context.Context, actor organizationActor) ([]connectedAgent, error) {
 	rows, err := api.pool.Query(ctx, `
-        select id::text, client_name, client_host, client_id, created_at, last_used_at
-        from mcp_sessions
-        where user_id = $1 and organization_id = $2
-          and revoked_at is null and refresh_expires_at > now()
-        order by created_at desc, id`, actor.UserID, actor.OrganizationID)
+        select s.id::text, coalesce(s.client_name, nullif(btrim(c.client_name), '')), s.client_host,
+          s.client_id, s.created_at, s.last_used_at
+        from mcp_sessions s
+        left join mcp_oauth_clients c on c.client_id = s.client_id
+        where s.user_id = $1 and s.organization_id = $2
+          and s.revoked_at is null and s.refresh_expires_at > now()
+        order by s.created_at desc, s.id`, actor.UserID, actor.OrganizationID)
 	if err != nil {
 		return nil, err
 	}

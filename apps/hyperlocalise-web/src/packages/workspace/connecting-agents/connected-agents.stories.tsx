@@ -57,6 +57,25 @@ export const Loading: Story = { args: { agents: undefined } };
 
 export const LoadFailed: Story = { args: { agents: undefined, loadFailed: true } };
 
+/** The same agent on two computers. The question shows which one it is about. */
+export const SameName: Story = {
+  tags: ["!autodocs"],
+  args: {
+    agents: [
+      agents[0]!,
+      { ...agents[0]!, id: "agent_3", connectedAt: "2026-10-05T09:00:00.000Z", lastUsedAt: null },
+    ],
+  },
+  play: async ({ canvas, userEvent }) => {
+    const buttons = canvas.getAllByRole("button", { name: "Disconnect Claude Code" });
+    await expect(buttons[0]).toHaveAccessibleDescription(/Dec 28/);
+    await expect(buttons[1]).toHaveAccessibleDescription(/Oct 5/);
+    await userEvent.click(buttons[1]!);
+    const dialog = within(await screen.findByRole("alertdialog"));
+    await waitFor(() => expect(dialog.getByText(/Oct 5/)).toBeVisible());
+  },
+};
+
 /** The row says "Disconnected" for a moment, and the other agent stays. */
 export const Disconnect: Story = {
   tags: ["!autodocs"],

@@ -738,24 +738,32 @@ describe("mcpRoutes", () => {
 
   it.each([
     {
-      client: "a client named by an HTTPS document",
+      client: "a hosted client named by an HTTPS document",
       clientId: "https://agents.example/oauth/client.json",
+      redirectUri: "https://app.agents.example/callback",
       clientName: " Example agent ",
-      expected: { clientName: "Example agent", clientHost: "agents.example" },
+      expected: { clientName: "Example agent", clientHost: "app.agents.example" },
+    },
+    {
+      client: "a program on the person's computer that uses the same document",
+      clientId: "https://agents.example/oauth/client.json",
+      redirectUri: "http://localhost:8787/callback",
+      clientName: "Example agent",
+      expected: { clientName: "Example agent", clientHost: "localhost" },
     },
     {
       client: "a registered client without a name",
       clientId: "mcp_registered",
+      redirectUri: "http://localhost:8787/callback",
       clientName: undefined,
       expected: { clientName: null, clientHost: "localhost" },
     },
   ])(
     "stores what $client is called and where it is",
-    async ({ clientId, clientName, expected }) => {
+    async ({ clientId, redirectUri, clientName, expected }) => {
       await fixture.authHeadersFor(fixture.createWorkosIdentity());
       const auth = globalThis.__testApiAuthContext!;
       const verifier = "a".repeat(64);
-      const redirectUri = "http://localhost:8787/callback";
       const code = createAuthorizationCode({
         clientId,
         clientName,

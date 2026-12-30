@@ -16,7 +16,7 @@ A person who connected an agent to the hosted MCP server could not disconnect it
 - **Only the person can disconnect their agent in this version.** Admins do not see other members' agents. They can already end that access by removing the member. Letting them disconnect one agent is a possible follow-up.
 - **We show when an agent was last used.** `mcp_sessions.last_used_at` is set when the agent refreshes its sign-in, not on every call, so it costs no extra write. An access token lasts an hour by default, so the time can be that far behind. It is null until the first refresh.
 - **The name is the one the agent gives when it registers**, saved in `client_name` at sign-in. An agent can claim any name, so its web address (`client_host`) is always beside it. Without a name it is "Unknown agent".
-- **The web address** is the host of the client's HTTPS document when it has one, because that document was read from there. For any other client it is the host of the redirect address, which for a coding agent is usually the person's own computer (`localhost` or `127.0.0.1`).
+- **The web address** is the host the agent takes its sign-in answer at, the same one the consent page shows. For an agent that runs on the person's own computer it is `localhost` or `127.0.0.1`. We do not use the host of the client's HTTPS document: client IDs are public, so any program on the computer could sign in with a vendor's document and be listed with the vendor's host.
 - **Agents that register through `/auth.md` are left out.** They use WorkOS tokens and have no row in `mcp_sessions`. The help page says so.
 
 go-svc serves the list and the disconnect (`GET` and `DELETE /v1/orgs/{slug}/connected-agents`), like the API keys next to it. The web app keeps signing agents in and checking their tokens.
@@ -25,7 +25,8 @@ Disconnecting sets `revoked_at` and keeps the row. The access token is looked up
 
 ## Consequences
 
-- Sessions from before this change have no saved name. They show as "Unknown agent" with the address from their client ID when it has one, until the person connects again.
+- Sessions from before this change have no saved name or address. The name comes from the client's registration when it has one. Otherwise they are "Unknown agent" until the person connects again. The address comes from the client ID when that is an HTTPS address, because the address they signed in from was never stored.
+- Two rows can have the same name and address, so the question before a disconnect also shows when that agent was connected and last used.
 - Connecting the same agent twice makes two rows. They are not merged: they may be on two computers, and only one of them may be lost.
 - A disconnect is not in the activity log. Connecting an agent is not there either.
 - Iris does not show the list yet. It can use the same routes.

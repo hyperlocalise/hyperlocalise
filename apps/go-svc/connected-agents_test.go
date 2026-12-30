@@ -86,19 +86,31 @@ func TestConnectedAgentsList(t *testing.T) {
 	// From before the name and host were stored.
 	older := env.seedAgent(t, member, seededAgent{clientID: new("https://cursor.example/oauth/client.json"), ago: 3 * time.Hour})
 	unknown := env.seedAgent(t, member, seededAgent{clientID: new("mcp_123"), ago: 4 * time.Hour})
+	registeredID := "mcp_" + uuid.NewString()
+	_, err := env.scope.Pool.Exec(t.Context(), `
+        insert into mcp_oauth_clients (client_id, client_name, redirect_uris)
+        values ($1, ' Cursor ', '["http://localhost/callback"]')`, registeredID)
+	require.NoError(t, err)
+	t.Cleanup(func() {
+		_, _ = env.scope.Pool.Exec(context.Background(), `delete from mcp_oauth_clients where client_id = $1`, registeredID)
+	})
+	registered := env.seedAgent(t, member, seededAgent{clientID: &registeredID, ago: 5 * time.Hour})
 	env.seedAgent(t, member, seededAgent{name: new("Ran out"), refreshEndsIn: -time.Minute})
 	env.seedAgent(t, env.owner, seededAgent{name: new("The admin's")})
 
 	agents := env.listAgents(t, member)
-	require.Len(t, agents, 3)
-	require.Equal(t, []string{named, older, unknown}, []string{agents[0].ID, agents[1].ID, agents[2].ID})
+	require.Len(t, agents, 4)
+	require.Equal(t, []string{named, older, unknown, registered},
+		[]string{agents[0].ID, agents[1].ID, agents[2].ID, agents[3].ID})
 	require.Equal(t, "Claude Code", *agents[0].Name)
 	require.Equal(t, "claude.ai", *agents[0].Host)
 	require.Equal(t, formatMemberTime(usedAt), *agents[0].LastUsedAt)
 	require.Nil(t, agents[1].Name)
 	require.Equal(t, "cursor.example", *agents[1].Host)
 	require.Nil(t, agents[1].LastUsedAt)
+	require.Nil(t, agents[2].Name)
 	require.Nil(t, agents[2].Host)
+	require.Equal(t, "Cursor", *agents[3].Name)
 }
 
 func TestConnectedAgentsDisconnect(t *testing.T) {
