@@ -8,8 +8,12 @@ import (
 	"time"
 )
 
-// memoryEntryBulkLimit caps how many entries one bulk review or delete may touch.
+// memoryEntryBulkLimit caps how many chosen entries one bulk review may touch.
 const memoryEntryBulkLimit = 100
+
+// memoryEntryIDsLimit caps how many chosen entries one delete or export may name. It is higher,
+// because people tick rows of a list that grows as they ask for more.
+const memoryEntryIDsLimit = 2000
 
 // memoryEntryFilterBatchSize is how many entries one statement of a filtered bulk
 // review or delete touches. Each batch commits on its own, so a large memory never
@@ -31,6 +35,7 @@ var memoryEntryBulkFilterKeys = map[string]bool{
 	"reviewStatus":    true,
 	"sameAsSource":    true,
 	"neverSuggested":  true,
+	"orphan":          true,
 	"origin":          true,
 	"provider":        true,
 	"createdByUserId": true,
@@ -283,9 +288,9 @@ func uniqueMemoryEntryBulkSelection(entries []memoryEntryBulkSelection) ([]memor
 	return selection, nil
 }
 
-// uniqueMemoryEntryIDs validates a bulk delete selection and drops repeated ids.
+// uniqueMemoryEntryIDs validates a selection to delete or export and drops repeated ids.
 func uniqueMemoryEntryIDs(entryIDs []string) ([]string, error) {
-	if len(entryIDs) == 0 || len(entryIDs) > memoryEntryBulkLimit {
+	if len(entryIDs) == 0 || len(entryIDs) > memoryEntryIDsLimit {
 		return nil, invalidMemory()
 	}
 	seen := make(map[string]struct{}, len(entryIDs))

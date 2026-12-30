@@ -25,26 +25,17 @@ import {
 } from "@/components/ui/empty";
 import { EmptyScene } from "@/components/ui/empty-scene";
 import { useFailureNotice } from "@/components/ui/failure-notice";
-import { Language } from "@/components/ui/language";
 import { Box } from "@/components/ui/layout/box";
 import { Grid } from "@/components/ui/layout/grid";
 import { Rows } from "@/components/ui/layout/rows";
 import { LoadError } from "@/components/ui/load-error";
 import { PageHeader } from "@/components/ui/page-header";
 import { PageShell } from "@/components/ui/page-shell";
-import {
-  Select,
-  SelectContent,
-  SelectGroup,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select";
 import { SHORTCUT_PRIORITY } from "@/components/ui/shortcuts/shortcut-store";
 import { useShortcutGroup } from "@/components/ui/shortcuts/use-shortcut-group";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Spinner } from "@/components/ui/spinner";
-import { formatLocaleDisplayName } from "@/lib/i18n/locale-display-names.messages";
+import { MemoryLanguageFilter } from "@/packages/memories/describing-entries/memory-language-filter";
 
 import { ArchiveDraftsOffer } from "./archive-drafts-offer";
 import { chooseTranslationsPageMessages as messages } from "./choose-translations-page.messages";
@@ -251,55 +242,6 @@ const Texts = observer(function Texts({
   );
 });
 
-function LanguageFilter({
-  languages,
-  value,
-  onChange,
-}: {
-  languages: DifferingSummary["languages"];
-  value: string | null;
-  onChange: (locale: string | null) => void;
-}) {
-  const intl = useIntl();
-  const items = [
-    { value: ALL, label: intl.formatMessage(messages.allLanguages), texts: undefined },
-    ...languages.map(({ targetLocale, texts }) => ({
-      value: targetLocale,
-      label: formatLocaleDisplayName(intl, targetLocale),
-      texts,
-    })),
-  ];
-  return (
-    <Select
-      value={value ?? ALL}
-      items={items}
-      onValueChange={(next) => {
-        if (typeof next === "string") onChange(next === ALL ? null : next);
-      }}
-    >
-      <SelectTrigger aria-label={intl.formatMessage(messages.language)}>
-        <SelectValue>
-          {value ? <Language locale={value} /> : <FormattedMessage {...messages.allLanguages} />}
-        </SelectValue>
-      </SelectTrigger>
-      <SelectContent align="end">
-        <SelectGroup>
-          {items.map((item) => (
-            <SelectItem
-              key={item.value}
-              value={item.value}
-              label={item.label}
-              trailing={item.texts === undefined ? undefined : intl.formatNumber(item.texts)}
-            >
-              {item.value === ALL ? item.label : <Language locale={item.value} />}
-            </SelectItem>
-          ))}
-        </SelectGroup>
-      </SelectContent>
-    </Select>
-  );
-}
-
 export type ChooseTranslationsPageProps = Omit<TextsProps, "texts" | "summary"> & {
   /** Null while it loads. */
   memory: { name: string; canReview: boolean } | null;
@@ -383,8 +325,11 @@ export function ChooseTranslationsPage({
         }
         actions={
           summary && (language || summary.languages.length > 1) ? (
-            <LanguageFilter
-              languages={summary.languages}
+            <MemoryLanguageFilter
+              languages={summary.languages.map(({ targetLocale, texts: count }) => ({
+                targetLocale,
+                count,
+              }))}
               value={language}
               onChange={onLanguageChange}
             />

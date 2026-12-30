@@ -47,16 +47,6 @@ export const chooseTranslationsPageMessages = defineMessages({
     id: "ljvH6l3YdJ",
     description: "Tells people who may not review entries whom to ask",
   },
-  language: {
-    defaultMessage: "Language",
-    id: "lnuvf28YMA",
-    description: "Label of the filter for the language of the translations",
-  },
-  allLanguages: {
-    defaultMessage: "All languages",
-    id: "KBOL/5cIM5",
-    description: "Filter option that shows texts of every language",
-  },
   noneTitle: {
     defaultMessage: "Every text has one translation",
     id: "8c/r/wuQdf",

@@ -11,6 +11,7 @@
  * Version 2.0 or later.
  */
 import { canonicalizeLocale } from "@/lib/i18n/locales";
+import type { MemoryOrphanReason } from "@/lib/go-svc/go-svc-client.types";
 import { firstDayOf, isDatePeriod } from "@/lib/time-zone/date-periods";
 import {
   DEFAULT_MEMORY_ENTRY_SORT,
@@ -46,6 +47,8 @@ export type TmEntryListApiQuery = {
   modifiedTo?: string;
   importBatchId?: string;
   neverSuggested?: "true";
+  /** Why the text of the entries is in no project any more. Only the clean up sets it. */
+  orphan?: MemoryOrphanReason;
   sort?: MemoryEntryFilters["sort"];
   sortDir?: MemoryEntryFilters["sortDir"];
 };

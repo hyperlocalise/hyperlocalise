@@ -38,6 +38,7 @@ export function MemoryCleanupSubmenu({
   canDelete,
   onReviewDrafts,
   differingTextsLink,
+  orphansLink,
   onDelete,
 }: {
   counts: Record<MemoryCleanupKind | "pending", number>;
@@ -49,6 +50,8 @@ export function MemoryCleanupSubmenu({
    * review. It has no count, because counting them reads the whole memory.
    */
   differingTextsLink?: ReactElement;
+  /** A link without content to the entries whose text is gone. It has no count either. */
+  orphansLink?: ReactElement;
   onDelete: (kind: MemoryCleanupKind, count: number) => void;
 }) {
   return (
@@ -64,6 +67,11 @@ export function MemoryCleanupSubmenu({
         {differingTextsLink ? (
           <DropdownMenuItem render={differingTextsLink}>
             <FormattedMessage {...messages.cleanupDiffering} />
+          </DropdownMenuItem>
+        ) : null}
+        {canDelete && orphansLink ? (
+          <DropdownMenuItem render={orphansLink}>
+            <FormattedMessage {...messages.cleanupOrphans} />
           </DropdownMenuItem>
         ) : null}
         {canDelete ? (
