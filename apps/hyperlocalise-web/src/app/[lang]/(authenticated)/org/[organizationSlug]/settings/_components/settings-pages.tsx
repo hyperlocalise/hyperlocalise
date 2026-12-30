@@ -23,6 +23,7 @@ import { NotificationPreferencesSection } from "./notification-preferences-secti
 import { PreferencesForm } from "./preferences-form";
 import { SampleWorkspaceSection } from "./sample-workspace-section";
 import { SettingsPageBody } from "@/packages/workspace/browsing-settings/settings-layout";
+import { SignInsSection } from "./sign-ins-section";
 import { WorkspaceAiSwitch } from "./workspace-ai-switch";
 import { WorkspaceSettingsForm } from "./workspace-settings-form";
 
@@ -97,6 +98,7 @@ export async function AccountSettingsPageContent({
           })}
         />
         <AccountProfileForm email={userEmail} firstName={firstName} lastName={lastName} />
+        <SignInsSection />
         <ConnectedAgentsSection organizationSlug={organizationSlug} />
         {/* Notification emails link here to change or stop them. */}
         <Box id="notifications">

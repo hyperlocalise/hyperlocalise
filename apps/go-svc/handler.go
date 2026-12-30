@@ -92,6 +92,7 @@ type handler struct {
 	irisGeneration        *irisGenerationAPI
 	apiKeys               *apiKeyAPI
 	connectedAgents       *connectedAgentAPI
+	userSessions          *userSessionAPI
 	settings              *settingsAPI
 	issueSheets           *issueSheetAPI
 	notifications         *notificationsAPI
@@ -188,6 +189,9 @@ func registerRoutes(mux *http.ServeMux, h *handler, verifier SessionVerifier) {
 	}
 	if h.connectedAgents != nil {
 		h.connectedAgents.register(mux, verifier)
+	}
+	if h.userSessions != nil {
+		h.userSessions.register(mux, verifier)
 	}
 	if h.settings != nil {
 		h.settings.register(mux, verifier)
