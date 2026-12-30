@@ -7,6 +7,7 @@ import (
 	"net/http"
 	"os"
 	"regexp"
+	"strconv"
 	"time"
 
 	"github.com/jackc/pgx/v5"
@@ -21,7 +22,7 @@ const (
 	localisationAuditLeaderboardLimit = 200
 	localisationAuditSitemapLimit     = 200
 
-	localisationAuditScoresCacheTTL  = 5 * time.Minute
+	localisationAuditScoresCacheTTL  = 5 * time.Minute // unless LOCALISATION_AUDIT_SCORES_CACHE_SECONDS is set
 	localisationAuditSitemapCacheTTL = time.Hour
 	localisationAuditCacheTimeout    = 100 * time.Millisecond
 	localisationAuditLoadTimeout     = 10 * time.Second
@@ -54,15 +55,35 @@ type localisationAuditReadsAPI struct {
 	// cache is nil when Valkey is not configured.
 	cache localisationAuditCache
 	loads singleflight.Group
+	// scoresTTL is how long the leaderboard and the score counts are kept.
+	scoresTTL time.Duration
+}
+
+func newLocalisationAuditReadsAPI() *localisationAuditReadsAPI {
+	return &localisationAuditReadsAPI{scoresTTL: localisationAuditScoresTTL(os.Getenv("LOCALISATION_AUDIT_SCORES_CACHE_SECONDS"))}
+}
+
+// localisationAuditScoresTTL is the normal time unless value is a whole number of seconds above 0.
+// The e2e stack sets a short one, so that a test does not wait minutes for a new score.
+func localisationAuditScoresTTL(value string) time.Duration {
+	if value == "" {
+		return localisationAuditScoresCacheTTL
+	}
+	seconds, err := strconv.Atoi(value)
+	if err != nil || seconds <= 0 {
+		slog.Warn("localisation_audit_scores_cache_seconds_invalid")
+		return localisationAuditScoresCacheTTL
+	}
+	return time.Duration(seconds) * time.Second
 }
 
 func (api *localisationAuditReadsAPI) registerInternal(mux *http.ServeMux) {
 	mux.HandleFunc("GET /internal/localisation-audits/by-slug/{domainSlug}", api.serve(api.bySlug))
 	mux.HandleFunc("GET /internal/localisation-audits/leaderboard", api.serve(func(r *http.Request) (any, error) {
-		return api.cached(r.Context(), "leaderboard", localisationAuditScoresCacheTTL, api.leaderboard)
+		return api.cached(r.Context(), "leaderboard", api.scoresTTL, api.leaderboard)
 	}))
 	mux.HandleFunc("GET /internal/localisation-audits/score-counts", api.serve(func(r *http.Request) (any, error) {
-		return api.cached(r.Context(), "score-counts", localisationAuditScoresCacheTTL, api.scoreCounts)
+		return api.cached(r.Context(), "score-counts", api.scoresTTL, api.scoreCounts)
 	}))
 	mux.HandleFunc("GET /internal/localisation-audits/sitemap", api.serve(func(r *http.Request) (any, error) {
 		return api.cached(r.Context(), "sitemap", localisationAuditSitemapCacheTTL, api.sitemap)

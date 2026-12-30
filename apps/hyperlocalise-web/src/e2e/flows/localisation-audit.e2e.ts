@@ -48,6 +48,7 @@ import { uiText } from "../helpers/ui-text";
 const TEST_TIMEOUT_MS = 300_000;
 /** Reading a site and scoring it. */
 const AUDITED = { timeout: 120_000, interval: 1_000 };
+const LISTED = { timeout: 30_000, interval: 1_000 };
 const LOADED = { state: "visible", timeout: 30_000 } as const;
 /** Longer than the audit waits for a page. */
 const TOO_SLOW_MS = 25_000;
@@ -165,7 +166,7 @@ describe("localisation audit", () => {
       );
   });
 
-  // @journey connect.audit > connect.audit.mistakes > connect.audit.email > connect.audit.claim
+  // @journey connect.audit > connect.audit.mistakes > connect.audit.email > connect.audit.list > connect.audit.claim
   it(
     "names the mistakes of a site, sends a summary by email, and leads to claiming the domain",
     async () => {
@@ -215,6 +216,18 @@ describe("localisation audit", () => {
         expect(await page.content()).toContain(title);
       }
       expect(await page.content()).not.toContain(email);
+
+      // The list of sites has the report's score once the lists that go-svc and the web app keep
+      // run out. e2e.env sets that to a second each.
+      const listed = page.locator(`#leaderboard a[href="${reportPath(domain)}"] [role="meter"]`);
+      await expect
+        .poll(async () => {
+          await openPage(page, "/en/localisation-audit", "page-localisation-audit");
+          return listed.evaluateAll((meters) =>
+            meters.map((meter) => meter.getAttribute("aria-valuenow")),
+          );
+        }, LISTED)
+        .toEqual([String(audit.score)]);
 
       // A second look on the same day opens the same report.
       await askForAudit(page, `http://${domain}/fr/`);

@@ -233,7 +233,7 @@ func main() {
 		h.contentEditor.autumn = autumnClientChecker{client: h.autumn}
 	}
 	h.reports = newReportingAPI()
-	h.localisationAudits = &localisationAuditReadsAPI{}
+	h.localisationAudits = newLocalisationAuditReadsAPI()
 	h.pipes = &pipesAPI{activityLog: activityLogPublisher, autumn: h.autumn, analytics: newGAProductUsageTrackerFromEnv()}
 	h.gitlabEgress = &gitlabEgressAPI{}
 	logGitLabGitAvailability()

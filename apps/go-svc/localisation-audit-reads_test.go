@@ -325,3 +325,15 @@ func TestLocalisationAuditCachedSharesOneLoad(t *testing.T) {
 		require.Equal(t, 1, loads)
 	})
 }
+
+func TestLocalisationAuditScoresTTL(t *testing.T) {
+	for value, want := range map[string]time.Duration{
+		"":    5 * time.Minute,
+		"1":   time.Second,
+		"0":   5 * time.Minute,
+		"-1":  5 * time.Minute,
+		"two": 5 * time.Minute,
+	} {
+		require.Equal(t, want, localisationAuditScoresTTL(value), value)
+	}
+}

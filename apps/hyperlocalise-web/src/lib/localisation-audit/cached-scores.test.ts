@@ -12,21 +12,32 @@
  */
 import { beforeEach, describe, expect, it, vi } from "vite-plus/test";
 
-const { cache, countsMock, leaderboardMock } = vi.hoisted(() => ({
+const { cache, countsMock, envMock, leaderboardMock, revalidate } = vi.hoisted(() => ({
   cache: new Map<string, string>(),
   countsMock: vi.fn(),
+  envMock: {} as { LOCALISATION_AUDIT_SCORES_CACHE_SECONDS?: unknown },
   leaderboardMock: vi.fn(),
+  revalidate: [] as unknown[],
 }));
+
+vi.mock("@/lib/env", () => ({ env: envMock }));
 
 // Like Next.js, keeps results as JSON.
 vi.mock("next/cache", () => ({
-  unstable_cache: (load: () => Promise<unknown>, keyParts: string[]) => async () => {
-    const key = keyParts.join();
-    const hit = cache.get(key);
-    if (hit !== undefined) return JSON.parse(hit);
-    const value = await load();
-    cache.set(key, JSON.stringify(value));
-    return value;
+  unstable_cache: (
+    load: () => Promise<unknown>,
+    keyParts: string[],
+    options: { revalidate: unknown },
+  ) => {
+    revalidate.push(options.revalidate);
+    return async () => {
+      const key = keyParts.join();
+      const hit = cache.get(key);
+      if (hit !== undefined) return JSON.parse(hit);
+      const value = await load();
+      cache.set(key, JSON.stringify(value));
+      return value;
+    };
   },
 }));
 
@@ -115,5 +126,17 @@ describe("cached localisation audit scores", () => {
     expect(await getCachedLocalisationAuditStanding(input)).toMatchObject({ rank: 1, total: 1 });
     await expect(listCachedLocalisationAuditLeaderboard()).rejects.toThrow("go-svc is down");
     expect(await listCachedLocalisationAuditLeaderboard()).toEqual([]);
+  });
+
+  it.each([
+    [undefined, 300],
+    [1, 1],
+    ["1", 1],
+  ])("with the setting at %j, keeps the scores for %d seconds", async (setting, seconds) => {
+    envMock.LOCALISATION_AUDIT_SCORES_CACHE_SECONDS = setting;
+    revalidate.length = 0;
+    vi.resetModules();
+    await import("./cached-scores");
+    expect(revalidate).toEqual([seconds, seconds]);
   });
 });
