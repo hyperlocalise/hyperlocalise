@@ -161,6 +161,7 @@ func main() {
 	}
 	h.apiKeys = &apiKeyAPI{activityLog: activityLogPublisher}
 	h.connectedAgents = &connectedAgentAPI{}
+	h.userSessions = &userSessionAPI{}
 	h.settings = &settingsAPI{activityLog: activityLogPublisher, webhookSecrets: newWebhookSecretMinterFromEnv()}
 	h.issueSheets = &issueSheetAPI{activityLog: activityLogPublisher}
 	h.notifications = &notificationsAPI{}
@@ -222,6 +223,9 @@ func main() {
 		}
 		if identity := newLiveMemberWorkos(key, publicauth.WorkOSAPIBaseURL()); identity != nil {
 			h.workspaceSettings.workos = identity
+		}
+		if sessions := newLiveMemberWorkos(key, publicauth.WorkOSAPIBaseURL()); sessions != nil {
+			h.userSessions.workos = sessions
 		}
 	}
 	h.workspace = &workspaceAPI{membership: membershipLookup, activityLog: activityLogPublisher}
@@ -289,6 +293,7 @@ func main() {
 		}
 		h.apiKeys.pool = traced
 		h.connectedAgents.pool = traced
+		h.userSessions.pool = traced
 		h.settings.pool = traced
 		h.activityLogs.pool = traced
 		h.billing.pool = traced

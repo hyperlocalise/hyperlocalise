@@ -64,6 +64,7 @@ import { GoSvcTmsApi } from "./go-svc-tms-api";
 import { GoSvcStoredFileApi } from "./go-svc-stored-file-api";
 import { GoSvcTranslationFileApi } from "./go-svc-translation-file-api";
 import { GoSvcAccountApi } from "./go-svc-account-api";
+import { GoSvcUserSessionApi } from "./go-svc-user-session-api";
 import { GoSvcWorkspaceApi } from "./go-svc-workspace-api";
 
 export { DEFAULT_GO_SVC_BASE_URL, GoSvcClientError, type GoSvcClientOptions };
@@ -119,6 +120,7 @@ export class GoSvcClient {
   readonly tms: GoSvcTmsApi;
   readonly storedFile: GoSvcStoredFileApi;
   readonly translationFile: GoSvcTranslationFileApi;
+  readonly userSession: GoSvcUserSessionApi;
   readonly workspace: GoSvcWorkspaceApi;
 
   constructor(options: GoSvcClientOptions) {
@@ -172,6 +174,7 @@ export class GoSvcClient {
     this.tms = new GoSvcTmsApi(request);
     this.storedFile = new GoSvcStoredFileApi(request);
     this.translationFile = new GoSvcTranslationFileApi(request);
+    this.userSession = new GoSvcUserSessionApi(request);
     this.workspace = new GoSvcWorkspaceApi(request);
   }
 }
