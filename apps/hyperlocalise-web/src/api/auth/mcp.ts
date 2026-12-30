@@ -62,6 +62,8 @@ export type McpAuthVariables = EvlogVariables["Variables"] & {
 
 type AuthorizationCodePayload = {
   clientId: string;
+  /** What the client calls itself, if it says. */
+  clientName?: string;
   redirectUri: string;
   codeChallenge: string;
   codeChallengeMethod: "S256";

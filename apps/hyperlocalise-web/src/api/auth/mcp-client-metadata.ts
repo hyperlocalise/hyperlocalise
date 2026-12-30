@@ -111,6 +111,14 @@ export function isRegisteredRedirectUri(
   });
 }
 
+/**
+ * The host people see beside an agent's name. A client named by an HTTPS document is at that
+ * address, which was read at sign-in. Any other client is only known by where it takes its answer.
+ */
+export function mcpClientHost(client: { clientId: string; redirectUri: string }): string {
+  return new URL(isHttpsClientId(client.clientId) ? client.clientId : client.redirectUri).hostname;
+}
+
 const MAX_CLIENT_METADATA_BYTES = 5 * 1024;
 const CLIENT_METADATA_FETCH_TIMEOUT_MS = 5_000;
 

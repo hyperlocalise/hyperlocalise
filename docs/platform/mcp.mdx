@@ -53,6 +53,25 @@ The session uses your current workspace membership and project access. API keys 
 
 If a tool fails, keep its error code and follow the [reference's troubleshooting table](/platform/developers/mcp-tools#troubleshooting).
 
+## Disconnect an agent
+
+Disconnect an agent when you lose a computer, stop using the agent, or don't recognize it.
+
+1. Open **Settings** → **Account** in the workspace the agent is connected to.
+2. Under **Connected agents**, find the agent. Each one shows the name it gave, the address it signed in from, when you connected it, and when it was last used. **Last used** changes when the agent renews its sign-in, about once an hour while it works, so it can be a little behind.
+3. Click **Disconnect**, then confirm.
+
+The agent's next request is refused, and it cannot renew its sign-in. Your other agents and other people's agents keep working. To use the agent again, connect it and sign in.
+
+An agent chooses its own name, so check the address beside it. **Unknown agent** means it gave no name, or that you connected it before names were saved.
+
+You see only your own agents, in the workspace you have open. An admin cannot see or disconnect another member's agent, but [removing the member](/platform/workspace/members) ends all of their agents' access to the workspace.
+
+<Note>
+  Agents that register through `/auth.md` use a different sign-in system. They are not in this list
+  and cannot be disconnected here.
+</Note>
+
 ## Connect an external MCP server to an automation
 
 To let a saved automation call a remote server, add an **MCP Server** connection in **Integrations**. Follow [external MCP connections](/platform/integrations#mcp-server-connections). This is a separate setup from connecting your agent to Hyperlocalise.

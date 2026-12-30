@@ -150,6 +150,8 @@ export async function signInMcpClient(
       redirectUri: callback.redirectUri,
     });
     return {
+      /** What the consent page and the list of connected agents call it. */
+      clientName,
       tokens: requireRefreshToken(tokens),
       /** Swaps a refresh token for new tokens. Rejects with the server's OAuth error. */
       async refresh(refreshToken: string) {

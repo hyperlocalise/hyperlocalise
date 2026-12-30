@@ -112,6 +112,7 @@ import { canonicalMcpResource, isCanonicalMcpResource } from "@/api/auth/mcp-res
 import {
   isHttpLoopbackUrl,
   isRegisteredRedirectUri,
+  mcpClientHost,
   resolveMcpClientMetadata,
 } from "@/api/auth/mcp-client-metadata";
 import { assertNever } from "@/lib/primitives/assert-never/assert-never";
@@ -362,6 +363,7 @@ function issueAuthorizationCodeRedirect(
 ) {
   const code = createAuthorizationCode({
     clientId: request.clientId,
+    clientName: request.clientName,
     redirectUri: request.redirectUri,
     codeChallenge: request.codeChallenge,
     codeChallengeMethod: request.codeChallengeMethod,
@@ -3391,6 +3393,8 @@ export function createMcpRoutes(
             scope: payload.scope,
             resource,
             clientId: payload.clientId,
+            clientName: payload.clientName?.trim() || null,
+            clientHost: mcpClientHost(payload),
             accessTokenHash: hashMcpToken(accessToken),
             refreshTokenHash: hashMcpToken(refreshToken),
             workosAccessTokenEncrypted: null,
@@ -3468,12 +3472,15 @@ export function createMcpRoutes(
             refreshTokenHash: hashMcpToken(refreshToken),
             expiresAt: accessTokenExpiresAt,
             refreshExpiresAt: refreshTokenExpiresAt,
+            lastUsedAt: new Date(),
             updatedAt: new Date(),
           })
           .where(
             and(
               eq(schema.mcpSessions.id, session.id),
               eq(schema.mcpSessions.refreshTokenHash, hashMcpToken(parsed.data.refresh_token)),
+              // The person may have disconnected the agent since the session was read.
+              isNull(schema.mcpSessions.revokedAt),
             ),
           )
           .returning({ id: schema.mcpSessions.id });

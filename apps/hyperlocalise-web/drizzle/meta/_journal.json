@@ -2710,6 +2710,13 @@
       "when": 1798591419825,
       "tag": "0387_adorable_pixie",
       "breakpoints": true
+    },
+    {
+      "idx": 388,
+      "version": "7",
+      "when": 1798605189550,
+      "tag": "0388_goofy_rattler",
+      "breakpoints": true
     }
   ]
 }

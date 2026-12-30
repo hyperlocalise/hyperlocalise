@@ -23,6 +23,7 @@ import {
   provisionWorkspaceMember,
   useE2eBrowser,
 } from "../fixtures/browser";
+import { connectedAgent, disconnectAgent, openConnectedAgents } from "../helpers/connected-agents";
 import { provisionNativeProjectFixture } from "../helpers/issue-sheet-fixture";
 import { createTeam, localIds, setProjectTeam } from "../helpers/library-fixture";
 import {
@@ -88,6 +89,53 @@ describe("MCP server", () => {
     });
     expect((await publicApiRequest(secret, "/v1/me")).status).toBe(401);
   }, 240_000);
+
+  // @journey dev.assistant > dev.assistant.disconnect
+  it("disconnects one of a person's two agents from account settings, and only that one stops", async () => {
+    const page = getE2ePage();
+    await page.context().clearCookies();
+    const admin = await loginAsAdmin(page);
+    const project = await provisionNativeProjectFixture(admin, "MCP disconnect E2E");
+    const developer = await provisionWorkspaceMember(admin, "developer");
+    await ensureDefaultWorkspaceTeamMembership(await localIds(developer));
+
+    await page.context().clearCookies();
+    const lost = await signInMcpClient(page, developer);
+    await page.context().clearCookies();
+    const kept = await signInMcpClient(page, developer);
+    await page.context().clearCookies();
+    const adminAgent = await signInMcpClient(page, admin);
+
+    // An admin sees only their own agents, not the developer's.
+    await openConnectedAgents(page, admin);
+    await connectedAgent(page, adminAgent.clientName).waitFor({ state: "visible" });
+    expect(await connectedAgent(page, lost.clientName).count()).toBe(0);
+    expect(await connectedAgent(page, kept.clientName).count()).toBe(0);
+
+    await page.context().clearCookies();
+    await loginAsIdentity(page, developer);
+    await openConnectedAgents(page, developer);
+    await connectedAgent(page, lost.clientName).waitFor({ state: "visible" });
+    await connectedAgent(page, kept.clientName).waitFor({ state: "visible" });
+    expect(await connectedAgent(page, adminAgent.clientName).count()).toBe(0);
+    // Still valid right before, so the disconnect is what ends it.
+    expect(await mcpStatus(lost.tokens.accessToken)).toBe(200);
+
+    await disconnectAgent(page, lost.clientName);
+
+    expect(await mcpStatus(lost.tokens.accessToken)).toBe(401);
+    await expect(lost.refresh(lost.tokens.refreshToken)).rejects.toMatchObject({
+      errorCode: "invalid_grant",
+    });
+    const refreshed = await kept.refresh(kept.tokens.refreshToken);
+    expect(await listMcpProjects(refreshed.accessToken)).toEqual([project.projectId]);
+    expect(await mcpStatus(adminAgent.tokens.accessToken)).toBe(200);
+
+    // The saved list, not only what the page took away.
+    await openConnectedAgents(page, developer);
+    await connectedAgent(page, kept.clientName).waitFor({ state: "visible" });
+    expect(await connectedAgent(page, lost.clientName).count()).toBe(0);
+  }, 300_000);
 
   // @journey dev.assistant
   it.skipIf(!hasIpv6Loopback())(
