@@ -38,7 +38,7 @@ vi.mock("./store", async (importOriginal) => ({
 
 import {
   getCachedLocalisationAuditStanding,
-  listCachedLocalisationAuditRelatedScoreEntries,
+  listCachedLocalisationAuditLeaderboard,
 } from "./cached-scores";
 
 describe("cached localisation audit scores", () => {
@@ -85,31 +85,22 @@ describe("cached localisation audit scores", () => {
     ).toBeNull();
   });
 
-  it("returns the same related score entries from the cache as from the database", async () => {
+  it("returns the same leaderboard from the cache as from the database", async () => {
     leaderboardMock.mockResolvedValue([
       {
         rank: 1,
         domainKey: "acme.example",
         domainSlug: "acme-example",
         score: 80,
-        completedAt: new Date(),
         companyName: "Acme",
         logoUrl: null,
         methodologyVersion: 2,
       },
     ]);
 
-    const fresh = await listCachedLocalisationAuditRelatedScoreEntries();
-    expect(fresh).toEqual([
-      {
-        domainKey: "acme.example",
-        domainSlug: "acme-example",
-        score: 80,
-        companyName: "Acme",
-        logoUrl: null,
-      },
-    ]);
-    expect(await listCachedLocalisationAuditRelatedScoreEntries()).toEqual(fresh);
+    const fresh = await listCachedLocalisationAuditLeaderboard();
+    expect(fresh).toMatchObject([{ rank: 1, domainSlug: "acme-example", companyName: "Acme" }]);
+    expect(await listCachedLocalisationAuditLeaderboard()).toEqual(fresh);
     expect(leaderboardMock).toHaveBeenCalledTimes(1);
   });
 
@@ -117,8 +108,13 @@ describe("cached localisation audit scores", () => {
     countsMock.mockRejectedValueOnce(new Error("database is down"));
     countsMock.mockResolvedValue([{ methodologyVersion: 2, score: 80, audits: 1 }]);
 
+    leaderboardMock.mockRejectedValueOnce(new Error("database is down"));
+    leaderboardMock.mockResolvedValue([]);
+
     const input = { score: 80, methodologyVersion: 2 };
     await expect(getCachedLocalisationAuditStanding(input)).rejects.toThrow("database is down");
     expect(await getCachedLocalisationAuditStanding(input)).toMatchObject({ rank: 1, total: 1 });
+    await expect(listCachedLocalisationAuditLeaderboard()).rejects.toThrow("database is down");
+    expect(await listCachedLocalisationAuditLeaderboard()).toEqual([]);
   });
 });

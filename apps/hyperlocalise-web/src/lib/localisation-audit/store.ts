@@ -37,6 +37,17 @@ import {
 } from "./types";
 
 export type LocalisationAuditRow = typeof schema.localisationAudits.$inferSelect;
+/** What decides whether an audit is still running and when it can run again. */
+export type LocalisationAuditRunState = Pick<
+  LocalisationAuditRow,
+  | "status"
+  | "report"
+  | "statusUpdatedAt"
+  | "lastAttemptAt"
+  | "completedAt"
+  | "createdAt"
+  | "updatedAt"
+>;
 export type LocalisationAuditLeadRow = typeof schema.localisationAuditLeads.$inferSelect;
 
 export type ClaimLocalisationAuditOutcome =
@@ -70,7 +81,7 @@ function httpUrl(value: string | null | undefined): string | null {
   return null;
 }
 
-function isActiveAudit(audit: LocalisationAuditRow, staleMs = LOCALISATION_AUDIT_STALE_MS) {
+function isActiveAudit(audit: LocalisationAuditRunState, staleMs = LOCALISATION_AUDIT_STALE_MS) {
   if (audit.status !== "queued" && audit.status !== "running") {
     return false;
   }
@@ -79,24 +90,24 @@ function isActiveAudit(audit: LocalisationAuditRow, staleMs = LOCALISATION_AUDIT
   return Date.now() - reference.getTime() < staleMs;
 }
 
-function localisationAuditRerunReference(audit: LocalisationAuditRow) {
+function localisationAuditRerunReference(audit: LocalisationAuditRunState) {
   return audit.completedAt ?? audit.statusUpdatedAt ?? audit.lastAttemptAt ?? audit.createdAt;
 }
 
-export function localisationAuditRerunAvailableAt(audit: LocalisationAuditRow): Date | null {
+export function localisationAuditRerunAvailableAt(audit: LocalisationAuditRunState): Date | null {
   if (audit.status !== "succeeded" || audit.report == null) {
     return null;
   }
   return new Date(localisationAuditRerunReference(audit).getTime() + LOCALISATION_AUDIT_RERUN_MS);
 }
 
-export function isLocalisationAuditRerunnable(audit: LocalisationAuditRow) {
+export function isLocalisationAuditRerunnable(audit: LocalisationAuditRunState) {
   const availableAt = localisationAuditRerunAvailableAt(audit);
   return availableAt != null && Date.now() >= availableAt.getTime();
 }
 
 /** True when `claimOrReuseLocalisationAudit` would start a new attempt instead of reusing this row. */
-export function isLocalisationAuditClaimable(audit: LocalisationAuditRow) {
+export function isLocalisationAuditClaimable(audit: LocalisationAuditRunState) {
   if (isActiveAudit(audit)) return false;
   if (audit.status === "succeeded" && audit.report) {
     return isLocalisationAuditRerunnable(audit);
@@ -104,7 +115,7 @@ export function isLocalisationAuditClaimable(audit: LocalisationAuditRow) {
   return true;
 }
 
-export function isLocalisationAuditRetryable(audit: LocalisationAuditRow) {
+export function isLocalisationAuditRetryable(audit: LocalisationAuditRunState) {
   if (audit.status === "failed") return true;
   if (audit.status === "succeeded") return audit.report == null;
   if (audit.status === "queued" || audit.status === "running") {
@@ -183,7 +194,6 @@ export type LocalisationAuditLeaderboardEntry = {
   domainKey: string;
   domainSlug: string;
   score: number;
-  completedAt: Date | null;
   companyName: string | null;
   logoUrl: string | null;
   /** Scoring rules the score was produced under. Rank is by score only. */
@@ -206,7 +216,6 @@ export async function listLocalisationAuditLeaderboard(
       domainKey: schema.localisationAudits.domainKey,
       domainSlug: schema.localisationAudits.domainSlug,
       score: schema.localisationAudits.score,
-      completedAt: schema.localisationAudits.completedAt,
       companyName: sql<
         string | null
       >`nullif(${schema.localisationAudits.teaser}->'companyProfile'->>'name', '')`,
@@ -231,21 +240,24 @@ export async function listLocalisationAuditLeaderboard(
     )
     .limit(limit);
 
-  return rows.flatMap((row, index) => {
-    if (row.score == null) return [];
-    return [
-      {
-        rank: index + 1,
-        domainKey: row.domainKey,
-        domainSlug: row.domainSlug,
-        score: row.score,
-        completedAt: row.completedAt,
-        companyName: jsonText(row.companyName),
-        logoUrl: httpUrl(row.logoUrl),
-        methodologyVersion: Number(row.methodologyVersion),
-      } satisfies LocalisationAuditLeaderboardEntry,
-    ];
-  });
+  return rankLocalisationAuditLeaderboard(
+    rows.flatMap(({ score, ...row }) => (score == null ? [] : [{ ...row, score }])),
+  );
+}
+
+/** Ranks entries that are sorted best first, and cleans what the audited sites said of themselves. */
+export function rankLocalisationAuditLeaderboard(
+  entries: readonly Omit<LocalisationAuditLeaderboardEntry, "rank">[],
+): LocalisationAuditLeaderboardEntry[] {
+  return entries.map((entry, index) => ({
+    rank: index + 1,
+    domainKey: entry.domainKey,
+    domainSlug: entry.domainSlug,
+    score: entry.score,
+    companyName: jsonText(entry.companyName),
+    logoUrl: httpUrl(entry.logoUrl),
+    methodologyVersion: Number(entry.methodologyVersion),
+  }));
 }
 
 export type LocalisationAuditStanding = {

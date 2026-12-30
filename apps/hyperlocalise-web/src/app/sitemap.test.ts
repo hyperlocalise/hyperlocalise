@@ -10,6 +10,7 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { PHASE_PRODUCTION_BUILD } from "next/constants";
 import { beforeAll, describe, expect, it, vi } from "vite-plus/test";
 
 import { SUPPORTED_APP_LOCALES } from "@/lib/app-i18n/locales";
@@ -17,8 +18,12 @@ import { getAllPosts } from "@/lib/blog/blog-post";
 import { appLocaleToHreflangTag } from "@/lib/seo/bcp47-locale";
 import { SITE_URL } from "@/lib/seo/site-url";
 
+const { listAuditsMock } = vi.hoisted(() => ({
+  listAuditsMock: vi.fn(async (): Promise<{ domainSlug: string; completedAt: Date }[]> => []),
+}));
+
 vi.mock("@/lib/localisation-audit/store", () => ({
-  listCompletedLocalisationAuditSlugs: vi.fn(async () => []),
+  listCompletedLocalisationAuditSlugs: listAuditsMock,
 }));
 
 import sitemap from "./sitemap";
@@ -94,6 +99,34 @@ describe("sitemap", () => {
     for (const entry of entries) {
       expect(entry.lastModified).toBeInstanceOf(Date);
       expect(Number.isNaN((entry.lastModified as Date).getTime())).toBe(false);
+    }
+  });
+
+  it("lists public audits for each locale", async () => {
+    const completedAt = new Date("2026-12-01T00:00:00.000Z");
+    listAuditsMock.mockResolvedValueOnce([{ domainSlug: "acme-example", completedAt }]);
+    const withAudit = await sitemap();
+
+    for (const locale of SUPPORTED_APP_LOCALES) {
+      expect(
+        withAudit.find(
+          (entry) => entry.url === `${SITE_URL}/${locale}/localisation-audit/acme-example`,
+        )?.lastModified,
+      ).toEqual(completedAt);
+    }
+  });
+
+  it("builds without the audits when they cannot be read, but fails a later refresh", async () => {
+    listAuditsMock.mockRejectedValue(new Error("database is down"));
+    try {
+      vi.stubEnv("NEXT_PHASE", PHASE_PRODUCTION_BUILD);
+      expect(await sitemap()).toHaveLength(entries.length);
+
+      vi.stubEnv("NEXT_PHASE", "phase-production-server");
+      await expect(sitemap()).rejects.toThrow("database is down");
+    } finally {
+      vi.unstubAllEnvs();
+      listAuditsMock.mockResolvedValue([]);
     }
   });
 });

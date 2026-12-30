@@ -26,6 +26,7 @@ import { DEFAULT_APP_LOCALE, normalizeAppLocale } from "@/lib/app-i18n/locales";
 import { rejectLocalisationAuditBot } from "@/lib/localisation-audit/bot-protection";
 import { LocalisationAuditDailyQuotaExceededError } from "@/lib/localisation-audit/daily-quota";
 import { resolveDomainIdentity, isValidDomainSlug } from "@/lib/localisation-audit/domain-slug";
+import { clearLocalisationAuditReportCache } from "@/lib/localisation-audit/report-cache-clear";
 import { asPublishedLocalisationAudit } from "@/lib/localisation-audit/report-coverage";
 import { LOCALISATION_AUDIT_EMAIL_BLOCKED_MESSAGE } from "@/lib/localisation-audit/user-agent";
 import {
@@ -167,6 +168,7 @@ export function createLocalisationAuditRoutes(options: LocalisationAuditRouteOpt
         );
       }
 
+      clearLocalisationAuditReportCache(claim.audit.domainSlug);
       try {
         const enqueued = await queue.enqueue({
           auditId: claim.audit.id,

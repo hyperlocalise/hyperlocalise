@@ -18,6 +18,7 @@ import type { LocalisationAuditQueue } from "@/lib/workflow/types";
 
 import { LocalisationAuditDailyQuotaExceededError } from "./daily-quota";
 import { resolveDomainIdentity, type DomainIdentity } from "./domain-slug";
+import { clearLocalisationAuditReportCache } from "./report-cache-clear";
 import {
   SCHEDULED_LOCALISATION_AUDIT_SITES,
   type ScheduledLocalisationAuditSite,
@@ -133,6 +134,7 @@ export async function runScheduledLocalisationAudits(input: {
       continue;
     }
 
+    clearLocalisationAuditReportCache(claim.audit.domainSlug);
     try {
       const enqueued = await input.queue.enqueue({
         auditId: claim.audit.id,
