@@ -73,29 +73,27 @@ const TextItem = observer(function TextItem({
         >
           <MessageText text={text.sourceText} />
         </Text>
-        <Text
-          tagName="span"
-          size="xsmall"
-          tone="subtle"
-          lineClamp={1}
-          lang={kept ? contentLang(text.targetLocale) : undefined}
-          dir={kept ? "auto" : undefined}
-        >
-          {kept ? (
-            <MessageText text={kept.targetText} />
-          ) : (
-            <FormattedMessage
-              {...(choice === KEEP_ALL ? messages.keptAll : messages.translations)}
-              values={{ count }}
-            />
-          )}
-        </Text>
+        <Row tagName="span" spacing="1u" alignY="center" textSize="xsmall">
+          {showsLanguage ? <Language locale={text.targetLocale} show="code" /> : null}
+          <Text
+            tagName="span"
+            size="inherit"
+            tone="subtle"
+            lineClamp={1}
+            lang={kept ? contentLang(text.targetLocale) : undefined}
+            dir={kept ? "auto" : undefined}
+          >
+            {kept ? (
+              <MessageText text={kept.targetText} />
+            ) : (
+              <FormattedMessage
+                {...(choice === KEEP_ALL ? messages.keptAll : messages.translations)}
+                values={{ count }}
+              />
+            )}
+          </Text>
+        </Row>
       </Box>
-      {showsLanguage ? (
-        <Text tagName="span" size="xsmall" flexSize="fixed">
-          <Language locale={text.targetLocale} show="code" />
-        </Text>
-      ) : null}
     </button>
   );
 });
@@ -150,7 +148,7 @@ export const TextList = observer(function TextList({
         >
           <ArrowUUpLeftIcon />
           <FormattedMessage {...messages.undo} />
-          <Shortcut keys="z" />
+          <Shortcut keys="z" hideBelow="small" />
         </Button>
       </Row>
       <Meter value={done} max={total} tone="positive" animated={false} />

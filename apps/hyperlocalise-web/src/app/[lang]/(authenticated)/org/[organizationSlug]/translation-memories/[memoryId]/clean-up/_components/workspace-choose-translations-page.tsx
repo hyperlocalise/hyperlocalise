@@ -17,6 +17,7 @@ import { useCallback, useMemo, useState } from "react";
 import { useIntl } from "react-intl";
 
 import { OrgNavLink } from "@/components/app-shell/org-nav-link";
+import type { MemoryArchiveResult } from "@/lib/go-svc/go-svc-client.types";
 import { withGoSvcErrorReason } from "@/lib/go-svc/go-svc-error";
 import { GoSvcClientError } from "@/lib/go-svc/go-svc-request";
 import { useGoSvcClient } from "@/lib/go-svc/use-go-svc-client";
@@ -122,20 +123,32 @@ export function WorkspaceChooseTranslationsPage({
       onDecide={async (decision) =>
         (await save(entries.decideDiffering(organizationSlug, memoryId, decision))).archive
       }
-      onUndo={async ({ id, archivedAt }) =>
-        (
-          await save(
+      onUndo={async ({ id, archivedAt }) => {
+        for (;;) {
+          const { undo } = await save(
             entries.undoDiffering(organizationSlug, memoryId, {
               id,
               archivedAt: archivedAt ?? undefined,
             }),
-          )
-        ).undo.text
-      }
-      onArchiveDrafts={async () =>
-        (await save(entries.archiveDifferingDrafts(organizationSlug, memoryId, { targetLocale })))
-          .archive
-      }
+          );
+          if (!undo.hasMore) return undo.text;
+        }
+      }}
+      onArchiveDrafts={async () => {
+        let archived = 0;
+        let archivedAt: string | null = null;
+        for (;;) {
+          const { archive }: { archive: MemoryArchiveResult } = await save(
+            entries.archiveDifferingDrafts(organizationSlug, memoryId, {
+              targetLocale,
+              archivedAt: archivedAt ?? undefined,
+            }),
+          );
+          archived += archive.archived;
+          archivedAt ??= archive.archivedAt;
+          if (!archive.hasMore) return { archived, archivedAt };
+        }
+      }}
       onReload={async () => {
         await refetch({ throwOnError: true });
       }}

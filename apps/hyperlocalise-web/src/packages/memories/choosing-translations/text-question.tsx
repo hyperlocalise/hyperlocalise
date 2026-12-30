@@ -24,9 +24,14 @@ import { RelativeTime } from "@/components/ui/relative-time";
 import { Shortcut } from "@/components/ui/shortcuts/shortcut";
 import { SHORTCUT_PRIORITY } from "@/components/ui/shortcuts/shortcut-store";
 import { useShortcutGroup } from "@/components/ui/shortcuts/use-shortcut-group";
+import { SteadyLabel } from "@/components/ui/steady-label";
 import { Text, Title } from "@/components/ui/typography";
 import { contentLang } from "@/lib/i18n/content-language";
 import { highlightTmDifferences } from "@/packages/content-editor/reusing-translations/tm-differences";
+import {
+  HiddenCharacterMarks,
+  ShowSpacesProvider,
+} from "@/packages/strings/showing-messages/hidden-character-marks";
 import { MessageText } from "@/packages/strings/showing-messages/message-text";
 
 import { MemoryEntryOrigin } from "../describing-entries/memory-entry-origin";
@@ -34,6 +39,7 @@ import { MemoryEntryReviewBadge } from "../describing-entries/memory-entry-revie
 import {
   approvedCount,
   archivedBy,
+  differsInSpaces,
   KEEP_ALL,
   type Choice,
   type DifferingText,
@@ -73,7 +79,15 @@ function TranslationFacts({ translation }: { translation: DifferingTranslation }
       constrainChildren={false}
     >
       <MemoryEntryReviewBadge status={entry.reviewStatus} />
-      <Row tagName="span" spacing="0.5u" alignY="center" width="auto" constrainChildren={false}>
+      <Row
+        tagName="span"
+        spacing="0.5u"
+        spacingY="0"
+        wrap="wrap"
+        alignY="center"
+        width="auto"
+        constrainChildren={false}
+      >
         <MemoryEntryOrigin origin={entry.provenance} />
         {createdByName ? (
           <FormattedMessage {...messages.writtenBy} values={{ name: createdByName }} />
@@ -122,6 +136,7 @@ export function TextQuestion({
   const count = text.translations.length;
   const kept = marked === KEEP_ALL ? null : marked;
   const archives = archivedBy(text, kept ?? undefined);
+  const showsSpaces = differsInSpaces(text);
   const comparedTo = text.translations.find(({ entry }) => entry.id === kept);
 
   // The next question takes focus, so screen readers say it and the keys go on working.
@@ -237,13 +252,27 @@ export function TextQuestion({
                   >
                     <Text
                       tagName="span"
-                      size="medium"
-                      weight="medium"
+                      size="inherit"
                       lang={contentLang(text.targetLocale)}
                       dir="auto"
                       breakBehavior="anywhere"
+                      preserveWhitespace
                     >
-                      {comparedTo && comparedTo !== translation ? (
+                      {showsSpaces ? (
+                        <ShowSpacesProvider value>
+                          <MessageText
+                            text={targetText}
+                            source={text.sourceText}
+                            renderText={(piece, key) => (
+                              <HiddenCharacterMarks
+                                key={key}
+                                text={piece}
+                                locale={text.targetLocale}
+                              />
+                            )}
+                          />
+                        </ShowSpacesProvider>
+                      ) : comparedTo && comparedTo !== translation ? (
                         highlightTmDifferences(
                           targetText,
                           comparedTo.entry.targetText,
@@ -267,21 +296,23 @@ export function TextQuestion({
                 if (kept) onDecide(kept, event.detail > 0);
               }}
             >
-              {kept ? (
-                <FormattedMessage {...messages.keep} values={{ count: archives }} />
-              ) : (
+              <SteadyLabel shown={kept ? 1 : 0}>
                 <FormattedMessage {...messages.pickOne} />
-              )}
-              <Shortcut keys="enter" tone="onPrimary" />
+                <FormattedMessage
+                  {...messages.keep}
+                  values={{ count: kept ? archives : count - 1 }}
+                />
+              </SteadyLabel>
+              <Shortcut keys="enter" tone="onPrimary" hideBelow="small" />
             </Button>
             <Button variant="outline" onClick={(event) => onDecide(KEEP_ALL, event.detail > 0)}>
               <FormattedMessage {...messages.keepAll} values={{ count }} />
-              <Shortcut keys="b" />
+              <Shortcut keys="b" hideBelow="small" />
             </Button>
             {onSkip ? (
               <Button variant="quiet" onClick={(event) => onSkip(event.detail > 0)}>
                 <FormattedMessage {...messages.skip} />
-                <Shortcut keys="s" />
+                <Shortcut keys="s" hideBelow="small" />
               </Button>
             ) : null}
           </Row>

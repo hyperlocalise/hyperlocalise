@@ -843,7 +843,11 @@ export type MemoryDifferingTextsPage = {
 };
 
 /** `archivedAt` is what an undo sends back, or null when nothing was archived. */
-export type MemoryArchiveResult = { archived: number; archivedAt: string | null };
+export type MemoryArchiveResult = {
+  archived: number;
+  archivedAt: string | null;
+  hasMore?: boolean;
+};
 
 export type MemoryEntryReviewSummary = {
   pending: number;

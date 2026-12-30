@@ -15,7 +15,13 @@ import { expect, fn, waitFor } from "storybook/test";
 
 import { ChooseTranslationsPage } from "./choose-translations-page";
 import { KEEP_ALL } from "./differing-texts";
-import { differingSummary, differingTexts, openText, saveText } from "./differing-texts.fixture";
+import {
+  differingSummary,
+  differingTexts,
+  openText,
+  saveText,
+  worstCaseTexts,
+} from "./differing-texts.fixture";
 import { ChoosingStore } from "./store/choosing-store";
 
 function startedStore() {
@@ -165,6 +171,41 @@ export const Settled: Story = {
     await expect(canvas.getByText(/You archived 2 entries/)).toBeVisible();
   },
 };
+
+const worstCase = {
+  memory: {
+    name: "Northwind Industries Holdings: Customer Communication (Legal, Checkout and Delivery) 2019-2026",
+    canReview: true,
+  },
+  texts: worstCaseTexts,
+  summary: {
+    texts: 12480,
+    draftTexts: 11999,
+    drafts: 1204518,
+    languages: ["de-DE", "ar-SA", "zh-Hant-HK"].map((targetLocale) => ({
+      targetLocale,
+      texts: 4160,
+    })),
+  },
+};
+
+function storeAt(id: string) {
+  const store = startedStore();
+  store.open(id, false);
+  return store;
+}
+
+/** A legal text, a key without a break and a count in the millions. */
+export const WorstCase: Story = { args: { ...worstCase, store: startedStore() } };
+
+/** Seven translations, some of which differ only in spaces or capitals. */
+export const AlmostTheSame: Story = {
+  args: { ...worstCase, store: storeAt("save-as"), language: "de-DE" },
+};
+
+export const RightToLeft: Story = { args: { ...worstCase, store: storeAt("rtl") } };
+
+export const HugeOffer: Story = { args: worstCase };
 
 export const NothingToChoose: Story = {
   args: { texts: [], summary: { texts: 0, draftTexts: 0, drafts: 0, languages: [] } },

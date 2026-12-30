@@ -47,6 +47,10 @@ func memoryDifferingTextsSQL(where string) string {
 	having count(*) > 1`
 }
 
+// memoryArchiveRequestSize is how many entries one request archives or brings back, well inside its
+// time limit. A test makes it smaller.
+var memoryArchiveRequestSize = 20000
+
 // memoryNotKeptSQL leaves out the texts (alias g) whose present translations somebody decided to keep.
 const memoryNotKeptSQL = `not exists (
 	select 1 from memory_kept_translations k
@@ -109,12 +113,16 @@ type memoryUndoPayload struct {
 
 type memoryArchiveDraftsPayload struct {
 	TargetLocale string `json:"targetLocale"`
+	// ArchivedAt goes on with a clean up that had more drafts than one request archives.
+	ArchivedAt string `json:"archivedAt"`
 }
 
 type memoryArchiveResult struct {
 	Archived int `json:"archived"`
 	// ArchivedAt is what an undo sends back. It is null when nothing was archived.
 	ArchivedAt *string `json:"archivedAt"`
+	// HasMore says to send the request again with ArchivedAt, for the other drafts.
+	HasMore bool `json:"hasMore,omitempty"`
 }
 
 func invalidMemoryDecision() error {
@@ -420,8 +428,16 @@ func (api *memoryAPI) archiveMemoryDraftsHandler(r *http.Request, actor memoryAc
 		return nil, 0, err
 	}
 	var payload memoryArchiveDraftsPayload
-	if err := readMemoryBody(r, []string{"targetLocale"}, &payload); err != nil {
+	if err := readMemoryBody(r, []string{"targetLocale", "archivedAt"}, &payload); err != nil {
 		return nil, 0, err
+	}
+	at := memoryArchiveTime()
+	if payload.ArchivedAt != "" {
+		earlier, err := time.Parse(time.RFC3339Nano, payload.ArchivedAt)
+		if err != nil || earlier.After(at) || at.Sub(earlier) > time.Hour {
+			return nil, 0, invalidMemory()
+		}
+		at = earlier
 	}
 	m = m.inLocale(payload.TargetLocale)
 	rows, err := api.pool.Query(ctx, `select unnest(string_to_array(draft_ids, ',')) from (`+memoryDifferingTextsSQL("")+`) g
@@ -435,13 +451,16 @@ func (api *memoryAPI) archiveMemoryDraftsHandler(r *http.Request, actor memoryAc
 	}
 	// Everybody locks the entries in the same order.
 	slices.Sort(ids)
-	// All or none, so that one undo brings back what one click archived.
+	hasMore := len(ids) > memoryArchiveRequestSize
+	if hasMore {
+		ids = ids[:memoryArchiveRequestSize]
+	}
 	tx, err := api.pool.Begin(ctx)
 	if err != nil {
 		return nil, 0, err
 	}
 	defer func() { _ = tx.Rollback(ctx) }()
-	at, archived := memoryArchiveTime(), 0
+	archived := 0
 	for batch := range slices.Chunk(ids, memoryArchiveBatchSize) {
 		count, err := archiveMemoryEntries(ctx, tx, m.ID, batch, actor.userID, at, "pending")
 		if err != nil {
@@ -452,7 +471,9 @@ func (api *memoryAPI) archiveMemoryDraftsHandler(r *http.Request, actor memoryAc
 	if err := tx.Commit(ctx); err != nil {
 		return nil, 0, err
 	}
-	return map[string]any{"archive": newMemoryArchiveResult(archived, at)}, http.StatusOK, nil
+	result := newMemoryArchiveResult(archived, at)
+	result.HasMore = hasMore && archived > 0
+	return map[string]any{"archive": result}, http.StatusOK, nil
 }
 
 // memoryArchiveTime is now, as exact as the database keeps it.
@@ -539,7 +560,9 @@ func (api *memoryAPI) undoMemoryDecisionHandler(r *http.Request, actor memoryAct
 			}
 		}
 	}
-	return map[string]any{"undo": map[string]any{"restored": restored, "text": text}}, http.StatusOK, nil
+	return map[string]any{"undo": map[string]any{
+		"restored": restored, "text": text, "hasMore": restored == memoryArchiveRequestSize,
+	}}, http.StatusOK, nil
 }
 
 // restoreArchivedMemoryEntries gives the entries a person archived at a time their status back. An
@@ -554,7 +577,7 @@ func (api *memoryAPI) restoreArchivedMemoryEntries(ctx context.Context, m memory
 				and ev.attributes->>'previousReviewStatus' in ('approved', 'pending')
 				and e.review_status='`+memoryentries.ReviewStatusArchived+`'
 				and ($4::text[] is null or e.target_locale=any($4))
-			order by e.id for update of e
+			order by e.id limit $5 for update of e
 		), restored as (
 			update memory_entries e set review_status=batch.previous, version=e.version+1
 			from batch where e.id=batch.id
@@ -564,6 +587,6 @@ func (api *memoryAPI) restoreArchivedMemoryEntries(ctx context.Context, m memory
 			select id, $1, 'reviewed', 'user', $2, version, '["reviewStatus"]'::jsonb, jsonb_build_object('reviewStatus', review_status)
 			from restored
 		)
-		select count(*) from restored`, m.ID, actorUserID, at, m.readLocales).Scan(&restored)
+		select count(*) from restored`, m.ID, actorUserID, at, m.readLocales, memoryArchiveRequestSize).Scan(&restored)
 	return restored, err
 }

@@ -414,11 +414,14 @@ export class GoSvcMemoryEntriesApi {
     );
   }
 
-  /** Archives every draft that differs from the only approved translation of its text. */
+  /**
+   * Archives the drafts that differ from the only approved translation of their text. While
+   * `hasMore` comes back, send it again with the `archivedAt`.
+   */
   archiveDifferingDrafts(
     organizationSlug: string,
     memoryId: string,
-    body: { targetLocale?: string } = {},
+    body: { targetLocale?: string; archivedAt?: string } = {},
     options: GoSvcRequestOptions = {},
   ) {
     return this.request.json<{ archive: MemoryArchiveResult }>(
@@ -427,17 +430,19 @@ export class GoSvcMemoryEntriesApi {
     );
   }
 
-  /** Takes a decision back, or with only a time the drafts that were archived together. */
+  /**
+   * Takes a decision back, or with only a time the drafts that were archived together. While
+   * `hasMore` comes back, send it again.
+   */
   undoDiffering(
     organizationSlug: string,
     memoryId: string,
     body: { id?: string; archivedAt?: string },
     options: GoSvcRequestOptions = {},
   ) {
-    return this.request.json<{ undo: { restored: number; text: MemoryDifferingText | null } }>(
-      differingPath(organizationSlug, memoryId, "undo"),
-      { method: "POST", body, ...options },
-    );
+    return this.request.json<{
+      undo: { restored: number; text: MemoryDifferingText | null; hasMore: boolean };
+    }>(differingPath(organizationSlug, memoryId, "undo"), { method: "POST", body, ...options });
   }
 
   bulkDelete(

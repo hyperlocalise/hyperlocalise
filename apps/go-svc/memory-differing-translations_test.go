@@ -168,7 +168,7 @@ func TestDecideMemoryTranslationsIntegration(t *testing.T) {
 	require.NoError(t, d.scope.Pool.QueryRow(t.Context(), `select updated_at::text from memory_entries where id=$1`, other).Scan(&updatedAfter))
 	require.Equal(t, updatedAt, updatedAfter, "the newest approved translation wins a tie, so an undo must not make it newer")
 	_, body = d.request(http.MethodPost, "/differing-translations/undo", `{"archivedAt":"`+*result.ArchivedAt+`"}`)
-	require.JSONEq(t, `{"undo":{"restored":0,"text":null}}`, body)
+	require.JSONEq(t, `{"undo":{"restored":0,"text":null,"hasMore":false}}`, body)
 }
 
 func TestKeepAllMemoryTranslationsIntegration(t *testing.T) {
@@ -218,12 +218,38 @@ func TestArchiveMemoryDraftsIntegration(t *testing.T) {
 	_, err := d.scope.Pool.Exec(t.Context(), `update memory_entries set review_status='approved', version=version+1 where id=$1`, drafts[1])
 	require.NoError(t, err)
 	_, body := d.request(http.MethodPost, "/differing-translations/undo", `{"archivedAt":"`+*result.ArchivedAt+`"}`)
-	require.JSONEq(t, `{"undo":{"restored":1,"text":null}}`, body)
+	require.JSONEq(t, `{"undo":{"restored":1,"text":null,"hasMore":false}}`, body)
 	require.Equal(t, memoryArchiveResult{Archived: 0}, func() memoryArchiveResult {
 		_, err := d.scope.Pool.Exec(t.Context(), `delete from memory_entries where id=any($1::uuid[])`, drafts)
 		require.NoError(t, err)
 		return d.archive("archive-drafts", map[string]any{})
 	}())
+}
+
+func TestArchiveMemoryDraftsInStepsIntegration(t *testing.T) {
+	size := memoryArchiveRequestSize
+	memoryArchiveRequestSize = 2
+	t.Cleanup(func() { memoryArchiveRequestSize = size })
+	d := newDifferingTranslationsTest(t, "admin")
+	d.entry("fr-FR", "Save", "Enregistrer", "approved", "save")
+	for _, translation := range []string{"Sauver", "Garder", "Conserver"} {
+		d.entry("fr-FR", "Save", translation, "pending", translation)
+	}
+
+	first := d.archive("archive-drafts", map[string]any{})
+	require.Equal(t, 2, first.Archived)
+	require.True(t, first.HasMore)
+	second := d.archive("archive-drafts", map[string]any{"archivedAt": *first.ArchivedAt})
+	require.Equal(t, memoryArchiveResult{Archived: 1, ArchivedAt: first.ArchivedAt}, second)
+
+	undo := `{"archivedAt":"` + *first.ArchivedAt + `"}`
+	_, body := d.request(http.MethodPost, "/differing-translations/undo", undo)
+	require.JSONEq(t, `{"undo":{"restored":2,"text":null,"hasMore":true}}`, body)
+	_, body = d.request(http.MethodPost, "/differing-translations/undo", undo)
+	require.JSONEq(t, `{"undo":{"restored":1,"text":null,"hasMore":false}}`, body)
+
+	code, _ := d.request(http.MethodPost, "/differing-translations/archive-drafts", `{"archivedAt":"2020-01-01T00:00:00Z"}`)
+	require.Equal(t, http.StatusBadRequest, code)
 }
 
 func TestDifferingTranslationsNeedReviewRightsIntegration(t *testing.T) {

@@ -94,3 +94,44 @@ export const differingSummary: DifferingSummary = {
     { targetLocale: "fr-FR", texts: 1 },
   ],
 };
+
+const LONG_SOURCE =
+  "By continuing you confirm that {companyName} may process the details you entered for {count, plural, one {# order} other {# orders}}, share them with <a>our delivery partners</a>, and keep them for as long as the law of your country asks for.\n\nRead more at https://help.northwind-industries-holdings.example.com/en/articles/privacy/how-we-handle-delivery-details-2026.";
+
+/** What real memories hold: legal texts, seven translations, keys without a break, right to left. */
+export const worstCaseTexts: DifferingText[] = [
+  differingText(
+    "legal",
+    LONG_SOURCE,
+    "de-DE",
+    "checkout.confirmation.legal.privacyNoticeWithDeliveryPartnersAndRetentionPeriodForReturningCustomers",
+    [
+      [
+        "Mit dem Fortfahren bestätigen Sie, dass {companyName} die von Ihnen eingegebenen Daten für {count, plural, one {# Bestellung} other {# Bestellungen}} verarbeiten, an <a>unsere Lieferpartner</a> weitergeben und so lange aufbewahren darf, wie es das Recht Ihres Landes verlangt.\n\nMehr unter https://help.northwind-industries-holdings.example.com/de/articles/privacy/how-we-handle-delivery-details-2026.",
+        "approved",
+        "approved_job",
+        1284067,
+        "Aleksandra Wiśniewska-Kowalczyk van den Berg",
+      ],
+      ["Rechtsschutzversicherungsgesellschaften", "pending", "import", 1],
+    ],
+  ),
+  // Only spaces and capitals tell these apart.
+  differingText("save-as", "Save as", "de-DE", "s", [
+    ["Speichern unter", "approved", "manual", 1, "Jo"],
+    ["Speichern unter ", "approved", "import", 0],
+    ["Speichern  unter", "approved", "sync", 0],
+    ["speichern unter", "approved", "file_job", 0],
+    ["Speichern als", "pending", "file_job", 0],
+    ["Sichern unter", "pending", "file_job", 0],
+    ["Sichern als", "pending", "file_job", 0],
+  ]),
+  differingText("rtl", "Welcome back, {name}! 👋🏽", "ar-SA", "home.welcome", [
+    ["مرحبًا بعودتك يا {name}! 👋🏽", "pending", "file_job", 2],
+    ["أهلًا بك مجددًا، {name}!", "pending", "manual", 0],
+  ]),
+  differingText("cjk", "OK", "zh-Hant-HK", "ok", [
+    ["確定", "approved", "manual", 3],
+    ["好", "pending", "manual", 0],
+  ]),
+];

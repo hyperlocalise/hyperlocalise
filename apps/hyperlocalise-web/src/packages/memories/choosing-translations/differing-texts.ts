@@ -65,6 +65,12 @@ export const KEEP_ALL = "all";
 /** The entry to keep, or `KEEP_ALL`. */
 export type Choice = string;
 
+/** Whether some of the translations look the same, because only spaces tell them apart. */
+export function differsInSpaces(text: DifferingText): boolean {
+  const seen = text.translations.map(({ entry }) => entry.targetText.replace(/\s+/gu, " ").trim());
+  return new Set(seen).size < seen.length;
+}
+
 const isApproved = ({ entry }: DifferingTranslation) => entry.reviewStatus === "approved";
 
 export const approvedCount = (text: DifferingText) => text.translations.filter(isApproved).length;
