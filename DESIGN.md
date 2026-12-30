@@ -748,7 +748,6 @@ These rules are for phones, below 640px. Between 640 and 1024px only side panels
   <!-- 2026-12-24: "lots of dialog too clutter, hard to read as localisation manager", with New query as the good example -->
 - **A page that asks people to decide something asks it as a question: "Which translation of “Open” should we suggest?". When an answer is already chosen, a line under the question says why. A line beside the button says what happens to the rest, and whether it can be undone.**
   Why: people feel clueless when a page shows data without saying what it wants from them.
-  Never choose an answer when several are equally good: leave them all open, and say so.
   Example: [`text-question.tsx`](apps/hyperlocalise-web/src/packages/memories/choosing-translations/text-question.tsx).
   <!-- 2026-12-30: "user will feel a bit clueless at first", about a page that listed translations to clean up -->
 - **A long list of decisions starts with the safe ones, as one button for all of them with Undo and a second button to check them first. The rest is asked one at a time, beside a list that shows how many are left. Never a table where every row waits for a decision.**
