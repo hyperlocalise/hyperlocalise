@@ -12,8 +12,10 @@
  */
 import { randomUUID } from "node:crypto";
 
+import { eq } from "drizzle-orm";
 import { describe, expect, it } from "vite-plus/test";
 
+import { db, schema } from "@/lib/database/client";
 import { ensureDefaultWorkspaceTeamMembership } from "@/lib/teams/default-workspace-team";
 
 import {
@@ -24,16 +26,51 @@ import {
   useE2eBrowser,
 } from "../fixtures/browser";
 import { connectedAgent, disconnectAgent, openConnectedAgents } from "../helpers/connected-agents";
+import { publishWebsite, websiteRequests, type WebsitePage } from "../helpers/domain-fixture";
 import { provisionNativeProjectFixture } from "../helpers/issue-sheet-fixture";
 import { createTeam, localIds, setProjectTeam } from "../helpers/library-fixture";
 import {
   hasIpv6Loopback,
   listMcpProjects,
+  mcpAuthorizationUrl,
   mcpStatus,
+  publishMcpClient,
   signInMcpClient,
+  signInMcpDocumentClient,
+  type McpDocumentClient,
 } from "../helpers/mcp-client";
 import { openMembersPage, readMembership, removeMember } from "../helpers/members";
 import { createApiKey, publicApiJson, publicApiRequest } from "../helpers/public-api";
+
+const JSON_HEADERS = { "content-type": "application/json" };
+
+/** What is wrong with an agent's document, and the page that is at its address instead. */
+const REFUSED_DOCUMENTS: [problem: string, page: (client: McpDocumentClient) => WebsitePage][] = [
+  [
+    "leaves out the redirect address",
+    ({ host, document }) => ({
+      headers: JSON_HEADERS,
+      body: JSON.stringify({ ...document, redirect_uris: [`https://${host}/another/callback`] }),
+    }),
+  ],
+  [
+    "names another client",
+    ({ host, document }) => ({
+      headers: JSON_HEADERS,
+      body: JSON.stringify({ ...document, client_id: `https://${host}/another/client.json` }),
+    }),
+  ],
+  ["cannot be fetched", () => ({ status: 503, headers: JSON_HEADERS, body: "{}" })],
+  ["is a web page", ({ document }) => ({ body: JSON.stringify(document) })],
+  ["is not valid JSON", () => ({ headers: JSON_HEADERS, body: "<html></html>" })],
+];
+
+function readClientSessions(clientId: string) {
+  return db
+    .select({ id: schema.mcpSessions.id })
+    .from(schema.mcpSessions)
+    .where(eq(schema.mcpSessions.clientId, clientId));
+}
 
 describe("MCP server", () => {
   useE2eBrowser();
@@ -149,6 +186,63 @@ describe("MCP server", () => {
       await page.context().clearCookies();
       const { tokens } = await signInMcpClient(page, admin, "::1");
       expect(await listMcpProjects(tokens.accessToken)).toEqual([project.projectId]);
+    },
+    120_000,
+  );
+
+  // @journey dev.assistant
+  it.each(["claude", "chatgpt"] as const)(
+    "signs in an agent with a client document like that of %s",
+    async (shape) => {
+      const page = getE2ePage();
+      await page.context().clearCookies();
+      const admin = await loginAsAdmin(page);
+      const project = await provisionNativeProjectFixture(admin, "MCP document E2E");
+      const client = await publishMcpClient(shape);
+
+      await page.context().clearCookies();
+      // This also checks that the consent page shows the name from the document.
+      const { tokens: first, refresh } = await signInMcpDocumentClient(page, admin, client);
+      expect(await websiteRequests(client.host)).toContainEqual(
+        expect.objectContaining({ path: client.documentPath, status: 200 }),
+      );
+      expect(await readClientSessions(client.clientId)).toHaveLength(1);
+      expect(await listMcpProjects(first.accessToken)).toEqual([project.projectId]);
+
+      const second = await refresh(first.refreshToken);
+      expect(await listMcpProjects(second.accessToken)).toEqual([project.projectId]);
+      expect(await mcpStatus(first.accessToken)).toBe(401);
+    },
+    120_000,
+  );
+
+  // @journey dev.assistant
+  it.each(REFUSED_DOCUMENTS)(
+    "refuses an agent whose client document %s",
+    async (_problem, refusedPage) => {
+      const page = getE2ePage();
+      await page.context().clearCookies();
+      // Signed in, so only the refusal keeps the browser from the consent page.
+      await loginAsAdmin(page);
+      const client = await publishMcpClient("claude");
+      const authorizationUrl = await mcpAuthorizationUrl(client);
+      // The same request is accepted until the document changes.
+      const accepted = await fetch(authorizationUrl, { redirect: "manual" });
+      expect(accepted.status).toBe(302);
+
+      const refused = refusedPage(client);
+      await publishWebsite(client.host, { [client.documentPath]: refused });
+      const answer = await page.goto(authorizationUrl);
+      expect(answer?.status()).toBe(400);
+      expect(await answer?.json()).toEqual({ error: "invalid_client" });
+      expect(page.url()).toBe(authorizationUrl);
+      expect(
+        (await websiteRequests(client.host)).map(({ path, status }) => [path, status]),
+      ).toEqual([
+        [client.documentPath, 200],
+        [client.documentPath, refused.status ?? 200],
+      ]);
+      expect(await readClientSessions(client.clientId)).toEqual([]);
     },
     120_000,
   );

@@ -33,6 +33,7 @@ import { db, schema } from "@/lib/database/client";
 
 import { E2E_BASE_URL, e2eUrl } from "../constants";
 import { submitEmulatorLogin } from "../fixtures/browser";
+import { newWebsiteDomain, publishWebsite } from "./domain-fixture";
 import type { EmulatorIdentity } from "./emulator-identity";
 import { uiText } from "./ui-text";
 
@@ -86,8 +87,8 @@ async function listenForCallback(address: LoopbackAddress) {
  * Connects a new MCP client as this person: finds the sign-in pages from the MCP address, signs in
  * and selects Allow in the browser, then swaps the code for tokens. The browser must be signed out.
  *
- * The client is added to the database. Registration is off, as in production, and the other way
- * to name a client is a document at a public HTTPS address, which a test on this machine has not.
+ * The client is added to the database, because registration is off, as in production. For an agent
+ * that names itself with a document at an HTTPS address, use `signInMcpDocumentClient`.
  */
 export async function signInMcpClient(
   page: Page,
@@ -104,62 +105,17 @@ export async function signInMcpClient(
   });
 
   try {
-    const server = await discoverOAuthServerInfo(MCP_URL);
-    const origin = new URL(E2E_BASE_URL).origin;
-    if (
-      server.resourceMetadata?.resource !== MCP_URL ||
-      server.authorizationServerUrl !== origin ||
-      !server.authorizationServerMetadata
-    ) {
-      throw new Error(`${MCP_URL} names the wrong sign-in server: ${JSON.stringify(server)}`);
-    }
-    const metadata = server.authorizationServerMetadata;
-
-    const state = randomUUID();
-    const { authorizationUrl, codeVerifier } = await startAuthorization(origin, {
-      metadata,
-      clientInformation,
-      redirectUrl: callback.redirectUri,
-      scope: "mcp",
-      state,
-    });
-    await page.goto(authorizationUrl.toString(), { waitUntil: "domcontentloaded" });
-    await submitEmulatorLogin(page, identity.email, identity.workosOrganizationId || undefined);
-
-    const allow = page.getByRole("button", { name: uiText(mcpOauthConsentMessages.allow) });
-    await allow.waitFor({ state: "visible", timeout: 30_000 });
-    await page
-      .getByRole("heading", { name: uiText(mcpOauthConsentMessages.title, { clientName }) })
-      .waitFor({ state: "visible" });
-    await page.getByText(identity.organizationName, { exact: true }).waitFor({ state: "visible" });
-    await Promise.all([
-      page.waitForURL((url) => url.href.startsWith(callback.redirectUri), { timeout: 30_000 }),
-      allow.click(),
-    ]);
-    const answer = (await callback.received).searchParams;
-    const authorizationCode = answer.get("code");
-    if (!authorizationCode || answer.get("state") !== state) {
-      throw new Error(`The browser came back without a code for this sign-in: ${answer}`);
-    }
-
-    const tokens = await exchangeAuthorization(origin, {
-      metadata,
-      clientInformation,
-      authorizationCode,
-      codeVerifier,
-      redirectUri: callback.redirectUri,
-    });
-    return {
-      /** What the consent page and the list of connected agents call it. */
+    return await signInClient(page, identity, {
+      clientId: clientInformation.client_id,
       clientName,
-      tokens: requireRefreshToken(tokens),
-      /** Swaps a refresh token for new tokens. Rejects with the server's OAuth error. */
-      async refresh(refreshToken: string) {
-        return requireRefreshToken(
-          await refreshAuthorization(origin, { metadata, clientInformation, refreshToken }),
-        );
+      redirectUri: callback.redirectUri,
+      async receiveAnswer() {
+        await page.waitForURL((url) => url.href.startsWith(callback.redirectUri), {
+          timeout: 30_000,
+        });
+        return callback.received;
       },
-    };
+    });
   } finally {
     callback.close();
     // Only sign-in needs the client. Its tokens go on working without it.
@@ -167,6 +123,194 @@ export async function signInMcpClient(
       .delete(schema.mcpOAuthClients)
       .where(eq(schema.mcpOAuthClients.clientId, clientInformation.client_id));
   }
+}
+
+/** The parts of a client document that tests set. Agents publish more, which the server ignores. */
+type McpClientDocument = {
+  client_id: string;
+  client_name: string;
+  redirect_uris: string[];
+  [field: string]: unknown;
+};
+
+/** An agent whose client ID is the address of its document, as Claude and ChatGPT are. */
+export type McpDocumentClient = {
+  host: string;
+  documentPath: string;
+  clientId: string;
+  redirectUri: string;
+  document: McpClientDocument;
+};
+
+const DOCUMENT_GRANT_TYPES = [
+  "authorization_code",
+  "refresh_token",
+  "urn:ietf:params:oauth:grant-type:jwt-bearer",
+];
+
+/**
+ * The documents that Claude and ChatGPT published on 22 December 2026, at a host of the test's own.
+ * `mcp-client-metadata.test.ts` has the originals.
+ */
+const DOCUMENT_SHAPES = {
+  claude: {
+    documentPath: "/oauth/mcp-oauth-client-metadata",
+    callbackPath: "/api/mcp/auth_callback",
+    fields: (origin: string) => ({
+      client_uri: origin,
+      grant_types: DOCUMENT_GRANT_TYPES,
+      response_types: ["code"],
+      token_endpoint_auth_method: "none",
+    }),
+  },
+  chatgpt: {
+    documentPath: "/oauth/client.json",
+    callbackPath: "/connector_platform_oauth_redirect",
+    fields: (origin: string) => ({
+      client_uri: `${origin}/`,
+      client_ip_ranges_uri: `${origin}/chatgpt-connectors-oauth.json`,
+      logo_uri: `${origin}/openai-logo.png`,
+      token_endpoint_auth_method: "private_key_jwt",
+      token_endpoint_auth_methods_supported: ["none", "private_key_jwt"],
+      grant_types: DOCUMENT_GRANT_TYPES,
+      response_types: ["code"],
+      token_endpoint_auth_signing_alg: "RS256",
+      jwks_uri: `${origin}/oauth/jwks.json`,
+    }),
+  },
+};
+
+/** Puts an agent's client document online, at an HTTPS address that the web app can reach. */
+export async function publishMcpClient(
+  shape: keyof typeof DOCUMENT_SHAPES,
+): Promise<McpDocumentClient> {
+  const { documentPath, callbackPath, fields } = DOCUMENT_SHAPES[shape];
+  const host = newWebsiteDomain();
+  const origin = `https://${host}`;
+  const clientId = `${origin}${documentPath}`;
+  const redirectUri = `${origin}${callbackPath}`;
+  const document = {
+    ...fields(origin),
+    client_id: clientId,
+    client_name: `E2E ${shape} ${randomUUID().slice(0, 8)}`,
+    redirect_uris: [redirectUri],
+  };
+  await publishWebsite(host, {
+    [documentPath]: {
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify(document),
+    },
+  });
+  return { host, documentPath, clientId, redirectUri, document };
+}
+
+/**
+ * Signs in an agent that `publishMcpClient` put online, as `signInMcpClient` does. Nothing is added
+ * to the database: the server has to read the agent's document.
+ */
+export function signInMcpDocumentClient(
+  page: Page,
+  identity: EmulatorIdentity,
+  { clientId, redirectUri, document }: McpDocumentClient,
+) {
+  return signInClient(page, identity, {
+    clientId,
+    clientName: document.client_name,
+    redirectUri,
+    async receiveAnswer() {
+      const request = await page.waitForRequest((sent) => sent.url().startsWith(redirectUri), {
+        timeout: 30_000,
+      });
+      // The browser is outside the stack, so it cannot open the agent's address. Until it shows its
+      // error page, that would interrupt the next page the test opens.
+      await page.waitForURL(({ protocol }) => protocol === "chrome-error:", {
+        waitUntil: "commit",
+        timeout: 30_000,
+      });
+      return new URL(request.url());
+    },
+  });
+}
+
+/** Where an agent sends the browser to ask for access. */
+export async function mcpAuthorizationUrl({
+  clientId,
+  redirectUri,
+}: Pick<McpDocumentClient, "clientId" | "redirectUri">) {
+  const { authorizationUrl } = await startMcpAuthorization(clientId, redirectUri);
+  return authorizationUrl.toString();
+}
+
+async function startMcpAuthorization(clientId: string, redirectUri: string) {
+  const server = await discoverOAuthServerInfo(MCP_URL);
+  const origin = new URL(E2E_BASE_URL).origin;
+  if (
+    server.resourceMetadata?.resource !== MCP_URL ||
+    server.authorizationServerUrl !== origin ||
+    !server.authorizationServerMetadata
+  ) {
+    throw new Error(`${MCP_URL} names the wrong sign-in server: ${JSON.stringify(server)}`);
+  }
+  const metadata = server.authorizationServerMetadata;
+  const clientInformation = { client_id: clientId };
+  const state = randomUUID();
+  const { authorizationUrl, codeVerifier } = await startAuthorization(origin, {
+    metadata,
+    clientInformation,
+    redirectUrl: redirectUri,
+    scope: "mcp",
+    state,
+  });
+  return { origin, metadata, clientInformation, state, authorizationUrl, codeVerifier };
+}
+
+/** Signs a client in as this person. `receiveAnswer` waits for the browser to go back to it. */
+async function signInClient(
+  page: Page,
+  identity: EmulatorIdentity,
+  client: {
+    clientId: string;
+    clientName: string;
+    redirectUri: string;
+    receiveAnswer: () => Promise<URL>;
+  },
+) {
+  const { clientName, redirectUri } = client;
+  const { origin, metadata, clientInformation, state, authorizationUrl, codeVerifier } =
+    await startMcpAuthorization(client.clientId, redirectUri);
+  await page.goto(authorizationUrl.toString(), { waitUntil: "domcontentloaded" });
+  await submitEmulatorLogin(page, identity.email, identity.workosOrganizationId || undefined);
+
+  const allow = page.getByRole("button", { name: uiText(mcpOauthConsentMessages.allow) });
+  await allow.waitFor({ state: "visible", timeout: 30_000 });
+  await page
+    .getByRole("heading", { name: uiText(mcpOauthConsentMessages.title, { clientName }) })
+    .waitFor({ state: "visible" });
+  await page.getByText(identity.organizationName, { exact: true }).waitFor({ state: "visible" });
+  const [{ searchParams: answer }] = await Promise.all([client.receiveAnswer(), allow.click()]);
+  const authorizationCode = answer.get("code");
+  if (!authorizationCode || answer.get("state") !== state) {
+    throw new Error(`The browser came back without a code for this sign-in: ${answer}`);
+  }
+
+  const tokens = await exchangeAuthorization(origin, {
+    metadata,
+    clientInformation,
+    authorizationCode,
+    codeVerifier,
+    redirectUri,
+  });
+  return {
+    /** What the consent page and the list of connected agents call it. */
+    clientName,
+    tokens: requireRefreshToken(tokens),
+    /** Swaps a refresh token for new tokens. Rejects with the server's OAuth error. */
+    async refresh(refreshToken: string) {
+      return requireRefreshToken(
+        await refreshAuthorization(origin, { metadata, clientInformation, refreshToken }),
+      );
+    },
+  };
 }
 
 function requireRefreshToken(tokens: OAuthTokens) {
