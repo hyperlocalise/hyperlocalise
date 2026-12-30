@@ -100,8 +100,14 @@ export const ReadingFile: Story = {
   },
 };
 
+const choices = {
+  localeMapping: { en: "en-US", "fr-FR": "fr-FR", ja: null },
+  reviewStatus: "pending",
+  conflictMode: "add",
+};
+
 export const PartlyImported: Story = {
-  args: { memoryImport: finishedImport() },
+  args: { memoryImport: finishedImport({ options: choices }) },
   play: async ({ args, canvas }) => {
     await expect(canvas.getByRole("table", { name: "What to fix" })).toBeVisible();
     await userEvent.click(canvas.getByRole("button", { name: "Download skipped rows" }));
@@ -165,5 +171,74 @@ export const Exported: Story = {
   play: async ({ args, canvas }) => {
     await userEvent.click(canvas.getByRole("button", { name: "Download export" }));
     await expect(args.onDownloadFile).toHaveBeenCalled();
+  },
+};
+
+export const ExportNotMade: Story = {
+  args: {
+    memoryImport: finishedImport({
+      operation: "export",
+      status: "failed",
+      sourceFilename: null,
+      resultFilename: "marketing-site.csv",
+      failureCode: "export_failed",
+      failureMessage: "The export file could not be written.",
+      counts: null,
+    }),
+  },
+  play: async ({ canvas }) => {
+    await expect(canvas.getByText("The export file could not be written.")).toBeVisible();
+  },
+};
+
+/** An older import without a summary, from a file with a long name and notes about its units. */
+export const WorstCase: Story = {
+  args: {
+    memory: {
+      name: "Northwind Traders marketing, storefront and help center, all markets since 2014",
+      localeCoverage: [],
+    },
+    memoryImport: finishedImport({
+      status: "partially_successful",
+      format: "tmx",
+      headerSrclang: "en-US",
+      actorDisplayName: "Maximiliane Wolfeschlegelsteinhausenbergerdorff",
+      sourceFilename:
+        "northwind_traders_marketing_storefront_help_center_all_markets_export_2026-11-30_final_v2.tmx",
+      sourceByteSize: 48_200_000,
+      options: {
+        localeMapping: { en: "en-US", fr: "fr-FR", "pt-PT": "pt-PT", "zh-Hant-TW": "zh-Hant-TW" },
+        reviewStatus: "approved",
+        conflictMode: "overwrite",
+      },
+      counts: {
+        totalRead: 1_284_390,
+        created: 1_190_004,
+        updated: 88_120,
+        variantCreated: 4_021,
+        skipped: 1_200,
+        warned: 1_044,
+        failed: 1,
+        samples: [
+          {
+            sourceLocale: "en-US",
+            targetLocale: "zh-Hant-TW",
+            sourceText: "Your cart is empty. Add something you like, and it waits here for you.",
+            targetText: "您的購物車是空的。加入您喜歡的商品，它會在這裡等您。",
+          },
+          { sourceLocale: "en-US", targetLocale: "fr-FR", sourceText: "Pay", targetText: "Payer" },
+        ],
+      },
+    }),
+    diagnostics: [
+      {
+        severity: "error",
+        code: "invalid_unit",
+        message: "The unit has no translation.",
+        unitIndex: 1_204_311,
+        tuid: "storefront.checkout.payment.methods.installments.disclaimer.long_v3",
+      },
+      { severity: "warning", code: "x", message: "The language zh-TW was read as zh-Hant-TW." },
+    ],
   },
 };

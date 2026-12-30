@@ -169,6 +169,12 @@ export const contentEditorShortcutsDialogMessages = defineMessages({
     description:
       "Keyboard shortcuts dialog row for applying one of the first three translation memory matches",
   },
+  aiSuggestion: {
+    defaultMessage: "Get an AI suggestion, then use it",
+    id: "KBn+QsG1PS",
+    description:
+      "Keyboard shortcuts dialog row: the first press asks AI for a translation, the second puts it in",
+  },
   searchStrings: {
     defaultMessage: "Search strings",
     id: "iBeDAhz+Sv",

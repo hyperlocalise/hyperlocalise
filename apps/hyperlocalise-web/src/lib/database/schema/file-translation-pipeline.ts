@@ -118,7 +118,9 @@ export type FileTranslationSegmentStatus =
 
 /**
  * One string in one locale of a pipeline job, with the one outcome it ends with. Statuses only
- * move forward, so a repeated delivery or a retried step never changes a settled string.
+ * move forward, so a repeated delivery or a retried step never changes a settled string. A string
+ * that was already translated in the project has no row: the job leaves it alone, and the finished
+ * file takes its text from the project.
  */
 export const fileTranslationSegments = pgTable(
   "file_translation_segments",
@@ -136,7 +138,7 @@ export const fileTranslationSegments = pgTable(
     tmScore: integer("tm_score"),
     approved: boolean("approved").notNull().default(false),
     locked: boolean("locked").notNull().default(false),
-    // A project translation the job keeps even if it breaks a custom placeholder.
+    // Only on jobs planned when project translations were still copied here. Not written any more.
     projectApproved: boolean("project_approved").notNull().default(false),
     // Times this string was sent to the model.
     attempts: integer("attempts").notNull().default(0),

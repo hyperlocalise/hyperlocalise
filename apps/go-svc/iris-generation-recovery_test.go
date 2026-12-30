@@ -27,11 +27,16 @@ type irisLinkStore struct {
 	presigningMemory
 	// down makes every call fail. loseAnswers stores what is put, and then fails.
 	down, loseAnswers atomic.Bool
+	// panics makes every put panic.
+	panics atomic.Bool
 }
 
 var errIrisStoreDown = errors.New("the store does not answer")
 
 func (s *irisLinkStore) Put(ctx context.Context, input objectstore.PutInput) (objectstore.Info, error) {
+	if s.panics.Load() {
+		panic("put")
+	}
 	if s.down.Load() {
 		return objectstore.Info{}, errIrisStoreDown
 	}
@@ -208,6 +213,21 @@ func TestIrisRunLeaseOutlivesAShortStoreFailure(t *testing.T) {
 			})
 		})
 	}
+}
+
+// A panic in the renewals would stop the whole service.
+func TestIrisRunLeaseIsLostWhenRenewingItPanics(t *testing.T) {
+	synctest.Test(t, func(t *testing.T) {
+		instance := newIrisTestInstance(t, memory.New(), &stubIrisProvider{})
+		ctx, lease, err := instance.acquireRunLease(t.Context(), "job_1")
+		require.NoError(t, err)
+		instance.link.panics.Store(true)
+		time.Sleep(irisLeaseRenewEvery)
+		synctest.Wait()
+		require.ErrorIs(t, context.Cause(ctx), errIrisLeaseLost)
+		require.True(t, lease.isLost())
+		lease.release()
+	})
 }
 
 func TestIrisRunLeaseHasOneOwner(t *testing.T) {

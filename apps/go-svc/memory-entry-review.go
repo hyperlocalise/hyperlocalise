@@ -115,7 +115,8 @@ func (api *memoryAPI) memoryEntryReviewSummaryHandler(r *http.Request, _ memoryA
 	err := api.pool.QueryRow(r.Context(), `select
 		(select count(*) from memory_entries where memory_id=$1 and review_status = 'pending'`+limit+`),
 		(select count(*) from memory_entries where memory_id=$1 and review_status = 'rejected'`+limit+`),
-		(select count(*) from memory_entries where memory_id=$1 and source_text = target_text`+limit+`)`, args...).Scan(&summary.Pending, &summary.Rejected, &summary.SameAsSource)
+		(select count(*) from memory_entries where memory_id=$1 and source_text = target_text`+limit+`)
+			- (select count(*) from memory_entries where memory_id=$1 and review_status = 'archived' and source_text = target_text`+limit+`)`, args...).Scan(&summary.Pending, &summary.Rejected, &summary.SameAsSource)
 	if err != nil {
 		return nil, 0, err
 	}

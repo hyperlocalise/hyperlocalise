@@ -17,7 +17,6 @@ import type { ComponentProps } from "react";
 import { PlanButton } from "@/components/billing/plan-button";
 import { useAiFeaturesUpgradeHref } from "@/lib/billing/ai-features-upgrade-href";
 import { ContentEditorEditorAiRecommendation } from "@/packages/content-editor/suggesting-translations/ai-recommendation";
-import { ContentEditorSideBySideAiSuggestion } from "@/packages/content-editor/suggesting-translations/row-ai-suggestion";
 
 function useUpgradeButton(variant: "ghost" | "outline") {
   const upgradeHref = useAiFeaturesUpgradeHref();
@@ -32,14 +31,5 @@ export function ContentEditorWorkspaceAiRecommendation(
 ) {
   return (
     <ContentEditorEditorAiRecommendation {...props} upgradeButton={useUpgradeButton("outline")} />
-  );
-}
-
-/** The AI suggestion of a row, or the way to upgrade where the workspace's plan has no AI. */
-export function ContentEditorWorkspaceRowAiSuggestion(
-  props: Omit<ComponentProps<typeof ContentEditorSideBySideAiSuggestion>, "upgradeButton">,
-) {
-  return (
-    <ContentEditorSideBySideAiSuggestion {...props} upgradeButton={useUpgradeButton("ghost")} />
   );
 }

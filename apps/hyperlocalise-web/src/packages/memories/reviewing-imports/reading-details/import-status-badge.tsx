@@ -18,33 +18,10 @@ import { StatusBadge } from "@/components/ui/status-badge";
 import type { MemoryImportStatus } from "@/packages/memories/tracking-imports/memory-import-attempt";
 import { MEMORY_IMPORT_STATUS_KINDS } from "@/packages/memories/tracking-imports/memory-import-status";
 
-import { memoryImportOutcomeMessages } from "../memory-import-outcome.messages";
 import { memoryImportReportMessages as messages } from "../memory-import-report.messages";
-import type { MemoryImportOutcome } from "../memory-import-review";
 
-/** Where an import is, or how it ended once that is known. */
-export function ImportStatusBadge({
-  status,
-  outcome,
-}: {
-  status: MemoryImportStatus;
-  outcome: MemoryImportOutcome | null;
-}) {
-  if (outcome === "nothing" || outcome === "partial" || outcome === "cancelled") {
-    return (
-      <StatusBadge
-        status={outcome === "nothing" ? "failed" : outcome === "partial" ? "problem" : "stopped"}
-      >
-        <FormattedMessage
-          {...(outcome === "nothing"
-            ? memoryImportOutcomeMessages.nothingTitle
-            : outcome === "partial"
-              ? memoryImportOutcomeMessages.partialTitle
-              : memoryImportOutcomeMessages.cancelledTitle)}
-        />
-      </StatusBadge>
-    );
-  }
+/** Where an import or export is. */
+export function ImportStatusBadge({ status }: { status: MemoryImportStatus }) {
   const message =
     status === "upload_pending"
       ? messages.uploadPending

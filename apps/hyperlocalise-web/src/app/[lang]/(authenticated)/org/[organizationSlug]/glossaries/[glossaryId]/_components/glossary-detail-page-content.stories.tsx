@@ -455,23 +455,15 @@ export const ConceptDetail: Story = {
     },
   },
   play: async ({ canvas }) => {
-    const primaryTermInput = await canvas.findByRole("textbox", { name: "Primary term" });
-    await expect(primaryTermInput).toHaveValue("Agency");
-    await expect(primaryTermInput).toHaveAttribute("readonly");
+    await expect(await canvas.findByRole("heading", { name: "Agency" })).toBeVisible();
     // The languages load after the concept.
-    const sourceTermInput = await waitFor(() => {
-      const input = canvas
-        .getAllByDisplayValue("Agency")
-        .find((element) => element !== primaryTermInput);
-      if (!input) throw new Error("Source term input not found");
-      return input;
-    });
+    const sourceTermInput = await canvas.findByDisplayValue("Agency");
     await userEvent.clear(sourceTermInput);
     await userEvent.type(sourceTermInput, "Agency updated");
-    await expect(primaryTermInput).toHaveValue("Agency updated");
+    await expect(canvas.getByRole("heading", { name: "Agency updated" })).toBeVisible();
     await expect(await canvas.findByDisplayValue("Đại lý")).toBeInTheDocument();
     await expect(await canvas.findAllByText("vi-VN")).not.toHaveLength(0);
-    await expect(await canvas.findByText("SOURCE")).toBeInTheDocument();
+    await expect(await canvas.findByText("Source")).toBeInTheDocument();
     await expect(await canvas.findAllByText("Draft")).not.toHaveLength(0);
     const addTermButtons = await canvas.findAllByRole("button", { name: "Add term" });
     await expect(addTermButtons.length).toBeGreaterThan(0);
@@ -530,10 +522,8 @@ export const ConceptCreationWithTerms: Story = {
   },
   play: async ({ canvas }) => {
     await expect(await canvas.findByRole("heading", { name: "Add term" })).toBeInTheDocument();
-    const primaryTermInput = await canvas.findByRole("textbox", { name: "Primary term" });
     const sourceTermInput = (await canvas.findAllByPlaceholderText("Term"))[0]!;
     await userEvent.type(sourceTermInput, "Checkout");
-    await expect(primaryTermInput).toHaveValue("Checkout");
     // The first one adds a language; the ones below it add a term to their own language.
     const addTermButton = (await canvas.findAllByRole("button", { name: "Add term" }))[0]!;
     await expect(addTermButton).toBeEnabled();
@@ -1130,7 +1120,8 @@ export const VersionNotRestored: Story = {
 export const DeleteConcept: Story = {
   ...ConceptDetail,
   play: async ({ canvas }) => {
-    await userEvent.click(await canvas.findByRole("button", { name: "Delete concept" }));
+    await userEvent.click(await canvas.findByRole("button", { name: /^More actions for / }));
+    await userEvent.click(await screen.findByRole("menuitem", { name: "Delete concept" }));
     const dialog = within(await screen.findByRole("alertdialog", { name: "Delete Agency?" }));
     await expect(dialog.getByRole("button", { name: "Delete concept" })).toBeEnabled();
   },

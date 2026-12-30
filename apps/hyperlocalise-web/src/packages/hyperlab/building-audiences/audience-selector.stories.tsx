@@ -49,7 +49,7 @@ export const Everyone: Story = {
 
 /** For people who may only look at it. */
 export const ViewOnly: Story = {
-  args: { hint: "Archived experiments can't be changed." },
+  args: { help: "Archived experiments can't be changed." },
   decorators: [
     (Story) => (
       <ViewOnlyFields>

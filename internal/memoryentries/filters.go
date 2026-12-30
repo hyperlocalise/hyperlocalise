@@ -54,6 +54,15 @@ const visibleSearchSQL = `e.management_search_vector @@ to_tsquery('simple', ?)
 		|| to_tsvector('simple', coalesce(e.external_key, ''))
 		|| jsonb_to_tsvector('simple', coalesce(e.metadata, '{}'::jsonb) - $KEYS::text[], '["string"]')) @@ to_tsquery('simple', ?)`
 
+// ReviewStatusArchived is the status of an entry put away by a clean up. It is never suggested, and
+// lists, exports and bulk actions leave it out unless they ask for it.
+const ReviewStatusArchived = "archived"
+
+// NotArchivedSQL leaves archived entries (alias e) out.
+const NotArchivedSQL = `e.review_status <> '` + ReviewStatusArchived + `'`
+
+var reviewStatuses = []string{"approved", "pending", "rejected", ReviewStatusArchived}
+
 // sorts are the values of an entry that a list can be ordered by.
 var sorts = []string{"created_at", "updated_at", "source_text", "target_text", "review_status", "suggested_count"}
 
@@ -78,7 +87,7 @@ func ParseFilters(query url.Values) (Filters, error) {
 	if len(filters.Search) > 200 {
 		return filters, ErrInvalidFilter
 	}
-	if filters.ReviewStatus != "" && filters.ReviewStatus != "approved" && filters.ReviewStatus != "pending" && filters.ReviewStatus != "rejected" {
+	if filters.ReviewStatus != "" && !slices.Contains(reviewStatuses, filters.ReviewStatus) {
 		return filters, ErrInvalidFilter
 	}
 	if filters.SameAsSource != "" && filters.SameAsSource != "true" {
@@ -159,6 +168,8 @@ func Where(memoryID string, readLocales []string, filters Filters) (string, []an
 	}
 	if filters.ReviewStatus != "" {
 		add(`e.review_status=?`, filters.ReviewStatus)
+	} else {
+		where += ` and ` + NotArchivedSQL
 	}
 	if filters.SameAsSource == "true" {
 		where += ` and e.source_text=e.target_text`

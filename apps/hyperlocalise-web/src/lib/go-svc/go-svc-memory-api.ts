@@ -15,6 +15,9 @@ import type { MemoryInterchangeFormat } from "@/lib/memory/interchange-formats";
 import type {
   AssignableMemoryProject,
   GoSvcRecord,
+  MemoryArchiveResult,
+  MemoryDifferingText,
+  MemoryDifferingTextsPage,
   GoSvcRequestOptions,
   MemoryEntry,
   MemoryEntryDetail,
@@ -257,6 +260,16 @@ export class GoSvcMemoryProjectsApi {
 /** "pending" sends entries back to draft. */
 export type MemoryEntryBulkReviewStatus = "approved" | "rejected" | "pending";
 
+const differingPath = (organizationSlug: string, memoryId: string, ...rest: string[]) =>
+  orgPath(
+    organizationSlug,
+    "translation-memories",
+    memoryId,
+    "entries",
+    "differing-translations",
+    ...rest,
+  );
+
 export class GoSvcMemoryEntriesApi {
   constructor(private readonly request: GoSvcRequest) {}
 
@@ -373,6 +386,63 @@ export class GoSvcMemoryEntriesApi {
       orgPath(organizationSlug, "translation-memories", memoryId, "entries", "bulk-review"),
       { method: "POST", body, ...options },
     );
+  }
+
+  /** The texts that have more than one translation in a language. */
+  differingTexts(
+    organizationSlug: string,
+    memoryId: string,
+    query: { targetLocale?: string; cursor?: string; limit?: number } = {},
+    options: GoSvcRequestOptions = {},
+  ) {
+    return this.request.json<MemoryDifferingTextsPage>(differingPath(organizationSlug, memoryId), {
+      query,
+      ...options,
+    });
+  }
+
+  /** Archives the entries with another translation. Without an entry to keep, all are kept. */
+  decideDiffering(
+    organizationSlug: string,
+    memoryId: string,
+    body: { id: string; revision: string; keepEntryId: string | null },
+    options: GoSvcRequestOptions = {},
+  ) {
+    return this.request.json<{ archive: MemoryArchiveResult }>(
+      differingPath(organizationSlug, memoryId, "decide"),
+      { method: "POST", body, ...options },
+    );
+  }
+
+  /**
+   * Archives the drafts that differ from the only approved translation of their text. While
+   * `hasMore` comes back, send it again with the `archivedAt`.
+   */
+  archiveDifferingDrafts(
+    organizationSlug: string,
+    memoryId: string,
+    body: { targetLocale?: string; archivedAt?: string } = {},
+    options: GoSvcRequestOptions = {},
+  ) {
+    return this.request.json<{ archive: MemoryArchiveResult }>(
+      differingPath(organizationSlug, memoryId, "archive-drafts"),
+      { method: "POST", body, ...options },
+    );
+  }
+
+  /**
+   * Takes a decision back, or with only a time the drafts that were archived together. While
+   * `hasMore` comes back, send it again.
+   */
+  undoDiffering(
+    organizationSlug: string,
+    memoryId: string,
+    body: { id?: string; archivedAt?: string },
+    options: GoSvcRequestOptions = {},
+  ) {
+    return this.request.json<{
+      undo: { restored: number; text: MemoryDifferingText | null; hasMore: boolean };
+    }>(differingPath(organizationSlug, memoryId, "undo"), { method: "POST", body, ...options });
   }
 
   bulkDelete(

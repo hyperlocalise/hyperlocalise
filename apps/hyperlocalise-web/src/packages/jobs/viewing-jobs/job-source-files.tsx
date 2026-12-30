@@ -12,21 +12,23 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
-import { ListBulletsIcon } from "@phosphor-icons/react";
-import { type ReactElement, useMemo, useState } from "react";
+import { type ComponentProps, type ReactElement, useMemo } from "react";
 import { FormattedMessage, useIntl } from "react-intl";
 
-import { Button } from "@/components/ui/button";
 import { useFailureNotice } from "@/components/ui/failure-notice";
 import { FileLabel } from "@/components/ui/file-label";
 import { Language } from "@/components/ui/language";
-import { Box } from "@/components/ui/layout/box";
 import { Rows } from "@/components/ui/layout/rows";
-import { Skeleton } from "@/components/ui/skeleton";
-import { Text, Title, TypographyP } from "@/components/ui/typography";
+import { List, ListItem } from "@/components/ui/list";
+import { LoadingRows } from "@/components/ui/loading-shapes";
+import { Text } from "@/components/ui/typography";
 import type { BrowsedFile } from "@/packages/files/browsing-files/browsed-file";
-import { ProjectFilesTree } from "@/packages/files/browsing-files/project-files-tree";
+import {
+  ProjectFilesTree,
+  type OpenFileOptions,
+} from "@/packages/files/browsing-files/project-files-tree";
 
+import { JobFilesSection } from "./job-files-section";
 import { jobSourceFilesMessages as messages } from "./job-source-files.messages";
 
 /** What the app knows about opening a file of a job in the editor. */
@@ -39,7 +41,7 @@ export type JobSourceFileDetails = {
   editorHref: string | null;
 };
 
-/** The files a job translates, and the way into the editor for the one that is picked. */
+/** The files a job translates. Each one opens in the editor. */
 export function JobSourceFiles<Item extends BrowsedFile>({
   files,
   isLoading = false,
@@ -58,9 +60,9 @@ export function JobSourceFiles<Item extends BrowsedFile>({
   /** False when the reader has no way into the editor, so the files are only listed. */
   canOpenEditor: boolean;
   describeFile: (file: Item) => JobSourceFileDetails;
-  renderLink: (editorHref: string) => ReactElement;
-  /** Goes to a file's address in the editor, after a double click on it. */
-  onOpenEditor: (editorHref: string) => void;
+  renderLink: (editorHref: string) => ReactElement<ComponentProps<"a">>;
+  /** Goes to a file's address in the editor, after a click on it in the tree. */
+  onOpenEditor: (editorHref: string, options: OpenFileOptions) => void;
 }) {
   const intl = useIntl();
   const failure = useFailureNotice();
@@ -71,18 +73,18 @@ export function JobSourceFiles<Item extends BrowsedFile>({
       ),
     [files],
   );
-  const [selectedSourcePath, setSelectedSourcePath] = useState<string | null>(null);
-  const selectedFile =
-    sortedFiles.find((file) => file.sourcePath === selectedSourcePath) ?? sortedFiles[0] ?? null;
-  const selected = selectedFile ? describeFile(selectedFile) : null;
-  const targetLocale = selected?.targetLocale ?? null;
+  const [firstFile] = sortedFiles;
+  const hasFiles = !isLoading && !loadError && firstFile !== undefined;
+  const locales = new Set(files.map((file) => describeFile(file).targetLocale));
+  const [onlyLocale] = locales.size === 1 ? locales : [];
 
-  const openFile = (sourcePath: string) => {
+  const openFile = (sourcePath: string, options: OpenFileOptions) => {
     const file = sortedFiles.find((entry) => entry.sourcePath === sourcePath);
     if (!file) return;
+    failure.clear();
     const details = describeFile(file);
     if (details.editorHref) {
-      onOpenEditor(details.editorHref);
+      onOpenEditor(details.editorHref, options);
       return;
     }
     failure.show(
@@ -95,30 +97,24 @@ export function JobSourceFiles<Item extends BrowsedFile>({
     );
   };
 
-  const handleSelectFile = (sourcePath: string) => {
-    setSelectedSourcePath(sourcePath);
-    failure.clear();
-  };
-
   return (
-    <Box
-      display="flex"
-      flexDirection="column"
-      spacing="2u"
-      tagName="section"
-      borderRadius="medium"
-      border="standard"
-      background="surface"
-      padding="2u"
+    <JobFilesSection
+      title={<FormattedMessage {...messages.sourceFilesHeading} />}
+      description={
+        hasFiles && canOpenEditor ? (
+          onlyLocale ? (
+            <FormattedMessage
+              {...messages.opensInLanguage}
+              values={{ language: <Language locale={onlyLocale} show="name" /> }}
+            />
+          ) : onlyLocale === null ? (
+            <FormattedMessage {...messages.noTargetLocaleForTaskFile} />
+          ) : undefined
+        ) : undefined
+      }
     >
-      <Title tagName="h2" typographyRole="card-title">
-        <FormattedMessage {...messages.sourceFilesHeading} />
-      </Title>
-
       {isLoading ? (
-        <Box>
-          <Skeleton height={80} width="full" />
-        </Box>
+        <LoadingRows label={intl.formatMessage(messages.loading)} icon frame="outline" />
       ) : null}
 
       {loadError ? (
@@ -127,74 +123,61 @@ export function JobSourceFiles<Item extends BrowsedFile>({
         </Text>
       ) : null}
 
-      {!isLoading && !loadError && sortedFiles.length === 0 ? (
+      {!isLoading && !loadError && !firstFile ? (
         <Text size="small" tone="subtle">
           {emptyMessage ?? <FormattedMessage {...messages.defaultEmptyMessage} />}
         </Text>
       ) : null}
 
-      {!isLoading && !loadError && sortedFiles.length > 0 ? (
-        <Rows spacing="1u">
-          {canOpenEditor ? (
-            <Box
-              display="flex"
-              spacing="1u"
-              alignY="center"
-              alignX="spaceBetween"
-              collapseBelow="small"
-              border="standard"
-              borderRadius="medium"
-              background="canvas"
-              paddingX="2u"
-              paddingY="1.5u"
-            >
-              <Box minWidth="0">
-                {selected ? (
-                  <FileLabel path={selected.name} format={selectedFile?.provider?.format} />
-                ) : null}
-                <TypographyP size="xsmall" tone="subtle">
-                  {targetLocale ? (
-                    <FormattedMessage
-                      {...messages.contentEditorWorkspaceHintWithLocale}
-                      values={{
-                        targetLocale: <Language locale={targetLocale} show="code" />,
-                      }}
-                    />
-                  ) : (
-                    <FormattedMessage {...messages.noTargetLocaleForTaskFile} />
-                  )}
-                </TypographyP>
-              </Box>
-              <Button
-                type="button"
-                size="sm"
+      {hasFiles && sortedFiles.length === 1 ? (
+        <SingleFile
+          file={firstFile}
+          details={describeFile(firstFile)}
+          renderLink={canOpenEditor ? renderLink : undefined}
+        />
+      ) : null}
 
-                disabled={!selected?.editorHref}
-                render={selected?.editorHref ? renderLink(selected.editorHref) : undefined}
-              >
-                <ListBulletsIcon />
-                <FormattedMessage {...messages.openEditor} />
-              </Button>
-            </Box>
-          ) : null}
-          <Box
-            overflow="hidden"
-            borderRadius="medium"
-            border="standard"
-            background="canvas"
-            padding="1u"
-          >
-            <ProjectFilesTree
-              ariaLabel={intl.formatMessage(messages.jobSourceFilesAriaLabel)}
-              files={sortedFiles}
-              selectedSourcePath={selectedFile?.sourcePath ?? null}
-              onSelectFile={handleSelectFile}
-              onActivateFile={canOpenEditor ? openFile : undefined}
-            />
-          </Box>
+      {hasFiles && sortedFiles.length > 1 ? (
+        <Rows spacing="1u">
+          <ProjectFilesTree
+            ariaLabel={intl.formatMessage(messages.jobSourceFilesAriaLabel)}
+            files={sortedFiles}
+            selectedSourcePath={null}
+            onOpenFile={canOpenEditor ? openFile : undefined}
+          />
           {failure.notice}
         </Rows>
       ) : null}
-    </Box>
+    </JobFilesSection>
+  );
+}
+
+/** One file needs no tree to find it in: its name is the link. */
+function SingleFile({
+  file,
+  details: { name, editorHref, targetLocale },
+  renderLink,
+}: {
+  file: BrowsedFile;
+  details: JobSourceFileDetails;
+  renderLink?: (editorHref: string) => ReactElement<ComponentProps<"a">>;
+}) {
+  return (
+    <List variant="divided" frame="outline" itemHover={Boolean(renderLink && editorHref)}>
+      <ListItem>
+        <FileLabel
+          path={name}
+          format={file.provider?.format}
+          render={renderLink && editorHref ? renderLink(editorHref) : undefined}
+          linkFillsItem
+        >
+          {renderLink && !editorHref && targetLocale ? (
+            <Text tagName="span" size="xsmall" tone="subtle">
+              <FormattedMessage {...messages.fileCantOpenInContentEditor} />
+            </Text>
+          ) : null}
+        </FileLabel>
+      </ListItem>
+    </List>
   );
 }

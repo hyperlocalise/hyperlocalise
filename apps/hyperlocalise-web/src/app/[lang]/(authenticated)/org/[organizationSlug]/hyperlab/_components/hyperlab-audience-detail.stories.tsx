@@ -53,8 +53,8 @@ export const Default: Story = {
     await expect(await canvas.findByText("Test a visitor")).toBeInTheDocument();
     await expect(canvas.getByDisplayValue("Visitors in Japan")).toBeInTheDocument();
     await expect(canvas.getByDisplayValue("People browsing from Japan")).toBeInTheDocument();
-    await expect(canvas.getByText("Visitor detail")).toBeInTheDocument();
-    await expect(canvas.getByText("Match")).toBeInTheDocument();
+    await expect(canvas.getByRole("combobox", { name: "Visitor detail" })).toBeInTheDocument();
+    await expect(canvas.getByRole("combobox", { name: "Match" })).toBeInTheDocument();
     await expect(canvas.getByDisplayValue("JP")).toBeInTheDocument();
     await expect(canvas.getByRole("button", { name: "Add rule" })).toBeInTheDocument();
     await expect(canvas.getByRole("link", { name: "Japan checkout headline" })).toBeInTheDocument();

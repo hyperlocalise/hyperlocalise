@@ -185,7 +185,7 @@ where job_id = $1`,
 	})
 }
 
-// writeLocaleSegments stores one locale's prepared strings, replacing any an earlier attempt
+// writeLocaleSegments stores one locale's strings that need work, replacing any an earlier attempt
 // wrote (writePipelineLocaleSegments). It also keeps the run's updated_at fresh, so the sweeper
 // does not take a long prepare for a stuck one.
 func (s *postgresStore) writeLocaleSegments(ctx context.Context, jobID, runID, locale string, rows []segmentRow) error {
@@ -199,10 +199,10 @@ func (s *postgresStore) writeLocaleSegments(ctx context.Context, jobID, runID, l
 		for offset := 0; offset < len(rows); offset += insertBatchSize {
 			batch := rows[offset:min(offset+insertBatchSize, len(rows))]
 			var (
-				keys, statuses                                = make([]string, len(batch)), make([]string, len(batch))
-				origins, texts                                = make([]*string, len(batch)), make([]*string, len(batch))
-				scores                                        = make([]*int32, len(batch))
-				approved, locked, projectApproved, glossaries = make([]bool, len(batch)), make([]bool, len(batch)), make([]bool, len(batch)), make([]bool, len(batch))
+				keys, statuses               = make([]string, len(batch)), make([]string, len(batch))
+				origins, texts               = make([]*string, len(batch)), make([]*string, len(batch))
+				scores                       = make([]*int32, len(batch))
+				approved, locked, glossaries = make([]bool, len(batch)), make([]bool, len(batch)), make([]bool, len(batch))
 			)
 			for i, row := range batch {
 				keys[i], statuses[i], texts[i] = row.Key, row.Status, row.Text
@@ -214,15 +214,15 @@ func (s *postgresStore) writeLocaleSegments(ctx context.Context, jobID, runID, l
 					score := int32(*row.TMScore)
 					scores[i] = &score
 				}
-				approved[i], locked[i], projectApproved[i], glossaries[i] = row.Approved, row.Locked, row.ProjectApproved, row.GlossaryRetried
+				approved[i], locked[i], glossaries[i] = row.Approved, row.Locked, row.GlossaryRetried
 			}
 			if _, err := tx.Exec(ctx, `
 insert into file_translation_segments
-  (job_id, locale, key, status, origin, text, tm_score, approved, locked, project_approved, glossary_retried)
-select $1, $2, u.key, u.status, u.origin, u.text, u.tm_score, u.approved, u.locked, u.project_approved, u.glossary_retried
-from unnest($3::text[], $4::text[], $5::text[], $6::text[], $7::int[], $8::bool[], $9::bool[], $10::bool[], $11::bool[])
-  as u(key, status, origin, text, tm_score, approved, locked, project_approved, glossary_retried)`,
-				jobID, locale, keys, statuses, origins, texts, scores, approved, locked, projectApproved, glossaries); err != nil {
+  (job_id, locale, key, status, origin, text, tm_score, approved, locked, glossary_retried)
+select $1, $2, u.key, u.status, u.origin, u.text, u.tm_score, u.approved, u.locked, u.glossary_retried
+from unnest($3::text[], $4::text[], $5::text[], $6::text[], $7::int[], $8::bool[], $9::bool[], $10::bool[])
+  as u(key, status, origin, text, tm_score, approved, locked, glossary_retried)`,
+				jobID, locale, keys, statuses, origins, texts, scores, approved, locked, glossaries); err != nil {
 				return fmt.Errorf("insert segments: %w", err)
 			}
 		}
@@ -235,7 +235,11 @@ from unnest($3::text[], $4::text[], $5::text[], $6::text[], $7::int[], $8::bool[
 
 // localeSummary is what one prepared locale contributes to the job's events.
 type localeSummary struct {
-	Locale       string
+	Locale string
+	// SegmentCount is how many strings need work. The others are KeptCount: they have no segment.
+	SegmentCount int
+	KeptCount    int
+	// ReusedCount and SettledCount include the kept strings.
 	ReusedCount  int
 	PendingCount int
 	HeldCount    int
@@ -283,7 +287,11 @@ select (select count(*) from file_translation_strings where job_id = $1),
        (select count(*) from file_translation_segments where job_id = $1)`, input.JobID).Scan(&stringCount, &segmentCount); err != nil {
 			return fmt.Errorf("count prepared rows: %w", err)
 		}
-		if stringCount != input.StringCount || segmentCount != input.StringCount*len(input.PreparedLocales) {
+		wantSegments := 0
+		for _, locale := range input.PreparedLocales {
+			wantSegments += locale.SegmentCount
+		}
+		if stringCount != input.StringCount || segmentCount != wantSegments {
 			return errIncompletePrepare
 		}
 
@@ -421,11 +429,16 @@ where job_id = $1`, input.JobID, string(plan), input.StrictTerminology, len(resu
 	return result, err
 }
 
+// pendingItems reads a locale's pending strings in file order. PostgreSQL has no statistics yet for a
+// job that just started and expects each part of it to be one row, so a plain join can walk every
+// string of the job for each one it finds. "offset 0" keeps the source text a lookup by key.
 func pendingItems(ctx context.Context, tx pgx.Tx, jobID, locale string) ([]pendingItem, error) {
 	rows, err := tx.Query(ctx, `
 select s.key, st.source_text
 from file_translation_segments s
-join file_translation_strings st on st.job_id = s.job_id and st.key = s.key
+cross join lateral (
+  select ordinal, source_text from file_translation_strings where job_id = s.job_id and key = s.key offset 0
+) st
 where s.job_id = $1 and s.locale = $2 and s.status = 'pending'
 order by st.ordinal`, jobID, locale)
 	if err != nil {

@@ -125,6 +125,11 @@ export const memoryEntryToolbarMessages = defineMessages({
     id: "sHKkweDuDR",
     description: "Tab that shows rejected translation memory entries, with how many there are",
   },
+  reviewTabArchived: {
+    defaultMessage: "Archived",
+    id: "DX1ptHcY0C",
+    description: "Tab that shows archived translation memory entries, which are never suggested",
+  },
   usageLabel: {
     defaultMessage: "Usage",
     id: "7tbwVLlvJ4",

@@ -578,7 +578,7 @@ export class FileTranslationMemoryStore {
         schema.memoryEntries.normalizedSourceText,
         schema.memoryEntries.contextKey,
       ],
-      setWhere: sql`${schema.memoryEntries.reviewStatus} <> 'approved' and (${schema.memoryEntries.sourceText}, ${schema.memoryEntries.targetText}, ${schema.memoryEntries.provenance}, ${schema.memoryEntries.reviewStatus}) is distinct from (excluded.source_text, excluded.target_text, excluded.provenance, excluded.review_status)`,
+      setWhere: sql`${schema.memoryEntries.reviewStatus} <> 'approved' and not (${schema.memoryEntries.reviewStatus} = 'archived' and ${schema.memoryEntries.targetText} = excluded.target_text) and (${schema.memoryEntries.sourceText}, ${schema.memoryEntries.targetText}, ${schema.memoryEntries.provenance}, ${schema.memoryEntries.reviewStatus}) is distinct from (excluded.source_text, excluded.target_text, excluded.provenance, excluded.review_status)`,
       set: {
         // The unit takes the source it was translated from, so its source and target agree.
         sourceText: sql`excluded.source_text`,

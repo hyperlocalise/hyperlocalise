@@ -12,7 +12,7 @@
  */
 import { defineMessages } from "react-intl";
 
-export const assignmentRowMessages = defineMessages({
+export const flagLineMessages = defineMessages({
   on: {
     defaultMessage: "On",
     id: "VbPNahznrU",

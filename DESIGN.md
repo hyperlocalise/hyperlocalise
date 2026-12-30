@@ -746,6 +746,15 @@ These rules are for phones, below 640px. Between 640 and 1024px only side panels
   Lint: `hyperlocalise/dialog-shape`, which stops dialogs put together from their parts.
   Example: [`create-glossary-dialog.tsx`](apps/hyperlocalise-web/src/app/[lang]/(authenticated)/org/[organizationSlug]/glossaries/_components/create-glossary-dialog.tsx).
   <!-- 2026-12-24: "lots of dialog too clutter, hard to read as localisation manager", with New query as the good example -->
+- **A page that asks people to decide something asks it as a question: "Which translation of “Open” should we suggest?". When an answer is already chosen, a line under the question says why. A line beside the button says what happens to the rest, and whether it can be undone.**
+  Why: people feel clueless when a page shows data without saying what it wants from them.
+  Example: [`text-question.tsx`](apps/hyperlocalise-web/src/packages/memories/choosing-translations/text-question.tsx).
+  <!-- 2026-12-30: "user will feel a bit clueless at first", about a page that listed translations to clean up -->
+- **A long list of decisions starts with the safe ones, as one button for all of them with Undo and a second button to check them first. The rest is asked one at a time, beside a list that shows how many are left. Never a table where every row waits for a decision.**
+  Why: one question is easier to start on than a full table.
+  Not for: a list people read, sort or pick rows from. That stays a table with a `SelectionBar`.
+  Example: [`choose-translations-page.tsx`](apps/hyperlocalise-web/src/packages/memories/choosing-translations/choose-translations-page.tsx).
+  <!-- 2026-12-30: "Approve Queue", one question at a time, over Ledger (all on one page) and Swap (a table with Keep and Archive columns) -->
 - **A list with filters lets people save them as a view, on the left of `ViewToolbar`. Use the [`saving-views`](apps/hyperlocalise-web/src/packages/workspace/saving-views/README.md) package for it, never storage of the list's own. Save view shows only when there is something new to save, and a view whose filters changed gets a dashed border, a dot and Update.**
   Why: people come back to the same few filters every day, and saving should work the same way in every list.
   <!-- 2026-12-24: "we should make saving views more generic to support other type of filters in many places" -->

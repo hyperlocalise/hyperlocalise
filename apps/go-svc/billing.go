@@ -19,6 +19,8 @@ type billingAPI struct {
 	// usageBilling says which workspaces pay for guideline checks with AI credit.
 	usageBilling usageBillingFlag
 	plans        planCatalog
+	// webActions asks the web app. Nil uses callWebWorkflow.
+	webActions settingsWorkflow
 }
 
 type billingError struct {

@@ -146,6 +146,11 @@ export function ImportOutcome({
           <Text size="inherit" tone="inherit">
             {text[outcome].description}
           </Text>
+          {outcome === "failed" && issues.length === 0 && memoryImport.failureMessage?.trim() ? (
+            <Text size="inherit" tone="inherit">
+              {memoryImport.failureMessage}
+            </Text>
+          ) : null}
         </AlertDescription>
       </Alert>
       {summary ? (

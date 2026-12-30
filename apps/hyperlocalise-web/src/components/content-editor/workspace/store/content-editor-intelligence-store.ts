@@ -17,6 +17,7 @@ import type {
   ContentEditorSegmentIntelligence,
 } from "@/packages/strings/describing-strings/string-types";
 import { ContentEditorAddToGlossaryStore } from "@/packages/content-editor/using-glossaries/add-to-glossary-store";
+import { AiSuggestionStore } from "@/packages/content-editor/suggesting-translations/suggestion-store";
 
 export class ContentEditorIntelligenceStore {
   formatChecks: ContentEditorFormatCheck[] = [];
@@ -28,13 +29,15 @@ export class ContentEditorIntelligenceStore {
 
   concordanceLoadingSegmentId: string | null = null;
   isLoadingVisualContext = false;
-  isGeneratingAiRecommendation = false;
   isRunningFormatChecks = false;
   isValidating = false;
   formatCheckLoadingSegmentIds = new Set<string>();
 
   /** What is typed in the form that adds a concept to a glossary. */
   readonly addToGlossary = new ContentEditorAddToGlossaryStore();
+
+  /** The AI suggestions people wait for, and those on screen. */
+  readonly aiSuggestions = new AiSuggestionStore();
 
   constructor() {
     // Server snapshots and check results are replaced whole, never changed in place, so
@@ -48,6 +51,7 @@ export class ContentEditorIntelligenceStore {
         fileIntelligence: observableRef,
         bySegment: observableShallow,
         addToGlossary: false,
+        aiSuggestions: false,
       },
       { autoBind: true },
     );
@@ -82,7 +86,7 @@ export class ContentEditorIntelligenceStore {
     this.segmentFormatChecks = {};
     this.bySegment = {};
     this.isValidating = false;
-    this.isGeneratingAiRecommendation = false;
+    this.aiSuggestions.reset();
     this.isRunningFormatChecks = false;
     this.isLoadingVisualContext = false;
   }
@@ -130,10 +134,6 @@ export class ContentEditorIntelligenceStore {
 
   setValidating(validating: boolean) {
     this.isValidating = validating;
-  }
-
-  setGeneratingAiRecommendation(generating: boolean) {
-    this.isGeneratingAiRecommendation = generating;
   }
 
   setRunningFormatChecks(running: boolean) {

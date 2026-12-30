@@ -114,6 +114,7 @@ go_library(
         "//internal/i18n/segmentvalidate",
         "//internal/keymeta",
         "//internal/languagelog",
+        "//internal/memoryentries",
         "//internal/memoryimport",
         "//internal/nativejob",
         "//internal/nativeproject",

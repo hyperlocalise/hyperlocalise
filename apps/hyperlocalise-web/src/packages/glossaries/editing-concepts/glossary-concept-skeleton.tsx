@@ -12,7 +12,10 @@
  */
 import { Box } from "@/components/ui/layout/box";
 import { Grid } from "@/components/ui/layout/grid";
+import { Column } from "@/components/ui/layout/column";
+import { Columns } from "@/components/ui/layout/columns";
 import { Row } from "@/components/ui/layout/row";
+import { Rows } from "@/components/ui/layout/rows";
 import { Skeleton } from "@/components/ui/skeleton";
 
 /** The page of a concept while it loads. */
@@ -28,33 +31,12 @@ export function GlossaryConceptSkeleton() {
       spacing="3u"
       aria-busy="true"
     >
-      <Skeleton shape="round" height={4} width={32} />
-      <Box
-        tagName="section"
-        display="grid"
-        spacing="3u"
-        borderRadius="medium"
-        border="standard"
-        padding="2u"
-      >
-        <Box display="grid" spacing="1u">
-          <Skeleton height={8} width={64} maxWidth="full" />
-          <Skeleton height={4} width={40} />
-        </Box>
-        <div className="grid min-h-[36rem] gap-5 lg:grid-cols-[minmax(13rem,0.6fr)_minmax(0,1.8fr)]">
-          <div className="grid content-start gap-4 border-b border-border pb-5 lg:border-e lg:border-b-0 lg:pe-5 lg:pb-0">
-            <Skeleton height={4} width={24} />
-            <Skeleton height={9} width="full" />
-            <Skeleton height={4} width={20} />
-            <Skeleton height={9} width="full" />
-            <Skeleton height={4} width={24} />
-            <Skeleton height={28} width="full" />
-            <Skeleton height={4} width={28} />
-            <Skeleton height={24} width="full" />
-          </div>
-          <div className="grid content-start gap-4">
+      <Skeleton height={8} width={64} maxWidth="full" />
+      <Columns spacing="4u" collapseBelow="large">
+        <Column width="fluid">
+          <Rows spacing="2u">
             <Row spacing="1.5u" alignX="spaceBetween" alignY="center" width="auto">
-              <Skeleton height={9} width="full" maxWidth={96} />
+              <Skeleton height={9} width="full" />
               <Skeleton height={9} width={28} />
             </Row>
             {Array.from({ length: 2 }).map((_, index) => (
@@ -83,16 +65,19 @@ export function GlossaryConceptSkeleton() {
                 </Box>
               </Box>
             ))}
-          </div>
-        </div>
-        <Box display="flex" alignX="spaceBetween" border="top" paddingTop="2u">
-          <Skeleton height={9} width={28} />
-          <Row spacing="1u" width="auto">
-            <Skeleton height={9} width={20} />
-            <Skeleton height={9} width={20} />
-          </Row>
-        </Box>
-      </Box>
+          </Rows>
+        </Column>
+        <Column width="19rem">
+          <Rows spacing="2u">
+            <Skeleton height={4} width={20} />
+            <Skeleton height={9} width="full" />
+            <Skeleton height={4} width={24} />
+            <Skeleton height={28} width="full" />
+            <Skeleton height={4} width={28} />
+            <Skeleton height={24} width="full" />
+          </Rows>
+        </Column>
+      </Columns>
     </Box>
   );
 }

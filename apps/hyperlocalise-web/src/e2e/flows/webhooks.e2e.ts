@@ -41,6 +41,7 @@ import {
   makeRetryDue,
   openAddEndpointDialog,
   openRecentDeliveries,
+  pickFromEndpointMenu,
   openWebhookInbox,
   openWebhooksPage,
   readDeliveries,
@@ -192,9 +193,7 @@ describe("outgoing webhooks", () => {
       const inbox = await openWebhookInbox([{ status: 204 }, { status: 500 }]);
       const endpoint = await addWebhookEndpoint(owner, { url: inbox.url });
       await openWebhooksPage(page, owner);
-      const sendTest = page.getByRole("button", { name: uiText(messages.sendTest), exact: true });
-
-      await sendTest.click({ timeout: UI_TIMEOUT_MS });
+      await pickFromEndpointMenu(page, messages.sendTest);
       await waitForDone(page, messages.testSucceeded);
       const [webhook, ...more] = await readWebhooks(inbox);
       expect(more).toEqual([]);
@@ -230,7 +229,7 @@ describe("outgoing webhooks", () => {
       ).toBe(0);
 
       // The receiver breaks. The page gives the reason, and the test is not tried again.
-      await sendTest.click({ timeout: UI_TIMEOUT_MS });
+      await pickFromEndpointMenu(page, messages.sendTest);
       await expectTestFailed(page, "http_500");
       const [failed] = await readDeliveries(endpoint.id);
       expect(failed).toMatchObject({
@@ -413,7 +412,9 @@ describe("outgoing webhooks", () => {
       expectSignedWith(original, [first]);
 
       await openWebhooksPage(page, owner);
+      await pickFromEndpointMenu(page, messages.rotateSecret);
       await page
+        .getByRole("alertdialog", { name: uiText(messages.rotateTitle) })
         .getByRole("button", { name: uiText(messages.rotateSecret), exact: true })
         .click({ timeout: UI_TIMEOUT_MS });
       const second = await takeShownSecret(page);
@@ -502,9 +503,7 @@ describe("outgoing webhooks", () => {
       // Only looking the name up shows where it leads, which the app does each time it sends.
       expect(await change(NAME_WITH_PRIVATE_ADDRESS)).toMatchObject({ status: 200 });
       await openWebhooksPage(page, owner);
-      await page
-        .getByRole("button", { name: uiText(messages.sendTest), exact: true })
-        .click({ timeout: UI_TIMEOUT_MS });
+      await pickFromEndpointMenu(page, messages.sendTest);
       await expectTestFailed(page, "unsafe_url");
       const blocked = { attemptCount: 1, lastError: "unsafe_url", lastResponseStatus: null };
       expect(await readOnlyDelivery(endpoint.id)).toMatchObject({
@@ -568,9 +567,7 @@ describe("outgoing webhooks", () => {
       await page
         .getByText(uiText(messages.statusAutoDisabled), { exact: true })
         .waitFor({ state: "visible", timeout: UI_TIMEOUT_MS });
-      await page
-        .getByRole("button", { name: uiText(messages.enableEndpoint), exact: true })
-        .click();
+      await pickFromEndpointMenu(page, messages.enableEndpoint);
       await vi.waitFor(
         async () => {
           expect(await readWebhookEndpoint(endpoint.id)).toMatchObject({

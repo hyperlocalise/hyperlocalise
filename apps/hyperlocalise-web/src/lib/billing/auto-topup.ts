@@ -14,6 +14,7 @@ import { z } from "zod";
 
 import { getAutumnApiUrl } from "@/lib/billing/autumn-config";
 import { autumnFeatureIds, autumnPlanIds } from "@/lib/billing/autumn-ids";
+import { env } from "@/lib/env";
 import { createLogger } from "@/lib/log";
 
 const logger = createLogger("auto-topup");
@@ -162,6 +163,8 @@ export async function autoTopupIsComing(
   secretKey: string,
   signal?: AbortSignal,
 ): Promise<boolean> {
+  // Nothing would turn it off when each top-up fails, and AI work would go on unpaid.
+  if (!env.AUTUMN_WEBHOOK_SECRET) return false;
   try {
     const customer = await readCustomer(organizationId, secretKey, signal);
     return customer !== null && willTopUp(customer);

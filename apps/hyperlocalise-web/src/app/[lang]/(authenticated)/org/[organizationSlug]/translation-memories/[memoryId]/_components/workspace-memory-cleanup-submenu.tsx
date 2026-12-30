@@ -16,6 +16,7 @@ import { observer } from "mobx-react-lite";
 import { useQuery } from "@tanstack/react-query";
 import { useIntl } from "react-intl";
 
+import { OrgNavLink } from "@/components/app-shell/org-nav-link";
 import { useGoSvcClient } from "@/lib/go-svc/use-go-svc-client";
 import {
   MemoryCleanupSubmenu,
@@ -79,6 +80,11 @@ export const WorkspaceMemoryCleanupSubmenu = observer(function WorkspaceMemoryCl
       }}
       canDelete={canDelete}
       onReviewDrafts={() => updateState({ reviewStatus: "pending", sameAsSource: undefined })}
+      differingTextsLink={
+        canReview ? (
+          <OrgNavLink href={`/org/${organizationSlug}/translation-memories/${memoryId}/clean-up`} />
+        ) : undefined
+      }
       onDelete={(kind, count) =>
         store.requestCleanup({ kind, count, filters: CLEANUP_FILTERS[kind] })
       }

@@ -1,5 +1,5 @@
 {
-  "id": "7291eb8d-42a6-4677-b1de-021bbd4d0099",
+  "id": "a01072d2-e0f0-41a3-a3d5-95ddd88bb27f",
   "prevId": "cd1bedae-730c-4859-84eb-77c2fec65357",
   "version": "7",
   "dialect": "postgresql",
@@ -3610,13 +3610,6 @@
           "primaryKey": false,
           "notNull": true,
           "default": false
-        },
-        "live_preview_urls": {
-          "name": "live_preview_urls",
-          "type": "jsonb",
-          "primaryKey": false,
-          "notNull": true,
-          "default": "'[]'::jsonb"
         },
         "cat_grouping_revision": {
           "name": "cat_grouping_revision",
@@ -7402,6 +7395,115 @@
         }
       },
       "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {},
+      "isRLSEnabled": false
+    },
+    "public.memory_kept_translations": {
+      "name": "memory_kept_translations",
+      "schema": "",
+      "columns": {
+        "memory_id": {
+          "name": "memory_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "source_locale": {
+          "name": "source_locale",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "target_locale": {
+          "name": "target_locale",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "source_hash": {
+          "name": "source_hash",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "translations_hash": {
+          "name": "translations_hash",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "kept_by_user_id": {
+          "name": "kept_by_user_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "kept_at": {
+          "name": "kept_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        }
+      },
+      "indexes": {
+        "idx_memory_kept_translations_kept_by": {
+          "name": "idx_memory_kept_translations_kept_by",
+          "columns": [
+            {
+              "expression": "kept_by_user_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        }
+      },
+      "foreignKeys": {
+        "memory_kept_translations_memory_id_memories_id_fk": {
+          "name": "memory_kept_translations_memory_id_memories_id_fk",
+          "tableFrom": "memory_kept_translations",
+          "tableTo": "memories",
+          "columnsFrom": [
+            "memory_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        },
+        "memory_kept_translations_kept_by_user_id_users_id_fk": {
+          "name": "memory_kept_translations_kept_by_user_id_users_id_fk",
+          "tableFrom": "memory_kept_translations",
+          "tableTo": "users",
+          "columnsFrom": [
+            "kept_by_user_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "set null",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {
+        "memory_kept_translations_memory_id_source_locale_target_locale_source_hash_pk": {
+          "name": "memory_kept_translations_memory_id_source_locale_target_locale_source_hash_pk",
+          "columns": [
+            "memory_id",
+            "source_locale",
+            "target_locale",
+            "source_hash"
+          ]
+        }
+      },
       "uniqueConstraints": {},
       "policies": {},
       "checkConstraints": {},

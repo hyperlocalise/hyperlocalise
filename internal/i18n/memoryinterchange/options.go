@@ -172,7 +172,7 @@ func ImportMetadataJSON(candidate Candidate) []byte {
 type ExportFilter struct {
 	SourceLocale string
 	TargetLocale string
-	// ReviewStatus is approved, pending, rejected, or "" for every status.
+	// ReviewStatus is approved, pending, rejected, or "" for every status but archived.
 	ReviewStatus string
 	// AllProjectNames lets the export name every project of the memory's organization.
 	AllProjectNames bool
@@ -239,9 +239,12 @@ func exportWhere(memoryID string, filter ExportFilter) (string, []any) {
 		args = append(args, filter.TargetLocales)
 		where += ` and e.target_locale=any($` + strconv.Itoa(len(args)) + `::text[])`
 	}
-	if filter.ReviewStatus != "" {
+	switch {
+	case filter.ReviewStatus != "":
 		args = append(args, filter.ReviewStatus)
 		where += ` and e.review_status=$` + strconv.Itoa(len(args))
+	case filter.Matching == nil && filter.EntryIDs == nil:
+		where += ` and ` + memoryentries.NotArchivedSQL
 	}
 	return where, args
 }
