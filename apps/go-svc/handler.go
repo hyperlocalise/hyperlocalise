@@ -108,6 +108,7 @@ type handler struct {
 	publicMemory          *publicMemoryAPI
 	workspace             *workspaceAPI
 	reports               *reportingAPI
+	localisationAudits    *localisationAuditReadsAPI
 	autumn                *autumn.Client
 	deepAudits            deepAuditStarter
 	uxAudits              uxAuditStarter
@@ -234,6 +235,9 @@ func registerRoutes(mux *http.ServeMux, h *handler, verifier SessionVerifier) {
 	if h.reports != nil {
 		h.reports.register(mux, verifier)
 		h.reports.registerInternal(mux)
+	}
+	if h.localisationAudits != nil {
+		h.localisationAudits.registerInternal(mux)
 	}
 	if h.pipes != nil {
 		h.pipes.register(mux, verifier)

@@ -16,7 +16,6 @@ import { expect } from "storybook/test";
 import { LOCALISATION_AUDIT_CREDITS } from "@/lib/localisation-audit/credits/catalog";
 
 import {
-  localisationAuditProgressMswHandlers,
   localisationAuditRetryMswHandlers,
   localisationAuditUnlockMswHandlers,
 } from "./localisation-audit-msw-handlers";
@@ -57,6 +56,8 @@ const meta = {
     standing: localisationAuditStanding(publicAudit.score ?? 0),
     relatedScores: localisationAuditRelatedScores(),
     audit: publicAudit,
+    // Leaves a running audit as it is.
+    readAudit: () => new Promise(() => {}),
   },
 } satisfies Meta<typeof LocalisationAuditResultPage>;
 
@@ -184,11 +185,6 @@ export const ProgressCrawling: Story = {
     audit: crawlingAudit,
     standing: null,
   },
-  parameters: {
-    msw: {
-      handlers: localisationAuditProgressMswHandlers,
-    },
-  },
   play: async ({ canvas }) => {
     await expect(
       canvas.getByRole("heading", { name: "Auditing acme.example" }),
@@ -203,11 +199,6 @@ export const ProgressAnalyzing: Story = {
   args: {
     audit: analyzingAudit,
     standing: null,
-  },
-  parameters: {
-    msw: {
-      handlers: localisationAuditProgressMswHandlers,
-    },
   },
   play: async ({ canvas }) => {
     await expect(canvas.getAllByText("Analyzing").length).toBeGreaterThan(0);

@@ -20,7 +20,7 @@ import { LocalisationAuditPage } from "@/components/marketing/localisation-audit
 import { JsonLd } from "@/components/seo/json-ld";
 import { getIntlShape } from "@/lib/app-i18n/intl";
 import { DEFAULT_APP_LOCALE, normalizeAppLocale } from "@/lib/app-i18n/locales";
-import { listLocalisationAuditLeaderboard } from "@/lib/localisation-audit/store";
+import { listCachedLocalisationAuditLeaderboard } from "@/lib/localisation-audit/cached-scores";
 import { getLocalizedAlternates, localizedOpenGraph } from "@/lib/seo/localized-alternates";
 
 import { getLocalisationAuditRouteMetadata } from "./localisation-audit-route-metadata";
@@ -50,12 +50,8 @@ export async function generateMetadata({ params }: LocalisationAuditRouteProps):
 export default async function LocalisationAuditRoutePage({ params }: LocalisationAuditRouteProps) {
   const { lang } = await params;
   const locale = normalizeAppLocale(lang) ?? DEFAULT_APP_LOCALE;
-  let leaderboard: Awaited<ReturnType<typeof listLocalisationAuditLeaderboard>> = [];
-  try {
-    leaderboard = await listLocalisationAuditLeaderboard();
-  } catch {
-    leaderboard = [];
-  }
+  // Caught here, outside the cache, so that a failed read is not kept as an empty leaderboard.
+  const leaderboard = await listCachedLocalisationAuditLeaderboard().catch(() => []);
   const faqItems = getLocalisationAuditFaqItems(locale);
   return (
     <>
