@@ -904,6 +904,30 @@ code:not([dir]) {
   }
 }
 
+:root {
+  /* Links and focus rings on `bg-tooltip`. */
+  --tooltip-accent: oklch(90% 0.055 255);
+}
+
+/* Text and controls that lie straight on `bg-tooltip`. Use it with `dark`, for the light status
+   colours. A link is pale blue, and a ticked box or a progress bar is white. */
+.on-tooltip {
+  --foreground: var(--tooltip-foreground);
+  --muted-foreground: oklch(92% 0.012 262);
+  --subtle-foreground: oklch(88% 0.018 262);
+  --primary: var(--tooltip-accent);
+  --primary-solid: oklch(100% 0 0);
+  --primary-solid-hover: oklch(92% 0.012 262);
+  --primary-foreground: var(--tooltip);
+  --success: oklch(86% 0.16 148);
+  --warning: oklch(86% 0.13 75);
+  --destructive: oklch(87% 0.075 21);
+  --border: oklch(100% 0 0 / 0.3);
+  --muted: oklch(100% 0 0 / 0.18);
+  --ring: var(--tooltip-accent);
+  color: var(--foreground);
+}
+
 /* Shared page layers, bottom to top, and motion durations. */
 :root {
   --layer-notice: 35;

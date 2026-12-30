@@ -554,6 +554,7 @@ function Gallery({
             total={selectableIds.length}
             failure={downloadFailure}
             result={bulkResult}
+            note={downloadProgress}
             scope={total > items.length ? "loaded" : "list"}
             allSelected={allSelected}
             onSelectAll={() => setSelected(selectableIds, true)}
@@ -562,7 +563,6 @@ function Gallery({
             busy={bulkRun !== null}
             progress={matchTarget === null && deleteTarget === null ? bulkProgress : null}
           >
-            {downloadProgress}
             {canManage && selectedScreenshotIds.length > 0 ? (
               <SelectionBarAction
                 // oxlint-disable-next-line hyperlocalise/ai-button-cost -- Matching uses no AI credit.
