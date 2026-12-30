@@ -64,7 +64,7 @@ export const EasyPart: Story = {
     );
     await userEvent.click(canvas.getByRole("button", { name: "Archive 2 drafts" }));
     await expect(args.onArchiveDrafts).toHaveBeenCalled();
-    await expect(await canvas.findByText("2 drafts archived")).toBeVisible();
+    await waitFor(() => expect(canvas.getByText("2 drafts archived")).toBeVisible());
     await expect(args.onReload).toHaveBeenCalled();
   },
 };

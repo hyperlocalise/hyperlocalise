@@ -214,7 +214,6 @@ export function TextQuestion({
                 </Text>
               ) : null}
               <Rows spacing="0.5u">
-                {" "}
                 <Title tagName="h2" typographyRole="section-title" breakBehavior="anywhere">
                   {/* oxlint-disable-next-line hyperlocalise/no-raw-html -- Title takes no ref, and focus goes here. */}
                   <span ref={questionRef} tabIndex={-1} className="outline-none">
@@ -227,10 +226,11 @@ export function TextQuestion({
                 <Text size="small" tone="subtle">
                   <Reason text={text} choice={choice} />
                 </Text>
-              </Rows>{" "}
+              </Rows>
             </Rows>
             <RadioGroup
               variant="card"
+              animated={false}
               aria-label={intl.formatMessage(messages.translations)}
               value={kept}
               onValueChange={onMark}

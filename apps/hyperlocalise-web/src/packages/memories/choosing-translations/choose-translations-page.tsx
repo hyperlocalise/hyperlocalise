@@ -195,52 +195,58 @@ const Texts = observer(function Texts({
   return (
     <Rows spacing="2u">
       {failure.notice}
-      <Grid columns={{ base: 1, large: ["18rem", "fill"] }} spacing="3u">
-        <TextList
-          texts={texts}
-          total={total}
-          currentId={text?.id}
-          showsLanguage={summary.languages.length > 1}
-          onUndo={undo}
-          end={hasMore ? <Spinner aria-label={intl.formatMessage(messages.loadingMore)} /> : null}
-        />
-        {text ? (
-          <TextQuestion
-            text={text}
-            choice={store.choiceFor(text.id)}
-            marked={store.markedFor(text)}
-            byPointer={store.byPointer}
-            onMark={(choice) => store.mark(choice)}
-            onMoveMark={(step) => store.moveMark(text, step)}
-            onDecide={(choice, byPointer) => {
-              failure.clear();
-              controller.decide(texts, choice, byPointer);
-            }}
-            onSkip={store.canSkip(texts) ? (byPointer) => store.skip(texts, byPointer) : undefined}
+      <Box entrance="fade">
+        <Grid columns={{ base: 1, large: ["18rem", "fill"] }} spacing="3u">
+          <TextList
+            texts={texts}
+            total={total}
+            currentId={text?.id}
+            showsLanguage={summary.languages.length > 1}
+            onUndo={undo}
+            end={hasMore ? <Spinner aria-label={intl.formatMessage(messages.loadingMore)} /> : null}
           />
-        ) : hasMore ? (
-          <Skeleton height={320} width="full" />
-        ) : (
-          <Empty frame="outline">
-            <EmptyMedia>
-              <EmptyScene scene="rest" />
-            </EmptyMedia>
-            <EmptyHeader>
-              <EmptyTitle>
-                <FormattedMessage {...messages.doneTitle} />
-              </EmptyTitle>
-              <EmptyDescription>
-                <FormattedMessage {...messages.doneArchived} values={{ count: archived }} />
-              </EmptyDescription>
-            </EmptyHeader>
-            <EmptyContent>
-              <Button render={memoryLink}>
-                <FormattedMessage {...messages.backToMemory} />
-              </Button>
-            </EmptyContent>
-          </Empty>
-        )}
-      </Grid>
+          {text ? (
+            <TextQuestion
+              text={text}
+              choice={store.choiceFor(text.id)}
+              marked={store.markedFor(text)}
+              byPointer={store.byPointer}
+              onMark={(choice) => store.mark(choice)}
+              onMoveMark={(step) => store.moveMark(text, step)}
+              onDecide={(choice, byPointer) => {
+                failure.clear();
+                controller.decide(texts, choice, byPointer);
+              }}
+              onSkip={
+                store.canSkip(texts) ? (byPointer) => store.skip(texts, byPointer) : undefined
+              }
+            />
+          ) : hasMore ? (
+            <Skeleton height={320} width="full" />
+          ) : (
+            <Box entrance={store.byPointer ? "fade" : undefined}>
+              <Empty frame="outline">
+                <EmptyMedia>
+                  <EmptyScene scene="rest" />
+                </EmptyMedia>
+                <EmptyHeader>
+                  <EmptyTitle>
+                    <FormattedMessage {...messages.doneTitle} />
+                  </EmptyTitle>
+                  <EmptyDescription>
+                    <FormattedMessage {...messages.doneArchived} values={{ count: archived }} />
+                  </EmptyDescription>
+                </EmptyHeader>
+                <EmptyContent>
+                  <Button render={memoryLink}>
+                    <FormattedMessage {...messages.backToMemory} />
+                  </Button>
+                </EmptyContent>
+              </Empty>
+            </Box>
+          )}
+        </Grid>
+      </Box>
     </Rows>
   );
 });

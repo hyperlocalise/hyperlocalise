@@ -138,12 +138,19 @@ export function WorkspaceChooseTranslationsPage({
         let archived = 0;
         let archivedAt: string | null = null;
         for (;;) {
-          const { archive }: { archive: MemoryArchiveResult } = await save(
-            entries.archiveDifferingDrafts(organizationSlug, memoryId, {
-              targetLocale,
-              archivedAt: archivedAt ?? undefined,
-            }),
-          );
+          let archive: MemoryArchiveResult;
+          try {
+            ({ archive } = await save(
+              entries.archiveDifferingDrafts(organizationSlug, memoryId, {
+                targetLocale,
+                archivedAt: archivedAt ?? undefined,
+              }),
+            ));
+          } catch (error) {
+            // Undo still brings back what is archived, and the other drafts stay in the list.
+            if (archived > 0) return { archived, archivedAt };
+            throw error;
+          }
           archived += archive.archived;
           archivedAt ??= archive.archivedAt;
           if (!archive.hasMore) return { archived, archivedAt };
