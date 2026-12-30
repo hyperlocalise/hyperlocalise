@@ -482,16 +482,18 @@ type progressInput struct {
 
 // writeLocaleProgress records a locale_progress event when the locale's settled count has moved
 // at least one progress step since the last one, or reached every string. Strings held for people
-// are settled, but the event does not count them as translated. The caller holds the
+// are settled, but the event does not count them as translated. A string without a segment was
+// translated before the job, so it is settled too. The caller holds the
 // run's row lock, so counts never go backwards between events.
 func writeLocaleProgress(ctx context.Context, tx pgx.Tx, input progressInput) (int, error) {
-	var settled, held int
+	var unsettled, held int
 	if err := tx.QueryRow(ctx, `
-select count(*), count(*) filter (where status = 'held') from file_translation_segments
-where job_id = $1 and locale = $2 and status in ('prefilled', 'accepted', 'review', 'held')`,
-		input.JobID, input.Locale).Scan(&settled, &held); err != nil {
+select count(*) filter (where status <> 'held'), count(*) filter (where status = 'held') from file_translation_segments
+where job_id = $1 and locale = $2 and status in ('pending', 'failed', 'held')`,
+		input.JobID, input.Locale).Scan(&unsettled, &held); err != nil {
 		return 0, fmt.Errorf("count locale progress: %w", err)
 	}
+	settled := input.StringCount - unsettled
 	reported := map[string]int{}
 	if len(input.ReportedRaw) > 0 {
 		_ = json.Unmarshal(input.ReportedRaw, &reported)

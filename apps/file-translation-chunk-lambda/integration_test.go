@@ -170,6 +170,31 @@ func TestSettleAsksToSaveOnlyWhatAProjectCanTake(t *testing.T) {
 	}
 }
 
+// Strings that were translated before the job have no segment. They count as translated.
+func TestSettleCountsTheStringsThatWereAlreadyTranslated(t *testing.T) {
+	pool := integrationPool(t)
+	job := seedJob(t, pool)
+	mustExec(t, pool, `update file_translation_runs set string_count = 10 where job_id = $1`, job.jobID)
+	mustExec(t, pool, `insert into file_translation_segments (job_id, locale, key, status) values ($1, 'fr-FR', 'c', 'held')`, job.jobID)
+	store := &postgresStore{pool: pool}
+	for _, chunk := range []struct{ id, key string }{{job.chunkA, "a"}, {job.chunkB, "b"}} {
+		_, err := store.Settle(context.Background(), chunkOutcome{
+			JobID: job.jobID, ChunkID: chunk.id, Locale: "fr-FR", RunID: job.runID, Final: true, Decisions: []segmentDecision{accepted(chunk.key, "Bonjour")},
+		})
+		if err != nil {
+			t.Fatal(err)
+		}
+	}
+	var progress string
+	if err := pool.QueryRow(context.Background(), `select string_agg(payload->>'translatedCount' || '+' || (payload->>'heldCount') || '/' || (payload->>'totalCount'), ' ' order by payload->>'translatedCount')
+from job_events where job_id = $1 and type = 'locale_progress'`, job.jobID).Scan(&progress); err != nil {
+		t.Fatal(err)
+	}
+	if progress != "8+1/10 9+1/10" {
+		t.Fatalf("progress = %q", progress)
+	}
+}
+
 func TestSettleKeepsRetryFeedbackForTheNextDelivery(t *testing.T) {
 	pool := integrationPool(t)
 	job := seedJob(t, pool)

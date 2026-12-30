@@ -66,11 +66,14 @@ type prepareOutcome struct {
 	StringCount       int
 	LocaleCount       int
 	FailedLocaleCount int
-	ReusedCount       int
-	PendingCount      int
-	ExtractDuration   time.Duration
-	MatchDuration     time.Duration
-	CommitDuration    time.Duration
+	// KeptCount are the strings that were already translated, over every language. ReusedCount
+	// includes them.
+	KeptCount       int
+	ReusedCount     int
+	PendingCount    int
+	ExtractDuration time.Duration
+	MatchDuration   time.Duration
+	CommitDuration  time.Duration
 }
 
 // stageError is a transient failure: the message is delivered again, and on its last delivery
@@ -414,6 +417,7 @@ func (p *preparer) prepareClaimed(ctx context.Context, job jobRef, input fileJob
 		CommitDuration:    p.now().Sub(commitStarted),
 	}
 	for _, locale := range prepared {
+		outcome.KeptCount += locale.KeptCount
 		outcome.ReusedCount += locale.ReusedCount
 	}
 	return outcome, nil
@@ -445,14 +449,10 @@ type localeOutcome struct {
 	Err      error
 }
 
-// prepareLocales prepares each locale against the memory and the project, a few at a time, and
-// writes its segments. Matching shares one budget: locales started after it is spent match
+// prepareLocales prepares the strings each locale still needs against the memory, a few locales at a
+// time, and writes their segments. Matching shares one budget: locales started after it is spent match
 // exactly only.
 func (p *preparer) prepareLocales(ctx context.Context, in localesInput) []localeOutcome {
-	analysisEntries := make([]reportcapture.Entry, len(in.Entries))
-	for i, entry := range in.Entries {
-		analysisEntries[i] = reportcapture.Entry{Key: entry.Key, SourceText: entry.SourceText}
-	}
 	deadline := p.now().Add(p.matchBudget)
 	outcomes := make([]localeOutcome, len(in.Input.TargetLocales))
 	limit := make(chan struct{}, preparationParallelism(len(in.Entries)))
@@ -465,14 +465,14 @@ func (p *preparer) prepareLocales(ctx context.Context, in localesInput) []locale
 			limit <- struct{}{}
 			defer func() { <-limit }()
 			budget := max(deadline.Sub(p.now()), minLocaleMatchBudget)
-			outcomes[i] = p.prepareLocale(ctx, in, analysisEntries, locale, budget)
+			outcomes[i] = p.prepareLocale(ctx, in, locale, budget)
 		}()
 	}
 	wg.Wait()
 	return outcomes
 }
 
-func (p *preparer) prepareLocale(ctx context.Context, in localesInput, analysisEntries []reportcapture.Entry, locale string, budget time.Duration) localeOutcome {
+func (p *preparer) prepareLocale(ctx context.Context, in localesInput, locale string, budget time.Duration) localeOutcome {
 	started := p.now()
 	out := localeOutcome{Summary: localeSummary{Locale: locale}}
 	log := p.logger.With("locale", locale)
@@ -499,26 +499,18 @@ func (p *preparer) prepareLocale(ctx context.Context, in localesInput, analysisE
 		return out
 	}
 
-	segments := buildLocaleSegments(in.Entries, result, locale, in.GlossaryTerms, in.Patterns, in.Policy.StrictTerminology, in.Policy.AIFill)
+	segments := buildLocaleSegments(result, locale, in.GlossaryTerms, in.Patterns, in.Policy.StrictTerminology, in.Policy.AIFill)
 	for _, text := range segments.NotReused {
 		answercheck.Rejected{Flow: answercheck.FlowFileJob, Reason: text.Reason, Locale: locale, Key: text.Key}.Log(ctx, p.logger)
 	}
 
 	// Reports' match analysis is best effort, as captureAnalysis is in the web app.
 	scores := make(map[string]int, len(result.AnalysisScores))
-	for _, entry := range in.Entries {
-		if score, ok := result.AnalysisScores[entry.Key]; ok {
-			scores[entry.SourceText] = score
-		}
-	}
-	saved := make(map[string]struct{}, len(segments.SavedKeys))
-	for _, key := range segments.SavedKeys {
-		saved[key] = struct{}{}
-	}
-	toDo := make([]reportcapture.Entry, 0, len(analysisEntries)-len(saved))
-	for _, entry := range analysisEntries {
-		if _, ok := saved[entry.Key]; !ok {
-			toDo = append(toDo, entry)
+	toDo := make([]reportcapture.Entry, len(result.Strings))
+	for i, prefill := range result.Strings {
+		toDo[i] = reportcapture.Entry{Key: prefill.Key, SourceText: prefill.SourceText}
+		if score, ok := result.AnalysisScores[prefill.Key]; ok {
+			scores[prefill.SourceText] = score
 		}
 	}
 	if _, err := reportcapture.CaptureAnalysis(ctx, p.pool, reportcapture.AnalysisInput{
@@ -528,7 +520,7 @@ func (p *preparer) prepareLocale(ctx context.Context, in localesInput, analysisE
 		SourceLocale:   in.Input.SourceLocale,
 		TargetLocale:   locale,
 		Entries:        toDo,
-		SavedKeys:      segments.SavedKeys,
+		SavedKeys:      result.KeptKeys,
 		MemoryIDs:      in.MemoryIDs,
 		Scores:         scores,
 		WithoutMemory:  result.MatchingUnavailable,
@@ -536,7 +528,7 @@ func (p *preparer) prepareLocale(ctx context.Context, in localesInput, analysisE
 		log.WarnContext(ctx, "file_translation.prepare.analysis_failed", "error_code", errorKind(err))
 	}
 
-	memoryReused, matchingUnavailable := result.MemoryKeyCount, result.MatchingUnavailable
+	kept, memoryReused, matchingUnavailable := len(result.KeptKeys), result.MemoryKeyCount, result.MatchingUnavailable
 	suggested := map[string]int{}
 	for _, filled := range result.Strings {
 		if filled.MemoryEntryID != "" {
@@ -557,16 +549,19 @@ func (p *preparer) prepareLocale(ctx context.Context, in localesInput, analysisE
 	}
 	out.Summary = localeSummary{
 		Locale:       locale,
-		ReusedCount:  segments.ReusedCount,
+		SegmentCount: len(segments.Rows),
+		KeptCount:    kept,
+		ReusedCount:  kept + segments.ReusedCount,
 		PendingCount: segments.PendingCount,
 		HeldCount:    segments.HeldCount,
-		SettledCount: segments.SettledCount,
+		SettledCount: kept + segments.SettledCount,
 	}
 	out.Feedback = segments.Feedback
 	log.InfoContext(ctx, "file_translation.prepare.locale_prepared",
 		"strings", len(in.Entries),
+		"kept", kept,
 		"memory_reused", memoryReused,
-		"reused", segments.ReusedCount,
+		"reused", kept+segments.ReusedCount,
 		"pending", segments.PendingCount,
 		"held", segments.HeldCount,
 		"matching_unavailable", matchingUnavailable,

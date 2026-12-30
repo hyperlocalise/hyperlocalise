@@ -62,6 +62,7 @@ go_integration_test(
         "handler_test.go",
         "integration_test.go",
         "plan_test.go",
+        "saved-translations_benchmark_test.go",
     ],
     embed = [":file-translation-prepare-lambda_lib"],
     deps = [

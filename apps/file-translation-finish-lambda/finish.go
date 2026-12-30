@@ -40,7 +40,11 @@ type finishResult struct {
 	OutputCount       int
 	FailedLocaleCount int
 	// IncompleteCount is how many of the failed locales have a file all the same.
-	IncompleteCount    int
+	IncompleteCount int
+	// KeptCount are the strings that were translated before the job, and LostCount those of them
+	// that have no translation any more.
+	KeptCount          int
+	LostCount          int
 	PersistedCount     int
 	ProjectMatchedKeys int
 	UnmatchedValues    int
@@ -60,6 +64,8 @@ func (r finishResult) fields() []any {
 		"output_count", r.OutputCount,
 		"failed_locale_count", r.FailedLocaleCount,
 		"incomplete_count", r.IncompleteCount,
+		"kept_count", r.KeptCount,
+		"lost_count", r.LostCount,
 		"persisted_count", r.PersistedCount,
 		"project_matched_key_count", r.ProjectMatchedKeys,
 		"unmatched_value_count", r.UnmatchedValues,
@@ -88,6 +94,19 @@ func (h *finishHandler) finish(ctx context.Context, log *slog.Logger, run runSta
 	if err != nil {
 		return result, inPhase("load", err)
 	}
+	kept := 0
+	for _, locale := range targets {
+		if slices.Contains(plan.FailedLocales, locale) {
+			continue
+		}
+		counts := progress[locale]
+		counts.Kept = max(run.StringCount-counts.Total, 0)
+		counts.Total += counts.Kept
+		counts.Settled += counts.Kept
+		progress[locale] = counts
+		kept += counts.Kept
+	}
+	result.KeptCount = kept
 	failedLocales := []string{}
 	failures := map[string]joblifecycle.LocaleFailure{}
 	for _, locale := range targets {
@@ -134,7 +153,7 @@ func (h *finishHandler) finish(ctx context.Context, log *slog.Logger, run runSta
 	}
 	// Results that reach none of the file's project strings leave the editor at 0%, so the job
 	// fails instead of reporting success.
-	if persisted.projectAccepted > 0 && persisted.matchedKeys == 0 {
+	if persisted.projectAccepted > 0 && persisted.matchedKeys == 0 && kept == 0 {
 		log.WarnContext(ctx, "file_translation.finish.project_write_back_failed",
 			"accepted_count", persisted.projectAccepted, "used_import_settings", len(plan.ImportSettings) > 0)
 		return h.failJob(ctx, run, result, joblifecycle.CodeProjectWriteBackFailed, projectWriteBackFailedMessage, nil)
@@ -148,9 +167,22 @@ func (h *finishHandler) finish(ctx context.Context, log *slog.Logger, run runSta
 		if failed && !joblifecycle.AllowsIncompleteFile(failure.Counts.Total(), progress[locale].Total) {
 			continue
 		}
-		rows, err := h.store.RenderEntries(ctx, run.JobID, locale)
+		rows, err := h.store.RenderEntries(ctx, run, locale)
 		if err != nil {
 			return result, inPhase("render", err)
+		}
+		// A translation that was removed or rejected during the job leaves its string to people.
+		lost := 0
+		for _, row := range rows {
+			if row.Lost {
+				lost++
+			}
+		}
+		if lost > 0 {
+			counts := progress[locale]
+			counts.Held += lost
+			progress[locale] = counts
+			result.LostCount += lost
 		}
 		content, unmatched, err := renderLocale(sourceFilename, source.Content, run.SourceLocale, locale, rows)
 		if err != nil {

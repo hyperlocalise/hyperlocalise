@@ -4,9 +4,11 @@
 // It is a port of the web app's file job code: the prepare side of
 // src/workflows/steps/file-translation-pipeline.ts (preparePipelineLocaleStep),
 // src/lib/translation/file-locale-memory.ts and file-memory.ts (memory reuse),
-// src/lib/projects/translations/plan-file-pretranslation.ts and the project translation service's
-// loadAsPrefilledEntries; and the persist side, persistFileJobTranslations and
+// and src/lib/projects/translations/plan-file-pretranslation.ts; and the persist side, persistFileJobTranslations and
 // persistFileTranslationMemoryEntries. Keep the two in step.
+//
+// Unlike the web app, a job here does not load the strings that are already translated: it finds the
+// untranslated ones and works on those alone (LoadUntranslated).
 //
 // Only key-value formats are handled: the HTML copy-source prefills the web app also plans are
 // not. Nothing here logs customer text, keys or names.
@@ -37,11 +39,11 @@ type TxDB interface {
 // PROJECT_TRANSLATION_WRITE_BATCH_SIZE and FILE_TRANSLATION_MEMORY_WRITE_BATCH_SIZE.
 const WriteBatchSize = 500
 
-// The origin of a string's starting text, as file_translation_segments.origin stores it.
+// The origin of a string's starting text, as file_translation_segments.origin stores it. Jobs no
+// longer write OriginProject: a string the project has translated gets no segment.
 const (
 	OriginMemory  = "memory"
 	OriginProject = "project"
-	OriginCopy    = "copy"
 	OriginModel   = "model"
 	OriginSource  = "source"
 )
