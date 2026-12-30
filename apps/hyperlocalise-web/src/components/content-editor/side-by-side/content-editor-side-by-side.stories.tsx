@@ -398,9 +398,8 @@ export const ComfortableDensity: Story = {
       await canvas.findByText(segmentKeyText("dashboard.reviews.pending.card")),
     ).toBeInTheDocument();
     await expect(canvasElement.querySelector('[data-slot="row-toolbar"]')).toBeNull();
-    // Compact keeps this in the row menu.
     await expect(
-      (await canvas.findAllByRole("button", { name: /Generate AI suggestion/i })).length,
+      (await canvas.findAllByRole("button", { name: /AI suggestion/i })).length,
     ).toBeGreaterThan(0);
   },
 };
@@ -526,6 +525,82 @@ export const CompactKeepsRowHeight: Story = {
         ),
       );
       await expect(place()).toEqual(closed);
+    });
+  },
+};
+
+const suggestionWritten: { resolve: () => void } = { resolve: () => undefined };
+
+/** A string without a suggestion yet, whose AI answers when the story says so. */
+const askingForSuggestion = {
+  ...sideBySideArgs,
+  initialState: {
+    ...createSideBySideState(),
+    intelligence: { ...contentEditorIntelligenceFixture, aiSuggestion: undefined },
+    segmentIntelligence: undefined,
+  },
+  services: {
+    ...sideBySideArgs.services,
+    generateAiRecommendation: async () => {
+      await new Promise<void>((resolve) => (suggestionWritten.resolve = resolve));
+      return sideBySideArgs.services.generateAiRecommendation();
+    },
+  },
+} satisfies Story["args"];
+
+/**
+ * From asking for an AI suggestion to using it and taking it back. The card floats over the next
+ * rows, and waits while people type.
+ */
+export const CompactAiSuggestion: Story = {
+  args: askingForSuggestion,
+  decorators: CompactDensity.decorators,
+  play: async ({ canvasElement, step }) => {
+    const canvas = within(canvasElement);
+    await waitFor(() => expect(sideBySideRows(canvasElement).length).toBeGreaterThan(1));
+    const place = () =>
+      sideBySideRows(canvasElement).map((row) => Math.round(row.getBoundingClientRect().top));
+    const field = () => canvas.findByRole("textbox", { name: "Target translation" });
+    const card = () => canvas.findByRole("group", { name: "AI suggestion" });
+    await field();
+    const before = place();
+
+    await step("Ask", async () => {
+      await userEvent.click(await canvas.findByRole("button", { name: "Generate AI suggestion" }));
+      await expect(await card()).toHaveTextContent(/Writing the Vietnamese translation/);
+      await expect(place()).toEqual(before);
+    });
+
+    await step("Type while it is written", async () => {
+      await userEvent.click(await field());
+      await userEvent.keyboard("!");
+      suggestionWritten.resolve();
+      await within(await card()).findByRole("button", { name: /^Replace mine/ });
+      await expect(place()).toEqual(before);
+    });
+
+    await step("Close it, and open it again", async () => {
+      await userEvent.keyboard("{Escape}");
+      await waitFor(() =>
+        expect(canvas.queryByRole("group", { name: "AI suggestion" })).toBeNull(),
+      );
+      await userEvent.keyboard("{Alt>}0{/Alt}");
+      await card();
+    });
+
+    await step("Use it, and take it back", async () => {
+      const typed = (await field()).textContent!;
+      await userEvent.keyboard("{Alt>}0{/Alt}");
+      await waitFor(async () =>
+        expect(await field()).toHaveTextContent(
+          "Thẻ trên bảng điều khiển hiển thị số lượng đánh giá cần phê duyệt.",
+        ),
+      );
+      await expect(canvas.queryByRole("group", { name: "AI suggestion" })).toBeNull();
+      await expect(canvas.getByText("AI suggestion used")).toBeVisible();
+      await expect(place()).toEqual(before);
+      await userEvent.click(canvas.getByRole("button", { name: "Undo" }));
+      await waitFor(async () => expect((await field()).textContent).toBe(typed));
     });
   },
 };

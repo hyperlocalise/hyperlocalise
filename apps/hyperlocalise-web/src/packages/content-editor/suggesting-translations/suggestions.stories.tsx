@@ -22,11 +22,10 @@ import { SmallAiCostsContext } from "@/packages/ai/pricing-small-actions/small-a
 import type { ContentEditorSegmentIntelligence } from "@/packages/strings/describing-strings/string-types";
 
 import { ContentEditorEditorAiRecommendation } from "./ai-recommendation";
-import {
-  ContentEditorSideBySideAiSuggestion,
-  GenerateAiSuggestionButton,
-} from "./row-ai-suggestion";
+import { GenerateAiSuggestionButton } from "./row-ai-suggestion";
 import { ContentEditorSideBySideTmSuggestion } from "./row-memory-suggestion";
+import { StringSuggestionButton, StringSuggestionCard } from "./string-suggestion";
+import type { StringSuggestion } from "./use-string-suggestion";
 
 const EMPTY: ContentEditorSegmentIntelligence = { glossaryTerms: [] };
 const SUGGESTED: ContentEditorSegmentIntelligence = {
@@ -95,45 +94,87 @@ export const PlanWithoutAi: Story = {
         onGenerateAiRecommendation={fn()}
         upgradeButton={UPGRADE}
       />
-      <ContentEditorSideBySideAiSuggestion
-        intelligence={EMPTY}
-        isLoading={false}
-        onUseAiSuggestion={fn()}
-        upgradeButton={UPGRADE}
-      />
     </Rows>
   ),
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
-    await expect(canvas.getAllByRole("button", { name: "Upgrade" })).toHaveLength(2);
-    await expect(canvas.getAllByRole("button")).toHaveLength(2);
+    await expect(canvas.getAllByRole("button", { name: "Upgrade" })).toHaveLength(1);
+    await expect(canvas.getAllByRole("button")).toHaveLength(1);
   },
 };
 
-export const RowSuggestion: Story = {
+const ASKED: StringSuggestion = {
+  text: "",
+  reason: "",
+  matchCount: 3,
+  termCount: 1,
+  segment: {
+    targetText: "Diesen Arbeitsbereich für immer löschen?",
+    targetLocale: "de-DE",
+    maxLength: 80,
+  },
+  isUsed: false,
+  isOpen: true,
+  cost: sampleAiCost(0.004),
+  ask: fn(),
+  use: fn(),
+  close: fn(),
+  show: fn(),
+};
+const READY: StringSuggestion = {
+  ...ASKED,
+  text: "Diesen Arbeitsbereich dauerhaft löschen?",
+  reason: "“Dauerhaft” is the approved term for “permanently”.",
+};
+
+/** What one string shows from asking to using, as it stands in a Comfortable row. */
+export const StringSteps: Story = {
   render: () => (
-    <ContentEditorSideBySideAiSuggestion
-      intelligence={SUGGESTED}
-      isLoading={false}
-      onUseAiSuggestion={fn()}
-      onGenerateAiRecommendation={fn()}
-    />
+    <Rows spacing="2u">
+      {[
+        {
+          ...ASKED,
+          wait: { step: "lookingUp" as const, hasLookedUp: false, startedAt: Date.now() },
+        },
+        {
+          ...ASKED,
+          wait: { step: "writing" as const, hasLookedUp: true, startedAt: Date.now() - 12_000 },
+        },
+        READY,
+        { ...READY, segment: { ...READY.segment, targetText: READY.text }, isUsed: true },
+        { ...ASKED, failure: { message: "The model did not answer in time." } },
+        { ...ASKED, cost: sampleAiCost(0.004, 0) },
+      ].map((suggestion, index) => (
+        <Row key={index} spacing="1u" alignY="start">
+          <StringSuggestionButton suggestion={suggestion} size="icon-sm" />
+          <Box width="full" maxWidth="form">
+            <StringSuggestionCard suggestion={suggestion} placement="inline" />
+          </Box>
+        </Row>
+      ))}
+    </Rows>
   ),
-  play: async ({ canvasElement }) => {
-    const canvas = within(canvasElement);
-    await userEvent.click(canvas.getByRole("button"));
-    await expect(await canvas.findByText(SUGGESTED.aiSuggestion!)).toBeVisible();
+  play: async ({ canvas }) => {
+    const [lookingUp, writing, ready, same, failed, noCredit] = canvas.getAllByRole("group", {
+      name: "AI suggestion",
+    }) as HTMLElement[];
+    await expect(lookingUp).toHaveTextContent("Checking TM and glossary");
+    await expect(writing).toHaveTextContent("Checked TM and glossary: 3 matches, 1 term");
+    await expect(writing).toHaveTextContent("Writing the German (Germany) translation");
+    await expect(writing).toHaveTextContent("Taking longer than usual");
+    await expect(ready).toHaveTextContent("compared with yours");
+    await expect(within(ready!).getByRole("button", { name: /^Replace mine/ })).toBeVisible();
+    await expect(same).toHaveTextContent("same as your translation");
+    await expect(within(same!).queryByRole("button", { name: /^Replace/ })).toBeNull();
+    await expect(within(failed!).getByRole("button", { name: "Try again" })).toBeVisible();
+    await expect(noCredit).toHaveTextContent("No AI credit left until Jan 1");
+    await expect(within(noCredit!).queryByRole("button", { name: "Regenerate" })).toBeNull();
   },
 };
 
 export const RowStates: Story = {
   render: () => (
     <Rows spacing="2u">
-      <ContentEditorSideBySideAiSuggestion
-        intelligence={EMPTY}
-        isLoading
-        onUseAiSuggestion={fn()}
-      />
       <GenerateAiSuggestionButton onClick={fn()} />
       <ContentEditorSideBySideTmSuggestion
         match={{
@@ -195,23 +236,13 @@ export const NoAiCreditLeft: Story = {
           isLoading={false}
           onGenerateAiRecommendation={fn()}
         />
-        <ContentEditorSideBySideAiSuggestion
-          intelligence={EMPTY}
-          isLoading={false}
-          onUseAiSuggestion={fn()}
-          onGenerateAiRecommendation={fn()}
-          renderToolbar={(trigger) => (
-            <Row spacing="0.5u" alignY="center">
-              {trigger}
-            </Row>
-          )}
-        />
+        <GenerateAiSuggestionButton onClick={fn()} />
       </Rows>
     </SmallAiCostsContext>
   ),
   play: async ({ canvas }) => {
     await expect(canvas.getByRole("button", { name: "Get suggestion" })).toBeDisabled();
     await expect(canvas.getByRole("button", { name: "Generate AI suggestion" })).toBeDisabled();
-    await expect(canvas.getAllByText(/No AI credit left until Jan 1\./)).toHaveLength(2);
+    await expect(canvas.getAllByText(/No AI credit left until Jan 1/)).toHaveLength(2);
   },
 };

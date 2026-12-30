@@ -764,16 +764,10 @@ export async function readStringEvents(keyId: string) {
 
 /** Asks for the AI suggestion of a row that is open, and uses it once it is ready. */
 export async function takeAiSuggestion(page: Page, row: Locator, expected: string) {
-  // The compact grid has no room for the suggestion: the menu item changes once it is ready.
-  for (const message of [
-    suggestionsMessages.generateAiSuggestion,
-    translationActionsMessages.useAiSuggestion,
-  ]) {
-    await row
-      .getByRole("button", { name: uiText(contentEditorSegmentActionsMessages.triggerAria) })
-      .click();
-    await page.getByRole("menuitem", { name: uiText(message) }).click({ timeout: UI_TIMEOUT_MS });
-  }
+  await row.getByRole("button", { name: uiText(suggestionsMessages.generateAiSuggestion) }).click();
+  const card = row.getByRole("group", { name: uiText(suggestionsMessages.aiRecommendation) });
+  await card.getByText(expected).waitFor({ timeout: UI_TIMEOUT_MS });
+  await page.keyboard.press("Alt+0");
   const translationBox = row.getByRole("textbox").first();
   await vi.waitFor(async () => {
     const text = await translationBox.evaluate(

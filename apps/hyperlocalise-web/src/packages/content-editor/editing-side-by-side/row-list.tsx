@@ -77,6 +77,7 @@ import {
   groupSideBySidePluralForms,
   sideBySideListItemSegmentIds,
 } from "@/packages/content-editor/translating-plurals/plural-rows";
+import type { AiSuggestionStore } from "@/packages/content-editor/suggesting-translations/suggestion-store";
 
 const NO_FORMAT_CHECKS: ContentEditorFormatCheck[] = [];
 
@@ -333,15 +334,13 @@ export const ContentEditorSideBySideVirtualList = observer(
     isSavingDraft = false,
     isPostingComment = false,
     isLookingUpContext = false,
-    isAiSuggestionLoading = false,
+    aiSuggestions,
     isFormatChecksLoading = false,
     isImageBusy = false,
     isImageGenerating = false,
     generatingImageSegmentId,
     canUseAiRecommendation = false,
     focusedIntelligence = null,
-    aiRecommendationError,
-    aiRecommendationCreditExhausted = false,
     formatChecks = [],
     segmentFormatChecks,
     formatCheckLoadingSegmentIds,
@@ -397,15 +396,14 @@ export const ContentEditorSideBySideVirtualList = observer(
     isSavingDraft?: boolean;
     isPostingComment?: boolean;
     isLookingUpContext?: boolean;
-    isAiSuggestionLoading?: boolean;
+    /** The AI suggestions of the open file, each with its own string. */
+    aiSuggestions?: AiSuggestionStore;
     isFormatChecksLoading?: boolean;
     isImageBusy?: boolean;
     isImageGenerating?: boolean;
     generatingImageSegmentId?: string;
     canUseAiRecommendation?: boolean;
     focusedIntelligence?: ContentEditorSegmentIntelligence | null;
-    aiRecommendationError?: string;
-    aiRecommendationCreditExhausted?: boolean;
     formatChecks?: ContentEditorFormatCheck[];
     segmentFormatChecks?: Record<string, ContentEditorFormatCheck[]>;
     formatCheckLoadingSegmentIds?: ReadonlySet<string>;
@@ -700,7 +698,7 @@ export const ContentEditorSideBySideVirtualList = observer(
                 ref={virtualizer.measureElement}
                 data-index={virtualRow.index}
                 // Why a string is locked, a failure or a result floats from its row over the rows after it.
-                className="absolute top-0 start-0 w-full has-data-[slot=locked-note]:z-10 has-data-[slot=string-failure]:z-20 has-data-[slot=string-result]:z-30"
+                className="absolute top-0 start-0 w-full has-data-[slot=locked-note]:z-10 has-data-[slot=string-suggestion]:z-10 has-data-[slot=string-failure]:z-20 has-data-[slot=string-result]:z-30"
                 style={{ transform: `translateY(${virtualRow.start}px)` }}
                 onMouseDown={
                   onRowSelectGesture
@@ -748,7 +746,7 @@ export const ContentEditorSideBySideVirtualList = observer(
                     isSavingDraft={isSavingDraft && isFocused}
                     isPostingComment={isPostingComment}
                     isLookingUpContext={isLookingUpContext}
-                    isAiSuggestionLoading={isAiSuggestionLoading && isFocused}
+                    aiSuggestions={aiSuggestions}
                     isFormatChecksLoading={
                       (formatCheckLoadingSegmentIds?.has(segment.id) ?? false) ||
                       (isFormatChecksLoading && isFocused)
@@ -762,8 +760,6 @@ export const ContentEditorSideBySideVirtualList = observer(
                     })}
                     canUseAiRecommendation={canUseAiRecommendation}
                     intelligence={isFocused ? focusedIntelligence : null}
-                    aiRecommendationError={isFocused ? aiRecommendationError : undefined}
-                    aiRecommendationCreditExhausted={isFocused && aiRecommendationCreditExhausted}
                     formatChecks={
                       segmentFormatChecks?.[segment.id] ??
                       (isFocused ? formatChecks : NO_FORMAT_CHECKS)
