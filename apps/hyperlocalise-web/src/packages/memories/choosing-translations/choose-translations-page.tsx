@@ -180,7 +180,7 @@ const Texts = observer(function Texts({
         </EmptyHeader>
         <EmptyContent>
           <Button variant="outline" render={memoryLink}>
-            <FormattedMessage {...messages.backToMemory} />
+            <FormattedMessage {...messages.openMemory} />
           </Button>
         </EmptyContent>
       </Empty>
@@ -239,7 +239,7 @@ const Texts = observer(function Texts({
                 </EmptyHeader>
                 <EmptyContent>
                   <Button render={memoryLink}>
-                    <FormattedMessage {...messages.backToMemory} />
+                    <FormattedMessage {...messages.openMemory} />
                   </Button>
                 </EmptyContent>
               </Empty>

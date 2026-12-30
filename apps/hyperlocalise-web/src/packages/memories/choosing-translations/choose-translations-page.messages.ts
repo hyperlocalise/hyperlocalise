@@ -78,10 +78,10 @@ export const chooseTranslationsPageMessages = defineMessages({
     id: "eptaFH7I9i",
     description: "What people did, when no text is left. Entries are of a translation memory",
   },
-  backToMemory: {
-    defaultMessage: "Back to the translation memory",
-    id: "R71k1IIL0d",
-    description: "Button that goes back to the translation memory",
+  openMemory: {
+    defaultMessage: "Open the translation memory",
+    id: "U/7xGVFy66",
+    description: "Button that opens the translation memory",
   },
   decideFailed: {
     defaultMessage: "Couldn't save your choice for “{text}”",
