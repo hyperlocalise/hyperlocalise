@@ -23,14 +23,11 @@ import {
 } from "@/lib/localisation-audit/cached-scores";
 import { isValidDomainSlug } from "@/lib/localisation-audit/domain-slug";
 import { pickRelatedLocalisationAuditScores } from "@/lib/localisation-audit/related-scores";
-import {
-  isLocalisationAuditRetryable,
-  isLocalisationAuditRerunnable,
-  localisationAuditRerunAvailableAt,
-} from "@/lib/localisation-audit/store";
+import { localisationAuditPageView } from "@/lib/localisation-audit/page-view";
 import { getLocalizedAlternates, localizedOpenGraph } from "@/lib/seo/localized-alternates";
 
 import { getLocalisationAuditResultRouteMetadata } from "../localisation-audit-route-metadata";
+import { readLocalisationAuditAction } from "./actions";
 
 type LocalisationAuditResultRouteProps = {
   params: Promise<{ lang: string; domainSlug: string }>;
@@ -117,29 +114,8 @@ export default async function LocalisationAuditResultRoutePage({
       domainSlug={domainSlug}
       standing={standing}
       relatedScores={relatedScores}
-      audit={{
-        id: audit.id,
-        domainKey: audit.domainKey,
-        domainSlug: audit.domainSlug,
-        sourceUrl: audit.sourceUrl,
-        status: audit.status,
-        attemptNumber: audit.attemptNumber,
-        progressStage: audit.progressStage,
-        progressSnapshot:
-          audit.status === "queued" || audit.status === "running"
-            ? (audit.progressSnapshot ?? null)
-            : null,
-        score: audit.score,
-        teaser: audit.teaser,
-        report: publicReport ? audit.report : null,
-        unlocked: publicReport,
-        retryable: isLocalisationAuditRetryable(audit),
-        rerunnable: isLocalisationAuditRerunnable(audit),
-        rerunAvailableAt: localisationAuditRerunAvailableAt(audit)?.toISOString() ?? null,
-        errorCode: audit.errorCode,
-        errorMessage: audit.errorMessage,
-        completedAt: audit.completedAt?.toISOString() ?? null,
-      }}
+      audit={localisationAuditPageView(audit)}
+      readAudit={readLocalisationAuditAction}
     />
   );
 }

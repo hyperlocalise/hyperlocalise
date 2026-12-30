@@ -18,7 +18,7 @@ import {
 import type {
   LocalisationAuditLeaderboardEntry,
   LocalisationAuditStanding,
-} from "@/lib/localisation-audit/store";
+} from "@/lib/localisation-audit/scores";
 import type {
   LocalisationAuditCreditMethod,
   LocalisationAuditCreditResult,

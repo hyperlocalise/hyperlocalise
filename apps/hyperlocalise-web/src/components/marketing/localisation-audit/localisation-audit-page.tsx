@@ -25,7 +25,7 @@ import { Rows } from "@/components/ui/layout/rows";
 import { Box } from "@/components/ui/layout/box";
 import { Row } from "@/components/ui/layout/row";
 import { Text, TypographyH1, TypographyH2, TypographyP } from "@/components/ui/typography";
-import type { LocalisationAuditLeaderboardEntry } from "@/lib/localisation-audit/store";
+import type { LocalisationAuditLeaderboardEntry } from "@/lib/localisation-audit/scores";
 import { describeLocalisationAuditScoringModel } from "@/lib/localisation-audit/score-composition";
 import { scoreTone } from "@/lib/localisation-audit/score-tone";
 import { LOCALISATION_AUDIT_USER_AGENT } from "@/lib/localisation-audit/user-agent";

@@ -159,7 +159,7 @@ type localisationAuditLeaderboardEntry struct {
 	MethodologyVersion int     `json:"methodologyVersion"`
 }
 
-// leaderboard lists the scored audits, best first.
+// leaderboard lists the scored audits, best first, whichever scoring rules gave the score.
 func (api *localisationAuditReadsAPI) leaderboard(ctx context.Context) (any, error) {
 	rows, err := api.pool.Query(ctx, `
     select a.domain_key, a.domain_slug, a.score, a.teaser->'companyProfile'->>'name',

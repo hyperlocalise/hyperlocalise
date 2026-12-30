@@ -30,10 +30,9 @@ vi.mock("next/cache", () => ({
   },
 }));
 
-vi.mock("./store", async (importOriginal) => ({
-  ...(await importOriginal<typeof import("./store")>()),
-  listLocalisationAuditScoreCounts: countsMock,
-  listLocalisationAuditLeaderboard: leaderboardMock,
+vi.mock("./page-reads", () => ({
+  readLocalisationAuditScoreCounts: countsMock,
+  readLocalisationAuditLeaderboard: leaderboardMock,
 }));
 
 import {
@@ -85,7 +84,7 @@ describe("cached localisation audit scores", () => {
     ).toBeNull();
   });
 
-  it("returns the same leaderboard from the cache as from the database", async () => {
+  it("returns the same leaderboard from the cache as from go-svc", async () => {
     leaderboardMock.mockResolvedValue([
       {
         rank: 1,
@@ -105,16 +104,16 @@ describe("cached localisation audit scores", () => {
   });
 
   it("does not keep a failed read", async () => {
-    countsMock.mockRejectedValueOnce(new Error("database is down"));
+    countsMock.mockRejectedValueOnce(new Error("go-svc is down"));
     countsMock.mockResolvedValue([{ methodologyVersion: 2, score: 80, audits: 1 }]);
 
-    leaderboardMock.mockRejectedValueOnce(new Error("database is down"));
+    leaderboardMock.mockRejectedValueOnce(new Error("go-svc is down"));
     leaderboardMock.mockResolvedValue([]);
 
     const input = { score: 80, methodologyVersion: 2 };
-    await expect(getCachedLocalisationAuditStanding(input)).rejects.toThrow("database is down");
+    await expect(getCachedLocalisationAuditStanding(input)).rejects.toThrow("go-svc is down");
     expect(await getCachedLocalisationAuditStanding(input)).toMatchObject({ rank: 1, total: 1 });
-    await expect(listCachedLocalisationAuditLeaderboard()).rejects.toThrow("database is down");
+    await expect(listCachedLocalisationAuditLeaderboard()).rejects.toThrow("go-svc is down");
     expect(await listCachedLocalisationAuditLeaderboard()).toEqual([]);
   });
 });

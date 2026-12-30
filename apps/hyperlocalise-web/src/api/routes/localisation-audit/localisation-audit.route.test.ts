@@ -295,42 +295,6 @@ describe("localisation audit routes", () => {
     );
   });
 
-  it("returns the full report publicly for succeeded audits", async () => {
-    findBySlugMock.mockResolvedValue(succeededAudit());
-    const { createLocalisationAuditRoutes } = await import("./localisation-audit.route");
-    const routes = createLocalisationAuditRoutes();
-
-    const response = await routes.request("/example-com");
-    expect(response.status).toBe(200);
-    const body = await response.json();
-    expect(body.audit.unlocked).toBe(true);
-    expect(body.audit.report).toEqual(expect.objectContaining({ score: 82 }));
-  });
-
-  it("does not expose a prior score while an audit is blocked", async () => {
-    findBySlugMock.mockResolvedValue(
-      succeededAudit({
-        status: "blocked",
-        progressStage: "blocked",
-        errorCode: "crawl_blocked",
-        errorMessage: "This domain blocked the audit browser.",
-      }),
-    );
-    const { createLocalisationAuditRoutes } = await import("./localisation-audit.route");
-    const routes = createLocalisationAuditRoutes();
-
-    const response = await routes.request("/example-com");
-
-    expect(response.status).toBe(200);
-    const body = await response.json();
-    expect(body.audit.status).toBe("blocked");
-    expect(body.audit.score).toBeNull();
-    expect(body.audit.teaser).toBeNull();
-    expect(body.audit.unlocked).toBe(false);
-    expect(body.audit.report).toBeNull();
-    expect(body.audit.retryable).toBe(false);
-  });
-
   it("queues report email instead of unlocking immediately", async () => {
     findBySlugMock.mockResolvedValue(succeededAudit());
     upsertLeadMock.mockResolvedValue({

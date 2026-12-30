@@ -186,7 +186,7 @@ func TestLocalisationAuditLeaderboardAndCounts(t *testing.T) {
 	seedLocalisationAudit(t, pool, second, localisationAuditSeed{status: "succeeded", score: &low, teaser: `{"methodologyVersion":2}`, report: report, completedAt: &newer})
 	seedLocalisationAudit(t, pool, first, localisationAuditSeed{
 		status: "succeeded", score: &high, report: report, completedAt: &older,
-		teaser: `{"methodologyVersion":2,"companyProfile":{"name":"First","logoUrl":"https://first.example/logo.png"}}`,
+		teaser: `{"methodologyVersion":1,"companyProfile":{"name":"First","logoUrl":"https://first.example/logo.png"}}`,
 	})
 
 	var leaderboard struct {
@@ -196,7 +196,7 @@ func TestLocalisationAuditLeaderboardAndCounts(t *testing.T) {
 	require.GreaterOrEqual(t, len(leaderboard.Entries), 3)
 	name, logo := "First", "https://first.example/logo.png"
 	require.Equal(t, []localisationAuditLeaderboardEntry{
-		{DomainKey: first, DomainSlug: first, Score: high, CompanyName: &name, LogoURL: &logo, MethodologyVersion: 2},
+		{DomainKey: first, DomainSlug: first, Score: high, CompanyName: &name, LogoURL: &logo, MethodologyVersion: 1},
 		{DomainKey: second, DomainSlug: second, Score: low, MethodologyVersion: 2},
 		{DomainKey: third, DomainSlug: third, Score: low, MethodologyVersion: 1},
 	}, leaderboard.Entries[:3])
@@ -206,7 +206,7 @@ func TestLocalisationAuditLeaderboardAndCounts(t *testing.T) {
 	require.Subset(t, counts.Counts, []localisationAuditScoreCount{
 		{MethodologyVersion: 1, Score: low, Audits: 1},
 		{MethodologyVersion: 2, Score: low, Audits: 1},
-		{MethodologyVersion: 2, Score: high, Audits: 1},
+		{MethodologyVersion: 1, Score: high, Audits: 1},
 	})
 }
 

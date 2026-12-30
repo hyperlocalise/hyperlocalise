@@ -233,15 +233,6 @@ export const env = createEnv({
     /** Token OpenAI issues to verify our domain for the ChatGPT plugin directory. */
     OPENAI_APPS_CHALLENGE_TOKEN: z.string().trim().min(1).optional(),
 
-    /**
-     * The public localisation audit pages read from go-svc instead of the database. Turn it on only
-     * after go-svc serves `/internal/localisation-audits/`.
-     */
-    LOCALISATION_AUDIT_GO_SVC_READS_ENABLED: z
-      .enum(["true", "false"])
-      .default("false")
-      .transform((value) => value === "true"),
-
     /** Adds the Zernio paid ads tools to the hosted MCP server. Automations do not need it. */
     MCP_ZERNIO_TOOLS_ENABLED: z
       .enum(["true", "false"])
@@ -519,7 +510,6 @@ export const env = createEnv({
     MCP_ALLOW_DYNAMIC_REGISTRATION:
       process.env.MCP_ALLOW_DYNAMIC_REGISTRATION ?? (isTestEnv ? "true" : "false"),
     OPENAI_APPS_CHALLENGE_TOKEN: process.env.OPENAI_APPS_CHALLENGE_TOKEN,
-    LOCALISATION_AUDIT_GO_SVC_READS_ENABLED: process.env.LOCALISATION_AUDIT_GO_SVC_READS_ENABLED,
     MCP_ZERNIO_TOOLS_ENABLED: process.env.MCP_ZERNIO_TOOLS_ENABLED,
     MCP_TOKEN_LIFETIME_MINUTES: process.env.MCP_TOKEN_LIFETIME_MINUTES,
     MCP_REFRESH_TOKEN_LIFETIME_DAYS: process.env.MCP_REFRESH_TOKEN_LIFETIME_DAYS,

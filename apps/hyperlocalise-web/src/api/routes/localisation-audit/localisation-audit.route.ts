@@ -219,28 +219,6 @@ export function createLocalisationAuditRoutes(options: LocalisationAuditRouteOpt
         claim.outcome === "created" ? 201 : 200,
       );
     })
-    .get("/:domainSlug", async (c) => {
-      const domainSlug = c.req.param("domainSlug");
-      if (!isValidDomainSlug(domainSlug)) {
-        return badRequestResponse(c, "invalid_domain_slug", "Domain slug is invalid");
-      }
-
-      const found = await findLocalisationAuditBySlug(domainSlug);
-      if (!found) {
-        return notFoundResponse(c, "localisation_audit_not_found");
-      }
-
-      const audit = asPublishedLocalisationAudit(found);
-      const publicReport = audit.status === "succeeded";
-
-      return c.json({
-        audit: {
-          ...publicAuditView(audit),
-          unlocked: publicReport,
-          report: publicReport ? audit.report : null,
-        },
-      });
-    })
     .post("/:domainSlug/unlock", async (c) => {
       const botRejection = await rejectLocalisationAuditBot(c);
       if (botRejection) return botRejection;

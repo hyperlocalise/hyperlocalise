@@ -1,28 +1,16 @@
 import { beforeEach, describe, expect, it, vi } from "vite-plus/test";
 
-const { envMock, fetchMock, findMock, slugsMock } = vi.hoisted(() => ({
+const { envMock, fetchMock } = vi.hoisted(() => ({
   envMock: {
-    LOCALISATION_AUDIT_GO_SVC_READS_ENABLED: true,
     NEXT_PUBLIC_API_BASE_URL: "https://go-svc.example",
     WORKOS_COOKIE_PASSWORD: "a".repeat(32),
   },
   fetchMock: vi.fn(),
-  findMock: vi.fn(),
-  slugsMock: vi.fn(),
 }));
 
 vi.mock("@/lib/env", () => ({ env: envMock }));
-vi.mock("./store", async (importOriginal) => ({
-  ...(await importOriginal<typeof import("./store")>()),
-  findLocalisationAuditBySlug: findMock,
-  listCompletedLocalisationAuditSlugs: slugsMock,
-}));
 
-import {
-  readLocalisationAuditForPage,
-  readLocalisationAuditLeaderboard,
-  readLocalisationAuditSitemap,
-} from "./page-reads";
+import { readLocalisationAuditForPage, readLocalisationAuditLeaderboard } from "./page-reads";
 
 const report = { score: 82, pages: [{ status: 200 }] };
 const record = {
@@ -49,10 +37,9 @@ const record = {
 beforeEach(() => {
   vi.resetAllMocks();
   vi.stubGlobal("fetch", fetchMock);
-  envMock.LOCALISATION_AUDIT_GO_SVC_READS_ENABLED = true;
 });
 
-describe("reads from go-svc", () => {
+describe("localisation audit page reads", () => {
   it("asks for the audit with the service token", async () => {
     fetchMock.mockResolvedValue(Response.json({ audit: record }));
 
@@ -60,7 +47,6 @@ describe("reads from go-svc", () => {
     const [url, init] = fetchMock.mock.calls[0]!;
     expect(url).toBe("https://go-svc.example/internal/localisation-audits/by-slug/acme-example");
     expect(new Headers(init.headers).get("X-Go-Svc-Research-Token")).toBeTruthy();
-    expect(findMock).not.toHaveBeenCalled();
   });
 
   it("has no audit for a slug go-svc does not know", async () => {
@@ -114,38 +100,6 @@ describe("reads from go-svc", () => {
     expect(await readLocalisationAuditLeaderboard()).toEqual([
       { ...entry, rank: 1, companyName: "Acme", logoUrl: "https://a.example/logo.png" },
       { ...entry, rank: 2, companyName: null, logoUrl: null },
-    ]);
-  });
-});
-
-describe("reads from the database", () => {
-  beforeEach(() => {
-    envMock.LOCALISATION_AUDIT_GO_SVC_READS_ENABLED = false;
-  });
-
-  it("gives the same record as go-svc, without the workspace that claimed the audit", async () => {
-    findMock.mockResolvedValue({
-      ...record,
-      statusUpdatedAt: new Date(record.statusUpdatedAt),
-      completedAt: new Date(record.completedAt),
-      createdAt: new Date(record.createdAt),
-      updatedAt: new Date(record.updatedAt),
-      organizationId: "org-1",
-      linkedDomainId: "domain-1",
-      workflowRunId: "run-1",
-    });
-
-    expect(await readLocalisationAuditForPage("acme-example")).toEqual(record);
-    expect(fetchMock).not.toHaveBeenCalled();
-  });
-
-  it("gives the sitemap dates as text", async () => {
-    slugsMock.mockResolvedValue([
-      { domainSlug: "acme-example", completedAt: new Date(record.completedAt) },
-    ]);
-
-    expect(await readLocalisationAuditSitemap()).toEqual([
-      { domainSlug: "acme-example", completedAt: record.completedAt },
     ]);
   });
 });

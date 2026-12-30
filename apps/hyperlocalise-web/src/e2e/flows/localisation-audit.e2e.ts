@@ -165,7 +165,7 @@ describe("localisation audit", () => {
       );
   });
 
-  // @journey connect.audit > connect.audit.mistakes > connect.audit.email > connect.audit.list > connect.audit.claim
+  // @journey connect.audit > connect.audit.mistakes > connect.audit.email > connect.audit.claim
   it(
     "names the mistakes of a site, sends a summary by email, and leads to claiming the domain",
     async () => {
@@ -214,16 +214,7 @@ describe("localisation audit", () => {
       for (const [title] of mistakes) {
         expect(await page.content()).toContain(title);
       }
-      const answer = await page.request.get(e2eUrl(`/api/localisation-audit/${audit.domainSlug}`));
-      expect(await answer.text()).not.toContain(email);
       expect(await page.content()).not.toContain(email);
-
-      // The list of sites has the report's score.
-      await openPage(page, "/en/localisation-audit", "page-localisation-audit");
-      const listed = page.locator(`#leaderboard a[href="${reportPath(domain)}"]`);
-      expect(
-        await listed.getByRole("meter", { includeHidden: true }).getAttribute("aria-valuenow"),
-      ).toBe(String(audit.score));
 
       // A second look on the same day opens the same report.
       await askForAudit(page, `http://${domain}/fr/`);
@@ -386,10 +377,7 @@ describe("localisation audit", () => {
       expect(await startAudit(page, `https://${domain}`)).toBe(201);
       await waitForStatus(domain, "succeeded");
       const audit = (await readAudit(domain))!;
-      await page.goto(e2eUrl(reportPath(domain)));
-      await page.getByText(result.fixFirstHeading).first().waitFor(LOADED);
-      expect(await page.getByText(result.scoreLegacyMethodology).count()).toBe(0);
-
+      // Changed before the first visit, because a visited report is kept until the next run.
       const twoDaysAgo = new Date(Date.now() - 2 * LOCALISATION_AUDIT_RERUN_MS);
       await db
         .update(localisationAudits)
@@ -400,7 +388,7 @@ describe("localisation audit", () => {
           lastAttemptAt: twoDaysAgo,
         })
         .where(eq(localisationAudits.id, audit.id));
-      await page.reload();
+      await page.goto(e2eUrl(reportPath(domain)));
       await page.getByText(result.scoreLegacyMethodology).waitFor(LOADED);
 
       // The site has lost its French page since then.

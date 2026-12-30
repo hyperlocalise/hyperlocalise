@@ -19,11 +19,11 @@ import { appLocaleToHreflangTag } from "@/lib/seo/bcp47-locale";
 import { SITE_URL } from "@/lib/seo/site-url";
 
 const { listAuditsMock } = vi.hoisted(() => ({
-  listAuditsMock: vi.fn(async (): Promise<{ domainSlug: string; completedAt: Date }[]> => []),
+  listAuditsMock: vi.fn(async (): Promise<{ domainSlug: string; completedAt: string }[]> => []),
 }));
 
-vi.mock("@/lib/localisation-audit/store", () => ({
-  listCompletedLocalisationAuditSlugs: listAuditsMock,
+vi.mock("@/lib/localisation-audit/page-reads", () => ({
+  readLocalisationAuditSitemap: listAuditsMock,
 }));
 
 import sitemap from "./sitemap";
@@ -103,7 +103,7 @@ describe("sitemap", () => {
   });
 
   it("lists public audits for each locale", async () => {
-    const completedAt = new Date("2026-12-01T00:00:00.000Z");
+    const completedAt = "2026-12-01T00:00:00.000Z";
     listAuditsMock.mockResolvedValueOnce([{ domainSlug: "acme-example", completedAt }]);
     const withAudit = await sitemap();
 
@@ -112,18 +112,18 @@ describe("sitemap", () => {
         withAudit.find(
           (entry) => entry.url === `${SITE_URL}/${locale}/localisation-audit/acme-example`,
         )?.lastModified,
-      ).toEqual(completedAt);
+      ).toEqual(new Date(completedAt));
     }
   });
 
   it("builds without the audits when they cannot be read, but fails a later refresh", async () => {
-    listAuditsMock.mockRejectedValue(new Error("database is down"));
+    listAuditsMock.mockRejectedValue(new Error("go-svc is down"));
     try {
       vi.stubEnv("NEXT_PHASE", PHASE_PRODUCTION_BUILD);
       expect(await sitemap()).toHaveLength(entries.length);
 
       vi.stubEnv("NEXT_PHASE", "phase-production-server");
-      await expect(sitemap()).rejects.toThrow("database is down");
+      await expect(sitemap()).rejects.toThrow("go-svc is down");
     } finally {
       vi.unstubAllEnvs();
       listAuditsMock.mockResolvedValue([]);

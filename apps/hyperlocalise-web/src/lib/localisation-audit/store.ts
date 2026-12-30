@@ -10,7 +10,7 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
-import { and, asc, desc, eq, gte, inArray, isNotNull, isNull, lt, or, sql } from "drizzle-orm";
+import { and, eq, gte, inArray, isNotNull, isNull, lt, or, sql } from "drizzle-orm";
 
 import { db, schema, type DatabaseClient } from "@/lib/database/client";
 
@@ -23,7 +23,6 @@ import {
 import { hashLocalisationAuditReportToken, mintLocalisationAuditReportToken } from "./email-unlock";
 import {
   LOCALISATION_AUDIT_EMAIL_RESEND_COOLDOWN_MS,
-  LOCALISATION_AUDIT_LEADERBOARD_LIMIT,
   LOCALISATION_AUDIT_RERUN_MS,
   LOCALISATION_AUDIT_STALE_MS,
   type LocalisationAuditCompanyProfile,
@@ -60,25 +59,6 @@ const SCHEDULED_QUOTA_WINDOW_GRACE_MS = 60 * 60 * 1000;
 
 function now() {
   return new Date();
-}
-
-function jsonText(value: string | null | undefined): string | null {
-  const trimmed = value?.trim();
-  return trimmed ? trimmed : null;
-}
-
-function httpUrl(value: string | null | undefined): string | null {
-  const candidate = jsonText(value);
-  if (!candidate) return null;
-  try {
-    const parsed = new URL(candidate);
-    if (parsed.protocol === "http:" || parsed.protocol === "https:") {
-      return candidate;
-    }
-  } catch {
-    return null;
-  }
-  return null;
 }
 
 function isActiveAudit(audit: LocalisationAuditRunState, staleMs = LOCALISATION_AUDIT_STALE_MS) {
@@ -160,173 +140,6 @@ export async function findLocalisationAuditById(auditId: string) {
     .where(eq(schema.localisationAudits.id, auditId))
     .limit(1);
   return row ?? null;
-}
-
-/** Mirrors `hasLocalisationAuditSuccessfulPage` so legacy scores built from blocked pages stay unpublished. */
-const reportHasSuccessfulPage = sql<boolean>`exists (
-  select 1
-  from jsonb_array_elements(coalesce(${schema.localisationAudits.report}->'pages', '[]'::jsonb)) as page
-  where (page->>'status') ~ '^[0-9]+$'
-    and (page->>'status')::int between 200 and 299
-)`;
-
-export async function listCompletedLocalisationAuditSlugs(limit = 200) {
-  const rows = await db
-    .select({
-      domainSlug: schema.localisationAudits.domainSlug,
-      completedAt: schema.localisationAudits.completedAt,
-    })
-    .from(schema.localisationAudits)
-    .where(
-      and(
-        eq(schema.localisationAudits.status, "succeeded"),
-        isNotNull(schema.localisationAudits.completedAt),
-        reportHasSuccessfulPage,
-      ),
-    )
-    .orderBy(desc(schema.localisationAudits.completedAt))
-    .limit(limit);
-  return rows;
-}
-
-export type LocalisationAuditLeaderboardEntry = {
-  rank: number;
-  domainKey: string;
-  domainSlug: string;
-  score: number;
-  companyName: string | null;
-  logoUrl: string | null;
-  /** Scoring rules the score was produced under. Rank is by score only. */
-  methodologyVersion: number;
-};
-
-/** Teasers stored before versioning were scored under methodology 1. */
-const teaserMethodologyVersion = sql<number>`coalesce((${schema.localisationAudits.teaser}->>'methodologyVersion')::int, 1)`;
-
-/**
- * Public leaderboard of succeeded teaser scores (highest first).
- * Methodology version is stored but does not affect rank.
- * Only exposes domain identity, logo, and score — never emails or full reports.
- */
-export async function listLocalisationAuditLeaderboard(
-  limit = LOCALISATION_AUDIT_LEADERBOARD_LIMIT,
-) {
-  const rows = await db
-    .select({
-      domainKey: schema.localisationAudits.domainKey,
-      domainSlug: schema.localisationAudits.domainSlug,
-      score: schema.localisationAudits.score,
-      companyName: sql<
-        string | null
-      >`nullif(${schema.localisationAudits.teaser}->'companyProfile'->>'name', '')`,
-      logoUrl: sql<
-        string | null
-      >`nullif(${schema.localisationAudits.teaser}->'companyProfile'->>'logoUrl', '')`,
-      methodologyVersion: teaserMethodologyVersion,
-    })
-    .from(schema.localisationAudits)
-    .where(
-      and(
-        eq(schema.localisationAudits.status, "succeeded"),
-        isNotNull(schema.localisationAudits.score),
-        isNotNull(schema.localisationAudits.teaser),
-        reportHasSuccessfulPage,
-      ),
-    )
-    .orderBy(
-      desc(schema.localisationAudits.score),
-      desc(schema.localisationAudits.completedAt),
-      asc(schema.localisationAudits.domainKey),
-    )
-    .limit(limit);
-
-  return rankLocalisationAuditLeaderboard(
-    rows.flatMap(({ score, ...row }) => (score == null ? [] : [{ ...row, score }])),
-  );
-}
-
-/** Ranks entries that are sorted best first, and cleans what the audited sites said of themselves. */
-export function rankLocalisationAuditLeaderboard(
-  entries: readonly Omit<LocalisationAuditLeaderboardEntry, "rank">[],
-): LocalisationAuditLeaderboardEntry[] {
-  return entries.map((entry, index) => ({
-    rank: index + 1,
-    domainKey: entry.domainKey,
-    domainSlug: entry.domainSlug,
-    score: entry.score,
-    companyName: jsonText(entry.companyName),
-    logoUrl: httpUrl(entry.logoUrl),
-    methodologyVersion: Number(entry.methodologyVersion),
-  }));
-}
-
-export type LocalisationAuditStanding = {
-  rank: number;
-  total: number;
-  score: number;
-  /** Public audits with a strictly lower score. */
-  ahead: number;
-  averageScore: number | null;
-};
-
-export type LocalisationAuditScoreCount = {
-  methodologyVersion: number;
-  score: number;
-  /** Public audits with this score under this methodology. */
-  audits: number;
-};
-
-/** How many publishable teaser scores there are of each value, per methodology. */
-export async function listLocalisationAuditScoreCounts(): Promise<LocalisationAuditScoreCount[]> {
-  const rows = await db
-    .select({
-      methodologyVersion: teaserMethodologyVersion,
-      score: schema.localisationAudits.score,
-      audits: sql<number>`count(*)::int`,
-    })
-    .from(schema.localisationAudits)
-    .where(
-      and(
-        eq(schema.localisationAudits.status, "succeeded"),
-        isNotNull(schema.localisationAudits.score),
-        isNotNull(schema.localisationAudits.teaser),
-        reportHasSuccessfulPage,
-      ),
-    )
-    .groupBy(teaserMethodologyVersion, schema.localisationAudits.score);
-
-  return rows.flatMap(({ methodologyVersion, score, audits }) =>
-    score == null ? [] : [{ methodologyVersion: Number(methodologyVersion), score, audits }],
-  );
-}
-
-/** Rank among publishable teaser scores produced under the same methodology. */
-export function localisationAuditStandingFromCounts(
-  counts: readonly LocalisationAuditScoreCount[],
-  input: { score: number; methodologyVersion: number },
-): LocalisationAuditStanding | null {
-  let total = 0;
-  let sum = 0;
-  let better = 0;
-  let ahead = 0;
-  for (const { methodologyVersion, score, audits } of counts) {
-    if (methodologyVersion !== input.methodologyVersion) continue;
-    total += audits;
-    sum += score * audits;
-    if (score > input.score) better += audits;
-    if (score < input.score) ahead += audits;
-  }
-  if (total === 0) return null;
-
-  const rank = better + 1;
-  return {
-    rank,
-    // Cached counts may not include an audit that has just finished, so never show "314 of 313".
-    total: Math.max(total, rank),
-    score: input.score,
-    ahead,
-    averageScore: Math.round(sum / total),
-  };
 }
 
 async function lockLocalisationAuditDailyQuota(client: DatabaseClient) {

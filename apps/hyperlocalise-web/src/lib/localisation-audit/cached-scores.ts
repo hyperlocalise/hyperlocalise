@@ -13,7 +13,7 @@
 import { unstable_cache } from "next/cache";
 
 import { readLocalisationAuditLeaderboard, readLocalisationAuditScoreCounts } from "./page-reads";
-import { localisationAuditStandingFromCounts, type LocalisationAuditStanding } from "./store";
+import { localisationAuditStandingFromCounts, type LocalisationAuditStanding } from "./scores";
 
 /**
  * Both queries read every full audit report, and every result page needs both. Their results are

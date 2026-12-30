@@ -12,9 +12,9 @@
  */
 // @vitest-environment happy-dom
 
-import { render, screen } from "@testing-library/react";
+import { act, render, screen } from "@testing-library/react";
 import { IntlProvider } from "react-intl";
-import { describe, expect, it, vi } from "vite-plus/test";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test";
 
 import { LocalisationAuditResultPage } from "./localisation-audit-result-page";
 import {
@@ -37,8 +37,15 @@ vi.mock("@/lib/analytics/posthog-client", () => ({
   capturePostHogClientException: vi.fn(),
 }));
 
+const { refreshMock, routerMock } = vi.hoisted(() => {
+  const refreshMock = vi.fn();
+  return { refreshMock, routerMock: { refresh: refreshMock, push: vi.fn() } };
+});
+
 vi.mock("next/navigation", () => ({
-  useRouter: () => ({ refresh: vi.fn(), push: vi.fn() }),
+  unstable_isUnrecognizedActionError: (error: unknown) =>
+    error instanceof Error && error.message === "unrecognized action",
+  useRouter: () => routerMock,
 }));
 
 vi.mock("next/image", () => ({
@@ -61,6 +68,7 @@ describe("LocalisationAuditResultPage", () => {
           standing={localisationAuditStanding(audit.score ?? 0)}
           relatedScores={localisationAuditRelatedScores()}
           audit={audit}
+          readAudit={vi.fn()}
         />
       </IntlProvider>,
     );
@@ -91,6 +99,7 @@ describe("LocalisationAuditResultPage", () => {
           domainSlug={audit.domainSlug}
           standing={localisationAuditStanding(audit.score ?? 0)}
           audit={audit}
+          readAudit={vi.fn()}
         />
       </IntlProvider>,
     );
@@ -113,6 +122,7 @@ describe("LocalisationAuditResultPage", () => {
           domainSlug={audit.domainSlug}
           standing={null}
           audit={audit}
+          readAudit={vi.fn()}
         />
       </IntlProvider>,
     );
@@ -123,5 +133,82 @@ describe("LocalisationAuditResultPage", () => {
     expect(screen.getByText("3 languages found")).toBeTruthy();
     expect(screen.getByText("/pricing")).toBeTruthy();
     expect(screen.getByText("Step 4 of 5")).toBeTruthy();
+  });
+
+  describe("while the audit runs", () => {
+    const poll = () => act(() => vi.advanceTimersByTimeAsync(2500));
+
+    function renderRunning(
+      readAudit: Parameters<typeof LocalisationAuditResultPage>[0]["readAudit"],
+    ) {
+      const audit = createRunningAudit({ progressStage: "crawling" });
+      return render(
+        <IntlProvider locale="en" messages={{}} onError={() => undefined}>
+          <LocalisationAuditResultPage
+            locale="en"
+            domainSlug={audit.domainSlug}
+            standing={null}
+            audit={audit}
+            readAudit={readAudit}
+          />
+        </IntlProvider>,
+      );
+    }
+
+    beforeEach(() => {
+      vi.useFakeTimers();
+      refreshMock.mockClear();
+    });
+    afterEach(() => {
+      vi.useRealTimers();
+    });
+
+    it("shows each new step, then the report, and stops asking", async () => {
+      const readAudit = vi
+        .fn()
+        .mockResolvedValueOnce(createRunningAudit({ progressStage: "analyzing" }))
+        .mockResolvedValue(createSucceededAudit());
+      renderRunning(readAudit);
+
+      await poll();
+      expect(screen.getByText("Step 4 of 5")).toBeTruthy();
+      expect(refreshMock).not.toHaveBeenCalled();
+
+      await poll();
+      expect(screen.getByRole("heading", { name: "Acme" })).toBeTruthy();
+      expect(refreshMock).toHaveBeenCalledTimes(1);
+      await poll();
+      expect(readAudit).toHaveBeenCalledTimes(2);
+    });
+
+    it("keeps the page and asks again after a failed read", async () => {
+      const readAudit = vi
+        .fn()
+        .mockRejectedValueOnce(new Error("go-svc is down"))
+        .mockResolvedValue(createRunningAudit({ progressStage: "analyzing" }));
+      renderRunning(readAudit);
+
+      await poll();
+      expect(screen.getByRole("progressbar", { name: "Audit progress" })).toBeTruthy();
+      await poll();
+      expect(screen.getByText("Step 4 of 5")).toBeTruthy();
+      expect(refreshMock).not.toHaveBeenCalled();
+    });
+
+    it("waits for an answer before it asks again", async () => {
+      const readAudit = vi.fn(() => new Promise<never>(() => {}));
+      renderRunning(readAudit);
+
+      await poll();
+      await poll();
+      expect(readAudit).toHaveBeenCalledTimes(1);
+    });
+
+    it("loads the new page after a deployment", async () => {
+      renderRunning(vi.fn().mockRejectedValue(new Error("unrecognized action")));
+
+      await poll();
+      expect(refreshMock).toHaveBeenCalledTimes(1);
+    });
   });
 });
