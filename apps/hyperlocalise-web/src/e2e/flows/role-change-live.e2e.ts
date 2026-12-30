@@ -16,10 +16,12 @@ import { Client } from "@modelcontextprotocol/sdk/client/index.js";
 import { StreamableHTTPClientTransport } from "@modelcontextprotocol/sdk/client/streamableHttp.js";
 import { and, eq } from "drizzle-orm";
 import type { Page } from "playwright";
-import { describe, expect, it } from "vite-plus/test";
+import { describe, expect, it, vi } from "vite-plus/test";
 
 import { membersPageContentMessages } from "@/packages/workspace/managing-members/members-page-view.messages";
+import { contentEditorSegmentActionsMessages } from "@/packages/content-editor/changing-strings/string-actions.messages";
 import { db, schema } from "@/lib/database/client";
+import { ensureDefaultWorkspaceTeamMembership } from "@/lib/teams/default-workspace-team";
 
 import { e2eUrl, organizationPath } from "../constants";
 import {
@@ -32,6 +34,16 @@ import {
   waitForSettledPage,
 } from "../fixtures/browser";
 import { openSecondBrowser } from "../helpers/access-fixture";
+import {
+  approveButton,
+  approveTranslation,
+  editorRow,
+  openContentEditor,
+  openRow,
+  provisionEditorFixture,
+  readTranslations,
+  SAVED,
+} from "../helpers/content-editor-fixture";
 import { createEmulatorWorkosClient, roleSlugForE2e } from "../helpers/emulator-client";
 import type { EmulatorIdentity } from "../helpers/emulator-identity";
 import { localIds } from "../helpers/library-fixture";
@@ -129,6 +141,28 @@ async function createTeamStatus(authorization: string, person: EmulatorIdentity)
   return response.status;
 }
 
+/**
+ * Creates a project through go-svc with this person's page token, and returns the status and
+ * whether the project exists.
+ */
+async function tryCreateProject(
+  authorization: string,
+  person: EmulatorIdentity,
+  organizationId: string,
+) {
+  const name = `E2E role project ${randomUUID().slice(0, 8)}`;
+  const { status } = await orgRequest(authorization, person.organizationSlug, "POST", "/projects", {
+    name,
+    sourceLocale: "en-US",
+    targetLocales: ["fr-FR"],
+  });
+  const projects = await db
+    .select({ id: schema.projects.id })
+    .from(schema.projects)
+    .where(and(eq(schema.projects.organizationId, organizationId), eq(schema.projects.name, name)));
+  return { status, created: projects.length > 0 };
+}
+
 /** Opens a settings page on a page that is already open, and reports whether it was let in. */
 async function opensWebhooksSettings(page: Page, person: EmulatorIdentity) {
   await page.goto(e2eUrl(organizationPath(person.organizationSlug, "/settings/webhooks")), {
@@ -177,6 +211,12 @@ describe("a role change", () => {
       await openMembersPage(page, admin);
       const translator = await provisionWorkspaceMember(admin, "translator");
       const { organizationId } = await localIds(admin);
+      const { project, file } = await provisionEditorFixture(admin, [
+        { key: "cart.open", sourceText: "Open the cart", text: "Ouvrir le panier" },
+      ]);
+      // In the team that holds the project and new ones, so the role alone decides below.
+      const { userId } = await localIds(translator);
+      await ensureDefaultWorkspaceTeamMembership({ organizationId, userId });
 
       const translatorBrowser = await openSecondBrowser(page);
       try {
@@ -190,6 +230,18 @@ describe("a role change", () => {
         // translator role in every cache, so the change below has to replace it.
         expect(await opensWebhooksSettings(translatorPage, translator)).toBe(false);
         expect(await createTeamStatus(authorization, translator)).toBe(403);
+        expect(await tryCreateProject(authorization, translator, organizationId)).toEqual({
+          status: 403,
+          created: false,
+        });
+        await openContentEditor(translatorPage, project, file.sourcePath);
+        const row = editorRow(translatorPage, "Open the cart");
+        await openRow(row);
+        // The row is open and shows its other actions, so a button to approve would show too.
+        await row
+          .getByRole("button", { name: uiText(contentEditorSegmentActionsMessages.triggerAria) })
+          .waitFor({ state: "visible" });
+        expect(await approveButton(row).count()).toBe(0);
         expect(await mcpGlossaryWriteError(tokens.accessToken)).toBe("forbidden");
         const before = await keyPermissions(secret);
         expect(before).toContain("strings:write");
@@ -223,6 +275,21 @@ describe("a role change", () => {
         // go-svc, with the token the open page already holds, on the very next request: its
         // membership cache still holds the old role, and the role in the database overrides it.
         expect(await createTeamStatus(authorization, translator)).toBe(201);
+        expect(await tryCreateProject(authorization, translator, organizationId)).toEqual({
+          status: 201,
+          created: true,
+        });
+
+        // The editor, opened again without signing out, lets them approve, and the approval is
+        // saved.
+        await openContentEditor(translatorPage, project, file.sourcePath);
+        await approveTranslation(row);
+        await vi.waitFor(async () => {
+          expect((await readTranslations(project.projectId))["cart.open"]).toEqual({
+            text: "Ouvrir le panier",
+            status: "approved",
+          });
+        }, SAVED);
 
         // public-api: the key follows the new role where its stored scopes allow it, and gets no
         // permission its scopes never had.
