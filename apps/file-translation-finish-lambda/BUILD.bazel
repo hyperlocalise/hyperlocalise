@@ -57,6 +57,7 @@ go_integration_test(
         "finished-strings_test.go",
         "handler_test.go",
         "integration_test.go",
+        "kept-strings_test.go",
         "save_test.go",
     ],
     embed = [":file-translation-finish-lambda_lib"],

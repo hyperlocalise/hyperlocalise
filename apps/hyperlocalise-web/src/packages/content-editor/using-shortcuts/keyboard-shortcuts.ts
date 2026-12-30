@@ -134,6 +134,13 @@ export const CONTENT_EDITOR_SHORTCUTS = {
     group: "editing",
     hiddenFromDialog: true,
   },
+  // Beside Alt+1 to 3, which use a match. Pressed once it asks, pressed again it uses the answer.
+  aiSuggestion: {
+    hotkey: "alt+0",
+    keys: ["alt", "0"],
+    label: messages.aiSuggestion,
+    group: "editing",
+  },
   findContext: {
     hotkey: "mod+k",
     keys: ["mod", "K"],

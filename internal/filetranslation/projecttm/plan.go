@@ -1,90 +1,61 @@
 package projecttm
 
 import (
-	"maps"
 	"regexp"
 
 	"github.com/hyperlocalise/hyperlocalise/internal/i18n/segmentvalidate"
 	"github.com/hyperlocalise/hyperlocalise/internal/nativeproject"
 )
 
-// PlanInput is what one language of a file job can be filled with before the model runs.
+// PlanInput is what the untranslated strings of one language can be filled with before the model runs.
 type PlanInput struct {
 	Policy  nativeproject.Pretranslation
 	Entries []SourceEntry
 	// MemoryPrefilled is the memory's text by key, and MemoryScores each one's match score.
 	MemoryPrefilled map[string]string
 	MemoryScores    map[string]int
-	// ProjectPrefilled is the project's saved translation by key; RetryKeys drop theirs.
-	ProjectPrefilled map[string]string
-	RetryKeys        []string
 	// WaitingKeys wait for their source text to be approved: nothing fills them, and they are held.
 	WaitingKeys []string
 }
 
-// Plan is how one language is filled before the model runs. Key lists follow the file's order.
+// Plan is how the untranslated strings of one language are filled before the model runs. Key lists
+// follow the file's order.
 type Plan struct {
-	// Prefilled is the starting text of each key filled; the model translates the rest.
+	// Prefilled is the memory's text of each key it fills; the model translates the rest.
 	Prefilled map[string]string
-	// MemoryKeys hold the memory's text, which Reports counts as memory work.
-	MemoryKeys []string
-	// ProjectKeys hold the project's saved translation, which Reports counted when it was saved.
-	ProjectKeys []string
 	// ApprovedKeys are exact and in-context memory matches saved as approved.
 	ApprovedKeys []string
 	// LockKeys are approved keys also locked.
 	LockKeys []string
-	// HeldKeys are left for people, prefilled with their source, nothing saved: what nothing filled
-	// with AI fill off, and the strings whose source text waits for review.
+	// HeldKeys are left for people, with nothing saved: what the memory did not fill with AI fill off,
+	// and the strings whose source text waits for review.
 	HeldKeys []string
 }
 
-// PlanPretranslation fills one language from the memory, then the project's saved translations (a
-// retried same-as-source draft gives way to the memory), and applies the project's pre-translation
-// policy: which exact matches are confirmed and locked, and whether the model fills the rest
-// (planFilePretranslation, without the HTML copy-source cells).
+// PlanPretranslation fills untranslated strings from the memory and applies the project's
+// pre-translation policy: which exact matches are confirmed and locked, and whether the model fills
+// the rest (planFilePretranslation, without the HTML copy-source cells).
 func PlanPretranslation(in PlanInput) Plan {
-	retry := stringSet(in.RetryKeys)
 	waiting := stringSet(in.WaitingKeys)
-	prefilled := make(map[string]string, len(in.MemoryPrefilled)+len(in.ProjectPrefilled))
-	for key, text := range in.MemoryPrefilled {
-		if _, waits := waiting[key]; !waits {
-			prefilled[key] = text
-		}
-	}
-	for key, text := range in.ProjectPrefilled {
-		if _, skip := retry[key]; !skip {
-			prefilled[key] = text
-		}
-	}
-	plan := Plan{Prefilled: prefilled, MemoryKeys: []string{}, ProjectKeys: []string{}, ApprovedKeys: []string{}, LockKeys: []string{}, HeldKeys: []string{}}
+	plan := Plan{Prefilled: make(map[string]string, len(in.MemoryPrefilled)), ApprovedKeys: []string{}, LockKeys: []string{}, HeldKeys: []string{}}
 	for _, entry := range in.Entries {
 		key := entry.Key
-		text, filled := prefilled[key]
-		if memoryText, ok := in.MemoryPrefilled[key]; ok && filled && text == memoryText {
-			plan.MemoryKeys = append(plan.MemoryKeys, key)
-			if in.Policy.ConfirmExactMatches && IsConfirmableMatchScore(in.MemoryScores[key]) {
-				plan.ApprovedKeys = append(plan.ApprovedKeys, key)
-				if in.Policy.LockExactMatches {
-					plan.LockKeys = append(plan.LockKeys, key)
-				}
+		_, waits := waiting[key]
+		text, filled := in.MemoryPrefilled[key]
+		if waits || !filled {
+			if waits || !in.Policy.AIFill {
+				plan.HeldKeys = append(plan.HeldKeys, key)
 			}
+			continue
 		}
-		if projectText, ok := in.ProjectPrefilled[key]; ok {
-			if _, skip := retry[key]; !skip && filled && text == projectText {
-				plan.ProjectKeys = append(plan.ProjectKeys, key)
+		plan.Prefilled[key] = text
+		if in.Policy.ConfirmExactMatches && IsConfirmableMatchScore(in.MemoryScores[key]) {
+			plan.ApprovedKeys = append(plan.ApprovedKeys, key)
+			if in.Policy.LockExactMatches {
+				plan.LockKeys = append(plan.LockKeys, key)
 			}
 		}
 	}
-	held := map[string]string{}
-	for _, entry := range in.Entries {
-		_, waits := waiting[entry.Key]
-		if _, ok := prefilled[entry.Key]; !ok && (waits || !in.Policy.AIFill) {
-			plan.HeldKeys = append(plan.HeldKeys, entry.Key)
-			held[entry.Key] = entry.SourceText
-		}
-	}
-	maps.Copy(prefilled, held)
 	return plan
 }
 

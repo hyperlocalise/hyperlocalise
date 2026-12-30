@@ -9,6 +9,7 @@ import (
 
 	"github.com/hyperlocalise/hyperlocalise/internal/filetranslation/joblifecycle"
 	"github.com/hyperlocalise/hyperlocalise/internal/filetranslation/pipeline"
+	"github.com/hyperlocalise/hyperlocalise/internal/filetranslation/projecttm"
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgxpool"
 )
@@ -21,7 +22,9 @@ type runState struct {
 	OrganizationID string
 	Model          string
 	SourceLocale   string
-	Plan           pipeline.RunPlan
+	// StringCount is how many strings the file has.
+	StringCount int
+	Plan        pipeline.RunPlan
 	// The job as it is now. JobStatus is "" when the job is gone.
 	JobStatus    string
 	JobRunID     string
@@ -47,6 +50,8 @@ type renderRow struct {
 	SourceText string
 	// Held is set when Value is the source text, because the string has no translation.
 	Held bool
+	// Lost is set for a held string that had a translation when the job started, and has none now.
+	Lost bool
 	// Approved is set when the translation counts as approved in the project.
 	Approved bool
 }
@@ -60,6 +65,9 @@ type outcomeEvent struct {
 // localeProgress is where a locale's strings ended.
 type localeProgress struct {
 	Total int
+	// Kept are the strings that were translated before the job. They have no segment: the file gets
+	// the translation the project has now.
+	Kept int
 	// Settled counts the strings that need nothing more from the job, with those in Held.
 	Settled int
 	// Held are the strings left for people.
@@ -81,7 +89,7 @@ type finishStore interface {
 	Lock(ctx context.Context, jobID string) (unlock func(), acquired bool, err error)
 	LoadRun(ctx context.Context, jobID string) (runState, bool, error)
 	MarkRun(ctx context.Context, jobID, runID, status string) error
-	// LocaleProgress counts each locale's strings that are settled or held for people, and those that never got a
+	// LocaleProgress counts, of each locale's strings with a segment, those that are settled or held for people, and those that never got a
 	// usable one by why.
 	LocaleProgress(ctx context.Context, jobID string) (map[string]localeProgress, error)
 	// FinishedStrings reads every finished string of a locale that the project did not take yet, in
@@ -96,7 +104,8 @@ type finishStore interface {
 	MarkSaved(ctx context.Context, run runState, locale string, keys, notTaken []string) error
 	// SavedCount counts the strings the project took while the job was translating.
 	SavedCount(ctx context.Context, jobID string) (int, error)
-	RenderEntries(ctx context.Context, jobID, locale string) ([]renderRow, error)
+	// RenderEntries reads every string of the file as a locale's file has it, in file order.
+	RenderEntries(ctx context.Context, run runState, locale string) ([]renderRow, error)
 	// TokenUsage sums the tokens the chunks of each locale used.
 	TokenUsage(ctx context.Context, jobID string) (map[string]tokenCount, error)
 	OutcomeEvents(ctx context.Context, jobID, runID string) ([]outcomeEvent, error)
@@ -145,7 +154,7 @@ func (s *postgresStore) Lock(ctx context.Context, jobID string) (func(), bool, e
 }
 
 const loadRunSQL = `
-select r.job_id, r.workflow_run_id, r.status, r.organization_id::text, r.model, r.source_locale, r.plan,
+select r.job_id, r.workflow_run_id, r.status, r.organization_id::text, r.model, r.source_locale, r.string_count, r.plan,
        coalesce(j.status::text, ''), coalesce(j.workflow_run_id, ''), coalesce(j.project_id, '')
 from file_translation_runs r
 left join jobs j on j.id = r.job_id
@@ -157,7 +166,7 @@ func (s *postgresStore) LoadRun(ctx context.Context, jobID string) (runState, bo
 		planRaw []byte
 	)
 	err := s.pool.QueryRow(ctx, loadRunSQL, jobID).Scan(
-		&run.JobID, &run.RunID, &run.Status, &run.OrganizationID, &run.Model, &run.SourceLocale, &planRaw,
+		&run.JobID, &run.RunID, &run.Status, &run.OrganizationID, &run.Model, &run.SourceLocale, &run.StringCount, &planRaw,
 		&run.JobStatus, &run.JobRunID, &run.JobProjectID,
 	)
 	if errors.Is(err, pgx.ErrNoRows) {
@@ -225,11 +234,14 @@ func (s *postgresStore) LocaleProgress(ctx context.Context, jobID string) (map[s
 }
 
 // finishedStringsSQL has no limit on purpose: the order comes from file_translation_strings, so a
-// query for one batch would read and sort the whole locale again.
+// query for one batch would read and sort the whole locale again. "offset 0" is there for the same
+// reason as in renderEntriesSQL.
 const finishedStringsSQL = `
 select s.key, st.source_text, coalesce(s.text, ''), s.status, coalesce(s.origin, ''), s.approved, s.locked
 from file_translation_segments s
-join file_translation_strings st on st.job_id = s.job_id and st.key = s.key
+cross join lateral (
+  select ordinal, source_text from file_translation_strings where job_id = s.job_id and key = s.key offset 0
+) st
 where s.job_id = $1 and s.locale = $2 and s.status in ('prefilled', 'accepted', 'review')
   and s.project_saved is not true
 order by st.ordinal`
@@ -307,29 +319,77 @@ func collectFinishedStrings(rows pgx.Rows) ([]persistRow, error) {
 	})
 }
 
-// renderEntriesSQL is loadPipelineRenderEntries: answers and reused text, and the source text for
-// strings held for people.
+// renderEntriesSQL has answers and reused text, and the source text for strings held for people. The
+// strings without a segment come back as not planned. "offset 0" looks each segment up by its key:
+// PostgreSQL may have no statistics of the job yet.
 const renderEntriesSQL = `
-select s.key,
-       case when s.status in ('prefilled', 'accepted', 'review') and s.text is not null then s.text else st.source_text end,
-       st.source_text,
-       s.status not in ('prefilled', 'accepted', 'review') or s.text is null,
-       s.approved or s.project_approved
-from file_translation_segments s
-join file_translation_strings st on st.job_id = s.job_id and st.key = s.key
-where s.job_id = $1 and s.locale = $2
+select st.key, st.source_text,
+       case when s.status in ('prefilled', 'accepted', 'review') then s.text end,
+       coalesce(s.approved or s.project_approved, false),
+       s.key is not null
+from file_translation_strings st
+left join lateral (
+  select key, status, text, approved, project_approved
+  from file_translation_segments where job_id = st.job_id and locale = $2 and key = st.key
+  offset 0
+) s on true
+where st.job_id = $1
 order by st.ordinal`
 
-func (s *postgresStore) RenderEntries(ctx context.Context, jobID, locale string) ([]renderRow, error) {
-	rows, err := s.pool.Query(ctx, renderEntriesSQL, jobID, locale)
+// RenderEntries takes a string without a segment from the project: it was translated before the job,
+// so the job did not copy it. A hidden string without a translation keeps its source text and is not
+// held.
+func (s *postgresStore) RenderEntries(ctx context.Context, run runState, locale string) ([]renderRow, error) {
+	rows, err := s.pool.Query(ctx, renderEntriesSQL, run.JobID, locale)
 	if err != nil {
 		return nil, fmt.Errorf("load render entries: %w", err)
 	}
-	return pgx.CollectRows(rows, func(row pgx.CollectableRow) (renderRow, error) {
-		var r renderRow
-		err := row.Scan(&r.Key, &r.Value, &r.SourceText, &r.Held, &r.Approved)
-		return r, err
+	var kept []int
+	entries := make([]renderRow, 0, run.StringCount)
+	var (
+		row     renderRow
+		text    *string
+		planned bool
+	)
+	if _, err := pgx.ForEachRow(rows, []any{&row.Key, &row.SourceText, &text, &row.Approved, &planned}, func() error {
+		row.Held, row.Value = text == nil, row.SourceText
+		if text != nil {
+			row.Value = *text
+		}
+		if !planned {
+			kept = append(kept, len(entries))
+		}
+		entries = append(entries, row)
+		return nil
+	}); err != nil {
+		return nil, fmt.Errorf("load render entries: %w", err)
+	}
+	if len(kept) == 0 {
+		return entries, nil
+	}
+	saved, err := projecttm.LoadSavedTranslations(ctx, s.pool, projecttm.SavedInput{
+		OrganizationID: run.OrganizationID,
+		ProjectID:      projectIDOf(run),
+		JobID:          run.JobID,
+		SourcePath:     run.Plan.RepositorySourcePath,
+		TargetLocale:   locale,
 	})
+	if err != nil {
+		return nil, fmt.Errorf("load the project's translations: %w", err)
+	}
+	for _, i := range kept {
+		entry := &entries[i]
+		translation, ok := saved[entry.Key]
+		switch {
+		case ok && translation.Text != nil:
+			entry.Value, entry.Approved, entry.Held = *translation.Text, translation.Approved, false
+		case ok && translation.Hidden:
+			entry.Held = false
+		default:
+			entry.Lost = true
+		}
+	}
+	return entries, nil
 }
 
 func (s *postgresStore) TokenUsage(ctx context.Context, jobID string) (map[string]tokenCount, error) {

@@ -722,6 +722,8 @@ jobs:
 
   file_translation_prepare_deploy:
     name: Build and deploy file-translation-prepare Lambda
+    # Prepare leaves out the strings that are already translated. The others must know that first.
+    needs: [file_translation_chunk_deploy, file_translation_finish_deploy]
     if: github.ref == 'refs/heads/prod'
     runs-on: blacksmith-4vcpu-ubuntu-2404
     timeout-minutes: 20

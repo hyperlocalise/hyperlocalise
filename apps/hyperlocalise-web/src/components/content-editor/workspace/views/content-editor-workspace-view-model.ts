@@ -22,10 +22,7 @@ import { resolveCatLinkedIssueTranslationKeyId } from "@/packages/content-editor
 import { isGroupTranslationDivergent } from "@/packages/strings/describing-strings/repeat-count";
 import { isContentEditorAssetContentKind } from "@/packages/strings/describing-strings/content-kind";
 import { isNativeContentEditorProviderKind } from "@/components/content-editor/shared/content-editor-native-project";
-import type {
-  ContentEditorFormatCheck,
-  ContentEditorSegment,
-} from "@/packages/strings/describing-strings/string-types";
+import type { ContentEditorSegment } from "@/packages/strings/describing-strings/string-types";
 
 import {
   actionableFormatChecks,
@@ -162,16 +159,11 @@ export function selectSegmentFormatChecks(store: Workspace, segmentId: string) {
   return shell.segmentFormatChecks?.[segmentId] ?? shell.formatChecks;
 }
 
-export function selectAiRecommendationFailure(
-  formatChecks: readonly ContentEditorFormatCheck[],
-  segmentId: string,
-) {
-  const failure = formatChecks.find(
-    (check) => check.id === `ai-recommendation-failed-${segmentId}`,
-  );
+export function selectAiRecommendationFailure(store: Workspace, segmentId: string) {
+  const failure = store.intelligenceState.aiSuggestions.failureOf(segmentId);
   return {
     aiRecommendationError: failure?.message,
-    aiRecommendationCreditExhausted: failure?.aiCreditExhausted === true,
+    aiRecommendationCreditExhausted: failure?.creditExhausted === true,
   };
 }
 
