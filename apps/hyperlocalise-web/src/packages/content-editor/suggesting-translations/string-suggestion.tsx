@@ -208,23 +208,44 @@ function SuggestedText({
   const { targetText, targetLocale, maxLength, messageFormat } = segment;
   return (
     <Rows spacing="1u">
-      <Text
-        size="editor"
-        dir="auto"
-        lang={contentLang(targetLocale)}
-        breakBehavior="word"
-        wrapStyle="pretty"
+      {/* The box is what goes into the string. What is said about it stands outside. */}
+      <Box
+        data-slot="suggested-text"
+        background="primary"
+        border="standard"
+        borderTone="primary"
+        borderRadius="medium"
+        paddingX="1u"
+        paddingY="0.5u"
       >
-        {targetText.trim() && !isUsed ? (
-          <ChangedText before={targetText} after={text} locale={targetLocale} />
-        ) : (
-          text
-        )}
-      </Text>
+        <Text
+          size="editor"
+          dir="auto"
+          lang={contentLang(targetLocale)}
+          breakBehavior="word"
+          wrapStyle="pretty"
+        >
+          {targetText.trim() && !isUsed ? (
+            <ChangedText before={targetText} after={text} locale={targetLocale} />
+          ) : (
+            text
+          )}
+        </Text>
+      </Box>
       <ContentEditorPluralSuggestionCoverage target={pluralTarget} suggestion={text} />
       {reason ? (
-        <Text size="small" tone="subtle" lineHeight="relaxed" dir="auto" lang="">
-          {reason}
+        <Text size="xsmall" tone="subtle" lineHeight="relaxed" dir="auto" lang="">
+          <FormattedMessage
+            {...messages.aiReasoning}
+            values={{
+              reasoning: reason,
+              b: (label) => (
+                <Text tagName="span" size="xsmall" weight="medium">
+                  {label}
+                </Text>
+              ),
+            }}
+          />
         </Text>
       ) : null}
       {maxLength ? (
