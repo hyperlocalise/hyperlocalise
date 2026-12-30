@@ -640,6 +640,14 @@ function formatTranslationMemoryImportReportTitle(intl: IntlShape): string {
   });
 }
 
+function formatTranslationMemoryCleanUpTitle(intl: IntlShape): string {
+  return intl.formatMessage({
+    defaultMessage: "Same text, different translations",
+    id: "p3bSGJ9t5d",
+    description: "App shell breadcrumb title for cleaning up texts with several translations",
+  });
+}
+
 function formatTranslationMemoryAlignTitle(intl: IntlShape): string {
   return intl.formatMessage({
     defaultMessage: "Align files",
@@ -1109,6 +1117,8 @@ export function getAppShellBreadcrumbs(
       crumbs.push({ label: formatTranslationMemoryAlignTitle(intl) });
     } else if (subSection === "analysis") {
       crumbs.push({ label: formatTranslationMemoryAnalysisTitle(intl) });
+    } else if (subSection === "clean-up") {
+      crumbs.push({ label: formatTranslationMemoryCleanUpTitle(intl) });
     } else if (subSection === "settings") {
       crumbs.push(routeCrumb(intl, "settings"));
     }

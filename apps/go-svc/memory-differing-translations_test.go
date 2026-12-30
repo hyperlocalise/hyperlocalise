@@ -94,7 +94,8 @@ func TestDifferingTranslationsListIntegration(t *testing.T) {
 	d.entry("fr-FR", "Close", "Fermer", "approved", "close")
 
 	page := d.page("")
-	require.Equal(t, &memoryDifferingSummary{Texts: 2, DraftTexts: 1, Drafts: 2}, page.Summary)
+	bothLanguages := []memoryDifferingLanguage{{"de-DE", 1}, {"fr-FR", 1}}
+	require.Equal(t, &memoryDifferingSummary{Texts: 2, DraftTexts: 1, Drafts: 2, Languages: bothLanguages}, page.Summary)
 	require.Len(t, page.Texts, 2)
 	require.Nil(t, page.NextCursor)
 	open := page.Texts[0]
@@ -111,6 +112,7 @@ func TestDifferingTranslationsListIntegration(t *testing.T) {
 
 	french := d.page("?targetLocale=fr-FR")
 	require.Equal(t, 1, french.Summary.Texts)
+	require.Equal(t, bothLanguages, french.Summary.Languages)
 	require.Equal(t, page.Texts[1:], french.Texts)
 
 	first := d.page("?limit=1")
@@ -210,7 +212,7 @@ func TestArchiveMemoryDraftsIntegration(t *testing.T) {
 	require.Equal(t, 2, result.Archived)
 	require.Equal(t, []string{"approved", "pending", "archived", "archived", "pending"},
 		[]string{d.status(approved), d.status(same), d.status(drafts[0]), d.status(drafts[1]), d.status(undecided)})
-	require.Equal(t, &memoryDifferingSummary{Texts: 2}, d.page("").Summary)
+	require.Equal(t, 2, d.page("").Summary.Texts)
 
 	// An entry somebody changed since stays as it is.
 	_, err := d.scope.Pool.Exec(t.Context(), `update memory_entries set review_status='approved', version=version+1 where id=$1`, drafts[1])

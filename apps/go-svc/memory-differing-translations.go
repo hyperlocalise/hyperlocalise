@@ -61,6 +61,13 @@ type memoryDifferingSummary struct {
 	DraftTexts int `json:"draftTexts"`
 	// Drafts are the entries that differ from it.
 	Drafts int `json:"drafts"`
+	// Languages has every target language with such a text, also when the texts are of one.
+	Languages []memoryDifferingLanguage `json:"languages"`
+}
+
+type memoryDifferingLanguage struct {
+	TargetLocale string `json:"targetLocale"`
+	Texts        int    `json:"texts"`
 }
 
 // memoryDifferingText is a text with its different translations.
@@ -131,7 +138,9 @@ func (m memoryRecord) inLocale(targetLocale string) memoryRecord {
 // one translation, in order of language and text. The first page has the counts too.
 func (api *memoryAPI) memoryDifferingTextsHandler(r *http.Request, _ memoryActor, m memoryRecord) (any, int, error) {
 	ctx := r.Context()
-	m = m.inLocale(r.URL.Query().Get("targetLocale"))
+	targetLocale := r.URL.Query().Get("targetLocale")
+	whole := m
+	m = m.inLocale(targetLocale)
 	limit := memoryDifferingPageSize
 	if raw := r.URL.Query().Get("limit"); raw != "" {
 		parsed, err := strconv.Atoi(raw)
@@ -177,17 +186,37 @@ func (api *memoryAPI) memoryDifferingTextsHandler(r *http.Request, _ memoryActor
 	}
 	response := map[string]any{"texts": texts, "nextCursor": nextCursor}
 	if cursor == "" {
-		var summary memoryDifferingSummary
-		err := api.pool.QueryRow(ctx, `select count(*), count(*) filter (where approved_translations=1),
-				coalesce(sum(cardinality(string_to_array(draft_ids, ','))) filter (where approved_translations=1), 0)
-			from (`+memoryDifferingTextsSQL("")+`) g where `+memoryNotKeptSQL,
-			m.ID, m.readLocales).Scan(&summary.Texts, &summary.DraftTexts, &summary.Drafts)
+		summary, err := api.memoryDifferingSummary(ctx, whole, targetLocale)
 		if err != nil {
 			return nil, 0, err
 		}
 		response["summary"] = summary
 	}
 	return response, http.StatusOK, nil
+}
+
+// memoryDifferingSummary counts the texts of one target language, or of all when it is empty.
+func (api *memoryAPI) memoryDifferingSummary(ctx context.Context, m memoryRecord, targetLocale string) (memoryDifferingSummary, error) {
+	summary := memoryDifferingSummary{Languages: []memoryDifferingLanguage{}}
+	rows, err := api.pool.Query(ctx, `select g.target_locale, count(*), count(*) filter (where approved_translations=1),
+			coalesce(sum(cardinality(string_to_array(draft_ids, ','))) filter (where approved_translations=1), 0)
+		from (`+memoryDifferingTextsSQL("")+`) g where `+memoryNotKeptSQL+`
+		group by g.target_locale order by g.target_locale`, m.ID, m.readLocales)
+	if err != nil {
+		return summary, err
+	}
+	var language memoryDifferingLanguage
+	var draftTexts, drafts int
+	_, err = pgx.ForEachRow(rows, []any{&language.TargetLocale, &language.Texts, &draftTexts, &drafts}, func() error {
+		summary.Languages = append(summary.Languages, language)
+		if targetLocale == "" || targetLocale == language.TargetLocale {
+			summary.Texts += language.Texts
+			summary.DraftTexts += draftTexts
+			summary.Drafts += drafts
+		}
+		return nil
+	})
+	return summary, err
 }
 
 // memoryTextKey names a text and its languages.

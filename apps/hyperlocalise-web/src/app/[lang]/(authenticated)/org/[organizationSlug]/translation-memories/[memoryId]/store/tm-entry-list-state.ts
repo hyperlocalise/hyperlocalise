@@ -18,8 +18,8 @@ import {
   type MemoryEntryFilters,
 } from "@/packages/memories/browsing-entries/memory-entry-filters";
 import {
-  MEMORY_ENTRY_REVIEW_STATUSES,
-  type MemoryEntryReviewStatus,
+  MEMORY_ENTRY_SHOWN_STATUSES,
+  type MemoryEntryShownStatus,
 } from "@/packages/memories/describing-entries/memory-entry";
 
 export const TM_ENTRY_PAGE_SIZE = 50;
@@ -37,7 +37,7 @@ export type TmEntryListApiQuery = {
   search?: string;
   sourceLocale?: string;
   targetLocale?: string;
-  reviewStatus?: MemoryEntryReviewStatus;
+  reviewStatus?: MemoryEntryShownStatus;
   sameAsSource?: "true";
   origin?: string;
   provider?: string;
@@ -131,7 +131,7 @@ export function parseTmEntryListSearchParams(searchParams: URLSearchParams): TmE
     search,
     sourceLocale: parseCanonicalLocaleParam(searchParams.get("sourceLocale")),
     targetLocale: parseCanonicalLocaleParam(searchParams.get("targetLocale")),
-    reviewStatus: readAllowedValue(searchParams, "reviewStatus", MEMORY_ENTRY_REVIEW_STATUSES),
+    reviewStatus: readAllowedValue(searchParams, "reviewStatus", MEMORY_ENTRY_SHOWN_STATUSES),
     sameAsSource: searchParams.get("sameAsSource") === "true" ? true : undefined,
     origin,
     provider,
