@@ -205,7 +205,8 @@ const PendingWriteBatchSize = 500
 // UpsertPending writes draft pairs into one memory for review (review_status 'pending'), in
 // batches of PendingWriteBatchSize. An approved unit with the same normalized source and context
 // is never overwritten; any other unit takes the new source and target text, provenance, external
-// key and metadata. A unit whose texts, provenance and review status would stay the same is left
+// key and metadata. A unit somebody archived stays archived while its translation is the same: a job
+// that writes it again must not bring it back. A unit whose texts, provenance and review status would stay the same is left
 // alone, so it keeps the external key, metadata, version and date of the write that last changed
 // it. Entries are de-duplicated by unit first. It returns the units written. The caller checks the
 // memory is writable. It mirrors persistEntries in the web app's
@@ -256,7 +257,8 @@ func UpsertPending(ctx context.Context, db Querier, memoryID, sourceLocale, prov
 					and e.normalized_source_text = t.normalized and e.context_key = t.context_key
 					and (e.review_status = 'approved'
 						or (e.review_status = 'pending' and e.provenance = $9
-							and e.source_text = t.source_text and e.target_text = t.target_text))
+							and e.source_text = t.source_text and e.target_text = t.target_text)
+						or (e.review_status = 'archived' and e.target_text = t.target_text))
 			)
 			on conflict (memory_id, source_locale, target_locale, normalized_source_text, context_key) do update set
 				source_text = excluded.source_text,
@@ -267,7 +269,8 @@ func UpsertPending(ctx context.Context, db Querier, memoryID, sourceLocale, prov
 				metadata = excluded.metadata,
 				version = memory_entries.version + 1,
 				updated_at = now()
-			where memory_entries.review_status <> 'approved'`,
+			where memory_entries.review_status <> 'approved'
+				and not (memory_entries.review_status = 'archived' and memory_entries.target_text = excluded.target_text)`,
 			memoryID, sourceLocale, targetLocales, sourceTexts, normalized, targetTexts, externalKeys, metadata, provenance, contextKeys)
 		if err != nil {
 			return written, err

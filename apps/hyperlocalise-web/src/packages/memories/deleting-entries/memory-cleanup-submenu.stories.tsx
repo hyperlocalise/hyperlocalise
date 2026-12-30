@@ -29,6 +29,7 @@ const meta = {
     counts: { pending: 12, rejected: 3, sameAsSource: 0 },
     canDelete: true,
     onReviewDrafts: fn(),
+    differingTextsLink: <a href="#clean-up" />,
     onDelete: fn(),
   },
   render: (args) => (

@@ -94,7 +94,7 @@ func TestParseMemoryEntryListFilters(t *testing.T) {
 func TestMemoryEntryListWhere(t *testing.T) {
 	where, args, err := memoryEntryListWhere(memoryRecord{ID: memoryUnitMemoryID}, memoryUnitDefaultFilters())
 	require.NoError(t, err)
-	require.Equal(t, `e.memory_id=$1`, where)
+	require.Equal(t, `e.memory_id=$1 and e.review_status <> 'archived'`, where)
 	require.Equal(t, []any{memoryUnitMemoryID}, args)
 
 	where, args, err = memoryEntryListWhere(memoryRecord{ID: memoryUnitMemoryID}, memoryEntryListFilters{

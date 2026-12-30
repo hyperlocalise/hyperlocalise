@@ -636,6 +636,12 @@ func (api *memoryAPI) attachNativeMemoryEntryStats(ctx context.Context, records 
 			from memory_entries
 			where memory_id = any($1::uuid[])
 			group by memory_id, source_locale, target_locale
+			-- Archived entries are taken off again, so the count above still needs only its index.
+			union all
+			select memory_id, source_locale, target_locale, -count(*)
+			from memory_entries
+			where memory_id = any($1::uuid[]) and review_status = 'archived'
+			group by memory_id, source_locale, target_locale
 		)
 		select p.memory_id,
 			(sum(p.entries) filter (where l.is_source))::int,

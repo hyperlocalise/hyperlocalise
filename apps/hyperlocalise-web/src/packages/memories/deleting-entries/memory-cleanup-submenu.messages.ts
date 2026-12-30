@@ -25,6 +25,12 @@ export const memoryCleanupSubmenuMessages = defineMessages({
     id: "jMpcxY8WMu",
     description: "Clean-up action that shows draft translation memory entries to approve or reject",
   },
+  cleanupDiffering: {
+    defaultMessage: "Same text, different translations",
+    id: "AwpTcWV7/x",
+    description:
+      "Clean-up action that opens the texts with more than one translation, to choose one of them",
+  },
   cleanupRejected: {
     defaultMessage: "Delete rejected entries ({count})",
     id: "oIp1sAFGf9",

@@ -60,6 +60,8 @@ const radioGroupItemVariants = cva(
 
 type RadioGroupVariant = NonNullable<VariantProps<typeof radioGroupVariants>["variant"]>;
 
+const RadioGroupAnimatedContext = React.createContext(true);
+
 const RadioGroupVariantContext = React.createContext<RadioGroupVariant>("plain");
 
 type RadioGroupProps<Value extends string> = WithoutStyling<
@@ -67,6 +69,8 @@ type RadioGroupProps<Value extends string> = WithoutStyling<
 > & {
   variant?: RadioGroupVariant;
   scroll?: boolean;
+  /** Off where people choose from the keyboard again and again, which must not animate. */
+  animated?: boolean;
   /** Visible name above the options. Without one, pass `aria-label` or `aria-labelledby`. */
   label?: React.ReactNode;
   onValueChange?: (value: Value) => void;
@@ -79,6 +83,7 @@ type RadioGroupProps<Value extends string> = WithoutStyling<
 function RadioGroup<Value extends string>({
   variant = "plain",
   scroll,
+  animated = true,
   label,
   onValueChange,
   ...props
@@ -86,15 +91,17 @@ function RadioGroup<Value extends string>({
   const labelId = React.useId();
   const group = (
     <RadioGroupVariantContext value={variant}>
-      <SDK.RadioGroup<Value>
-        data-slot="radio-group"
-        aria-labelledby={label ? labelId : undefined}
-        {...withoutLayoutOverrides(props)}
-        onValueChange={(value) => {
-          if (value !== null) onValueChange?.(value);
-        }}
-        className={radioGroupVariants({ variant, scroll })}
-      />
+      <RadioGroupAnimatedContext value={animated}>
+        <SDK.RadioGroup<Value>
+          data-slot="radio-group"
+          aria-labelledby={label ? labelId : undefined}
+          {...withoutLayoutOverrides(props)}
+          onValueChange={(value) => {
+            if (value !== null) onValueChange?.(value);
+          }}
+          className={radioGroupVariants({ variant, scroll })}
+        />
+      </RadioGroupAnimatedContext>
     </RadioGroupVariantContext>
   );
   if (!label) return group;
@@ -132,6 +139,7 @@ function RadioGroupItem({
   ...props
 }: RadioGroupItemProps) {
   const variant = React.useContext(RadioGroupVariantContext);
+  const animated = React.useContext(RadioGroupAnimatedContext);
   const id = React.useId();
   const describedBy = [
     description ? `${id}-description` : null,
@@ -140,7 +148,10 @@ function RadioGroupItem({
   const critical = tone === "critical";
 
   return (
-    <label data-slot="radio-group-item" className={radioGroupItemVariants({ variant })}>
+    <label
+      data-slot="radio-group-item"
+      className={cn(radioGroupItemVariants({ variant }), !animated && "transition-none")}
+    >
       <SDK.Radio
         aria-labelledby={`${id}-label`}
         aria-describedby={describedBy.length ? describedBy.join(" ") : undefined}

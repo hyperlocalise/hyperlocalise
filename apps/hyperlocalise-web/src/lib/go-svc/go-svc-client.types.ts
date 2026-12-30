@@ -681,7 +681,7 @@ export type MemoryEntryListQuery = GoSvcPageQuery & {
   search?: string;
   sourceLocale?: string;
   targetLocale?: string;
-  reviewStatus?: "approved" | "pending" | "rejected";
+  reviewStatus?: "approved" | "pending" | "rejected" | "archived";
   sameAsSource?: "true";
   origin?: string;
   provider?: string;
@@ -808,6 +808,45 @@ export type MemoryEntryReplacePreview = {
     replacedSource?: string | null;
     replacedTarget?: string | null;
   }[];
+};
+
+/** One translation of a text, and the entry that stands for every entry with it. */
+export type MemoryDifferingTranslation = {
+  entry: MemoryEntry;
+  entryCount: number;
+  suggestedCount: number;
+  createdByName: string | null;
+};
+
+/** A text with more than one translation in a language. */
+export type MemoryDifferingText = {
+  /** An entry with the text. It names the text in the other requests. */
+  id: string;
+  sourceLocale: string;
+  targetLocale: string;
+  sourceText: string;
+  /** Send it with a decision, which is refused when an entry changed since. */
+  revision: string;
+  translations: MemoryDifferingTranslation[];
+};
+
+export type MemoryDifferingTextsPage = {
+  texts: MemoryDifferingText[];
+  nextCursor: string | null;
+  /** The first page has it. */
+  summary?: {
+    texts: number;
+    draftTexts: number;
+    drafts: number;
+    languages: { targetLocale: string; texts: number }[];
+  };
+};
+
+/** `archivedAt` is what an undo sends back, or null when nothing was archived. */
+export type MemoryArchiveResult = {
+  archived: number;
+  archivedAt: string | null;
+  hasMore?: boolean;
 };
 
 export type MemoryEntryReviewSummary = {

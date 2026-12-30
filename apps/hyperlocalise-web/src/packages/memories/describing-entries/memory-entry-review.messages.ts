@@ -30,6 +30,11 @@ export const memoryEntryReviewMessages = defineMessages({
     id: "vch5agnkDa",
     description: "Rejected review status for a translation memory entry",
   },
+  reviewArchived: {
+    defaultMessage: "Archived",
+    id: "b+xZXiYaOf",
+    description: "Status of a translation memory entry that is kept but never suggested",
+  },
   label: {
     defaultMessage: "Review state",
     id: "0nW7em+81a",
