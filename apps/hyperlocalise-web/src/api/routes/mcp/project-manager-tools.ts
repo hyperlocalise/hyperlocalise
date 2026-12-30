@@ -12,7 +12,7 @@
  */
 import { JOB_DESCRIPTION_MAX_LENGTH } from "@/lib/projects/jobs/job-description-limits";
 import { and, count, desc, eq, inArray, isNull, sql, type SQL } from "drizzle-orm";
-import type { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
+import type { McpServer } from "@modelcontextprotocol/server";
 import { z } from "zod";
 
 import { isJobMutationAllowed } from "@/api/auth/capability-guards";
@@ -741,7 +741,7 @@ export function registerProjectManagerMcpTools(server: McpServer, apiAuth: ApiAu
         "Get one of the Reports page's reports for accessible projects, with the same fields the page shows: activity (words arrived and finished, by where the text came from), words (word counts by match band), time (logged and automated time), ai (AI calls, tokens and billing's charge), costs (what was spent), contributors, or raw rows for your own calculations: volume, delivery (on-time status of jobs with a due date) and mt-usage. Days are UTC. Figures can lag the latest work by up to about 15 minutes; stillUpdating is true while recent work is still being counted. ai reads billing's records directly, so stillUpdating does not apply to it; calls whose charge billing has not recorded are counted in unrecordedCharges. Needs billing access.",
       inputSchema: mcpGetReportInputSchema,
     },
-    async (input, extra) => {
+    async (input, ctx) => {
       // Reports are for the roles that see what work costs: admins and localization managers.
       if (!hasCapability(apiAuth.membership.role, "billing:read")) {
         return mcpToolError("report_forbidden", "Reports require billing access");
@@ -768,7 +768,7 @@ export function registerProjectManagerMcpTools(server: McpServer, apiAuth: ApiAu
               query: reportQuery as Record<string, string | number | boolean | undefined>,
             },
             {
-              signal: extra.signal ? AbortSignal.any([extra.signal, limit]) : limit,
+              signal: AbortSignal.any([ctx.mcpReq.signal, limit]),
             },
           ),
         );
@@ -776,7 +776,7 @@ export function registerProjectManagerMcpTools(server: McpServer, apiAuth: ApiAu
         if (error instanceof GoSvcClientError && REPORT_REFUSAL_CODES.has(error.code))
           return mcpToolError(error.code, error.message);
         // The host cancelled; leave it to the transport. Our own time limit answers as usual.
-        if (extra.signal?.aborted) throw error;
+        if (ctx.mcpReq.signal.aborted) throw error;
         logger.warn(
           {
             error: error instanceof Error ? error.message : String(error),
