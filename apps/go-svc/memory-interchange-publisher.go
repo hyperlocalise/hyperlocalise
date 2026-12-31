@@ -13,6 +13,7 @@ import (
 	awsconfig "github.com/aws/aws-sdk-go-v2/config"
 	"github.com/aws/aws-sdk-go-v2/service/sqs"
 	"github.com/aws/aws-sdk-go-v2/service/sqs/types"
+	"github.com/hyperlocalise/hyperlocalise/internal/interchangeruns"
 )
 
 const MEMORY_INTERCHANGE_QUEUE_URL_ENV = "MEMORY_INTERCHANGE_QUEUE_URL"
@@ -101,4 +102,23 @@ func (p *sqsMemoryInterchangePublisher) Ping(ctx context.Context) error {
 		return fmt.Errorf("get memory interchange queue attributes: %w", err)
 	}
 	return nil
+}
+
+// publishRun sends a queued run to its worker. When the queue cannot be reached, the sweep of the
+// operations Lambda sends the run later; without that, the run fails here.
+func (api *memoryAPI) publishRun(ctx context.Context, message memoryInterchangeMessage) error {
+	err := api.interchange.Publish(ctx, message)
+	if err == nil {
+		return nil
+	}
+	if api.operations != nil {
+		slog.WarnContext(ctx, "memory_interchange_send_failed", "attempt_id", message.AttemptID, "error", err)
+		return nil
+	}
+	_ = interchangeruns.Fail(context.WithoutCancel(ctx), api.pool, interchangeruns.Memory, message.AttemptID, "memory_interchange_enqueue_failed", "Could not queue the run. Try again.", "queued")
+	return err
+}
+
+func (api *memoryAPI) publishImport(ctx context.Context, attemptID string) error {
+	return api.publishRun(ctx, memoryInterchangeMessage{SchemaVersion: 1, AttemptID: attemptID, Operation: "import"})
 }

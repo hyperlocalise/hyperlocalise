@@ -10,6 +10,7 @@ import (
 
 	"github.com/google/uuid"
 	"github.com/hyperlocalise/hyperlocalise/internal/glossaryimport"
+	"github.com/hyperlocalise/hyperlocalise/internal/interchangeruns"
 	"github.com/hyperlocalise/hyperlocalise/internal/objectstore"
 	"github.com/jackc/pgx/v5"
 )
@@ -230,8 +231,8 @@ func (api *glossaryAPI) commitGlossaryImportHandler(r *http.Request, actor gloss
 		return existing, http.StatusAccepted, err
 	}
 	runID := uuid.NewString()
-	if _, err := tx.Exec(ctx, `insert into glossary_import_runs (id, organization_id, glossary_id, created_by_user_id, operation, format, mode, status, source_filename, source_object_location, source_object_key, options)
-		select $2, organization_id, glossary_id, created_by_user_id, operation, format, $3, 'queued', source_filename, source_object_location, source_object_key, $4::jsonb from glossary_import_runs where id=$1`, reportID, runID, mode, optionsJSON); err != nil {
+	if _, err := tx.Exec(ctx, `insert into glossary_import_runs (id, organization_id, glossary_id, created_by_user_id, operation, format, mode, status, source_filename, source_object_location, source_object_key, options, `+interchangeruns.QueuedColumns+`)
+		select $2, organization_id, glossary_id, created_by_user_id, operation, format, $3, 'queued', source_filename, source_object_location, source_object_key, $4::jsonb, `+interchangeruns.QueuedValues+` from glossary_import_runs where id=$1`, reportID, runID, mode, optionsJSON); err != nil {
 		return nil, 0, err
 	}
 	if _, err := tx.Exec(ctx, `update glossary_import_runs set committed_run_id=$2 where id=$1`, reportID, runID); err != nil {
@@ -240,8 +241,7 @@ func (api *glossaryAPI) commitGlossaryImportHandler(r *http.Request, actor gloss
 	if err := tx.Commit(ctx); err != nil {
 		return nil, 0, err
 	}
-	if err := api.interchange.Publish(ctx, glossaryInterchangeMessage{SchemaVersion: 1, RunID: runID, Operation: "import"}); err != nil {
-		_, _ = api.pool.Exec(context.WithoutCancel(ctx), `update glossary_import_runs set status='failed', error_code='glossary_interchange_enqueue_failed', error_message=$2, completed_at=now() where id=$1`, runID, err.Error())
+	if err := api.publishRun(ctx, runID, "import"); err != nil {
 		return nil, 0, err
 	}
 	return map[string]any{"reportId": runID, "operation": "import", "status": "queued"}, http.StatusAccepted, nil

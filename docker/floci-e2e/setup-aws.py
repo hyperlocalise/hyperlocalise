@@ -173,6 +173,13 @@ operations_env = {
     "OBJECT_STORAGE_S3_FILES_PROVIDER": "s3",
     "OBJECT_STORAGE_S3_FILES_USE_PATH_STYLE": "true",
     "OPERATIONS_QUEUE_URL": f"{queue_base_url}/operations",
+    # It downloads glossaries and memories from a TMS, and sends their lost runs again.
+    "GLOSSARY_INTERCHANGE_QUEUE_URL": f"{queue_base_url}/glossary-interchange",
+    "MEMORY_INTERCHANGE_QUEUE_URL": f"{queue_base_url}/memory-interchange",
+    # The web app gives it the tokens of the TMS.
+    "HYPERLOCALISE_WEB_INTERNAL_URL": env["E2E_WEB_INTERNAL_URL"],
+    "WORKOS_COOKIE_PASSWORD_ARN": cookie_password_arn,
+    "WORKOS_COOKIE_PASSWORD_KEY": "PASSWORD",
 }
 sweeper_env = {
     **database_env,

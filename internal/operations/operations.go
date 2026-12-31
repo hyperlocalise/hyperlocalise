@@ -173,9 +173,18 @@ func scan(row pgx.Row, extra ...any) (Operation, error) {
 }
 
 // Start saves an operation and asks a worker to do it. A request that repeats an idempotency key
-// gets the earlier operation back, with replayed set. When the queue cannot be reached the
-// operation still starts, a little later, through Sweep.
+// gets the earlier operation back, with replayed set.
 func Start(ctx context.Context, db DB, queue Publisher, input StartInput) (operation Operation, replayed bool, err error) {
+	operation, replayed, err = Save(ctx, db, input)
+	if err == nil && !replayed {
+		Send(ctx, queue, operation)
+	}
+	return operation, replayed, err
+}
+
+// Save is the first half of Start, for an operation that belongs to other changes in a transaction.
+// Call Send when the transaction is committed: a worker cannot see the operation before.
+func Save(ctx context.Context, db DB, input StartInput) (operation Operation, replayed bool, err error) {
 	params, err := json.Marshal(input.Params)
 	if err != nil {
 		return Operation{}, false, fmt.Errorf("marshal operation params: %w", err)
@@ -197,12 +206,17 @@ func Start(ctx context.Context, db DB, queue Publisher, input StartInput) (opera
 	if err != nil {
 		return Operation{}, false, fmt.Errorf("save operation: %w", err)
 	}
+	return operation, false, nil
+}
+
+// Send asks a worker to do a saved operation. When the queue cannot be reached the operation still
+// starts, a little later, through Sweep.
+func Send(ctx context.Context, queue Publisher, operation Operation) {
 	sendCtx, cancel := context.WithTimeout(context.WithoutCancel(ctx), sendTimeout)
 	defer cancel()
 	if err := queue.Publish(sendCtx, operation.OrganizationID, operation.ID); err != nil {
 		slog.WarnContext(ctx, "operation_send_failed", "operation_id", operation.ID, "error", err)
 	}
-	return operation, false, nil
 }
 
 // Record saves work that was done in the request as an operation that has succeeded, in tx, the

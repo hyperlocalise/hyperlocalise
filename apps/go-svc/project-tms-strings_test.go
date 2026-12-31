@@ -6,7 +6,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/hyperlocalise/hyperlocalise/apps/go-svc/internal/tmsauth"
+	"github.com/hyperlocalise/hyperlocalise/internal/tmsauth"
 	"github.com/stretchr/testify/require"
 )
 
@@ -26,8 +26,8 @@ func TestTMSStringSaveOverAChangedTranslation(t *testing.T) {
 	}))
 	t.Cleanup(server.Close)
 	api := &projectAPI{tms: &tmsImports{
-		tokens: stubTMSMinter{token: &tmsauth.AccessToken{BaseURL: server.URL, HeaderName: "Authorization", HeaderValue: "Bearer x"}},
-		http:   server.Client(),
+		Tokens: stubTMSMinter{token: &tmsauth.AccessToken{BaseURL: server.URL, HeaderName: "Authorization", HeaderValue: "Bearer x"}},
+		HTTP:   server.Client(),
 	}}
 	mux := http.NewServeMux()
 	api.registerInternal(mux)
@@ -93,8 +93,8 @@ func TestTMSStringRoutes(t *testing.T) {
 	}))
 	t.Cleanup(server.Close)
 	api := &projectAPI{tms: &tmsImports{
-		tokens: stubTMSMinter{token: &tmsauth.AccessToken{BaseURL: server.URL, HeaderName: "Authorization", HeaderValue: "Bearer x"}},
-		http:   server.Client(),
+		Tokens: stubTMSMinter{token: &tmsauth.AccessToken{BaseURL: server.URL, HeaderName: "Authorization", HeaderValue: "Bearer x"}},
+		HTTP:   server.Client(),
 	}}
 	mux := http.NewServeMux()
 	api.registerInternal(mux)
@@ -163,7 +163,7 @@ func TestTMSStringRoutes(t *testing.T) {
 	}
 
 	refusal = 0
-	api.tms.tokens = stubTMSMinter{token: &tmsauth.AccessToken{BaseURL: server.URL, HeaderName: "Authorization", HeaderValue: "Bearer x", AuthMode: "oauth"}}
+	api.tms.Tokens = stubTMSMinter{token: &tmsauth.AccessToken{BaseURL: server.URL, HeaderName: "Authorization", HeaderValue: "Bearer x", AuthMode: "oauth"}}
 	phraseTMS := send(serverCallToken(), "file", "phrase", file+`,"includeContent":true`)
 	require.Equal(t, http.StatusOK, phraseTMS.Code, phraseTMS.Body.String())
 	require.Contains(t, phraseTMS.Body.String(), `"content":null`)

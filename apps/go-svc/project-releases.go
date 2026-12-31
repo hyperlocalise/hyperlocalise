@@ -12,7 +12,7 @@ import (
 	"os"
 	"strings"
 
-	"github.com/hyperlocalise/hyperlocalise/apps/go-svc/internal/tmsauth"
+	"github.com/hyperlocalise/hyperlocalise/internal/tmsauth"
 )
 
 // The Releases page of a project: its CDN distributions, what they released and where apps load

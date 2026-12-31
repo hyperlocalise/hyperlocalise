@@ -12,6 +12,7 @@ import (
 	"github.com/google/uuid"
 	"github.com/hyperlocalise/hyperlocalise/internal/languagelog"
 	"github.com/hyperlocalise/hyperlocalise/internal/objectstore"
+	"github.com/hyperlocalise/hyperlocalise/internal/operations"
 	"github.com/jackc/pgx/v5"
 )
 
@@ -26,8 +27,10 @@ type glossaryAPI struct {
 	readCache   glossaryReadCache
 	activityLog activityLogPublisher
 	interchange glossaryInterchangePublisher
-	objects     *objectstore.Registry
-	tms         *tmsImports
+	// operations is nil without an operations queue. Then nothing sends a lost run again.
+	operations operations.Publisher
+	objects    *objectstore.Registry
+	tms        *tmsImports
 }
 
 type glossaryActor struct{ userID, organizationID, role string }

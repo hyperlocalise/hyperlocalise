@@ -11,7 +11,8 @@ import (
 	"sync"
 	"time"
 
-	"github.com/hyperlocalise/hyperlocalise/apps/go-svc/internal/tmscatalog"
+	"github.com/hyperlocalise/hyperlocalise/internal/tmscatalog"
+	"github.com/hyperlocalise/hyperlocalise/internal/tmsconnect"
 )
 
 const (
@@ -116,7 +117,7 @@ func (api *projectAPI) liveJobOperator(ctx context.Context, actor projectActor, 
 	if api.tms == nil {
 		return nil, tmsConnection{}, projectFailure(http.StatusServiceUnavailable, "tms_unavailable", "TMS projects are unavailable on this server")
 	}
-	conn, err := activeTMSConnection(ctx, api.pool, actor.organizationID)
+	conn, err := tmsconnect.Active(ctx, api.pool, actor.organizationID)
 	if err != nil {
 		return nil, tmsConnection{}, err
 	}
@@ -129,11 +130,11 @@ func (api *projectAPI) liveJobOperator(ctx context.Context, actor projectActor, 
 	if !tmscatalog.JobsSupported(conn.ProviderKind) {
 		return nil, tmsConnection{}, projectFailure(http.StatusNotImplemented, "tms_jobs_unsupported", "Jobs from "+conn.DisplayName+" aren't supported yet")
 	}
-	credentials, err := api.tms.credentials(ctx, api.pool, *conn, actor.organizationID, actor.userID)
+	credentials, err := api.tms.Credentials(ctx, api.pool, *conn, actor.organizationID, actor.userID)
 	if err != nil {
 		return nil, tmsConnection{}, asProjectFailure(err)
 	}
-	operator, err := tmscatalog.NewJobOperator(conn.ProviderKind, credentials, api.tms.http)
+	operator, err := tmscatalog.NewJobOperator(conn.ProviderKind, credentials, api.tms.HTTP)
 	if errors.Is(err, tmscatalog.ErrUnsupported) {
 		return nil, tmsConnection{}, projectFailure(http.StatusNotImplemented, "tms_jobs_unsupported", "Jobs from "+conn.DisplayName+" aren't supported with this connection")
 	}

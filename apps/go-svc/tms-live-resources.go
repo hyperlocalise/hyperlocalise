@@ -10,7 +10,8 @@ import (
 	"strings"
 	"time"
 
-	"github.com/hyperlocalise/hyperlocalise/apps/go-svc/internal/tmscatalog"
+	"github.com/hyperlocalise/hyperlocalise/internal/tmscatalog"
+	"github.com/hyperlocalise/hyperlocalise/internal/tmsconnect"
 )
 
 // The glossaries and translation memories of the connected TMS, listed in place
@@ -83,35 +84,35 @@ func parseLiveGlossariesQuery(values url.Values) (liveGlossariesQuery, error) {
 	return query, nil
 }
 
-// liveResources is the reader for the workspace's active TMS.
-func (t *tmsImports) liveResources(ctx context.Context, db dictionaryDB, organizationID, userID string) (tmscatalog.ProjectReader, tmscatalog.LiveResourceReader, tmsConnection, error) {
-	conn, err := activeTMSConnection(ctx, db, organizationID)
+// liveTMSResources is the reader for the workspace's active TMS.
+func liveTMSResources(ctx context.Context, t *tmsImports, db dictionaryDB, organizationID, userID string) (tmscatalog.ProjectReader, tmscatalog.LiveResourceReader, tmsConnection, error) {
+	conn, err := tmsconnect.Active(ctx, db, organizationID)
 	if err != nil {
 		return nil, nil, tmsConnection{}, err
 	}
 	if conn == nil {
-		return nil, nil, tmsConnection{}, &tmsFailure{http.StatusConflict, "tms_not_connected", "Connect a TMS in Integrations first"}
+		return nil, nil, tmsConnection{}, &tmsFailure{Status: http.StatusConflict, Code: "tms_not_connected", Message: "Connect a TMS in Integrations first"}
 	}
 	if t == nil {
-		return nil, nil, *conn, &tmsFailure{http.StatusServiceUnavailable, "tms_unavailable", "TMS glossaries and translation memories are unavailable on this server"}
+		return nil, nil, *conn, &tmsFailure{Status: http.StatusServiceUnavailable, Code: "tms_unavailable", Message: "TMS glossaries and translation memories are unavailable on this server"}
 	}
-	credentials, err := t.credentials(ctx, db, *conn, organizationID, userID)
+	credentials, err := t.Credentials(ctx, db, *conn, organizationID, userID)
 	if err != nil {
 		return nil, nil, *conn, err
 	}
-	projects, err := tmscatalog.NewProjectReader(conn.ProviderKind, credentials, t.http)
+	projects, err := tmscatalog.NewProjectReader(conn.ProviderKind, credentials, t.HTTP)
 	resources, ok := projects.(tmscatalog.LiveResourceReader)
 	if errors.Is(err, tmscatalog.ErrUnsupported) || (err == nil && !ok) {
-		return nil, nil, *conn, &tmsFailure{http.StatusNotImplemented, "tms_provider_unsupported", "Reading from " + conn.DisplayName + " isn't supported with this connection"}
+		return nil, nil, *conn, &tmsFailure{Status: http.StatusNotImplemented, Code: "tms_provider_unsupported", Message: "Reading from " + conn.DisplayName + " isn't supported with this connection"}
 	}
 	return projects, resources, *conn, err
 }
 
 func liveResourceFailure(conn tmsConnection, err error) error {
 	if errors.Is(err, context.DeadlineExceeded) {
-		return &tmsFailure{http.StatusGatewayTimeout, "tms_timeout", conn.DisplayName + " took too long to answer"}
+		return &tmsFailure{Status: http.StatusGatewayTimeout, Code: "tms_timeout", Message: conn.DisplayName + " took too long to answer"}
 	}
-	return tmsProviderFailure(conn, err)
+	return tmsconnect.ProviderFailure(conn, err)
 }
 
 // listLiveGlossariesHandler serves GET /v1/orgs/{slug}/tms/live-glossaries. Only
@@ -122,7 +123,7 @@ func (api *glossaryAPI) listLiveGlossariesHandler(r *http.Request, actor glossar
 		return nil, 0, err
 	}
 	ctx := r.Context()
-	projects, resources, conn, err := api.tms.liveResources(ctx, api.pool, actor.organizationID, actor.userID)
+	projects, resources, conn, err := liveTMSResources(ctx, api.tms, api.pool, actor.organizationID, actor.userID)
 	if err != nil {
 		return nil, 0, asGlossaryFailure(err)
 	}
@@ -239,7 +240,7 @@ func (api *memoryAPI) listLiveMemoriesHandler(r *http.Request, actor memoryActor
 		return nil, 0, memoryFailure(http.StatusBadRequest, "invalid_query", "externalProjectId is required")
 	}
 	ctx := r.Context()
-	projects, resources, conn, err := api.tms.liveResources(ctx, api.pool, actor.organizationID, actor.userID)
+	projects, resources, conn, err := liveTMSResources(ctx, api.tms, api.pool, actor.organizationID, actor.userID)
 	if err != nil {
 		return nil, 0, asMemoryFailure(err)
 	}
@@ -283,7 +284,7 @@ func parseLiveMemoryID(raw string) (providerKind, externalID string, ok bool) {
 // getLiveMemoryHandler serves GET …/translation-memories/{kind}:tm:{id}.
 func (api *memoryAPI) getLiveMemoryHandler(r *http.Request, actor memoryActor, providerKind, externalID string) (any, int, error) {
 	ctx := r.Context()
-	_, resources, conn, err := api.tms.liveResources(ctx, api.pool, actor.organizationID, actor.userID)
+	_, resources, conn, err := liveTMSResources(ctx, api.tms, api.pool, actor.organizationID, actor.userID)
 	if err != nil {
 		return nil, 0, asMemoryFailure(err)
 	}

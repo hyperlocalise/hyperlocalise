@@ -10,9 +10,9 @@ import (
 	"os"
 	"time"
 
-	"github.com/hyperlocalise/hyperlocalise/apps/go-svc/internal/tmsauth"
 	"github.com/hyperlocalise/hyperlocalise/internal/authz"
 	"github.com/hyperlocalise/hyperlocalise/internal/autumn"
+	"github.com/hyperlocalise/hyperlocalise/internal/tmsauth"
 	"github.com/hyperlocalise/hyperlocalise/internal/webhookendpoint"
 )
 

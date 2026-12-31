@@ -23,6 +23,7 @@ import (
 	"github.com/google/uuid"
 	"github.com/hyperlocalise/hyperlocalise/internal/autumn"
 	"github.com/hyperlocalise/hyperlocalise/internal/dataforseo"
+	"github.com/hyperlocalise/hyperlocalise/internal/publicnet"
 	"github.com/jackc/pgx/v5/pgconn"
 )
 
@@ -385,25 +386,10 @@ func resolveLinkedDomainIdentity(raw string) (domainKey, slug, source string, er
 func isPublicHostname(host string) bool {
 	ip, err := netip.ParseAddr(host)
 	if err == nil {
-		return isRoutableLinkedDomainIP(ip)
+		return publicnet.Routable(ip)
 	}
 	if strings.Contains(host, "localhost") || !strings.Contains(host, ".") {
 		return false
-	}
-	return true
-}
-
-func isRoutableLinkedDomainIP(ip netip.Addr) bool {
-	ip = ip.Unmap()
-	if !ip.IsGlobalUnicast() || ip.IsPrivate() || ip.IsLoopback() || ip.IsLinkLocalUnicast() || ip.IsUnspecified() || ip.IsMulticast() {
-		return false
-	}
-	blocked := []string{"100.64.0.0/10", "192.0.0.0/24", "192.0.2.0/24", "198.18.0.0/15", "198.51.100.0/24", "203.0.113.0/24", "2001:db8::/32", "2001:2::/48", "64:ff9b::/96"}
-	for _, raw := range blocked {
-		prefix, _ := netip.ParsePrefix(raw)
-		if prefix.Contains(ip) {
-			return false
-		}
 	}
 	return true
 }
@@ -584,7 +570,7 @@ func fetchPublicPage(ctx context.Context, raw string) (string, string, int, erro
 		}
 		for _, ip := range ips {
 			parsed, ok := netip.AddrFromSlice(ip.IP)
-			if ok && isRoutableLinkedDomainIP(parsed) {
+			if ok && publicnet.Routable(parsed) {
 				return (&net.Dialer{Timeout: 5 * time.Second}).DialContext(ctx, network, net.JoinHostPort(parsed.String(), port))
 			}
 		}
