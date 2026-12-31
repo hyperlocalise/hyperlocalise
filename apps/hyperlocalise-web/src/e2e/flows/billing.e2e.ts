@@ -14,6 +14,7 @@ import type { Page } from "playwright";
 import { describe, expect, it } from "vite-plus/test";
 
 import { billingSettingsContentMessages } from "@/packages/workspace/viewing-billing/billing.messages";
+import { planUsageSummaryMessages } from "@/components/billing/plan-usage-summary.messages";
 import { chatDockMessages } from "@/components/app-shell/chat-dock/chat-dock.messages";
 import { planLimitMessages } from "@/components/ui/plan-limit.messages";
 import {
@@ -187,9 +188,7 @@ describe("billing", () => {
     // The one seat and the one project of the plan are both taken.
     const full = page
       .getByTestId("page-billing")
-      .getByText(uiText(billingSettingsContentMessages.usageUsed, { usage: "1", granted: "1" }), {
-        exact: true,
-      });
+      .getByText(uiText(planLimitMessages.noneShort, { limit: 1 }), { exact: true });
     await full.first().waitFor({ state: "visible", timeout: UI_TIMEOUT_MS });
     expect(await full.count()).toBe(2);
 
@@ -236,6 +235,17 @@ describe("billing", () => {
       .getByText(uiPattern(billingSettingsContentMessages.aiCreditOverage))
       .filter({ hasText: "12.50" })
       .waitFor({ state: "visible", timeout: UI_TIMEOUT_MS });
+    // The footer of every page says so too.
+    await page
+      .getByRole("contentinfo")
+      .getByRole("button", { name: uiText(planUsageSummaryMessages.aiCreditLabel) })
+      .click();
+    await page
+      .getByRole("dialog")
+      .getByText(uiPattern(planUsageSummaryMessages.creditOverage))
+      .filter({ hasText: "12.50" })
+      .waitFor({ state: "visible", timeout: UI_TIMEOUT_MS });
+    await page.keyboard.press("Escape");
 
     const contactUs = { name: uiText(billingSettingsContentMessages.contactSales) };
     await planCard(page).getByRole("link", contactUs).waitFor({ state: "visible" });

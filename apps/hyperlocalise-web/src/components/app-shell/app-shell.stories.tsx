@@ -139,6 +139,17 @@ export const AiCreditUsedUp: Story = {
   },
 };
 
+/** On a contract that allows it, usage goes past the credit, and the footer says by how much. */
+export const AiCreditOverage: Story = {
+  parameters: { msw: { handlers: autumnMswHandlers("overage") } },
+  play: async ({ canvas }) => {
+    await userEvent.click(await canvas.findByText("$114.25 / $100.00"));
+    const overage = await screen.findByText("$14.25 over your credit");
+    await waitFor(() => expect(overage).toBeVisible());
+    await expect(screen.queryByText(/remaining/)).toBeNull();
+  },
+};
+
 export const AiCreditUnlimited: Story = {
   parameters: { msw: { handlers: autumnMswHandlers("unlimited") } },
   play: async ({ canvas }) => {
