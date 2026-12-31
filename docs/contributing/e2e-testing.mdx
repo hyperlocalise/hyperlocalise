@@ -61,7 +61,12 @@ It reads the `COPY` lines itself, so a new one needs no other change. It stops w
 
 ### Billing service
 
-Our billing service is private, so it is not in the stack. Its repository starts it in a container that joins the stack's network, and go-svc finds it with `BILLING_SVC_URL` and `BILLING_SVC_SECRET` from `docker-compose.e2e.yml`. Without it, recorded usage waits in `usage_outbox`.
+Our billing service is private, so it is not in the stack. Its repository starts it in a container that joins the stack's network, and go-svc finds it with `BILLING_SVC_URL` and `BILLING_SVC_SECRET` from `docker-compose.e2e.yml`. The secret is made up.
+
+- Start this stack first, because the network is part of it. Stop the billing service before you remove the stack.
+- Without the billing service, everything else works. Recorded usage waits in `usage_outbox`, and go-svc sends it when the service starts.
+- Browser tests that need the service are in its repository, and run from there. They use the helpers in `apps/hyperlocalise-web/src/e2e`, so changing a helper can break them.
+- The service refuses usage of a model that is not in `docker/autumn-mock-e2e/models.json`. After a change, run `docker compose -f docker-compose.e2e.yml restart autumn-mock`. It needs no rebuild.
 
 ### Billing tests
 
@@ -899,7 +904,7 @@ If you have Lens, run `lens journeys` to check the tags and `lens journeys --gap
 - **A feature flag:** add it to `apps/hyperlocalise-web/e2e/workos-emulate.config.yaml`, then run `down` and `up`.
 - **A new kind of AI request:** add its reply to `docker/ai-mock-e2e/server.mjs`, then rebuild `ai-mock`. The web app does not need a rebuild.
 - **A new AI provider:** add its host name to `PROVIDER_HOSTS` in `docker/ai-mock-e2e/server.mjs`, to the certificate in `docker/ai-mock-e2e/Dockerfile`, and to `extra_hosts` of `web` in `docker-compose.e2e.yml`. Without all three, a key added in the UI goes to the real provider or fails.
-- **A new Autumn call:** add it to `docker/autumn-mock-e2e/server.mjs`, then rebuild `autumn-mock`. Until then the mock answers 404 and logs the call.
+- **A new Autumn call:** add it to `docker/autumn-mock-e2e/server.mjs`, then rebuild `autumn-mock`. Until then the mock answers 404 and logs the call. Reply with every field that Autumn's API requires: the web app's Autumn SDK refuses a reply that lacks one, and the app then treats the call as failed.
 - **A new Crowdin call:** add it to `docker/crowdin-mock-e2e/server.mjs`, then rebuild `crowdin-mock`. Until then the mock answers 404 and logs the call. A new CroQL condition goes in `croqlCondition` in the same file. A test saves a Crowdin connection with `seedCrowdinConnection` in `apps/hyperlocalise-web/src/e2e/helpers/crowdin-glossary-fixture.ts`. `buildCrowdinProject` in `crowdin-project-fixture.ts` makes a project with files, strings and translations, and `provisionCrowdinJobsWorkspace` in `crowdin-jobs-fixture.ts` a workspace with Crowdin tasks.
 - **A new Contentful call:** add it to `docker/contentful-mock-e2e/server.mjs`, then rebuild `contentful-mock`. Until then the mock answers 404 and logs the call.
 - **A new Webflow call:** add it to `docker/webflow-mock-e2e/server.mjs`, then rebuild `webflow-mock`. Until then the mock answers 404 and logs the call.
