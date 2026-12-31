@@ -18,7 +18,8 @@ import { useSearchParams } from "next/navigation";
 import { useEffect } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test";
 
-const { shell, asked, onEffect, prefetch } = vi.hoisted(() => ({
+const { shell, asked, onEffect, prefetch, onFailure } = vi.hoisted(() => ({
+  onFailure: vi.fn(),
   prefetch: vi.fn(),
   shell: { role: "admin" as string | null },
   asked: vi.fn(async (what: string) => what),
@@ -54,6 +55,18 @@ vi.mock("../glossaries/_components/glossaries-page-content", () => ({
     return <p>glossaries</p>;
   },
 }));
+vi.mock("../dictionaries/_components/dictionaries-page-content", () => ({
+  get DictionariesPageContent(): never {
+    onFailure();
+    throw new Error("Failed to load chunk");
+  },
+}));
+vi.mock("../translation-memories/_components/translation-memories-page-content", () => ({
+  TranslationMemoriesPageContent: () => {
+    onFailure();
+    throw new Error("Can't render");
+  },
+}));
 
 import { loadPageAhead } from "@/lib/navigation/page-ahead";
 
@@ -68,6 +81,7 @@ function show(
     <QueryClientProvider client={queryClient}>
       <PathnameContext value={pathname}>
         <PageAhead />
+        <p>on screen</p>
       </PathnameContext>
     </QueryClientProvider>
   );
@@ -83,6 +97,7 @@ describe("PageAhead", () => {
   beforeEach(() => {
     asked.mockClear();
     onEffect.mockClear();
+    onFailure.mockClear();
     prefetch.mockClear();
   });
   afterEach(() => {
@@ -111,8 +126,21 @@ describe("PageAhead", () => {
     await pointAt(HREF);
     await waitFor(() => expect(asked).toHaveBeenCalled());
     await settle();
-    expect(document.body.textContent).toBe("");
+    expect(document.body.textContent).toBe("on screen");
     expect(onEffect).not.toHaveBeenCalled();
+  });
+
+  it.each([
+    ["whose code doesn't load", "/en/org/acme/dictionaries"],
+    ["that can't render", "/en/org/acme/translation-memories"],
+  ])("keeps what is on screen for a page %s", async (_, href) => {
+    show();
+    await pointAt(href);
+    await waitFor(() => expect(onFailure).toHaveBeenCalled());
+    await settle();
+    expect(document.body.textContent).toBe("on screen");
+    await pointAt(HREF);
+    await waitFor(() => expect(asked).toHaveBeenCalledWith("glossaries by name"));
   });
 
   it("leaves alone what the browser has", async () => {
