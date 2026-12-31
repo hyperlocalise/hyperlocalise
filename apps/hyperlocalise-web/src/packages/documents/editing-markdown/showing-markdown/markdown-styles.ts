@@ -29,7 +29,7 @@ export const markdownTextStyles = cn(
   "[&_li.markdown-task-item>div>p]:my-0",
   "[&_blockquote]:my-3 [&_blockquote]:border-s-2 [&_blockquote]:border-border [&_blockquote]:ps-3 [&_blockquote]:text-subtle-foreground",
   "[&_a]:text-foreground [&_a]:underline [&_a]:decoration-border [&_a]:underline-offset-4 [&_a:hover]:decoration-muted-foreground",
-  "[&_a[href^='mention:']]:cursor-pointer [&_a[href^='mention:']]:rounded-md [&_a[href^='mention:']]:bg-muted [&_a[href^='mention:']]:font-medium [&_a[href^='mention:']]:px-1 [&_a[href^='mention:']]:py-0.5 [&_a[href^='mention:']]:no-underline [&_a[href^='mention:']]:decoration-transparent",
+  // Mentions have their colors and icons in globals.css.
   "[&_code]:rounded-sm [&_code]:bg-skeleton [&_code]:px-1 [&_code]:py-0.5 [&_code]:font-mono [&_code]:text-[0.85em]",
   "[&_pre]:my-3 [&_pre]:overflow-x-auto [&_pre]:rounded-md [&_pre]:bg-skeleton [&_pre]:p-3",
   "[&_pre_code]:bg-transparent [&_pre_code]:p-0",
@@ -43,9 +43,13 @@ export const markdownTextStyles = cn(
 
 export const minimalMarkdownTextStyles = cn(markdownTextStyles, "px-0 py-1 text-foreground");
 
+/** For images that open at full size: see `image-buttons.ts`. */
+export const imageButtonStyles =
+  "[&_img]:cursor-zoom-in [&_img]:focus-visible:outline-2 [&_img]:focus-visible:-outline-offset-2 [&_img]:focus-visible:outline-ring";
+
 export const markdownPlaceholderStyles = cn(
   "[&_.tiptap_p.is-editor-empty:first-child::before]:pointer-events-none",
-  "[&_.tiptap_p.is-editor-empty:first-child::before]:float-left",
+  "[&_.tiptap_p.is-editor-empty:first-child::before]:float-start",
   "[&_.tiptap_p.is-editor-empty:first-child::before]:h-0",
   "[&_.tiptap_p.is-editor-empty:first-child::before]:text-muted-foreground",
   "[&_.tiptap_p.is-editor-empty:first-child::before]:content-[attr(data-placeholder)]",

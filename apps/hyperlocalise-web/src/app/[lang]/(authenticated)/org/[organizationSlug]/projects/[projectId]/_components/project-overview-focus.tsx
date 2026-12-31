@@ -15,12 +15,17 @@
 import { MiddleCutText } from "@/components/ui/middle-cut-text";
 import { FileKindIcon } from "@/components/ui/file-kind-icon";
 import { UnicornIcon } from "@/components/unicorn-icon/unicorn-icon";
-import { FailedIcon, NeedsReviewIcon, QaIcon, QueuedIcon } from "@/components/ui/app-icons";
+import {
+  FailedIcon,
+  ForwardIcon,
+  NeedsReviewIcon,
+  QaIcon,
+  QueuedIcon,
+} from "@/components/ui/app-icons";
 import { IconTile } from "@/components/ui/icon-tile";
-import Link from "next/link";
+import { OrgNavLink } from "@/components/app-shell/org-nav-link";
 import type { ReactNode } from "react";
 import {
-  ArrowRightIcon,
   ArrowSquareOutIcon,
   CheckCircleIcon,
   DownloadSimpleIcon,
@@ -159,19 +164,15 @@ function TextLink({
   external?: boolean;
 }) {
   return (
-    <Link
+    <OrgNavLink
       href={href}
       target={external ? "_blank" : undefined}
       rel={external ? "noreferrer" : undefined}
       className="inline-flex shrink-0 items-center gap-1 text-sm font-medium text-primary hover:underline"
     >
       {children}
-      {external ? (
-        <ArrowSquareOutIcon className="size-3.5" />
-      ) : (
-        <ArrowRightIcon className="size-3.5" />
-      )}
-    </Link>
+      {external ? <ArrowSquareOutIcon className="size-3.5" /> : <ForwardIcon className="size-4" />}
+    </OrgNavLink>
   );
 }
 
@@ -239,7 +240,7 @@ function attentionCopy(item: AttentionItem, viewOnly: boolean, intl: IntlShape) 
         title: intl.formatMessage(messages.jobFailedTitle, { name: jobTitle(item.job, intl) }),
         subtitle: intl.formatMessage(messages.jobFailedSubtitle, {
           locales: localeList(getJobTargetLocaleIds(item.job), intl),
-          when: formatRelativeTimestamp(item.job.updatedAt, intl),
+          when: formatRelativeTimestamp(item.job.updatedAt, intl, undefined, { inSentence: true }),
         }),
         action: intl.formatMessage(viewOnly ? messages.viewJob : messages.inspectJob),
         primary: !viewOnly,
@@ -249,7 +250,7 @@ function attentionCopy(item: AttentionItem, viewOnly: boolean, intl: IntlShape) 
         title: intl.formatMessage(messages.retryQueuedTitle, { name: jobTitle(item.job, intl) }),
         subtitle: intl.formatMessage(messages.retryQueuedSubtitle, {
           locales: localeList(getJobTargetLocaleIds(item.job), intl),
-          when: formatRelativeTimestamp(item.job.updatedAt, intl),
+          when: formatRelativeTimestamp(item.job.updatedAt, intl, undefined, { inSentence: true }),
         }),
         action: intl.formatMessage(messages.viewRun),
         primary: false,
@@ -288,7 +289,7 @@ function attentionCopy(item: AttentionItem, viewOnly: boolean, intl: IntlShape) 
           cause ? intl.formatMessage(sourceCauseMessage(cause)) : null,
           lastSyncedAt
             ? intl.formatMessage(sourceStateMessages.lastSyncedAt, {
-                time: formatRelativeTimestamp(lastSyncedAt, intl),
+                time: formatRelativeTimestamp(lastSyncedAt, intl, undefined, { inSentence: true }),
               })
             : intl.formatMessage(sourceStateMessages.nothingSyncedYet),
         ]
@@ -377,7 +378,7 @@ export function AttentionList({
                     {copy.subtitle} · {copy.action}
                   </Text>
                 </Box>
-                <ArrowRightIcon className="size-4 shrink-0 text-muted-foreground" />
+                <ForwardIcon className="size-4 shrink-0 text-muted-foreground" />
               </button>
             </Box>
           );
@@ -579,7 +580,10 @@ function WorkActions({
         </>
       )}
       {openHref ? (
-        <Button render={<Link href={openHref} />} variant={agentOffered ? "outline" : "default"}>
+        <Button
+          render={<OrgNavLink href={openHref} />}
+          variant={agentOffered ? "outline" : "default"}
+        >
           {openLabel}
         </Button>
       ) : null}
@@ -662,7 +666,7 @@ export function ProjectOverviewFocusPanel(props: ProjectOverviewFocusPanelProps)
                 languages: intl.formatMessage(messages.languagesCount, {
                   count: jobLocales(focus.jobs).length,
                 }),
-                when: <RelativeTime value={started} />,
+                when: <RelativeTime inSentence value={started} />,
               }}
             />
           </Description>
@@ -694,11 +698,11 @@ export function ProjectOverviewFocusPanel(props: ProjectOverviewFocusPanelProps)
             />
           </Rows>
           <ActionsRow>
-            <Button render={<Link href={jobHref(focus.jobs[0]!)} />}>
+            <Button render={<OrgNavLink href={jobHref(focus.jobs[0]!)} />}>
               <FormattedMessage {...messages.viewRunDetails} />
             </Button>
             {props.editorHref ? (
-              <Button render={<Link href={props.editorHref} />} variant="outline">
+              <Button render={<OrgNavLink href={props.editorHref} />} variant="outline">
                 <FormattedMessage {...messages.openEditor} />
               </Button>
             ) : null}
@@ -753,7 +757,7 @@ export function ProjectOverviewFocusPanel(props: ProjectOverviewFocusPanelProps)
               </Button>
             )}
             {props.editorHref ? (
-              <Button render={<Link href={props.editorHref} />} variant="outline">
+              <Button render={<OrgNavLink href={props.editorHref} />} variant="outline">
                 <FormattedMessage {...messages.openEditor} />
               </Button>
             ) : null}
@@ -869,7 +873,7 @@ export function ProjectOverviewFocusPanel(props: ProjectOverviewFocusPanelProps)
           {props.reviewHref ? (
             <ActionsRow>
               {props.canReview ? (
-                <Button render={<Link href={props.reviewHref} />}>
+                <Button render={<OrgNavLink href={props.reviewHref} />}>
                   <FormattedMessage {...messages.reviewInEditor} />
                 </Button>
               ) : null}
@@ -918,7 +922,7 @@ export function ProjectOverviewFocusPanel(props: ProjectOverviewFocusPanelProps)
                   <DownloadSimpleIcon data-icon="inline-start" />
                   <FormattedMessage {...messages.downloadTranslations} />
                 </Button>
-                <Button render={<Link href={qaHref} />} variant="outline">
+                <Button render={<OrgNavLink href={qaHref} />} variant="outline">
                   <FormattedMessage {...messages.viewQaResults} />
                 </Button>
               </Row>
@@ -1069,11 +1073,11 @@ export function ProjectOverviewSetup({
         </EmptyHeader>
         <EmptyContent>
           <Row spacing="1u" wrap="wrap" align="center">
-            <Button render={<Link href={filesHref} />}>
+            <Button render={<OrgNavLink href={filesHref} />}>
               <UploadSimpleIcon data-icon="inline-start" />
               <FormattedMessage {...messages.uploadFiles} />
             </Button>
-            <Button render={<Link href={settingsHref} />} variant="outline">
+            <Button render={<OrgNavLink href={settingsHref} />} variant="outline">
               <GitBranchIcon data-icon="inline-start" />
               <FormattedMessage {...messages.connectRepository} />
             </Button>
@@ -1100,7 +1104,7 @@ export function ProjectOverviewSetup({
             }
             action={
               project.sourceLocaleLocked ? null : (
-                <Button render={<Link href={settingsHref} />} variant="outline" size="sm">
+                <Button render={<OrgNavLink href={settingsHref} />} variant="outline" size="sm">
                   <FormattedMessage {...messages.change} />
                 </Button>
               )
@@ -1112,7 +1116,7 @@ export function ProjectOverviewSetup({
             title={<FormattedMessage {...messages.setupTargetsTitle} />}
             description={<FormattedMessage {...messages.setupTargetsDescription} />}
             action={
-              <Button render={<Link href={settingsHref} />} variant="outline" size="sm">
+              <Button render={<OrgNavLink href={settingsHref} />} variant="outline" size="sm">
                 <FormattedMessage {...messages.addLanguages} />
               </Button>
             }
@@ -1123,7 +1127,7 @@ export function ProjectOverviewSetup({
             title={<FormattedMessage {...messages.setupImportTitle} />}
             description={<FormattedMessage {...messages.setupImportDescription} />}
             action={
-              <Button render={<Link href={filesHref} />} variant="outline" size="sm">
+              <Button render={<OrgNavLink href={filesHref} />} variant="outline" size="sm">
                 <FormattedMessage {...messages.viewFiles} />
               </Button>
             }

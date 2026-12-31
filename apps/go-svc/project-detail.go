@@ -6,6 +6,7 @@ import (
 	"net/http"
 
 	"github.com/hyperlocalise/hyperlocalise/internal/aipolicy"
+	"github.com/hyperlocalise/hyperlocalise/internal/customfield"
 )
 
 func (api *projectAPI) getHandler(r *http.Request, actor projectActor) (any, int, error) {
@@ -41,6 +42,7 @@ func (api *projectAPI) getHandler(r *http.Request, actor projectActor) (any, int
 				'defaultJobTemplateId', project.default_job_template_id,
 				'icon', project.icon,
 				'dueAt', project.due_at,
+				'customFieldValues', `+customfield.ProjectValuesSQL("project.id")+`,
 				'source', project.source,
 				'externalProviderKind', project.external_provider_kind,
 				'externalProjectId', project.external_project_id,

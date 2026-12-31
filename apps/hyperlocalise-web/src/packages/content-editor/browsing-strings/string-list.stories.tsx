@@ -11,10 +11,12 @@
  * Version 2.0 or later.
  */
 import type { Meta, StoryObj } from "@storybook/nextjs-vite";
+import { nearbyStringsFixture } from "./nearby-strings.fixture";
 import { useState } from "react";
-import { expect, fn, userEvent, within } from "storybook/test";
+import { expect, fn, screen, userEvent, within } from "storybook/test";
 
 import { Box } from "@/components/ui/layout/box";
+import { ContentEditorRowMenuProvider } from "@/packages/content-editor/editing-side-by-side/row-context-menu";
 import type { ContentEditorSegment } from "@/packages/strings/describing-strings/string-types";
 
 import { ContentEditorNewStringsNotice } from "./new-strings-notice";
@@ -65,6 +67,35 @@ const meta = { title: "CAT/String List" } satisfies Meta;
 export default meta;
 type Story = StoryObj<typeof meta>;
 
+const lockString = fn();
+
+/** The strings beside the editor have the same menu as the rows of the grid. */
+export const RightClick: Story = {
+  render: () => (
+    <ContentEditorRowMenuProvider
+      value={{
+        getCheckedSegmentIds: () => new Set(),
+        checkForRowMenu: fn(),
+        releaseRowMenu: fn(),
+        clearChecked: fn(),
+        lock: lockString,
+        shareUrlOf: () => "https://example.com/string",
+      }}
+    >
+      <Example />
+    </ContentEditorRowMenuProvider>
+  ),
+  play: async ({ canvas, userEvent: user }) => {
+    const row = await canvas.findByRole("button", { name: /^05/ });
+    await user.pointer({ keys: "[MouseRight]", target: row });
+    await user.click(await screen.findByRole("menuitem", { name: "Lock string" }));
+    await expect(lockString).toHaveBeenCalled();
+    await user.pointer({ keys: "[MouseRight]", target: row });
+    await user.click(await screen.findByRole("menuitem", { name: "Open string" }));
+    await expect(screen.queryByRole("menuitem", { name: "Open string" })).toBeNull();
+  },
+};
+
 export const Default: Story = {
   render: () => (
     <Example
@@ -81,10 +112,14 @@ export const Default: Story = {
   },
 };
 
+export const NearbyStrings: Story = {
+  render: () => <Example nearbyStrings={nearbyStringsFixture("string-0", "string-1")} />,
+};
+
 export const Empty: Story = { render: () => <Example segments={[]} /> };
 
 export const NoMatches: Story = {
-  render: () => <Example segments={[]} search="invoice" onResetFilters={fn()} />,
+  render: () => <Example segments={[]} search="invoice" onClearSearch={fn()} />,
 };
 
 export const ReadingTheFile: Story = {

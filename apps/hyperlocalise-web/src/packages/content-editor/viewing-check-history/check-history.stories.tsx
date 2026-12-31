@@ -15,6 +15,9 @@
 import type { Meta, StoryObj } from "@storybook/nextjs-vite";
 import { expect, fn } from "storybook/test";
 
+import { changePlanFixture } from "@/components/ui/plan-limit.fixture";
+import { PlanHistoryNotice } from "@/components/ui/plan-limit";
+
 import { CheckHistory, type CheckHistoryState } from "./check-history-list";
 import type { QaSegmentHistoryFinding, QaSegmentHistoryPage } from "./check-history-page";
 
@@ -124,6 +127,23 @@ export const Default: Story = {
   play: async ({ canvas }) => {
     await expect(canvas.getByText("Bonjour {name}")).toBeVisible();
     await expect(canvas.getAllByText("Placeholders")).toHaveLength(2);
+  },
+};
+
+/** On a plan with a limited history, the text of older versions is left out and their scans stay. */
+export const LimitedHistory: Story = {
+  args: {
+    history: {
+      ...loaded,
+      hasMore: false,
+      pages: [{ ...page, revisions: page.revisions.slice(0, 1), olderHidden: true }],
+    },
+    olderNotice: <PlanHistoryNotice days={7} wayOut={changePlanFixture} />,
+  },
+  play: async ({ canvas }) => {
+    await expect(canvas.getByText("Older versions")).toBeVisible();
+    await expect(canvas.queryByText("Bonjour")).toBeNull();
+    await expect(canvas.getByText("Your plan shows the last 7 days of activity")).toBeVisible();
   },
 };
 

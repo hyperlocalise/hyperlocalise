@@ -33,7 +33,7 @@ The route:
 Smartling mint calls `/auth-api/v2/authenticate` in the web app and returns the
 access token. Crowdin, Phrase OAuth, and Lokalise OAuth require `actorUserId`.
 
-go-svc uses `apps/go-svc/internal/tmsauth`. `Mint` calls the web route. `Apply`
+go-svc uses `internal/tmsauth`. `Mint` calls the web route. `Apply`
 sets the header on an outbound TMS request. `Probe` GETs `probeUrl` when present.
 `Check` is mint then probe.
 

@@ -19,6 +19,7 @@ import { updateJobs } from "@/lib/job-change-events/job-writes";
 import { countOpenMustFixFindings } from "@/lib/qa/qa-completion-gate";
 import { recordJobEvents } from "@/lib/job-events/job-events-writer";
 import { err, ok, type Result } from "@/lib/primitives/result/results";
+import { queriesInLanguages } from "@/lib/projects/issue-sheet/query-languages";
 import { captureJobStatus } from "@/lib/reporting/capture";
 
 import { readJobTargetLocales } from "./job-target-locales";
@@ -275,7 +276,7 @@ export async function countOpenQueriesForLocales(input: {
         eq(schema.issueSheetIssues.organizationId, input.organizationId),
         eq(schema.issueSheetIssues.projectId, input.projectId),
         inArray(schema.issueSheetIssues.status, [...OPEN_QUERY_STATUSES]),
-        inArray(schema.issueSheetIssues.targetLocale, input.targetLocales),
+        queriesInLanguages(input.targetLocales),
       ),
     );
   return row?.total ?? 0;

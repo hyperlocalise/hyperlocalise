@@ -95,7 +95,7 @@ func (api *teamAPI) listProjectGrantsHandler(r *http.Request, actor teamActor) (
 	if err != nil {
 		return nil, 0, err
 	}
-	grants, err := api.loadProjectGrants(ctx, actor.organizationID, "g.project_id = $2", project.id)
+	grants, err := loadProjectGrants(ctx, api.pool, actor.organizationID, "g.project_id = $2", project.id)
 	if err != nil {
 		return nil, 0, err
 	}
@@ -166,8 +166,8 @@ func (api *teamAPI) listTeamProjectGrantsHandler(r *http.Request, actor teamActo
 	return map[string]any{"projects": projects}, 200, nil
 }
 
-func (api *teamAPI) loadProjectGrants(ctx context.Context, organizationID, where string, args ...any) ([]projectGrantRecord, error) {
-	rows, err := api.pool.Query(ctx, `
+func loadProjectGrants(ctx context.Context, db dictionaryDB, organizationID, where string, args ...any) ([]projectGrantRecord, error) {
+	rows, err := db.Query(ctx, `
         select g.id, g.role::text, g.locales, g.created_at, g.updated_at,
                t.id, t.name, u.workos_user_id, u.email, u.first_name, u.last_name
         from project_access_grants g
@@ -287,7 +287,7 @@ func (api *teamAPI) createProjectGrantHandler(r *http.Request, actor teamActor) 
 			return nil, 0, err
 		}
 		if isVendor {
-			return nil, 0, teamFailureWithMessage(409, "vendor_team_not_allowed", "Vendor teams reach only the tasks given to them, so a project cannot be shared with one.")
+			return nil, 0, teamFailureWithMessage(409, "vendor_team_not_allowed", "Vendor teams reach only the jobs given to them, so a project cannot be shared with one.")
 		}
 		if (project.teamID != nil && *project.teamID == id) || (project.teamID == nil && slug == "default") {
 			return nil, 0, teamFailureWithMessage(409, "owning_team_grant", "This team already owns the project.")
@@ -311,16 +311,24 @@ func (api *teamAPI) createProjectGrantHandler(r *http.Request, actor teamActor) 
 			return nil, 0, err
 		}
 		if inVendor {
-			return nil, 0, teamFailureWithMessage(409, "vendor_member_not_allowed", "People in vendor teams reach only the tasks given to them, so a project cannot be shared with them.")
+			return nil, 0, teamFailureWithMessage(409, "vendor_member_not_allowed", "People in vendor teams reach only the jobs given to them, so a project cannot be shared with them.")
 		}
 		userID = &id
 	}
 
-	var grantID string
-	err = api.pool.QueryRow(ctx, `
+	var grant projectGrantRecord
+	err = pgx.BeginFunc(ctx, api.pool, func(tx pgx.Tx) error {
+		var grantID string
+		if err := tx.QueryRow(ctx, `
         insert into project_access_grants (organization_id, project_id, team_id, user_id, role, locales, created_by_user_id)
         values ($1, $2, $3, $4, $5::project_grant_role, $6, $7)
-        returning id`, actor.organizationID, project.id, teamID, userID, role, locales, actor.userID).Scan(&grantID)
+        returning id`, actor.organizationID, project.id, teamID, userID, role, locales, actor.userID).Scan(&grantID); err != nil {
+			return err
+		}
+		var err error
+		grant, err = api.recordProjectGrantChange(ctx, tx, actor, "project_access_granted", project.id, grantID)
+		return err
+	})
 	var pgErr *pgconn.PgError
 	if errors.As(err, &pgErr) && pgErr.Code == "23505" {
 		return nil, 0, teamFailureWithMessage(409, "project_grant_exists", "This project is already shared with them.")
@@ -328,12 +336,7 @@ func (api *teamAPI) createProjectGrantHandler(r *http.Request, actor teamActor) 
 	if err != nil {
 		return nil, 0, err
 	}
-	grants, err := api.loadProjectGrants(ctx, actor.organizationID, "g.id = $2", grantID)
-	if err != nil || len(grants) == 0 {
-		return nil, 0, err
-	}
-	api.publishProjectGrantActivity(ctx, actor, "project_access_granted", project.id, grants[0])
-	return map[string]any{"grant": grants[0]}, 201, nil
+	return map[string]any{"grant": grant}, 201, nil
 }
 
 func (api *teamAPI) updateProjectGrantHandler(r *http.Request, actor teamActor) (any, int, error) {
@@ -361,25 +364,28 @@ func (api *teamAPI) updateProjectGrantHandler(r *http.Request, actor teamActor) 
 		}
 		locales = &normalized
 	}
-	tag, err := api.pool.Exec(ctx, `
+	var grant projectGrantRecord
+	err = pgx.BeginFunc(ctx, api.pool, func(tx pgx.Tx) error {
+		tag, err := tx.Exec(ctx, `
         update project_access_grants
         set role = coalesce($4::project_grant_role, role),
             locales = coalesce($5::text[], locales),
             updated_at = now()
         where id = $1 and organization_id = $2 and project_id = $3`,
-		grantID, actor.organizationID, project.id, body.Role, locales)
+			grantID, actor.organizationID, project.id, body.Role, locales)
+		if err != nil {
+			return err
+		}
+		if tag.RowsAffected() == 0 {
+			return teamFailure(404, "project_grant_not_found")
+		}
+		grant, err = api.recordProjectGrantChange(ctx, tx, actor, "project_access_updated", project.id, grantID)
+		return err
+	})
 	if err != nil {
 		return nil, 0, err
 	}
-	if tag.RowsAffected() == 0 {
-		return nil, 0, teamFailure(404, "project_grant_not_found")
-	}
-	grants, err := api.loadProjectGrants(ctx, actor.organizationID, "g.id = $2", grantID)
-	if err != nil || len(grants) == 0 {
-		return nil, 0, err
-	}
-	api.publishProjectGrantActivity(ctx, actor, "project_access_updated", project.id, grants[0])
-	return map[string]any{"grant": grants[0]}, 200, nil
+	return map[string]any{"grant": grant}, 200, nil
 }
 
 func (api *teamAPI) deleteProjectGrantHandler(r *http.Request, actor teamActor) (any, int, error) {
@@ -392,23 +398,44 @@ func (api *teamAPI) deleteProjectGrantHandler(r *http.Request, actor teamActor) 
 	if !validTeamID(grantID) {
 		return nil, 0, teamFailure(404, "project_grant_not_found")
 	}
-	grants, err := api.loadProjectGrants(ctx, actor.organizationID, "g.id = $2 and g.project_id = $3", grantID, project.id)
+	grants, err := loadProjectGrants(ctx, api.pool, actor.organizationID, "g.id = $2 and g.project_id = $3", grantID, project.id)
 	if err != nil {
 		return nil, 0, err
 	}
 	if len(grants) == 0 {
 		return nil, 0, teamFailure(404, "project_grant_not_found")
 	}
-	if _, err := api.pool.Exec(ctx, `delete from project_access_grants where id = $1 and organization_id = $2 and project_id = $3`,
-		grantID, actor.organizationID, project.id); err != nil {
+	err = pgx.BeginFunc(ctx, api.pool, func(tx pgx.Tx) error {
+		tag, err := tx.Exec(ctx, `delete from project_access_grants where id = $1 and organization_id = $2 and project_id = $3`,
+			grantID, actor.organizationID, project.id)
+		if err != nil {
+			return err
+		}
+		if tag.RowsAffected() == 0 {
+			return teamFailure(404, "project_grant_not_found")
+		}
+		return api.recordProjectGrantActivity(ctx, tx, actor, "project_access_revoked", project.id, grants[0])
+	})
+	if err != nil {
 		return nil, 0, err
 	}
-	api.publishProjectGrantActivity(ctx, actor, "project_access_revoked", project.id, grants[0])
 	return nil, 204, nil
 }
 
-// publishProjectGrantActivity logs opaque ids only: no names or emails.
-func (api *teamAPI) publishProjectGrantActivity(ctx context.Context, actor teamActor, eventType, projectID string, grant projectGrantRecord) {
+// recordProjectGrantChange records a grant that tx has just saved, and returns it.
+func (api *teamAPI) recordProjectGrantChange(ctx context.Context, tx pgx.Tx, actor teamActor, eventType, projectID, grantID string) (projectGrantRecord, error) {
+	grants, err := loadProjectGrants(ctx, tx, actor.organizationID, "g.id = $2", grantID)
+	if err != nil {
+		return projectGrantRecord{}, err
+	}
+	if len(grants) == 0 {
+		return projectGrantRecord{}, errors.New("saved project grant was not found")
+	}
+	return grants[0], api.recordProjectGrantActivity(ctx, tx, actor, eventType, projectID, grants[0])
+}
+
+// recordProjectGrantActivity logs opaque ids only: no names or emails.
+func (api *teamAPI) recordProjectGrantActivity(ctx context.Context, tx pgx.Tx, actor teamActor, eventType, projectID string, grant projectGrantRecord) error {
 	payload := map[string]any{
 		"projectId": projectID, "grantId": grant.ID, "role": grant.Role, "locales": grant.Locales,
 		"principalKind": grant.Principal.Kind,
@@ -419,7 +446,7 @@ func (api *teamAPI) publishProjectGrantActivity(ctx context.Context, actor teamA
 	if grant.Principal.WorkosUserID != nil {
 		payload["workosUserId"] = *grant.Principal.WorkosUserID
 	}
-	publishActivityEvent(ctx, api.activityLog, "project", activityLogEventInput{
+	return recordActivityEvent(ctx, api.activityLog, "project", tx, activityLogEventInput{
 		ActorUserID:    actor.userID,
 		EventType:      eventType,
 		OrganizationID: actor.organizationID,

@@ -5,13 +5,16 @@ import (
 	"errors"
 	"net/http"
 	"strconv"
+	"strings"
 	"time"
 
 	"github.com/google/uuid"
+	"github.com/hyperlocalise/hyperlocalise/internal/operations"
 	"github.com/hyperlocalise/hyperlocalise/internal/projectmemory"
 	"github.com/hyperlocalise/hyperlocalise/internal/sourcereview"
 	"github.com/hyperlocalise/hyperlocalise/internal/synctag"
 	"github.com/hyperlocalise/hyperlocalise/internal/translationorigin"
+	"github.com/hyperlocalise/hyperlocalise/internal/translationundo"
 	"github.com/jackc/pgx/v5"
 )
 
@@ -62,6 +65,7 @@ func (api *editorCatAPI) listSegmentRevisions(r *http.Request, actor editorCatAc
 		args = append(args, decoded.createdAt, decoded.id)
 	}
 	args = append(args, limit+1)
+	window := api.history.window(r.Context(), actor.OrganizationID)
 	rows, err := api.Pool.Query(r.Context(), `
         select r.id, r.text, r.status::text, r.provenance::text, r.origin::text, r.source_job_id, r.actor_kind, r.actor_user_id,
             u.first_name, u.last_name, u.email, r.operation_id, r.restored_from_revision_id, r.created_at,
@@ -82,6 +86,7 @@ func (api *editorCatAPI) listSegmentRevisions(r *http.Request, actor editorCatAc
 	defer rows.Close()
 	revisions := make([]editorCatRevisionView, 0)
 	createdAts := make([]time.Time, 0)
+	olderHidden := false
 	for rows.Next() {
 		var view editorCatRevisionView
 		var actorKind string
@@ -90,6 +95,10 @@ func (api *editorCatAPI) listSegmentRevisions(r *http.Request, actor editorCatAc
 		if err := rows.Scan(&view.ID, &view.Text, &view.Status, &view.Provenance, &view.Origin, &view.SourceJobID, &actorKind, &actorUserID,
 			&firstName, &lastName, &email, &view.OperationID, &view.RestoredFromRevisionID, &createdAt, &view.IsCurrent); err != nil {
 			return nil, 0, err
+		}
+		// The current version always shows: it is the text the string has now.
+		if olderHidden = window.hides(createdAt) && !view.IsCurrent; olderHidden {
+			break
 		}
 		view.Actor = activityLogActorViewFromRow(actorKind, actorUserID, nil, firstName, lastName, email, nil)
 		view.CreatedAt = formatActivityLogTime(createdAt)
@@ -106,7 +115,9 @@ func (api *editorCatAPI) listSegmentRevisions(r *http.Request, actor editorCatAc
 		encoded := encodeActivityLogCursor(activityLogCursor{createdAt: createdAts[last], id: revisions[last].ID}, fingerprint)
 		nextCursor = &encoded
 	}
-	return map[string]any{"revisions": revisions, "nextCursor": nextCursor}, 200, nil
+	return map[string]any{
+		"revisions": revisions, "nextCursor": nextCursor, "historyDays": window.days, "olderHidden": olderHidden,
+	}, 200, nil
 }
 
 // editorCatRestoreTarget is the state a translation is put back to.
@@ -259,6 +270,9 @@ func (api *editorCatAPI) restoreSegmentRevision(r *http.Request, actor editorCat
 	if before == nil {
 		return nil, 0, editorCatFailure(404, "cat_revision_not_found", "Revision not found")
 	}
+	if err := rejectEditorCatApproved(actor, before, targetLocale); err != nil {
+		return nil, 0, err
+	}
 	target := editorCatRestoreTarget{restoredFromRevisionID: revisionID}
 	err = tx.QueryRow(r.Context(), `
         select text, status::text, provenance::text, origin::text, source_job_id
@@ -404,6 +418,12 @@ func (api *editorCatAPI) undoOperation(r *http.Request, actor editorCatActor, pr
 			return nil, 0, editorCatFailure(403, "forbidden", "Insufficient permissions")
 		}
 	}
+	if err := translationundo.RefuseActiveJob(r.Context(), tx, actor.OrganizationID, operationID); err != nil {
+		if failure, ok := errors.AsType[*operations.Failure](err); ok {
+			return nil, 0, editorCatFailure(409, failure.Code, failure.Message)
+		}
+		return nil, 0, err
+	}
 
 	keyIDs := make([]string, 0, len(members))
 	keysByLocale := map[string][]string{}
@@ -435,13 +455,21 @@ func (api *editorCatAPI) undoOperation(r *http.Request, actor editorCatActor, pr
 		return nil, 0, err
 	}
 	restored, skippedChanged, skippedLocked, skippedSourceReview := 0, 0, 0, 0
+	skipped := make([]editorCatSkippedString, 0)
+	skip := func(member operationMember, reason string) {
+		if len(skipped) < editorCatMaxSkippedStrings {
+			skipped = append(skipped, editorCatSkippedString{ExternalStringID: member.keyID, TargetLocale: member.targetLocale, Reason: reason})
+		}
+	}
 	for _, member := range members {
 		if lockedByLocale[member.targetLocale][canonicalEditorCatID(member.keyID)] {
 			skippedLocked++
+			skip(member, "locked")
 			continue
 		}
 		if waiting[canonicalEditorCatID(member.keyID)] {
 			skippedSourceReview++
+			skip(member, "source_review")
 			continue
 		}
 		before, err := lockEditorCatTranslation(r.Context(), tx, actor.OrganizationID, member.keyID, member.targetLocale)
@@ -457,6 +485,7 @@ func (api *editorCatAPI) undoOperation(r *http.Request, actor editorCatActor, pr
 		}
 		if latest.operationID != operationID {
 			skippedChanged++
+			skip(member, "changed")
 			continue
 		}
 		target := editorCatRestoreTarget{status: "draft", provenance: before.Provenance}
@@ -485,6 +514,14 @@ func (api *editorCatAPI) undoOperation(r *http.Request, actor editorCatActor, pr
 			restored++
 		}
 	}
+	if err := describeEditorCatSkippedStrings(r.Context(), tx, project.ID, skipped); err != nil {
+		return nil, 0, err
+	}
+	if jobID, ok := strings.CutPrefix(operationID, editorCatTranslatedByJobPrefix); ok && restored > 0 {
+		if err := insertJobUndoneEvent(r.Context(), tx, actor, project.ID, jobID, restored, skippedChanged+skippedLocked+skippedSourceReview); err != nil {
+			return nil, 0, err
+		}
+	}
 	if err := tx.Commit(r.Context()); err != nil {
 		return nil, 0, err
 	}
@@ -496,6 +533,7 @@ func (api *editorCatAPI) undoOperation(r *http.Request, actor editorCatActor, pr
 		"skippedChangedCount":      skippedChanged,
 		"skippedLockedCount":       skippedLocked,
 		"skippedSourceReviewCount": skippedSourceReview,
+		"skippedStrings":           skipped,
 	}, 200, nil
 }
 

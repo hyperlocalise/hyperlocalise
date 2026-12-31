@@ -14,7 +14,10 @@ import type { z } from "zod";
 
 import type { saveProjectContentSyncBodySchema } from "@/api/routes/project/project-content-sync.schema";
 import { enqueueActivityLogEvent } from "@/lib/activity-log/activity-log-writer";
-import { normalizeContentSyncConfig } from "@/lib/agents/content-sync/content-sync-types";
+import {
+  contentSyncNeedsPathTemplate,
+  normalizeContentSyncConfig,
+} from "@/lib/agents/content-sync/content-sync-types";
 import { env } from "@/lib/env";
 import { err, isErr, ok, type Result } from "@/lib/primitives/result/results";
 import { PROJECT_ARCHIVED_ERROR } from "@/lib/projects/archived-project";
@@ -87,7 +90,11 @@ async function saveSync(input: {
   const previous = existing ? normalizeContentSyncConfig(existing.syncConfig) : null;
   const config = await resolveSyncConnection({
     organizationId: owner.organizationId,
-    syncConfig: body.syncConfig,
+    syncConfig:
+      contentSyncNeedsPathTemplate(body.syncConfig.provider) &&
+      body.syncConfig.commitMessage === undefined
+        ? { ...body.syncConfig, commitMessage: previous?.commitMessage }
+        : body.syncConfig,
     previous,
     workosUserId: input.user.workosUserId,
   });

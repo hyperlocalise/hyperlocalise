@@ -40,14 +40,20 @@ function createStore() {
 
 const NOTHING = { attach: [], update: [], detach: [], orders: [] };
 
+/** Puts the two of a project in the other order. */
+function turnAround(store: MemoryProjectsDialogStore, projectId: string) {
+  const { order } = store.projects.find((project) => project.projectId === projectId)!;
+  store.setOrder(projectId, order.toReversed());
+}
+
 describe("MemoryProjectsDialogStore", () => {
   it("collects every change for one save, and only what changed", () => {
     const store = createStore();
     expect(store.isDirty).toBe(false);
     store.add(WEB);
-    store.move("web", "product", -1);
+    turnAround(store, "web");
     store.setMatchPenalty("mobile", 10);
-    store.move("mobile", "product", 1);
+    turnAround(store, "mobile");
     expect(store.changes).toEqual({
       attach: [{ projectId: "web", role: "reference", matchPenalty: 0 }],
       update: [{ projectId: "mobile", matchPenalty: 10 }],
@@ -81,9 +87,8 @@ describe("MemoryProjectsDialogStore", () => {
 
   it("has nothing to save once every change is taken back", () => {
     const store = createStore();
-    store.move("mobile", "product", 1);
-    store.move("mobile", "product", -1);
-    store.move("mobile", "product", -1);
+    turnAround(store, "mobile");
+    turnAround(store, "mobile");
     store.add(WEB);
     store.remove("web");
     store.remove("mobile");

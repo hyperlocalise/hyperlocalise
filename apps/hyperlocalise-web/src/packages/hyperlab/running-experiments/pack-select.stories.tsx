@@ -21,7 +21,6 @@ const meta = {
   component: HyperlabPackSelect,
   tags: ["autodocs"],
   args: {
-    id: "pack",
     distributions: storyDistributions,
     value: "distribution-1",
     onChange: fn(),

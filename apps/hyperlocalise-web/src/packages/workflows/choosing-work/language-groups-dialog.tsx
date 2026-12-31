@@ -22,12 +22,12 @@ import { LoadError } from "@/components/ui/load-error";
 import { Button } from "@/components/ui/button";
 import { FormDialog } from "@/components/ui/form-dialog";
 import { LocalesMenu } from "@/components/locale-menu/locales-menu";
+import { LoadingRows } from "@/components/ui/loading-shapes";
 import { OptionInput, OptionRow, OptionSection } from "@/components/ui/option-row";
 import { Rows } from "@/components/ui/layout/rows";
 import { Box } from "@/components/ui/layout/box";
 import { Row } from "@/components/ui/layout/row";
 import { Text } from "@/components/ui/typography";
-import { Spinner } from "@/components/ui/spinner";
 import { LanguageList } from "@/components/ui/language";
 import { useAction } from "@/hooks/use-action";
 
@@ -227,7 +227,7 @@ function GroupsBody({
   return (
     <Rows spacing="2u">
       {!groups && !loadFailed ? (
-        <Spinner />
+        <LoadingRows rows={3} density="two-lines" value flush />
       ) : !groups ? (
         <LoadError
           size="compact"

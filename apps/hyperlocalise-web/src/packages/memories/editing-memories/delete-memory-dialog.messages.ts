@@ -40,8 +40,8 @@ export const deleteMemoryDialogMessages = defineMessages({
       "Reassurance below the projects that use a translation memory, in the dialog that deletes it",
   },
   noProjects: {
-    defaultMessage: "No project uses this memory.",
-    id: "5svnVh7VM0",
+    defaultMessage: "No project uses this TM.",
+    id: "Eb337MkGZr",
     description:
       "Shown in the dialog that deletes a translation memory when no project is attached to it",
   },
@@ -58,8 +58,8 @@ export const deleteMemoryDialogMessages = defineMessages({
       "Link in the delete translation memory dialog that opens the export instead of deleting",
   },
   confirm: {
-    defaultMessage: "Delete memory",
-    id: "6sDobY6Zph",
+    defaultMessage: "Delete translation memory",
+    id: "NBjcpBgJY2",
     description: "Button that permanently deletes a translation memory",
   },
   deleteFailed: {

@@ -14,6 +14,9 @@ import { SITE_URL } from "@/lib/seo/site-url";
 
 export const BRAND_LOGO_PATH = "/images/logo";
 
+// Keep public/images/logo.png although nothing here uses it: emails sent before the logo moved to
+// BRAND_LOGO_PATH still load it. It has a white background so that it shows in dark mail apps.
+
 export const brandLogomarkDarkModePngSrc = `${BRAND_LOGO_PATH}/logomark-dark-mode.png`;
 export const brandLogomarkLightModePngSrc = `${BRAND_LOGO_PATH}/logomark-light-mode.png`;
 export const brandLogomarkDarkModeSvgSrc = `${BRAND_LOGO_PATH}/logomark-dark-mode.svg`;
@@ -25,6 +28,9 @@ export const brandLogotypoDarkModeSrc = `${BRAND_LOGO_PATH}/logotypo-dark-mode.p
 export const brandLogotypoLightModeSrc = `${BRAND_LOGO_PATH}/logotypo-light-mode.png`;
 export const brandLogotypoDarkModeSvgSrc = `${BRAND_LOGO_PATH}/logotypo-dark-mode.svg`;
 export const brandLogotypoLightModeSvgSrc = `${BRAND_LOGO_PATH}/logotypo-light-mode.svg`;
+
+/** The logo, icons and flags of emails: PNGs, because not every mail app draws an SVG. */
+export const EMAIL_IMAGES_PATH = "/images/email";
 
 /** Canonical logotypo SVG (dark-mode variant). */
 export const brandLogotypoSvgSrc = brandLogotypoDarkModeSvgSrc;

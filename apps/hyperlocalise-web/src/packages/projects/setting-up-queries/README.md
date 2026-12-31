@@ -3,7 +3,7 @@
 What the queries of a project ask for: their columns, and the template and assignee they start with.
 
 - `query-columns-panel.tsx`: `QueryColumnsPanel`, the columns to order, hide, change and delete
-- `query-templates-panel.tsx`: `QueryTemplatesPanel`, the default template and who gets each kind of query
+- `query-templates-panel.tsx`: `QueryTemplatesPanel`, the default template and who gets each kind of query, saved as they are chosen
 - `column-order.ts`: moves a column among the ones people see
 
 ```tsx

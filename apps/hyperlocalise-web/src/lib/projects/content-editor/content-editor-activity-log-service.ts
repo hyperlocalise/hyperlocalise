@@ -15,6 +15,7 @@ import { and, desc, eq, inArray, isNull, or, sql, type SQL } from "drizzle-orm";
 import type { ActivityActorKind } from "@/lib/activity-log/activity-log-contract";
 import { db, schema } from "@/lib/database/client";
 import { isContentEditorAllFilesSourcePath } from "@/lib/projects/content-editor-all-files";
+import { DAY_MS } from "@/lib/time-zone/calendar-day";
 
 export const CONTENT_EDITOR_ACTIVITY_EVENT_TYPES = [
   "file_uploaded",
@@ -29,6 +30,7 @@ export const CONTENT_EDITOR_ACTIVITY_EVENT_TYPES = [
   "string_segment_locked",
   "string_segment_unlocked",
   "string_segment_commented",
+  "string_segment_comments_deleted",
   "string_segment_qa_finding_ignored",
   "string_segment_qa_finding_reopened",
   "string_segment_qa_error_marked",
@@ -115,6 +117,8 @@ export type ListContentEditorActivityLogsInput = {
   since?: string;
   cursor?: string;
   limit: number;
+  /** How many days back the plan shows. Left out or null, everything shows. */
+  historyDays?: number | null;
 };
 
 /**
@@ -124,7 +128,12 @@ export type ListContentEditorActivityLogsInput = {
 export async function listContentEditorActivityLogs(
   input: ListContentEditorActivityLogsInput,
 ): Promise<
-  | { ok: true; activityLogs: ContentEditorActivityLogItem[]; nextCursor: string | null }
+  | {
+      ok: true;
+      activityLogs: ContentEditorActivityLogItem[];
+      nextCursor: string | null;
+      olderHidden: boolean;
+    }
   | { ok: false; error: "invalid_activity_log_cursor" }
 > {
   const events = schema.organizationActivityEvents;
@@ -200,7 +209,10 @@ export async function listContentEditorActivityLogs(
     .orderBy(desc(events.createdAt), desc(events.id))
     .limit(input.limit + 1);
 
-  const page = rows.slice(0, input.limit);
+  // Newest first, so what the plan doesn't show is at the end.
+  const shownSince = input.historyDays ? Date.now() - input.historyDays * DAY_MS : 0;
+  const shown = rows.filter((row) => row.createdAt.getTime() >= shownSince);
+  const page = shown.slice(0, input.limit);
   const last = page.at(-1);
   return {
     ok: true,
@@ -223,8 +235,9 @@ export async function listContentEditorActivityLogs(
       },
     })),
     nextCursor:
-      rows.length > input.limit && last
+      shown.length > input.limit && last
         ? encodeCursor({ createdAt: last.cursorCreatedAt, id: last.id })
         : null,
+    olderHidden: shown.length < rows.length && shown.length <= input.limit,
   };
 }

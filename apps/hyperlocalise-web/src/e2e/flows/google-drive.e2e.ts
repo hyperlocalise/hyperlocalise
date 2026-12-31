@@ -40,6 +40,7 @@ import {
   waitForSettledPage,
 } from "../fixtures/browser";
 import {
+  changeToolSettings,
   chooseFormMenuItem,
   formButton,
   openAutomation,
@@ -576,7 +577,9 @@ async function createFromTemplate(
     uiText(choosingTriggersMessages.scheduled),
     uiText(choosingTriggersMessages.googleDrive),
   );
-  await page.getByRole("checkbox", { name: folder, exact: true }).click(UI_WAIT);
+  await changeToolSettings(page, uiText(formMessages.syncGoogleDriveTitle), async () => {
+    await page.getByRole("checkbox", { name: folder, exact: true }).click(UI_WAIT);
+  });
   await formButton(page, uiText(newPageMessages.createAutomation)).click();
   await page.waitForURL(/\/automations\/[0-9a-f-]{36}$/, { timeout: 60_000 });
   return new URL(page.url()).pathname.split("/").at(-1)!;

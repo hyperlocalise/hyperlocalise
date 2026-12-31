@@ -22,7 +22,7 @@ import {
   type ComponentType,
   type ReactNode,
 } from "react";
-import { CaretDownIcon, type Icon } from "@phosphor-icons/react";
+import { type Icon } from "@phosphor-icons/react";
 import { observer } from "mobx-react-lite";
 import { useIntl } from "react-intl";
 
@@ -30,6 +30,7 @@ import {
   ContentEditorDetailsSectionsStore,
   type ContentEditorDetailsSectionId,
 } from "./details-sections-store";
+import { DisclosureIcon } from "@/components/ui/app-icons";
 import { Button } from "@/components/ui/button";
 import { Row } from "@/components/ui/layout/row";
 import { Title } from "@/components/ui/typography";
@@ -173,7 +174,7 @@ export const ContentEditorDetailsSection = observer(function ContentEditorDetail
         {collapsible && sections && sectionId ? (
           <button
             type="button"
-            className="flex min-w-0 flex-1 items-center gap-2 rounded-sm text-start focus-visible:outline-2 focus-visible:outline-ring"
+            className="relative touch-area flex min-w-0 flex-1 items-center gap-2 rounded-sm text-start focus-visible:outline-2 focus-visible:outline-ring"
             aria-expanded={!collapsed}
             aria-controls={bodyId}
             aria-label={intl.formatMessage(collapsed ? messages.expand : messages.collapse, {
@@ -192,12 +193,10 @@ export const ContentEditorDetailsSection = observer(function ContentEditorDetail
             >
               {title}
             </Title>
-            <CaretDownIcon
+            <DisclosureIcon
               aria-hidden
-              className={cn(
-                "size-3 shrink-0 text-muted-foreground transition-transform",
-                collapsed && "-rotate-90",
-              )}
+              open={!collapsed}
+              className="size-4 shrink-0 text-muted-foreground"
             />
           </button>
         ) : (

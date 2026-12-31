@@ -3,6 +3,7 @@ package cmd
 import (
 	"fmt"
 	"path/filepath"
+	"slices"
 	"strings"
 
 	"github.com/hyperlocalise/hyperlocalise/internal/i18n/spellcheck"
@@ -28,10 +29,8 @@ func validateDictionaryDirValue(dir string) error {
 		return nil
 	}
 	normalized := filepath.ToSlash(trimmed)
-	for _, segment := range strings.Split(normalized, "/") {
-		if segment == ".." {
-			return fmt.Errorf("--dictionary-dir must not contain parent directory traversal")
-		}
+	if slices.Contains(strings.Split(normalized, "/"), "..") {
+		return fmt.Errorf("--dictionary-dir must not contain parent directory traversal")
 	}
 	return nil
 }

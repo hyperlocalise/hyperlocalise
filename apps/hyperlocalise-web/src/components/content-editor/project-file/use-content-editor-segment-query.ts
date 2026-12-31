@@ -15,12 +15,13 @@
 import type { ContentEditorProjectSource } from "@/components/content-editor/shared/content-editor-native-project";
 import { canUseGoSvcCat } from "@/components/content-editor/shared/content-editor-native-project";
 import type { GoSvcClient } from "@/lib/go-svc/go-svc-client";
-import { isCatDeferredToApp } from "@/lib/go-svc/go-svc-error";
+import { isCatDeferredToApp, isSearchPatternTooSlow } from "@/lib/go-svc/go-svc-error";
 import { CAT_QUEUE_GC_TIME, installEditorCacheBudget } from "./content-editor-cache-budget";
 import {
   hashKey,
   useInfiniteQuery,
   useQueryClient,
+  type QueryClient,
   type InfiniteData,
 } from "@tanstack/react-query";
 import { useSearchParams } from "next/navigation";
@@ -45,6 +46,7 @@ import {
   type ContentEditorQueueFilter,
   type ContentEditorQueueSort,
 } from "@/packages/content-editor/filtering-strings/queue-filter";
+import { isSearchPattern } from "@/packages/content-editor/filtering-strings/search-pattern";
 import type { NextUntranslatedLookup } from "@/components/content-editor/workspace/controllers/content-editor-navigation-controller";
 import { mergeContentEditorQueuePages } from "@/components/content-editor/queue/merge-content-editor-queue-pages";
 import {
@@ -89,6 +91,16 @@ type ContentEditorFilePagination = NonNullable<
   ProjectFileContentEditorResponse["contentEditorFile"]["pagination"]
 >;
 
+/** Asks again as usual, except for a search that took too long: it only keeps the service busy. */
+function retryUnlessTooSlow(queryClient: QueryClient) {
+  return (failureCount: number, error: Error) => {
+    if (isSearchPatternTooSlow(error)) return false;
+    const usual = queryClient.getDefaultOptions().queries?.retry ?? 3;
+    if (typeof usual === "function") return usual(failureCount, error);
+    return typeof usual === "number" ? failureCount < usual : usual;
+  };
+}
+
 /** How often a list that could not be read is asked for again while its rows stay on screen. */
 const KEPT_ROWS_RETRY_MS = 30_000;
 
@@ -101,6 +113,19 @@ function useDebouncedValue<T>(value: T, delayMs: number) {
   }, [delayMs, value]);
 
   return debouncedValue;
+}
+
+/**
+ * The search the list is read with. A half-typed regular expression is often no valid one, and the
+ * list then stays as the last valid search left it.
+ */
+function useLastValidSearch(search: string, regex: boolean) {
+  const isValid = useMemo(() => !regex || isSearchPattern(search), [regex, search]);
+  const [last, setLast] = useState({ search: "", regex: false });
+  if (isValid && (last.search !== search || last.regex !== regex)) {
+    setLast({ search, regex });
+  }
+  return isValid ? { search, regex, isValid } : { ...last, isValid };
 }
 
 function toServerQueueFilter(
@@ -213,8 +238,18 @@ export function useContentEditorSegmentQuery(input: {
     setQueueAdvanced(restoredQueue.queueAdvanced);
   }
   const limit = input.pageLimit ?? defaultCatPageLimit;
-  const debouncedSearch = useDebouncedValue(search, 300);
-  const isSearchPending = search !== debouncedSearch;
+  const settledSearch = useDebouncedValue(search, 300);
+  const isSearchPending = search !== settledSearch;
+  const {
+    search: debouncedSearch,
+    regex: listRegex,
+    isValid: isSearchValid,
+  } = useLastValidSearch(settledSearch, Boolean(queueAdvanced?.regex));
+  // What the list is read with. It differs from what is typed only while that is no valid pattern.
+  const listAdvanced = useMemo(
+    () => (isSearchValid ? queueAdvanced : { ...queueAdvanced, regex: listRegex || undefined }),
+    [isSearchValid, listRegex, queueAdvanced],
+  );
   const serverQueueFilter = toServerQueueFilter(queueFilter);
   const discoveredExternalResourceIdRef = useRef<string | null>(input.externalResourceId ?? null);
 
@@ -239,7 +274,7 @@ export function useContentEditorSegmentQuery(input: {
     return input.externalResourceId ?? discoveredExternalResourceIdRef.current;
   }, [input.externalResourceId]);
 
-  const serializedQueueAdvanced = advancedQueueFilterRequestParam(queueAdvanced);
+  const serializedQueueAdvanced = advancedQueueFilterRequestParam(listAdvanced);
   const baseQueryKey = useMemo(
     () =>
       projectFileCatBaseQueryKey({
@@ -320,7 +355,10 @@ export function useContentEditorSegmentQuery(input: {
       signal?: AbortSignal,
       options?: { withoutTargets?: boolean },
     ): Promise<ProjectFileContentEditorQueuePage> => {
-      const query = queueQueryAt(pageParam.offset);
+      const query = {
+        ...queueQueryAt(pageParam.offset),
+        ...(pageParam.afterId ? { afterId: pageParam.afterId } : {}),
+      };
       if (input.goSvcClient && useGoSvcCat && !providerFallback.current.has(input.projectId)) {
         try {
           // A page read only to find a linked string skips the translations and QA read.
@@ -456,6 +494,7 @@ export function useContentEditorSegmentQuery(input: {
   >({
     queryKey: baseQueryKey,
     enabled: input.enabled !== false && Boolean(input.targetLocale) && Boolean(input.sourcePath),
+    retry: retryUnlessTooSlow(queryClient),
     placeholderData: (previousData, previousQuery) => {
       if (
         previousData === undefined ||
@@ -491,6 +530,7 @@ export function useContentEditorSegmentQuery(input: {
 
       return {
         offset: pagePagination.offset + pagePagination.returnedCount,
+        afterId: lastPage.segments.at(-1)?.externalStringId,
         phraseScanPage: pagePagination.nextPhraseScanPage,
         phraseScanSkip: pagePagination.nextPhraseScanSkip,
         sortBucket: pagePagination.nextSortBucket,
@@ -689,6 +729,7 @@ export function useContentEditorSegmentQuery(input: {
     setQueueFilterQualifier,
     queueAdvanced,
     setQueueAdvanced,
+    listAdvanced,
     debouncedSearch,
     isSearchPending,
     pagination,

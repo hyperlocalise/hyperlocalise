@@ -66,8 +66,8 @@ export const contentEditorGuidelinePanelMessages = defineMessages({
     description: "Button that collapses a guideline document in the editor sheet",
   },
   allLocales: {
-    defaultMessage: "All locales",
-    id: "HdjslZ2CfZ",
+    defaultMessage: "All languages",
+    id: "oRJYh9DS7c",
     description: "Label for a guideline document that applies to every target locale",
   },
   alwaysApply: {

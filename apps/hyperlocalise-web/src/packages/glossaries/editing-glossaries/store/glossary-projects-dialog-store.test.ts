@@ -29,20 +29,31 @@ function createStore() {
       targetLocales: ["fr-FR"],
       externalUrl: null,
       glossaries: [
-        { glossaryId: "brand", name: "Brand" },
+        {
+          glossaryId: "brand",
+          name: "Brand",
+          icon: { type: "emoji", emoji: "🎨", color: "blush" },
+        },
         { glossaryId: "legal", name: "Legal" },
       ],
     },
   ] as unknown as GlossaryProject[]);
 }
 
+/** Puts the two of a project in the other order. */
+function turnAround(store: GlossaryProjectsDialogStore, projectId: string) {
+  const { order } = store.projects.find((project) => project.projectId === projectId)!;
+  store.setOrder(projectId, order.toReversed());
+}
+
 describe("GlossaryProjectsDialogStore", () => {
   it("collects adds, removes and new orders for one save", () => {
     const store = createStore();
     expect(store.isDirty).toBe(false);
+    expect(store.projects[0]!.order.map(({ icon }) => icon?.color)).toEqual(["blush", undefined]);
 
     store.add({ id: "web", name: "Web" });
-    store.move("mobile", "legal", -1);
+    turnAround(store, "mobile");
     expect(store.changes).toEqual({
       attach: ["web"],
       detach: [],
@@ -55,19 +66,12 @@ describe("GlossaryProjectsDialogStore", () => {
 
   it("has nothing to save once every change is taken back", () => {
     const store = createStore();
-    store.move("mobile", "brand", 1);
-    store.move("mobile", "brand", -1);
+    turnAround(store, "mobile");
+    turnAround(store, "mobile");
     store.add({ id: "web", name: "Web" });
     store.remove("web");
     store.remove("mobile");
     store.add({ id: "mobile", name: "Mobile app" });
-    expect(store.isDirty).toBe(false);
-  });
-
-  it("ignores moves past either end", () => {
-    const store = createStore();
-    store.move("mobile", "brand", -1);
-    store.move("mobile", "legal", 1);
     expect(store.isDirty).toBe(false);
   });
 

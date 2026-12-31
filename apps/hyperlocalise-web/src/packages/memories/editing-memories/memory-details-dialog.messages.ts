@@ -32,28 +32,28 @@ export const memoryDetailsDialogMessages = defineMessages({
       "How many characters a translation memory description has, and how many it can have",
   },
   sourceLocalePlaceholder: {
-    defaultMessage: "Choose a locale",
-    id: "Yp/NkN9upP",
+    defaultMessage: "Choose a language",
+    id: "Sk4ErJ57Ys",
     description: "What to do in the source locale of a translation memory while none is chosen",
   },
   targetLocalesLabel: {
-    defaultMessage: "Target locales",
-    id: "X/EVJHl+f6",
+    defaultMessage: "Target languages",
+    id: "sLssVA7Ehs",
     description: "Label of the target locales in the translation memory details dialog",
   },
   targetLocalesPlaceholder: {
-    defaultMessage: "Add target locales",
-    id: "FwTUiNt+BA",
+    defaultMessage: "Add target languages",
+    id: "BzsxREGqgc",
     description: "What to do in the target locales of a translation memory while none is chosen",
   },
   title: {
-    defaultMessage: "Memory details",
-    id: "r/0/6neDj6",
+    defaultMessage: "Translation memory details",
+    id: "0tfbmM8x2a",
     description: "Title of the dialog that edits the name and description of a translation memory",
   },
   description: {
-    defaultMessage: "Help your team know what belongs in this memory.",
-    id: "MZqN8V0gx2",
+    defaultMessage: "Help your team know what belongs in this TM.",
+    id: "NTUfQAEj10",
     description: "Help text at the top of the dialog that edits a translation memory",
   },
   nameLabel: {
@@ -73,32 +73,32 @@ export const memoryDetailsDialogMessages = defineMessages({
       "Error under a field of the translation memory details dialog when its text is too long",
   },
   sourceLocaleLabel: {
-    defaultMessage: "Source locale",
-    id: "wNR+edaR+K",
+    defaultMessage: "Source language",
+    id: "JzZpLyoelm",
     description: "Label of the source language in the translation memory details dialog",
   },
   sourceLocaleFixed: {
     defaultMessage:
-      "The source locale can't change after entries are added. Create a new memory to use another source.",
-    id: "Qtv0udfMUi",
+      "The source language can't change after entries are added. Create a new TM to use another source.",
+    id: "9B0aazdFLf",
     description: "Explains why the source language of a translation memory with entries is locked",
   },
   sourceLocalesFixed: {
     defaultMessage:
-      "This memory has more than one source locale. They can't change after entries are added.",
-    id: "Jsq9xH9fVv",
+      "This TM has more than one source language. They can't change after entries are added.",
+    id: "uJpygxXhnq",
     description:
       "Explains why the source languages of a translation memory with entries are locked, when there are several",
   },
   sourceLocaleHint: {
-    defaultMessage: "The source locale can't change after entries are added.",
-    id: "JIiM+pJW5e",
+    defaultMessage: "The source language can't change after entries are added.",
+    id: "UEdzPg1HYx",
     description:
       "Explains when the source language of a translation memory without entries becomes fixed",
   },
   targetLocalesHint: {
-    defaultMessage: "Languages of existing entries stay in the memory, whatever you choose here.",
-    id: "tOtdyq21MM",
+    defaultMessage: "Languages of existing entries stay in the TM, whatever you choose here.",
+    id: "d/jPQ4Iq7b",
     description: "Help text under the target languages of a translation memory",
   },
   save: {
@@ -107,8 +107,8 @@ export const memoryDetailsDialogMessages = defineMessages({
     description: "Button that saves the name and description of a translation memory",
   },
   saveFailed: {
-    defaultMessage: "Couldn't save the memory details",
-    id: "Bh6M1V4fq5",
+    defaultMessage: "Couldn't save the translation memory details",
+    id: "A1u9tIWNrk",
     description: "Fallback error when saving the name or description of a translation memory fails",
   },
 });

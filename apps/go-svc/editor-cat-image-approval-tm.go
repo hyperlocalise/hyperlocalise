@@ -5,6 +5,7 @@ import (
 	"errors"
 	"log/slog"
 	"strings"
+	"time"
 
 	"github.com/hyperlocalise/hyperlocalise/internal/projectmemory"
 	"github.com/jackc/pgx/v5"
@@ -53,6 +54,7 @@ func (api *editorCatAPI) writeEditorCatImageApprovalTM(
 		return 0, nil
 	}
 	segmentID := binaryEditorCatStringID(sourceFileID, sourcePath)
+	approvedAt := time.Now().UTC()
 	entries := make([]projectmemory.Entry, 0, len(pairs))
 	for _, pair := range pairs {
 		entries = append(entries, projectmemory.Entry{
@@ -63,6 +65,8 @@ func (api *editorCatAPI) writeEditorCatImageApprovalTM(
 				"projectId": project.ID, "sourcePath": sourcePath, "regionId": pair.regionID,
 				"storedFileId": storedFileID, "imageVariantId": variantID,
 			},
+			ReviewedBy: &actor.UserID,
+			ReviewedAt: &approvedAt,
 		})
 	}
 	tx, err := api.Pool.Begin(ctx)

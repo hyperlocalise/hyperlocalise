@@ -3,9 +3,9 @@ module(
     version = "0.1.0",
 )
 
-bazel_dep(name = "rules_go", version = "0.64.1")
+bazel_dep(name = "rules_go", version = "0.66.0")
 bazel_dep(name = "gazelle", version = "0.54.0")
-bazel_dep(name = "protobuf", version = "33.4")
+bazel_dep(name = "protobuf", version = "33.6")
 
 # Integration tests: rules_itest starts PostgreSQL and Valkey for each test
 # target. See tools/itest/BUILD.bazel.
@@ -117,6 +117,7 @@ use_repo(
     "com_github_hugosmits86_nativewebp",
     "com_github_invopop_jsonschema",
     "com_github_jackc_pgx_v5",
+    "com_github_klauspost_compress",
     "com_github_klippa_app_go_pdfium",
     "com_github_masterminds_semver_v3",
     "com_github_mattn_go_isatty",

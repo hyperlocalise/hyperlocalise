@@ -12,9 +12,10 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { useKeptFilters } from "@/components/app-shell/store/use-kept-filters";
 import { useFailureNotice } from "@/components/ui/failure-notice";
 import { QaIcon } from "@/components/ui/app-icons";
-import Link from "next/link";
+import { OrgNavLink } from "@/components/app-shell/org-nav-link";
 import { useMemo, useState } from "react";
 import { observer } from "mobx-react-lite";
 import { keepPreviousData, useInfiniteQuery, useMutation } from "@tanstack/react-query";
@@ -33,7 +34,7 @@ import {
 } from "@/packages/qa/reviewing-findings/qa-breakdown";
 import {
   QaFindingsSkeleton,
-  QaNoMatches,
+  QaNoFindings,
 } from "@/packages/qa/reviewing-findings/qa-findings-skeleton";
 import { WorkspaceQaFindingsTable } from "@/components/qa/workspace-qa-findings-table";
 import { QaOverviewBackdrop } from "@/components/qa/qa-overview-backdrop";
@@ -70,6 +71,9 @@ import {
 import { useWorkspaceQaReports } from "@/lib/qa/use-workspace-qa-reports";
 import { PageHeader } from "@/components/ui/page-header";
 import { PageShell } from "@/components/ui/page-shell";
+import { NothingFound } from "@/components/ui/nothing-found";
+import { SearchMatchProvider } from "@/components/ui/search-match";
+import { phraseMatcher } from "@/components/ui/search-match-ranges";
 import { QA_FILTER_ALL } from "@/packages/qa/reviewing-findings/qa-filters-store";
 import {
   QaWorkspaceUiStoreProvider,
@@ -79,6 +83,7 @@ import { qaWorkspaceMessages as messages } from "../qa-workspace.messages";
 import { QaProjectsTable } from "@/packages/qa/following-scans/qa-projects-table";
 import { QaWorkspaceOverview } from "@/packages/qa/following-scans/qa-workspace-overview";
 import { summarizeWorkspaceQa } from "@/packages/qa/following-scans/qa-workspace-summary";
+import { formatTimestamp } from "@/lib/time-zone/format-timestamp";
 
 export function QaWorkspacePageContent({
   organizationSlug,
@@ -121,6 +126,11 @@ const QaWorkspacePageContentView = observer(function QaWorkspacePageContentView(
   /** The last finding was just handled, and the list still says so. */
   const [keepsTable, setKeepsTable] = useState(false);
   const tab = pageStore.tab;
+  useKeptFilters(
+    "qa-findings",
+    { locale, checkType, severity, status, projectId, tab, search },
+    (kept) => pageStore.restoreFilters(kept),
+  );
   const filtered = pageStore.isFiltered;
   const reportsQuery = useWorkspaceQaReports(organizationSlug, { staleTime: 0 });
   const reports = reportsQuery.data?.reports ?? [];
@@ -355,7 +365,6 @@ const QaWorkspacePageContentView = observer(function QaWorkspacePageContentView(
                 }))}
                 locales={localeRows.map(toOption)}
                 checks={checkRows.map(toOption)}
-                total={findingsQuery.data?.pages[0]?.total}
                 onChange={(key, value) => pageStore.setFilter(key, value)}
                 onClear={() => pageStore.clearFilters()}
               />
@@ -365,10 +374,7 @@ const QaWorkspacePageContentView = observer(function QaWorkspacePageContentView(
                     ? `${intl.formatMessage(messages.selectedProjectFailed)} ${intl.formatMessage(
                         qaScanMessages.lastCompleted,
                         {
-                          date: intl.formatDate(selectedReport.lastSuccessfulAt, {
-                            dateStyle: "medium",
-                            timeStyle: "short",
-                          }),
+                          date: formatTimestamp(selectedReport.lastSuccessfulAt, intl),
                         },
                       )}`
                     : intl.formatMessage(qaScanMessages.failedNoResults)}
@@ -390,33 +396,46 @@ const QaWorkspacePageContentView = observer(function QaWorkspacePageContentView(
                 !findings.length &&
                 !keepsTable &&
                 !selectedFailedWithoutResults ? (
-                <QaNoMatches
-                  message={intl.formatMessage(
-                    !hasCompletedScan ? messages.noCompletedScan : filtered ? m.noMatches : m.clean,
-                  )}
-                  onClear={filtered ? () => pageStore.clearFilters() : undefined}
-                />
+                hasCompletedScan && filtered ? (
+                  <NothingFound
+                    things="findings"
+                    frame="dashed"
+                    query={pageStore.search.text}
+                    isFiltered={pageStore.hasFilters}
+                    onClearSearch={() => pageStore.search.clear()}
+                    onClearFilters={() => pageStore.clearFilters({ keepSearch: true })}
+                  />
+                ) : (
+                  <QaNoFindings
+                    message={intl.formatMessage(
+                      hasCompletedScan ? m.clean : messages.noCompletedScan,
+                    )}
+                  />
+                )
               ) : null}
               {findings.length || keepsTable ? (
                 <Box entrance="fade" pending={findingsQuery.isPlaceholderData}>
-                  <WorkspaceQaFindingsTable
-                    showsOpenOnly={status === "open"}
-                    onKeepOpen={setKeepsTable}
-                    key={`${projectId}-${locale}-${checkType}-${severity}-${status}-${search}`}
-                    organizationSlug={organizationSlug}
-                    findings={findings}
-                    total={findingsQuery.data?.pages[0]?.total ?? 0}
-                    shownCount={findings.length}
-                    canPromote={canPromoteFindings}
-                    canSendToIssueTracker={canSendToIssueTracker}
-                    promoteScope="workspace"
-                    lastCompletedByProject={lastCompletedByProject}
-                    hasMore={findingsQuery.hasNextPage}
-                    isLoadingMore={findingsQuery.isFetchingNextPage}
-                    onLoadMore={() => {
-                      void findingsQuery.fetchNextPage();
-                    }}
-                  />
+                  <SearchMatchProvider matcher={phraseMatcher(search)}>
+                    <WorkspaceQaFindingsTable
+                      showsOpenOnly={status === "open"}
+                      onKeepOpen={setKeepsTable}
+                      key={`${projectId}-${locale}-${checkType}-${severity}-${status}-${search}`}
+                      organizationSlug={organizationSlug}
+                      findings={findings}
+                      isFiltered={filtered}
+                      total={findingsQuery.data?.pages[0]?.total ?? 0}
+                      shownCount={findings.length}
+                      canPromote={canPromoteFindings}
+                      canSendToIssueTracker={canSendToIssueTracker}
+                      promoteScope="workspace"
+                      lastCompletedByProject={lastCompletedByProject}
+                      hasMore={findingsQuery.hasNextPage}
+                      isLoadingMore={findingsQuery.isFetchingNextPage}
+                      onLoadMore={() => {
+                        void findingsQuery.fetchNextPage();
+                      }}
+                    />
+                  </SearchMatchProvider>
                 </Box>
               ) : null}
             </Rows>
@@ -438,10 +457,10 @@ const QaWorkspacePageContentView = observer(function QaWorkspacePageContentView(
               reports={reports}
               onShowFindings={(id) => showFindingsFor({ projectId: id })}
               renderProjectLink={(id) => (
-                <Link href={buildProjectPath(organizationSlug, id, "qa")} />
+                <OrgNavLink href={buildProjectPath(organizationSlug, id, "qa")} />
               )}
               renderSettingsLink={(id) => (
-                <Link href={`${buildProjectPath(organizationSlug, id, "qa")}?settings=all`} />
+                <OrgNavLink href={`${buildProjectPath(organizationSlug, id, "qa")}?settings=all`} />
               )}
             />
           ) : null}

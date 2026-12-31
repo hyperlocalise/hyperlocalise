@@ -3,6 +3,7 @@ package experiment
 import (
 	"encoding/json"
 	"fmt"
+	"slices"
 	"strings"
 )
 
@@ -189,12 +190,7 @@ func asStringSlice(value any) []string {
 }
 
 func containsAny(haystack []string, needle string) bool {
-	for _, item := range haystack {
-		if item == needle {
-			return true
-		}
-	}
-	return false
+	return slices.Contains(haystack, needle)
 }
 
 func intersects(left, right []string) bool {
@@ -204,10 +200,8 @@ func intersects(left, right []string) bool {
 	// Small slice fast path: avoid map allocation for small sets.
 	if len(left)*len(right) <= 16 {
 		for _, x := range left {
-			for _, y := range right {
-				if x == y {
-					return true
-				}
+			if slices.Contains(right, x) {
+				return true
 			}
 		}
 		return false

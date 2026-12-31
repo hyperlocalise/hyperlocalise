@@ -16,9 +16,13 @@ import type { ReactElement } from "react";
 import { FormattedMessage, useIntl } from "react-intl";
 
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
+import type { FileProgress } from "@/components/ui/file-progress";
 import { Button } from "@/components/ui/button";
 import { useFailureNotice, type FailureNoticeState } from "@/components/ui/failure-notice";
 import { Box } from "@/components/ui/layout/box";
+import { Column } from "@/components/ui/layout/column";
+import { Columns } from "@/components/ui/layout/columns";
+import { Rows } from "@/components/ui/layout/rows";
 import { PageHeader } from "@/components/ui/page-header";
 import { Text } from "@/components/ui/typography";
 import { useAction } from "@/hooks/use-action";
@@ -36,7 +40,7 @@ import {
   readMemoryImportSaved,
   type MemoryImportDiagnostic,
 } from "./memory-import-review";
-import { ImportDetails } from "./reading-details/import-details";
+import { ImportDetails, ImportedLanguages, ImportFailure } from "./reading-details/import-details";
 import { ImportDiagnostics } from "./reading-details/import-diagnostics";
 import { ImportResults } from "./reading-details/import-results";
 import { ImportSamples, memoryImportSamples } from "./reading-details/import-samples";
@@ -53,6 +57,7 @@ export function MemoryImportReport({
   canImport,
   canConfirm,
   links,
+  correctedProgress,
   onPreview,
   onConfirm,
   onCancel,
@@ -69,6 +74,8 @@ export function MemoryImportReport({
   canImport: boolean;
   /** Whether they may also finish this import, which only the person who started it can. */
   canConfirm: boolean;
+  /** How far a corrected file is while `onImportCorrected` runs. */
+  correctedProgress?: FileProgress;
   links: {
     memory: ReactElement;
     /** The entries this import added or changed. */
@@ -126,74 +133,13 @@ export function MemoryImportReport({
     (memoryImport.operation === "export"
       ? memoryImport.resultFilename
       : memoryImport.sourceFilename) || intl.formatMessage(messages.unknown);
-  return (
-    <Box
-      tagName="main"
-      centered
-      width="full"
-      maxWidth="wide"
-      display="flex"
-      flexDirection="column"
-      spacing="3u"
-      data-testid="page-translation-memory-import"
-    >
-      <PageHeader
-        titleVisibility="visible"
-        back={{
-          label: <FormattedMessage {...messages.back} />,
-          link: links.memory,
-        }}
-        title={
-          <FormattedMessage
-            {...(memoryImport.operation === "export" ? messages.exportTitle : messages.title)}
-          />
-        }
-        badge={<ImportStatusBadge status={memoryImport.status} outcome={outcome} />}
-        description={
-          importReview ? (
-            filename
-          ) : (
-            <FormattedMessage
-              {...(memoryImport.operation === "export"
-                ? messages.exportSubtitle
-                : messages.subtitle)}
-            />
-          )
-        }
-        actions={
-          memoryImport.operation === "import" ? (
-            <>
-              {importReview ? null : (
-                <Button
-                  type="button"
-                  variant="outline"
-                  disabled={downloading}
-                  onClick={() => download.start({ run: onDownloadJson, failure: headerFailure })}
-                >
-                  <FormattedMessage {...messages.download} />
-                </Button>
-              )}
-              {(memoryImport.status === "completed" ||
-                memoryImport.status === "partially_successful") &&
-              !savedNothing ? (
-                <Button render={links.entries}>
-                  <FormattedMessage {...messages.affectedEntries} />
-                </Button>
-              ) : null}
-            </>
-          ) : memoryImport.status === "completed" && memoryImport.resultReady ? (
-            <Button
-              type="button"
-              disabled={downloading}
-              onClick={() => download.start({ run: onDownloadFile, failure: headerFailure })}
-            >
-              <FormattedMessage {...messages.downloadExport} />
-            </Button>
-          ) : null
-        }
-      />
-      {headerFailure.notice}
-
+  /** A message below already says it, in more words than the badge. */
+  const saysHowItWent =
+    outcome !== null ||
+    memoryImport.status === "failed" ||
+    memoryImport.status === "partially_successful";
+  const content = (
+    <>
       {outcome ? (
         <ImportOutcome
           memoryImport={memoryImport}
@@ -202,6 +148,7 @@ export function MemoryImportReport({
           canImport={canImport}
           historyLink={links.history}
           downloading={downloading}
+          correctedProgress={correctedProgress}
           onImportCorrected={onImportCorrected}
           onDownloadSkipped={() => download.start({ run: onDownloadSkipped, failure: stepFailure })}
           failure={stepFailure}
@@ -209,7 +156,7 @@ export function MemoryImportReport({
       ) : null}
 
       {!outcome && memoryImport.status === "partially_successful" ? (
-        <Alert>
+        <Alert intent="warning" announce="polite">
           <AlertTitle>
             <FormattedMessage {...messages.partiallySuccessful} />
           </AlertTitle>
@@ -266,24 +213,104 @@ export function MemoryImportReport({
       ) : null}
       {importReview || outcome ? null : stepFailure.notice}
 
-      {importReview ? null : (
-        <>
-          <ImportDetails
-            memoryImport={memoryImport}
-            outcome={outcome}
-            memoryName={memory?.name ?? memoryImport.memoryId}
-            filename={filename}
-          />
-          {outcome ? null : <ImportResults memoryImport={memoryImport} />}
-        </>
+      {!outcome && memoryImport.status === "failed" ? (
+        <ImportFailure
+          operation={memoryImport.operation}
+          failureCode={memoryImport.failureCode}
+          failureMessage={memoryImport.failureMessage}
+        />
+      ) : null}
+
+      {importReview || outcome || memoryImport.status === "failed" ? null : (
+        <ImportResults memoryImport={memoryImport} />
       )}
 
       {showSamples && !importReview ? <ImportSamples samples={samples} /> : null}
 
-      {memoryImport.operation === "import" &&
-      (!(importReview || outcome) || listedDiagnostics.length > 0) ? (
+      {memoryImport.operation === "import" && (!outcome || listedDiagnostics.length > 0) ? (
         <ImportDiagnostics memoryImport={memoryImport} diagnostics={listedDiagnostics} />
       ) : null}
+    </>
+  );
+
+  return (
+    <Box
+      tagName="main"
+      centered
+      width="full"
+      maxWidth="wide"
+      display="flex"
+      flexDirection="column"
+      spacing="3u"
+      data-testid="page-translation-memory-import"
+    >
+      <PageHeader
+        titleVisibility="visible"
+        title={
+          <FormattedMessage
+            {...(memoryImport.operation === "export" ? messages.exportTitle : messages.title)}
+          />
+        }
+        badge={saysHowItWent ? undefined : <ImportStatusBadge status={memoryImport.status} />}
+        description={
+          <Text tagName="span" size="inherit" tone="inherit" breakBehavior="anywhere">
+            {filename}
+          </Text>
+        }
+        actions={
+          memoryImport.operation === "import" ? (
+            <>
+              {importReview ? null : (
+                <Button
+                  type="button"
+                  variant="outline"
+                  disabled={downloading}
+                  onClick={() => download.start({ run: onDownloadJson, failure: headerFailure })}
+                >
+                  <FormattedMessage {...messages.download} />
+                </Button>
+              )}
+              {(memoryImport.status === "completed" ||
+                memoryImport.status === "partially_successful") &&
+              !savedNothing ? (
+                <Button render={links.entries}>
+                  <FormattedMessage {...messages.affectedEntries} />
+                </Button>
+              ) : null}
+            </>
+          ) : memoryImport.status === "completed" && memoryImport.resultReady ? (
+            <Button
+              type="button"
+              disabled={downloading}
+              onClick={() => download.start({ run: onDownloadFile, failure: headerFailure })}
+            >
+              <FormattedMessage {...messages.downloadExport} />
+            </Button>
+          ) : null
+        }
+      />
+      {headerFailure.notice}
+
+      {importReview ? (
+        content
+      ) : (
+        <Columns spacing="4u" collapseBelow="large">
+          <Column width="fluid">
+            <Rows spacing="4u">{content}</Rows>
+          </Column>
+          <Column width="19rem">
+            <Rows spacing="3u">
+              <ImportDetails
+                memoryImport={memoryImport}
+                memoryName={memory?.name ?? memoryImport.memoryId}
+              />
+              {memoryImport.operation === "import" ? (
+                <ImportedLanguages memoryImport={memoryImport} />
+              ) : null}
+            </Rows>
+          </Column>
+        </Columns>
+      )}
     </Box>
   );
 }

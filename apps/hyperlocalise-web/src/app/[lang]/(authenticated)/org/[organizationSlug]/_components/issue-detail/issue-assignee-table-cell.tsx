@@ -36,6 +36,7 @@ export function IssueAssigneeTableCell({
   organizationSlug,
   projectId,
   issueId,
+  targetLocale,
   assigneeUserId,
   assigneeLabel,
   disabled = false,
@@ -44,6 +45,7 @@ export function IssueAssigneeTableCell({
   organizationSlug: string;
   projectId: string;
   issueId: string;
+  targetLocale: string | null;
   assigneeUserId: string | null;
   assigneeLabel: string | null;
   disabled?: boolean;
@@ -130,6 +132,7 @@ export function IssueAssigneeTableCell({
       value={assigneeUserId}
       currentLabel={assigneeLabel}
       members={membersQuery.data?.members ?? []}
+      locales={targetLocale ? [targetLocale] : undefined}
       isLoading={membersQuery.isLoading}
       disabled={disabled || updateAssignee.isPending}
       size="sm"

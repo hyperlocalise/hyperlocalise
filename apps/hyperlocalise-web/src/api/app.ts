@@ -31,6 +31,7 @@ import { createFigmaIntegrationRoutes } from "./routes/figma-integration/figma-i
 import { createSanityIntegrationRoutes } from "./routes/sanity-integration/sanity-integration.route";
 import { createContentfulWebhookRoutes } from "./routes/contentful-webhook/contentful-webhook.route";
 import { createGitLabWebhookRoutes } from "./routes/gitlab-webhook/gitlab-webhook.route";
+import { createAutumnWebhookRoutes } from "./routes/autumn-webhook/autumn-webhook.route";
 import { createBitbucketWebhookRoutes } from "./routes/bitbucket-webhook/bitbucket-webhook.route";
 import { createGithubWebhookRoutes } from "./routes/github-webhook/github-webhook.route";
 import { healthRoutes } from "./routes/health";
@@ -69,6 +70,7 @@ import type {
   EngineSetupQueue,
   LocalisationAuditQueue,
   LocalisationDeepAuditQueue,
+  UxAuditQueue,
   ProjectContentSyncQueue,
   TranslationQaScanQueue,
 } from "@/lib/workflow/types";
@@ -78,6 +80,7 @@ import { createInternalFigmaRoutes } from "@/api/routes/internal-figma/internal-
 import { createInternalTmsRoutes } from "./routes/internal-tms/internal-tms.route";
 import { createIrisProjectActionRoutes } from "./routes/internal-iris/iris-project-action.route";
 import { createInternalDeepAuditRoutes } from "./routes/internal-deep-audits/internal-deep-audits.route";
+import { createInternalUxAuditRoutes } from "./routes/internal-ux-audits/internal-ux-audits.route";
 import { createInternalWebhookRoutes } from "./routes/internal-webhooks/internal-webhooks.route";
 
 export type CreateAppOptions = {
@@ -92,6 +95,7 @@ export type CreateAppOptions = {
   projectContentSyncQueue?: ProjectContentSyncQueue;
   engineSetupQueue?: EngineSetupQueue;
   localisationDeepAuditQueue?: LocalisationDeepAuditQueue;
+  uxAuditQueue?: UxAuditQueue;
 };
 
 export function createApp(options: CreateAppOptions = {}): Hono<EvlogVariables> {
@@ -159,6 +163,7 @@ function createInternalRoutes(options: CreateAppOptions = {}) {
       "/internal/deep-audits",
       createInternalDeepAuditRoutes({ queue: options.localisationDeepAuditQueue }),
     )
+    .route("/internal/ux-audits", createInternalUxAuditRoutes({ queue: options.uxAuditQueue }))
     .route(
       "/cron/github-repository-automation-dispatch",
       createGithubRepositoryAutomationDispatchRoutes(),
@@ -195,6 +200,7 @@ function createInternalRoutes(options: CreateAppOptions = {}) {
 
 function createWebhookRoutes(options: CreateAppOptions) {
   return new Hono()
+    .route("/autumn", createAutumnWebhookRoutes())
     .route(
       "/bitbucket",
       createBitbucketWebhookRoutes({ projectContentSyncQueue: options.projectContentSyncQueue }),

@@ -552,7 +552,7 @@ export const Unavailable: Story = {
     },
   },
   play: async ({ canvas }) => {
-    await expect(await canvas.findByText("Couldn't load this issue.")).toBeInTheDocument();
+    await expect(await canvas.findByText("Couldn't load this query.")).toBeInTheDocument();
   },
 };
 

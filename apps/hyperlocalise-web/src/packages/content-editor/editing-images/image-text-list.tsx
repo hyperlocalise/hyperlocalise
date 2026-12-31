@@ -12,12 +12,11 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
-import type { KeyboardEvent } from "react";
+import type { KeyboardEvent, ReactNode } from "react";
 import { isComposing } from "@ui-sdk/core";
 import { FormattedMessage, useIntl } from "react-intl";
 
 import { UnicornIcon } from "@/components/unicorn-icon/unicorn-icon";
-import { ProblemIcon } from "@/components/ui/app-icons";
 import { Kbd, KbdGroup } from "@/components/ui/kbd";
 import { Box } from "@/components/ui/layout/box";
 import { Row } from "@/components/ui/layout/row";
@@ -34,7 +33,9 @@ import type {
 } from "@/lib/projects/files/image-text-layers";
 import { imageTextListMessages as messages } from "./image-text-list.messages";
 import { longerThanOriginal, type ImageTextState } from "./image-text-state";
+import { MayNotFit } from "./may-not-fit";
 import { imageViewerMessages } from "./image-viewer.messages";
+import { TextNumber } from "./text-number";
 
 /** The kind of status of each state, also for the frames on the image. */
 export const IMAGE_TEXT_STATUS = {
@@ -89,6 +90,8 @@ export type ImageTextListProps = {
   onNext: (id: string) => void;
   /** Escape in a translation. */
   onLeave: (id: string) => void;
+  /** What the agent changed in a text, under its translation. */
+  agentChangeOf?: (id: string, number: number) => ReactNode;
 };
 
 /**
@@ -109,6 +112,7 @@ export function ImageTextList({
   onTranslationChange,
   onNext,
   onLeave,
+  agentChangeOf,
 }: ImageTextListProps) {
   const intl = useIntl();
 
@@ -151,9 +155,9 @@ export function ImageTextList({
                 {/* Lines up with the text inside the fields. */}
                 <Box paddingX="1u">
                   <Row spacing="1u" alignX="spaceBetween" alignY="center">
-                    <Text tagName="span" size="small" weight="semibold" numeric="tabular">
+                    <TextNumber state={state} mayNotFit={longer !== null} isPicked={isSelected}>
                       {intl.formatNumber(number)}
-                    </Text>
+                    </TextNumber>
                     {state ? <ImageTextStateBadge state={state} /> : null}
                   </Row>
                 </Box>
@@ -188,6 +192,7 @@ export function ImageTextList({
                   onChange={(event) => onTranslationChange(region.id, { text: event.target.value })}
                   onKeyDown={(event) => onTranslationKeyDown(event, index)}
                 />
+                {agentChangeOf?.(region.id, number)}
                 {inImage ? (
                   <Box paddingX="1u">
                     <Text size="small">
@@ -212,15 +217,7 @@ export function ImageTextList({
                 ) : null}
                 {longer === null ? null : (
                   <Box paddingX="1u">
-                    <Row spacing="0.5u" alignY="start">
-                      <ProblemIcon aria-hidden className="mt-0.5 size-4 shrink-0 text-warning" />
-                      <Text size="small">
-                        <FormattedMessage
-                          {...messages.longer}
-                          values={{ percent: intl.formatNumber(longer, { style: "percent" }) }}
-                        />
-                      </Text>
-                    </Row>
+                    <MayNotFit longer={longer} />
                   </Box>
                 )}
                 {canEdit || translation?.instructions ? (

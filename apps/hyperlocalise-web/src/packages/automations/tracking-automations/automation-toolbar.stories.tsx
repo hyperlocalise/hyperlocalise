@@ -14,21 +14,23 @@ import type { Meta, StoryObj } from "@storybook/nextjs-vite";
 import { useState } from "react";
 import { expect } from "storybook/test";
 
-import { Rows } from "@/components/ui/layout/rows";
+import { Button } from "@/components/ui/button";
 
-import {
-  AutomationActiveFilters,
-  AutomationSearch,
-  AutomationStatusFilter,
-} from "./automation-toolbar";
+import { AutomationToolbar } from "./automation-toolbar";
 import type { AutomationFilters } from "./tracked-automation";
 import { storyProjectNames, trackedAutomations } from "./tracked-automations.fixture";
 
 const meta = {
   title: "Packages/Automations/Tracking automations/Toolbar",
-  component: AutomationSearch,
+  component: AutomationToolbar,
   tags: ["autodocs"],
   args: {
+    title: "Automations",
+    actions: (
+      <Button type="button" size="sm">
+        New automation
+      </Button>
+    ),
     automations: trackedAutomations,
     filters: { status: "all", type: "agent", projectId: "project-1", query: "" },
     onFiltersChange: () => {},
@@ -36,34 +38,25 @@ const meta = {
     offersProject: true,
     offersType: true,
   },
-} satisfies Meta<typeof AutomationSearch>;
+} satisfies Meta<typeof AutomationToolbar>;
 
 export default meta;
 type Story = StoryObj<typeof meta>;
 
-/** The search and the filter menu, the filters that are on, and a button for each status. */
+/** A view for each status with its count, search, filters and the main button on one line. */
 export const Default: Story = {
   render: function Toolbar(args) {
     const [filters, setFilters] = useState<AutomationFilters>(args.filters);
-    const toolbar = { ...args, filters, onFiltersChange: setFilters };
-    return (
-      <Rows spacing="2u">
-        <AutomationSearch {...toolbar} />
-        <AutomationStatusFilter {...toolbar} />
-        <AutomationActiveFilters {...toolbar} />
-      </Rows>
-    );
+    return <AutomationToolbar {...args} filters={filters} onFiltersChange={setFilters} />;
   },
   play: async ({ canvas, userEvent }) => {
-    await userEvent.click(canvas.getByRole("button", { name: "Paused 1" }));
-    await expect(canvas.getByRole("button", { name: "Paused 1" })).toHaveAttribute(
-      "aria-pressed",
-      "true",
-    );
+    const paused = canvas.getByRole("button", { name: "Paused 1" });
+    await userEvent.click(paused);
+    await expect(paused).toHaveAttribute("aria-pressed", "true");
   },
 };
 
-/** One project's own list offers the search alone. */
+/** One project's own list has no filter by project. */
 export const InOneProject: Story = {
   args: { filters: { status: "all", type: "all", query: "" }, offersProject: false },
 };

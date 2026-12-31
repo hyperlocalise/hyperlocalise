@@ -35,6 +35,8 @@ export type ConceptDraft = {
   translatable: boolean;
   note: string;
   url: string;
+  /** A stored picture (`file_…`), an address on another site, or blank. */
+  figure: string;
 };
 
 export type TermDraft = {
@@ -61,6 +63,7 @@ export const EMPTY_CONCEPT_DRAFT: ConceptDraft = {
   translatable: true,
   note: "",
   url: "",
+  figure: "",
 };
 
 export const EMPTY_TERM_DRAFT: TermDraft = {
@@ -97,6 +100,7 @@ export function conceptDraftFromRecord(concept: EditedConcept): ConceptDraft {
     translatable: concept.translatable,
     note: concept.note,
     url: concept.url ?? "",
+    figure: concept.figure ?? "",
   };
 }
 
@@ -152,7 +156,8 @@ export function areConceptDraftsEqual(left: ConceptDraft, right: ConceptDraft) {
     left.definition === right.definition &&
     left.translatable === right.translatable &&
     left.note === right.note &&
-    left.url === right.url
+    left.url === right.url &&
+    left.figure === right.figure
   );
 }
 
@@ -171,8 +176,6 @@ export class GlossaryConceptStore {
 
   sourceLocale = "";
   languageFilter = "";
-  termCursor: string | undefined = undefined;
-  termCursorStack: string[] = [];
   localePickerOpen = false;
   newTermLocale: string | null = null;
   newTermDraft: TermDraft = emptyTermDraft();
@@ -185,6 +188,8 @@ export class GlossaryConceptStore {
   conceptDraft: ConceptDraft = emptyConceptDraft();
   persistedConcept: EditedConcept | null = null;
   persistedTerms: EditedTerm[] = [];
+  /** While a picture uploads, Save waits: the concept has no picture to name yet. */
+  uploadingPicture = false;
 
   constructor({ creating }: { creating: boolean }) {
     this.isCreatingConcept = creating;
@@ -308,7 +313,7 @@ export class GlossaryConceptStore {
   }
 
   get canSave() {
-    return Boolean(this.sourceTermText.trim()) && this.isDirty;
+    return Boolean(this.sourceTermText.trim()) && this.isDirty && !this.uploadingPicture;
   }
 
   setSourceLocale(locale: string) {
@@ -387,8 +392,6 @@ export class GlossaryConceptStore {
 
   setLanguageFilter(filter: string) {
     this.languageFilter = filter;
-    this.termCursor = undefined;
-    this.termCursorStack = [];
   }
 
   resolvedTermLocaleFilter(availableLocales: readonly string[]) {
@@ -401,23 +404,16 @@ export class GlossaryConceptStore {
     );
   }
 
-  goToNextTermPage(nextCursor: string | null | undefined) {
-    if (!nextCursor || this.isDirty) return;
-    this.termCursorStack.push(this.termCursor ?? "");
-    this.termCursor = nextCursor;
-  }
-
-  goToPreviousTermPage() {
-    if (this.isDirty) return;
-    this.termCursor = this.termCursorStack.pop() || undefined;
-  }
-
   setLocalePickerOpen(open: boolean) {
     this.localePickerOpen = open;
   }
 
   updateConceptDraft(patch: Partial<ConceptDraft>) {
     this.conceptDraft = { ...this.conceptDraft, ...patch };
+  }
+
+  setUploadingPicture(uploading: boolean) {
+    this.uploadingPicture = uploading;
   }
 
   updateTermDraft(termId: string, patch: Partial<TermDraft>) {
@@ -511,6 +507,7 @@ export class GlossaryConceptStore {
       ...this.conceptDraft,
       primaryTerm,
       url: this.conceptDraft.url || undefined,
+      figure: this.conceptDraft.figure || null,
       terms: terms.map((term) => ({
         ...term,
         partOfSpeech: term.partOfSpeech as GlossaryPartOfSpeech,
@@ -560,6 +557,7 @@ export class GlossaryConceptStore {
       ...this.conceptDraft,
       primaryTerm,
       url: this.conceptDraft.url || undefined,
+      figure: this.conceptDraft.figure || null,
       preserveOmittedTerms: true,
       deletedTermIds: [...this.deletedTermIds],
       terms: terms.map((term) => ({

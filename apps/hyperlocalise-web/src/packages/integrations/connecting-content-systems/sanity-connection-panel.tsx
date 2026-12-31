@@ -319,7 +319,7 @@ export function SanityConnectionPanel({
                     width="content"
                   >
                     <FormattedMessage {...messages.oauthConnectButton} />
-                    <ArrowSquareOutIcon className="size-3.5" />
+                    <ArrowSquareOutIcon />
                   </Button>
                 ) : null}
               </>

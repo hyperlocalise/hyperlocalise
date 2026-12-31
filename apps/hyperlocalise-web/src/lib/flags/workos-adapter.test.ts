@@ -16,6 +16,7 @@ import type { IntlShape } from "react-intl";
 
 import { buildGlobalNavigationGroups } from "@/components/app-shell/navigation-config";
 import {
+  DISABLED_WORKSPACE_FEATURE_FLAGS,
   WORKSPACE_AUTOMATIONS_FLAG,
   WORKSPACE_KNOWLEDGE_FLAG,
 } from "@/lib/flags/workos-flag-entities";
@@ -118,6 +119,17 @@ describe("workosAdapter", () => {
       [Symbol.iterator]: () => [][Symbol.iterator](),
     } as unknown as ReadonlyRequestCookies;
   }
+  it("checks external TMS access for the organization alone", async () => {
+    isEnabled.mockResolvedValue(true);
+    const { externalTmsEnabled } = await import("./workspace-flags");
+    await expect(externalTmsEnabled("org_tms")).resolves.toBe(true);
+    expect(isEnabled).toHaveBeenCalledWith("workspace-external-tms", {
+      organizationId: "org_tms",
+      userId: undefined,
+    });
+    await expect(externalTmsEnabled("")).resolves.toBe(false);
+  });
+
   it("passes organization and user ids to the WorkOS runtime client", async () => {
     isEnabled.mockResolvedValue(true);
 
@@ -223,6 +235,8 @@ describe("annotateNavigationByWorkspaceFlags", () => {
       queriesBoard: false,
       domainSearchData: false,
       glossarySearch: false,
+      uxAudit: false,
+      externalTms: false,
     });
 
     const queriesItem = annotated
@@ -244,6 +258,17 @@ describe("annotateNavigationByWorkspaceFlags", () => {
     expect(automationsItem?.preview).toBe(true);
   });
 
+  it("leaves UX audit out until its flag is on", () => {
+    const groups = buildGlobalNavigationGroups("acme", intl);
+    const labels = (uxAudit: boolean) =>
+      annotateNavigationByWorkspaceFlags(groups, { ...DISABLED_WORKSPACE_FEATURE_FLAGS, uxAudit })
+        .flatMap((group) => group.items)
+        .map((item) => item.label);
+
+    expect(labels(false)).not.toContain("UX audit");
+    expect(labels(true)).toContain("UX audit");
+  });
+
   it("clears preview badges when workspace flags are enabled", () => {
     const groups = buildGlobalNavigationGroups("acme", intl);
     const annotated = annotateNavigationByWorkspaceFlags(groups, {
@@ -256,6 +281,8 @@ describe("annotateNavigationByWorkspaceFlags", () => {
       queriesBoard: true,
       domainSearchData: true,
       glossarySearch: true,
+      uxAudit: true,
+      externalTms: true,
     });
 
     const flaggedItems = annotated
@@ -279,6 +306,8 @@ describe("filterNavigationByWorkspaceFlags", () => {
       queriesBoard: false,
       domainSearchData: false,
       glossarySearch: false,
+      uxAudit: false,
+      externalTms: false,
     });
 
     const itemLabels = filtered.flatMap((group) => group.items.map((item) => item.label));
@@ -306,6 +335,8 @@ describe("filterNavigationByWorkspaceFlags", () => {
       queriesBoard: true,
       domainSearchData: true,
       glossarySearch: true,
+      uxAudit: true,
+      externalTms: true,
     });
 
     const itemLabels = filtered.flatMap((group) => group.items.map((item) => item.label));
@@ -332,6 +363,8 @@ describe("groupPreviewNavigationGroups", () => {
       queriesBoard: false,
       domainSearchData: false,
       glossarySearch: false,
+      uxAudit: false,
+      externalTms: false,
     });
     const grouped = groupPreviewNavigationGroups(groups, "Try");
 
@@ -364,6 +397,8 @@ describe("groupPreviewNavigationGroups", () => {
       queriesBoard: true,
       domainSearchData: true,
       glossarySearch: true,
+      uxAudit: true,
+      externalTms: true,
     });
     const grouped = groupPreviewNavigationGroups(groups, "Try");
 

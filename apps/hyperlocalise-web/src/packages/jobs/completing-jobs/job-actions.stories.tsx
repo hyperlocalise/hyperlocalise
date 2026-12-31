@@ -28,7 +28,7 @@ type Story = StoryObj<typeof meta>;
 /** Someone who only translates the job. */
 export const Default: Story = {
   play: async ({ canvas }) => {
-    await expect(canvas.getByRole("link", { name: "Open Editor" })).toHaveAttribute(
+    await expect(canvas.getByRole("link", { name: "Open editor" })).toHaveAttribute(
       "href",
       "#editor",
     );
@@ -60,6 +60,11 @@ export const Failed: Story = {
   args: { editorIsSecondary: true, retry: <RetryJobButton prominent onRetry={fn()} /> },
 };
 
+/** A job that finished without two of its languages. */
+export const PartlyFinished: Story = {
+  args: { retry: <RetryJobButton languageCount={2} onRetry={fn()} /> },
+};
+
 export const Retrying: Story = {
   args: {
     disabled: true,
@@ -79,6 +84,7 @@ export const Everything: Story = {
     onMarkDone: fn(),
     onReopen: fn(),
     onCancel: fn(),
+    onUndoTranslations: fn(),
     onMarkFailed: fn(),
     retry: <RetryJobButton onRetry={fn()} />,
   },

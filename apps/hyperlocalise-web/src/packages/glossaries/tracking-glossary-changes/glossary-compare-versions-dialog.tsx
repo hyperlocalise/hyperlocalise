@@ -34,6 +34,7 @@ import { Text } from "@/components/ui/typography";
 import { OptionRow } from "@/components/ui/option-row";
 import { PropertyMenu } from "@/components/ui/property-menu";
 import { Skeleton } from "@/components/ui/skeleton";
+import { formatTimestamp } from "@/lib/time-zone/format-timestamp";
 
 import { glossaryConceptHistoryMessages as messages } from "./glossary-concept-history.messages";
 import { compareGlossaryVersions } from "./comparing-versions/glossary-version-compare";
@@ -125,7 +126,7 @@ function ComparedFields({
             </Text>
           ) : null}
 
-          <Table layout="fixed" minWidth="medium" frame="outline">
+          <Table layout="fixed" minWidth="medium" stackBelow="small" frame="outline">
             <TableHeader>
               <TableRow>
                 <TableHead width="medium">
@@ -151,7 +152,10 @@ function ComparedFields({
                       </VisuallyHidden>
                     ) : null}
                   </TableRowHeader>
-                  <TableCell overflow="anywhere">
+                  <TableCell
+                    label={<FormattedMessage {...messages.olderVersion} />}
+                    overflow="anywhere"
+                  >
                     {row.before === null ? (
                       <NoValue />
                     ) : (
@@ -163,7 +167,10 @@ function ComparedFields({
                       />
                     )}
                   </TableCell>
-                  <TableCell overflow="anywhere">
+                  <TableCell
+                    label={<FormattedMessage {...messages.newerVersion} />}
+                    overflow="anywhere"
+                  >
                     {row.after === null ? (
                       <NoValue />
                     ) : (
@@ -201,7 +208,7 @@ function VersionRow({
   const options = events.map((event) => ({
     value: event.id,
     label: intl.formatMessage(messages.versionOption, {
-      date: intl.formatDate(event.occurredAt, { dateStyle: "medium", timeStyle: "medium" }),
+      date: formatTimestamp(event.occurredAt, intl, { seconds: true }),
       actor: event.actorDisplayName,
     }),
     icon: (

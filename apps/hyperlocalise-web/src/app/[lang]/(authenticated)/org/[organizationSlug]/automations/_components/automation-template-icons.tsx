@@ -19,9 +19,9 @@ import {
   EnvelopeIcon,
   MagnifyingGlassIcon,
   CheckCircleIcon,
-  CheckSquareIcon,
   UploadSimpleIcon,
 } from "@phosphor-icons/react";
+import { JobsIcon } from "@/components/ui/app-icons";
 import { UnicornIcon } from "@/components/unicorn-icon/unicorn-icon";
 import {
   siGithub,
@@ -262,7 +262,7 @@ function FlowIcon({ bucket, className }: { bucket: IconBucket; className?: strin
     case "upload":
       return <UploadSimpleIcon className={iconClassName} />;
     case "job":
-      return <CheckSquareIcon className={iconClassName} />;
+      return <JobsIcon className={iconClassName} />;
     case "translate":
       return <UnicornIcon className={iconClassName} />;
     case "validation":

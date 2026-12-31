@@ -13,18 +13,26 @@
  * Version 2.0 or later.
  */
 import type { IssueDetailIssue } from "@/packages/queries/answering-queries/issue-detail";
+import { isForAllLanguages } from "@/packages/queries/tracking-queries/issue-labels";
 
+/**
+ * Where the editor shows what a query is about, or null. A query for all the languages of a string
+ * opens in the first of `projectLocales`.
+ */
 export function buildIssueCatHref(
   organizationSlug: string,
   projectId: string,
-  issue: Pick<IssueDetailIssue, "sourcePath" | "targetLocale" | "segmentId">,
+  issue: Pick<IssueDetailIssue, "sourcePath" | "targetLocale" | "segmentId"> &
+    Partial<Pick<IssueDetailIssue, "key" | "translationKeyId">>,
+  projectLocales: readonly string[] = [],
 ) {
-  if (!issue.sourcePath || !issue.targetLocale) {
+  const locale = issue.targetLocale ?? (isForAllLanguages(issue) ? projectLocales[0] : null);
+  if (!issue.sourcePath || !locale) {
     return null;
   }
   const params = new URLSearchParams({
     sourcePath: issue.sourcePath,
-    locale: issue.targetLocale,
+    locale,
   });
   if (issue.segmentId) {
     params.set("segment", issue.segmentId);

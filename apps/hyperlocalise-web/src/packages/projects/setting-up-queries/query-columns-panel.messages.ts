@@ -16,8 +16,8 @@ import { defineMessages } from "react-intl";
 
 export const projectIssueColumnsSettingsMessages = defineMessages({
   title: {
-    defaultMessage: "Issue columns",
-    id: "ng9pGPnTZ/",
+    defaultMessage: "Query columns",
+    id: "fqs/5oe6Nk",
     description: "Heading for the project issue columns settings section",
   },
   description: {
@@ -36,9 +36,39 @@ export const projectIssueColumnsSettingsMessages = defineMessages({
     description: "Heading for core system issue fields",
   },
   systemDescription: {
-    defaultMessage: "Always shown on issues.",
-    id: "E62dVua7fL",
+    defaultMessage: "Always shown on queries.",
+    id: "0iVz+ZWOJc",
     description: "Description for core system issue fields",
+  },
+  fieldTitle: {
+    defaultMessage: "Title",
+    id: "YnN1SySdg2",
+    description: "Name of a field that every query has",
+  },
+  fieldStatus: {
+    defaultMessage: "Status",
+    id: "n24zIkQIIU",
+    description: "Name of a field that every query has",
+  },
+  fieldType: {
+    defaultMessage: "Type",
+    id: "IbZUzqRuyV",
+    description: "Name of a field that every query has",
+  },
+  fieldLanguage: {
+    defaultMessage: "Language",
+    id: "iuwXxpLVrz",
+    description: "Name of a field that every query has",
+  },
+  fieldAssignee: {
+    defaultMessage: "Assignee",
+    id: "XxnMh2i+Nb",
+    description: "Name of a field that every query has",
+  },
+  fieldDescription: {
+    defaultMessage: "Description",
+    id: "c4CGBuFdvx",
+    description: "Name of a field that every query has",
   },
   builtInTitle: {
     defaultMessage: "Built-in",
@@ -56,8 +86,8 @@ export const projectIssueColumnsSettingsMessages = defineMessages({
     description: "Loading state for issue columns settings",
   },
   loadError: {
-    defaultMessage: "Couldn't load issue columns.",
-    id: "Yk4DavuPqB",
+    defaultMessage: "Couldn't load query columns.",
+    id: "FIGsL1sQB5",
     description: "Error state when issue columns fail to load",
   },
   emptyCustom: {
@@ -89,16 +119,6 @@ export const projectIssueColumnsSettingsMessages = defineMessages({
     defaultMessage: "Hide",
     id: "kLjTn4JPez",
     description: "Accessibility label to hide an issue column",
-  },
-  moveUp: {
-    defaultMessage: "Move up",
-    id: "k8haXRuhS3",
-    description: "Button to move an issue column earlier in sort order",
-  },
-  moveDown: {
-    defaultMessage: "Move down",
-    id: "IVUthO1+r5",
-    description: "Button to move an issue column later in sort order",
   },
   delete: {
     defaultMessage: "Delete",

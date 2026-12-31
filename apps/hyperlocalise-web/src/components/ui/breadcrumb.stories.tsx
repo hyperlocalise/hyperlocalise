@@ -13,6 +13,7 @@
 import type { Meta, StoryObj } from "@storybook/nextjs-vite";
 import { expect } from "storybook/test";
 
+import { JobsIcon, ProjectsIcon } from "@/components/ui/app-icons";
 import { Box } from "@/components/ui/layout/box";
 
 import {
@@ -58,6 +59,36 @@ export const Default: Story = {
       </BreadcrumbList>
     </Breadcrumb>
   ),
+};
+
+/**
+ * `icon` takes the icon that the navigation gives a page, or the tile of a project. Fill it on the
+ * page people are on. Things that people named themselves, such as a job, have none.
+ */
+export const WithIcons: Story = {
+  render: () => (
+    <Breadcrumb>
+      <BreadcrumbList>
+        <BreadcrumbItem icon={<ProjectsIcon aria-hidden />}>
+          <BreadcrumbLink href="#">Projects</BreadcrumbLink>
+        </BreadcrumbItem>
+        <BreadcrumbSeparator />
+        <BreadcrumbItem>
+          <BreadcrumbLink href="#">Mobile checkout</BreadcrumbLink>
+        </BreadcrumbItem>
+        <BreadcrumbSeparator />
+        <BreadcrumbItem icon={<JobsIcon aria-hidden weight="fill" />}>
+          <BreadcrumbPage>Jobs</BreadcrumbPage>
+        </BreadcrumbItem>
+      </BreadcrumbList>
+    </Breadcrumb>
+  ),
+  play: async ({ canvas }) => {
+    await expect(canvas.getByRole("link", { name: "Jobs" })).toHaveAttribute(
+      "aria-current",
+      "page",
+    );
+  },
 };
 
 /** `BreadcrumbEllipsis` stands in for the middle of a long path. */

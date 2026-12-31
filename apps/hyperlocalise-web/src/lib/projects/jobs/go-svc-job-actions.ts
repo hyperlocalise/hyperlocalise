@@ -369,7 +369,7 @@ async function taskAnalysisStart(
 ): Promise<ActionResult> {
   const parsed = taskAnalysisStartSchema.safeParse(payload);
   if (!parsed.success) {
-    return fail(400, "invalid_request_body", "Invalid task analysis payload");
+    return fail(400, "invalid_request_body", "Invalid job analysis payload");
   }
   const [job] = await db
     .select({ id: schema.jobs.id })

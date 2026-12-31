@@ -18,6 +18,8 @@ import userEvent from "@testing-library/user-event";
 import { IntlProvider } from "react-intl";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test";
 
+import { stubUploadRequests } from "@/test/mocks/stub-upload-requests";
+
 import { ImportTranslationsDialog } from "./import-translations-dialog";
 
 const IMPORT_ID = "00000000-0000-4000-8000-000000000001";
@@ -25,7 +27,6 @@ const mocks = vi.hoisted(() => ({
   startUpload: vi.fn(),
   importTranslations: vi.fn(),
   translationImport: vi.fn(),
-  putFile: vi.fn(),
 }));
 
 vi.mock("@/lib/go-svc/use-go-svc-client", () => ({
@@ -120,7 +121,6 @@ beforeEach(() => {
     uploadId: "upload-1",
     upload: { url: "https://s3.example/put", method: "PUT", headers: null, expiresAt: "" },
   });
-  mocks.putFile.mockResolvedValue(new Response(null, { status: 200 }));
   mocks.importTranslations.mockResolvedValue({ import: { id: IMPORT_ID } });
   mocks.translationImport.mockImplementation(async (_slug, _projectId, importId) => {
     expect(importId).toBe(IMPORT_ID);
@@ -135,7 +135,7 @@ beforeEach(() => {
       },
     };
   });
-  vi.stubGlobal("fetch", mocks.putFile);
+  stubUploadRequests();
 });
 
 afterEach(() => {
@@ -193,7 +193,7 @@ describe("ImportTranslationsDialog", () => {
       }),
     );
     await chooseFiles([file]);
-    expect(await screen.findByText("Choose a locale")).toBeTruthy();
+    expect(await screen.findByText("Choose a language")).toBeTruthy();
   });
 
   it("omits branch when the files page is on the default line", async () => {
@@ -231,6 +231,8 @@ describe("ImportTranslationsDialog", () => {
     ]);
     await userEvent.click(screen.getByRole("button", { name: "Import 2 files" }));
     await userEvent.click(await screen.findByRole("button", { name: "Stop" }));
+    expect(screen.getByText(/Finishing$/)).toBeTruthy();
+    expect(screen.getByText(/Waiting$/)).toBeTruthy();
     expect(screen.getByRole("button", { name: "Cancel" })).toHaveProperty("disabled", true);
     finishFirst({ import: { id: IMPORT_ID } });
 
@@ -400,7 +402,7 @@ describe("ImportTranslationsDialog", () => {
     render(dialogTree(createQueryClient(), { targetLocales: ["de", "fr"] }));
     await chooseFiles([new File(['{"greeting":"Salut"}'], "messages.json")]);
 
-    expect(await screen.findByText("The file doesn't say its locale. Choose one.")).toBeTruthy();
+    expect(await screen.findByText("The file doesn't say its language. Choose one.")).toBeTruthy();
     expect(screen.getByText("Files that need a choice: 1 of 1")).toBeTruthy();
     expect(screen.getByRole("button", { name: "Import file" })).toHaveProperty("disabled", true);
   });

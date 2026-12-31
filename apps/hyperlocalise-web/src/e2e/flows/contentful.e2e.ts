@@ -23,6 +23,7 @@ import { describe, expect, it, vi } from "vite-plus/test";
 
 import { automationsNewPageContentMessages as newPageMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/automations/_components/automations-new-page-content.messages";
 import { automationEditorMessages as formMessages } from "@/packages/automations/setting-up-automations/automation-editor.messages";
+import { automationToolsMessages as toolsMessages } from "@/packages/automations/setting-up-automations/automation-tools.messages";
 import { contentfulConnectionPanelMessages as panelMessages } from "@/packages/integrations/connecting-content-systems/contentful-connection-panel.messages";
 import { integrationsPageContentMessages as pageMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/integrations/_components/integrations-page-content.messages";
 import { db, schema } from "@/lib/database/client";
@@ -38,6 +39,8 @@ import {
   waitForSettledPage,
 } from "../fixtures/browser";
 import {
+  addTool,
+  chooseToolValue,
   chooseFormMenuItem,
   formButton,
   readAutomation,
@@ -69,7 +72,7 @@ import { pngWithText, textInPng } from "../helpers/image-file";
 import { provisionNativeProjectFixture } from "../helpers/issue-sheet-fixture";
 import { addTeammate, chooseOption, switchTo } from "../helpers/job-template-fixture";
 import { openIntegrations, serviceRow } from "../helpers/pipes-fixture";
-import { languageOptionText, uiText } from "../helpers/ui-text";
+import { languageNameText, uiText } from "../helpers/ui-text";
 
 const TEST_TIMEOUT_MS = 300_000;
 const UI_TIMEOUT_MS = 30_000;
@@ -228,18 +231,14 @@ describe("Contentful", () => {
       await page
         .getByPlaceholder(uiText(formMessages.instructionsPlaceholder))
         .fill("Translate the published entry.");
-      await chooseFormMenuItem(
+      await addTool(page, uiText(formMessages.contentfulTranslate));
+      await chooseToolValue(page, uiText(toolsMessages.connection), "Help articles");
+      await chooseToolValue(
         page,
-        uiText(formMessages.addTool),
-        uiText(formMessages.contentfulTranslate),
+        uiText(toolsMessages.languages),
+        `${languageNameText("fr-FR")} (fr-FR)`,
       );
-      await chooseOption(
-        page,
-        page.getByRole("combobox", { name: uiText(formMessages.connectionLabel) }),
-        "Help articles",
-      );
-      const locales = page.getByRole("group", { name: uiText(formMessages.targetLocalesLabel) });
-      await locales.getByRole("button", { name: languageOptionText("fr-FR") }).click();
+      await page.keyboard.press("Escape");
       await formButton(page, uiText(newPageMessages.createAutomation)).click();
       await page.waitForURL(/\/automations\/[0-9a-f-]{36}$/, { timeout: 60_000 });
       const automationId = new URL(page.url()).pathname.split("/").at(-1)!;

@@ -11,9 +11,10 @@
  * Version 2.0 or later.
  */
 /**
- * HL-2105: webhooks about a project's content: source files, strings, translations, and files and
- * projects that reach 100%. A receiver gets ids only, which are checked against the database. The
- * scheduled job that sends them works for every workspace, so this flow is in SERIAL_FLOWS.
+ * HL-2105: webhooks about a project's content: source files, strings, translations, comments,
+ * queries, and files and projects that reach 100%. A receiver gets ids only, which are checked
+ * against the database. The scheduled job that sends them works for every workspace, so this flow
+ * is in SERIAL_FLOWS.
  */
 import { and, desc, eq } from "drizzle-orm";
 import type { Page } from "playwright";
@@ -51,6 +52,7 @@ import {
   uploadSource,
   type Strings,
 } from "../helpers/project-branches";
+import { requestAs } from "../helpers/person-task-fixture";
 import { BACKGROUND_WORK, createApiKey, publicApiDelete } from "../helpers/public-api";
 import { changeTranslation } from "../helpers/releases-fixture";
 import {
@@ -448,6 +450,95 @@ describe("webhooks about content", () => {
           strings: [{ id: copied.line_7! }],
         }),
       );
+    },
+    TEST_TIMEOUT,
+  );
+
+  // @journey dev.hook.comments
+  it(
+    "sends the ids of new comments and queries, and nothing when they change later",
+    async () => {
+      const { page, owner, project } = await provisionProject();
+      const { projectId } = project;
+      await uploadSource(page, project, "main", sources({ pay: "Pay", title: "Checkout" }));
+      const { pay } = await readStringIds(projectId);
+      const file = { id: (await readFile(projectId, SOURCE_FILE_NAME)).id };
+      const receiver = await listenTo(owner, project, ["comment.added", "query.added"]);
+      const onPay = { project: { id: projectId, branch: "main" }, file, locale: FRENCH };
+
+      /** Sends what the editor or the Queries page sends, and returns what go-svc saved. */
+      const write = async (method: "POST" | "PATCH", path: string, body: unknown) => {
+        const saved = await requestAs(
+          { identity: owner },
+          method,
+          `/projects/${projectId}${path}`,
+          body,
+        );
+        expect([200, 201], JSON.stringify(saved.body)).toContain(saved.status);
+        return saved.body;
+      };
+      const comments = "/files/detail/cat/comments";
+      const writeComment = async (text: string, parentCommentId?: string) => {
+        const { comment } = (await write("POST", comments, {
+          sourcePath: SOURCE_FILE_NAME,
+          targetLocale: FRENCH,
+          externalStringId: pay,
+          text,
+          parentCommentId,
+        })) as { comment: { externalCommentId: string } };
+        return comment.externalCommentId;
+      };
+      const writeQuery = async (body: object) => {
+        const { issue } = (await write("POST", "/issue-sheet", body)) as { issue: { id: string } };
+        return issue.id;
+      };
+
+      // A comment on a string, then a reply to it.
+      const questionId = await writeComment("Is this a button?");
+      expect(await receiver.expectEvents(["comment.added"])).toEqual([
+        eventBody("comment.added", { ...onPay, comments: [{ id: questionId, stringId: pay! }] }),
+      ]);
+      const replyId = await writeComment("Yes, on the last step.", questionId);
+      expect(await receiver.expectEvents(["comment.added"])).toEqual([
+        eventBody("comment.added", { ...onPay, comments: [{ id: replyId, stringId: pay! }] }),
+      ]);
+
+      // A query about a string, and one about the project as a whole.
+      const aboutPay = await writeQuery({
+        title: "Which button is this?",
+        targetLocale: FRENCH,
+        sourcePath: SOURCE_FILE_NAME,
+        translationKeyId: pay,
+      });
+      expect(await receiver.expectEvents(["query.added"])).toEqual([
+        eventBody("query.added", { ...onPay, queries: [{ id: aboutPay, stringId: pay! }] }),
+      ]);
+      const general = await writeQuery({ title: "Who reviews the French texts?" });
+      expect(await receiver.expectEvents(["query.added"])).toEqual([
+        eventBody("query.added", {
+          project: { id: projectId, branch: null },
+          queries: [{ id: general }],
+        }),
+      ]);
+
+      // A comment on a query names the query.
+      const { comment } = (await write("POST", `/issue-sheet/${aboutPay}/comments`, {
+        body: "See the screenshot.",
+      })) as { comment: { id: string } };
+      expect(await receiver.expectEvents(["comment.added"])).toEqual([
+        eventBody("comment.added", {
+          ...onPay,
+          query: { id: aboutPay },
+          comments: [{ id: comment.id, stringId: pay! }],
+        }),
+      ]);
+
+      await write("PATCH", `${comments}/${questionId}/resolve`, {});
+      await write("PATCH", `/issue-sheet/${aboutPay}`, { status: "resolved" });
+      await write("PATCH", `/issue-sheet/${aboutPay}/comments/${comment.id}`, {
+        body: "See the new screenshot.",
+      });
+      await receiver.expectEvents([]);
     },
     TEST_TIMEOUT,
   );

@@ -25,6 +25,7 @@ import {
 } from "@/components/ui/table";
 import { TypographyP } from "@/components/ui/typography";
 
+/** A small table inside a page, such as the versions of one experiment. A list is a `ListTable`. */
 export function HyperlabTable({
   headers,
   children,
@@ -60,7 +61,9 @@ export function HyperlabTableRow({
 export function HyperlabTableCell({
   children,
   ...props
-}: Pick<TableCellProps, "align" | "width" | "tone" | "overflow"> & { children: ReactNode }) {
+}: Pick<TableCellProps, "align" | "width" | "tone" | "overflow"> & {
+  children: ReactNode;
+}) {
   return (
     <TableCell {...props}>
       {typeof children === "string" ? <TypographyP size="small">{children}</TypographyP> : children}

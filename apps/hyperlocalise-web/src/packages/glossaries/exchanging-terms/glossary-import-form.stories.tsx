@@ -32,7 +32,6 @@ const meta = {
     store: new GlossaryImportStore(),
     glossaryName: "Product terminology",
     conceptCount: 12,
-    backLink: <a href="/org/acme/glossaries/glossary-1" />,
     canManage: true,
     tmsGlossaries: {
       provider: "Crowdin",
@@ -61,6 +60,24 @@ export const Default: Story = {
     await expect(await canvas.findByText(/^2 columns have no match/)).toBeVisible();
     await userEvent.click(canvas.getByRole("button", { name: "Preview import" }));
     await waitFor(() => expect(args.onPreview).toHaveBeenCalledOnce());
+  },
+};
+
+/** All of it was sent, and the server reads the columns. */
+export const Uploading: Story = {
+  args: {
+    onUpload: fn(() => new Promise<never>(() => {})),
+    uploadProgress: { state: "finishing" },
+  },
+  render: (args) => <GlossaryImportForm {...args} store={new GlossaryImportStore()} />,
+  play: async ({ canvas, canvasElement }) => {
+    const input = canvasElement.querySelector<HTMLInputElement>('input[type="file"]')!;
+    await userEvent.upload(input, new File(["en\nCheckout\n"], "terms.csv"), {
+      pointerEventsCheck: 0,
+    });
+    await expect(await canvas.findByText("terms.csv")).toBeInTheDocument();
+    await expect(canvas.getByText(/Finishing/)).toBeInTheDocument();
+    await expect(canvas.getByRole("button", { name: "Preview import" })).toBeDisabled();
   },
 };
 

@@ -28,6 +28,7 @@ import { contentEditorKeyContextEditorMessages as contextMessages } from "@/pack
 import { contentEditorSegmentSendBackMessages as sendBackMessages } from "@/packages/content-editor/changing-strings/send-back.messages";
 import { dateInputMessages } from "@/components/ui/date-input.messages";
 import { contentEditorPluralFormsMessages } from "@/packages/content-editor/translating-plurals/plural-forms.messages";
+import { contentEditorKeyLimitDialogMessages } from "@/components/content-editor/project-file/content-editor-key-limit-dialog.messages";
 import { contentEditorKeyTagsDialogMessages } from "@/components/content-editor/project-file/content-editor-key-tags-dialog.messages";
 import { contentEditorKeyTaskDialogMessages } from "@/components/content-editor/project-file/content-editor-key-task-dialog.messages";
 import { contentEditorQaSaveOverrideDialogMessages } from "@/components/content-editor/project-file/content-editor-qa-save-override-dialog.messages";
@@ -41,7 +42,9 @@ import { translationActionsMessages } from "../../packages/content-editor/writin
 import { suggestionsMessages } from "../../packages/content-editor/suggesting-translations/suggestions.messages";
 import { rowChecksMessages } from "../../packages/content-editor/showing-checks/row-checks.messages";
 import { lengthLimitMessages } from "../../packages/content-editor/changing-strings/length-limit.messages";
+import { contentEditorRowContextMenuMessages } from "@/packages/content-editor/editing-side-by-side/row-context-menu.messages";
 import { contentEditorSourceTextEditorMessages } from "@/packages/content-editor/changing-strings/source-text-editor.messages";
+import { stringHistoryMessages } from "@/packages/content-editor/viewing-activity/string-history.messages";
 import { contentEditorViewTitleMessages } from "@/packages/content-editor/arranging-panels/panels.messages";
 import { db, schema } from "@/lib/database/client";
 
@@ -80,6 +83,7 @@ function escapeRegExp(text: string) {
 
 export type EditorPanel =
   | "comments"
+  | "queries"
   | "visual"
   | "key"
   | "source"
@@ -98,6 +102,23 @@ export async function openPanel(page: Page, id: EditorPanel) {
       !element.closest("[data-tabset-id]")?.hasAttribute("data-tabset-collapsed"),
   );
   if (!isOpen) await tab.click({ timeout: UI_TIMEOUT_MS });
+}
+
+/**
+ * On the open Activity tab, undoes the newest save, job or import in every string that it changed.
+ * The button counts the strings when the string's activity knows how many there were.
+ */
+export async function undoChangeEverywhere(page: Page) {
+  const counted = uiText(stringHistoryMessages.undoCount, { count: 2 }).replace("2", "\\d+");
+  const uncounted = escapeRegExp(uiText(stringHistoryMessages.undo));
+  await page
+    .getByRole("button", { name: new RegExp(`^(?:${counted}|${uncounted})$`) })
+    .first()
+    .click({ timeout: UI_TIMEOUT_MS });
+  await page
+    .getByRole("alertdialog")
+    .getByRole("button", { name: uiText(stringHistoryMessages.undoConfirm), exact: true })
+    .click({ timeout: UI_TIMEOUT_MS });
 }
 
 // ---------------------------------------------------------------------------------------------
@@ -129,6 +150,35 @@ export async function chooseBulkAction(
 ) {
   await button(page.getByRole("toolbar"), contentEditorBulkBarMessages.more).click();
   await page.getByRole("menuitem", { name: uiText(item, values), exact: true }).click();
+}
+
+/**
+ * Sets one character limit on the ticked strings through the right-click menu of one of them, or
+ * removes their limits with `null`.
+ */
+export async function setLimitOfSelected(page: Page, tickedRow: Locator, limit: number | null) {
+  await tickedRow.click({ button: "right" });
+  // The limit the strings share stands beside the item's name.
+  await page
+    .getByRole("menuitem", { name: uiPattern(contentEditorRowContextMenuMessages.characterLimit) })
+    .click({ timeout: UI_TIMEOUT_MS });
+  const field = page.getByRole("dialog").getByRole("textbox", {
+    name: uiText(contentEditorKeyLimitDialogMessages.label),
+    exact: true,
+  });
+  await field.fill(limit === null ? "" : String(limit));
+  await page
+    .getByRole("dialog")
+    .getByRole("button", {
+      name: uiText(
+        limit === null
+          ? contentEditorKeyLimitDialogMessages.remove
+          : contentEditorKeyLimitDialogMessages.save,
+      ),
+      exact: true,
+    })
+    .click({ timeout: UI_TIMEOUT_MS });
+  await field.waitFor({ state: "detached", timeout: UI_TIMEOUT_MS });
 }
 
 /** Adds and removes tags on the ticked strings through More → Edit tags…. */
@@ -164,7 +214,7 @@ export async function addTagsToSelected(page: Page, tags: readonly string[]) {
   await editTagsOfSelected(page, { add: tags });
 }
 
-/** Opens More → Add to a task… for the ticked strings, and returns its dialog. */
+/** Opens More → Add to a job… for the ticked strings, and returns its dialog. */
 export async function openTaskDialog(page: Page) {
   await chooseBulkAction(page, bulkActionMessages.bulkCreateTask);
   const dialog = page.getByRole("dialog", {
@@ -326,7 +376,7 @@ export const ONE_PIXEL_PNG = Buffer.from(
 export async function addScreenshot(page: Page, name: string) {
   await openPanel(page, "visual");
   await page
-    .locator('input[type="file"][accept*="image/png"]')
+    .locator('input[type="file"][accept*="image/png"]:not([data-markdown-image-input])')
     .first()
     .setInputFiles({ name, mimeType: "image/png", buffer: ONE_PIXEL_PNG });
   await page.locator("figure img").first().waitFor({ timeout: UI_TIMEOUT_MS });
@@ -494,6 +544,17 @@ export function commentThread(page: Page, text: string) {
     .first();
 }
 
+/**
+ * Opens a resolved thread. It shows as one row, unless it was resolved while its string was open:
+ * then it is open already.
+ */
+export async function openResolvedThread(thread: Locator) {
+  // Not the menus of its comments, which are closed buttons too.
+  const fold = thread.locator(":scope > button[aria-expanded]");
+  await fold.waitFor({ timeout: UI_TIMEOUT_MS });
+  if ((await fold.getAttribute("aria-expanded")) === "false") await fold.click();
+}
+
 /** Replies to the open string's thread that has this text, then resolves it. */
 export async function replyAndResolve(page: Page, question: string, answer: string) {
   await openPanel(page, "comments");
@@ -511,8 +572,15 @@ export async function replyAndResolve(page: Page, question: string, answer: stri
   await button(thread, threadMessages.reopen).waitFor({ timeout: UI_TIMEOUT_MS });
 }
 
-/** Edits the open string's source text from its Source panel. */
-export async function editSourceText(page: Page, sourceText: string) {
+/**
+ * Edits the open string's source text from its Source panel. `keepApproved` ticks "Keep translations
+ * approved", which covers this edit only.
+ */
+export async function editSourceText(
+  page: Page,
+  sourceText: string,
+  { keepApproved = false }: { keepApproved?: boolean } = {},
+) {
   await openPanel(page, "source");
   await button(page, contentEditorSourceTextEditorMessages.edit).click({ timeout: UI_TIMEOUT_MS });
   const source = page.getByRole("textbox", {
@@ -520,6 +588,14 @@ export async function editSourceText(page: Page, sourceText: string) {
     exact: true,
   });
   await source.fill(sourceText);
+  if (keepApproved) {
+    await page
+      .getByRole("checkbox", {
+        name: uiText(contentEditorSourceTextEditorMessages.smallFix),
+        exact: true,
+      })
+      .check();
+  }
   await button(page, contentEditorSourceTextEditorMessages.save).click();
 }
 
@@ -688,16 +764,10 @@ export async function readStringEvents(keyId: string) {
 
 /** Asks for the AI suggestion of a row that is open, and uses it once it is ready. */
 export async function takeAiSuggestion(page: Page, row: Locator, expected: string) {
-  // The compact grid has no room for the suggestion: the menu item changes once it is ready.
-  for (const message of [
-    suggestionsMessages.generateAiSuggestion,
-    translationActionsMessages.useAiSuggestion,
-  ]) {
-    await row
-      .getByRole("button", { name: uiText(contentEditorSegmentActionsMessages.triggerAria) })
-      .click();
-    await page.getByRole("menuitem", { name: uiText(message) }).click({ timeout: UI_TIMEOUT_MS });
-  }
+  await row.getByRole("button", { name: uiText(suggestionsMessages.generateAiSuggestion) }).click();
+  const card = row.getByRole("group", { name: uiText(suggestionsMessages.aiRecommendation) });
+  await card.getByText(expected).waitFor({ timeout: UI_TIMEOUT_MS });
+  await page.keyboard.press("Alt+0");
   const translationBox = row.getByRole("textbox").first();
   await vi.waitFor(async () => {
     const text = await translationBox.evaluate(

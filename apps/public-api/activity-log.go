@@ -5,6 +5,8 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"maps"
+	"slices"
 	"strings"
 	"time"
 
@@ -69,15 +71,13 @@ func fileActivityEvent(eventType, projectID, sourcePath string, extra map[string
 	}
 	fileName := sourcePath
 	parts := strings.Split(sourcePath, "/")
-	for i := len(parts) - 1; i >= 0; i-- {
-		if parts[i] != "" {
-			fileName = parts[i]
+	for _, part := range slices.Backward(parts) {
+		if part != "" {
+			fileName = part
 			break
 		}
 	}
 	payload := map[string]any{"fileName": fileName, "name": fileName, "projectId": projectID, "sourcePath": sourcePath}
-	for key, value := range extra {
-		payload[key] = value
-	}
+	maps.Copy(payload, extra)
 	return activityEvent{EventType: eventType, TargetID: projectID + ":" + sourcePath, TargetKind: "file", Payload: payload}, nil
 }

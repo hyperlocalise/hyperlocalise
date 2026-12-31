@@ -127,6 +127,19 @@ export class GoSvcProjectApi {
     });
   }
 
+  /** Pins a project for the person, or unpins it. Also takes the ID of a connected TMS's project. */
+  setPinned(
+    organizationSlug: string,
+    projectId: string,
+    isPinned: boolean,
+    options: GoSvcRequestOptions = {},
+  ) {
+    return this.request.json<{ pin: { projectId: string; isPinned: boolean } }>(
+      orgPath(organizationSlug, "projects", projectId, "pin"),
+      { method: "PUT", body: { isPinned }, ...options },
+    );
+  }
+
   /** Progress per target locale on one branch; the default branch when `branch` is omitted. */
   localeProgress(
     organizationSlug: string,
@@ -276,6 +289,20 @@ export class GoSvcProjectApi {
     );
   }
 
+  /** The visible sheets of an `.xlsx` file, which its import filters can leave out. */
+  async fileSheets(
+    organizationSlug: string,
+    projectId: string,
+    { sourcePath, branch }: { sourcePath: string; branch?: string | null },
+    options: GoSvcRequestOptions = {},
+  ) {
+    const { sheets } = await this.request.json<{ sheets: string[] }>(
+      orgPath(organizationSlug, "projects", projectId, "files", "sheets"),
+      { query: { sourcePath, branch: branch?.trim() || undefined }, ...options },
+    );
+    return sheets;
+  }
+
   updateFileSettings(
     organizationSlug: string,
     projectId: string,
@@ -338,6 +365,10 @@ export class GoSvcProjectApi {
     );
   }
 
+  /**
+   * The files without `localeReadiness`: the app doesn't show it, and counting it reads every
+   * translation of the listed files. Progress comes from `fileProgress`.
+   */
   files(
     organizationSlug: string,
     projectId: string,
@@ -346,7 +377,7 @@ export class GoSvcProjectApi {
   ) {
     return this.request.json<{ files: ProjectFileRecord[] }>(
       orgPath(organizationSlug, "projects", projectId, "files"),
-      { query, ...options },
+      { query: { ...query, readiness: false }, ...options },
     );
   }
 

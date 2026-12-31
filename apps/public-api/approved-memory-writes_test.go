@@ -65,7 +65,7 @@ func TestApprovalsWriteProjectMemoryDB(t *testing.T) {
 	// A bilingual import approves and writes its rows.
 	_, err = f.store.importBilingualRows(ctx, f.actor, f.project, bilingualImportInput{
 		Locale:   "fr",
-		FilePath: ptr("en.json"),
+		FilePath: new("en.json"),
 		Rows:     []editor_export.Row{{Key: "home.cta", TargetText: "Commencer"}},
 	})
 	require.NoError(t, err)

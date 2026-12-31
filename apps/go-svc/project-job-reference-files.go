@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"log/slog"
 	"net/http"
+	"strconv"
 	"strings"
 	"time"
 
@@ -35,6 +36,8 @@ type jobReferenceFile struct {
 	// AddedBy is left out for a vendor, who does not see who works in the workspace.
 	AddedBy   *jobReferenceFileAdder `json:"addedBy"`
 	CanRemove bool                   `json:"canRemove"`
+	// Opens is null for everyone who may not manage the job.
+	Opens []jobReferenceFileOpen `json:"opens"`
 }
 
 type jobReferenceFileAdder struct {
@@ -48,21 +51,23 @@ type jobReferenceFilesAddBody struct {
 	JobIDs   []string `json:"jobIds"`
 }
 
-// jobPageScope is a native job whose page the actor may open: the team rule, or their own open or
-// waiting task whatever the project's team, or an unclaimed task they may claim. A vendor has only
-// the last two, and the tasks of a vendor team they manage: a team they were left in gives them
-// nothing.
-func jobPageScope(actor projectActor, jobID string) jobScope {
+// jobPagesVisibleSQL is true for a native job j whose page the actor may open, with its arguments:
+// the team rule, or their own open or waiting task whatever the project's team, or an unclaimed task
+// they may claim. A vendor has only the last two, and the tasks of a vendor team they manage: a team
+// they were left in gives them nothing.
+func jobPagesVisibleSQL(actor projectActor) (string, []any) {
 	if actor.isVendor() {
-		return jobScope{
-			where: vendorVisibleJobSQL(1, 2) + " and j.id = $3",
-			args:  []any{actor.organizationID, actor.userID, jobID},
-		}
+		return vendorVisibleJobSQL(1, 2), []any{actor.organizationID, actor.userID}
 	}
-	return jobScope{
-		where: "(" + overviewJobsVisibleSQL() + " or " + ownedFileTaskSQL(1, 3, true) + " or " + availableTaskSQL(1, 3) + ") and j.id = $4",
-		args:  []any{actor.organizationID, actor.canReadAllTeams(), actor.userID, jobID},
-	}
+	return "(" + overviewJobsVisibleSQL() + " or " + ownedFileTaskSQL(1, 3, true) + " or " + availableTaskSQL(1, 3) + ")",
+		[]any{actor.organizationID, actor.canReadAllTeams(), actor.userID}
+}
+
+// jobPageScope is one of the jobs of jobPagesVisibleSQL.
+func jobPageScope(actor projectActor, jobID string) jobScope {
+	visible, args := jobPagesVisibleSQL(actor)
+	args = append(args, jobID)
+	return jobScope{where: visible + " and j.id = $" + strconv.Itoa(len(args)), args: args}
 }
 
 // jobReferenceFilesHandler lists a job's reference files. Open to vendors.
@@ -100,6 +105,11 @@ func (api *projectAPI) jobReferenceFilesHandler(r *http.Request, actor projectAc
 	if err != nil {
 		return nil, 0, fmt.Errorf("read job reference files: %w", err)
 	}
+	if actor.mayManageJob(createdBy) {
+		if err := api.addJobReferenceFileOpens(r.Context(), actor.organizationID, jobID, files); err != nil {
+			return nil, 0, err
+		}
+	}
 	return map[string]any{"files": files}, http.StatusOK, nil
 }
 
@@ -130,7 +140,12 @@ func (api *projectAPI) jobReferenceFileDownloadHandler(r *http.Request, actor pr
 	if err != nil {
 		return nil, 0, err
 	}
-	return api.storedFileLink(r.Context(), record, 0)
+	link, status, err := api.storedFileLink(r.Context(), record, 0)
+	if err != nil {
+		return nil, 0, err
+	}
+	api.logJobReferenceFileOpen(r.Context(), actor, jobID, record)
+	return link, status, nil
 }
 
 // projectJobReferenceFilesAddHandler puts one uploaded file on jobs of a project, and on the steps

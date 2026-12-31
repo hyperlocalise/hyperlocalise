@@ -348,6 +348,7 @@ export async function markEmailTranslationJobSucceeded(input: {
     operationKey,
     autumnEventName: "translation_job.completed",
     unit: "job",
+    meter: { lineItemId: "ai.translate.tokens" },
     tokenUsage: billedTokenUsage,
     aiCreditModelId: billedTokenUsage?.modelId,
     aiCreditCredentialSource: billedTokenUsage?.credentialSource,
@@ -826,7 +827,8 @@ export async function completeFileTranslationJobStep(input: {
   const { db, schema } = await import("@/lib/database/client");
   const { updateJobs } = await import("@/lib/job-change-events/job-writes");
 
-  const { loadEarlierOutputFiles } = await import("@/lib/translation/earlier-output-files");
+  const { loadEarlierIncompleteFiles, loadEarlierOutputFiles, partialResultFiles } =
+    await import("@/lib/translation/earlier-output-files");
 
   const didSucceed = await db.transaction(async (tx) => {
     const earlierOutputFiles = await loadEarlierOutputFiles(tx, {
@@ -836,11 +838,18 @@ export async function completeFileTranslationJobStep(input: {
         ...(input.failedLocales ?? []),
       ],
     });
+    const incompleteFiles = await loadEarlierIncompleteFiles(tx, {
+      jobId: input.jobId,
+      locales: input.failedLocales ?? [],
+    });
     const [updatedJob] = await updateJobs(tx, {
       set: {
         status: "succeeded",
         outcomePayload: {
-          outputFiles: [...earlierOutputFiles, ...input.outputFiles],
+          ...partialResultFiles({
+            outputFiles: [...earlierOutputFiles, ...input.outputFiles],
+            incompleteFiles,
+          }),
           ...(input.failedLocales && input.failedLocales.length > 0
             ? { failedLocales: input.failedLocales }
             : {}),
@@ -913,6 +922,12 @@ export async function completeFileTranslationJobStep(input: {
   const { billedModelUsage } = await import("@/lib/translation/cli-token-usage");
   const { isErr } = await import("@/lib/primitives/result/results");
   const operationKey = `job:${input.jobId}:translation_jobs`;
+  // An earlier run may have been charged for its tokens already.
+  const [retry] = await db
+    .select({ id: schema.jobEvents.id })
+    .from(schema.jobEvents)
+    .where(and(eq(schema.jobEvents.jobId, input.jobId), eq(schema.jobEvents.type, "job_retried")))
+    .limit(1);
   const [jobForUsage] = await db
     .select({ organizationId: schema.jobs.organizationId })
     .from(schema.jobs)
@@ -927,7 +942,9 @@ export async function completeFileTranslationJobStep(input: {
     operationKey,
     autumnEventName: "translation_job.completed",
     unit: "job",
+    meter: { lineItemId: "ai.translate.tokens" },
     ...billedModelUsage(input.tokenUsage ?? []),
+    ...(retry ? { runKey: input.workflowRunId } : {}),
     jobId: input.jobId,
     aiCreditSource: "translation_job_complete",
   });

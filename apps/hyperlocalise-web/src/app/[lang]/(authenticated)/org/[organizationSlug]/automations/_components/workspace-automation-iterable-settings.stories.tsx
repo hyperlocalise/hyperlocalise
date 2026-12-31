@@ -74,7 +74,7 @@ type Story = StoryObj<typeof meta>;
 
 export const Connected: Story = {
   play: async ({ canvas, canvasElement }) => {
-    const picker = await canvas.findByLabelText("Templates (optional)");
+    const picker = await canvas.findByRole("button", { name: /^Templates:/ });
     await userEvent.click(picker);
     const page = within(canvasElement.ownerDocument.body);
     await userEvent.click(await page.findByRole("option", { name: "Goodbye" }));
@@ -85,14 +85,16 @@ export const Connected: Story = {
 export const WithSelection: Story = {
   args: { form: { iterableTemplateIds: ["a-1"], iterableSnippetIds: ["b-1"] } },
   play: async ({ canvas }) => {
-    await expect(await canvas.findByLabelText("Templates (optional)")).toHaveTextContent("Welcome");
+    await expect(await canvas.findByRole("button", { name: /^Templates:/ })).toHaveTextContent(
+      "Welcome",
+    );
   },
 };
 
 export const NotConnected: Story = {
   args: { connected: false },
   play: async ({ canvas }) => {
-    await expect(await canvas.findByLabelText("Templates (optional)")).toBeDisabled();
+    await expect(await canvas.findByRole("button", { name: /^Templates:/ })).toBeDisabled();
   },
 };
 

@@ -10,6 +10,7 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import type { SentBytes } from "@/lib/file-storage/fetch-reporting-sent";
 import type { ContentEditorImageEditInput } from "@/packages/content-editor/editing-images/image-edit-drawing";
 import type { ContentEditorMultilingualConfig } from "@/components/content-editor/multilingual/content-editor-multilingual-config";
 import type { ContentEditorVisualContext } from "@/packages/strings/describing-strings/visual-context";
@@ -34,8 +35,13 @@ import type {
   ContentEditorFileSaveOptions,
   ContentEditorFileSaveResult,
 } from "@/packages/content-editor/working-together/file-save";
+import type { TranslationOrigin } from "@/lib/projects/translations/translation-origin-rule";
 import type { ContentEditorQueueFilter } from "@/packages/content-editor/filtering-strings/queue-filter";
 import type { ContentEditorAdvancedQueueFilter } from "@/lib/projects/content-editor/content-editor-advanced-queue-filter";
+import type {
+  CatNearbyStringsResponse,
+  CatStringScreenshotsResponse,
+} from "@/lib/go-svc/go-svc-cat-api";
 import type { QaMqmFormValues } from "@/packages/qa/reviewing-findings/qa-mqm-error-form";
 
 export interface ContentEditorAiRecommendationResult {
@@ -109,6 +115,7 @@ export interface ContentEditorWorkspaceEditing {
   onUploadVisualContext?: (
     segmentId: string,
     file: File,
+    onSent?: SentBytes,
   ) => void | Promise<void | ContentEditorVisualContext>;
 }
 
@@ -161,7 +168,25 @@ export interface ContentEditorWorkspaceReview {
   onCreateKeyTask?: (segmentIds: string[], onSaved: () => void) => void;
   /** Opens the tag dialog for the ticked strings (native projects). */
   onEditKeyTags?: (segmentIds: string[], onSaved: () => void) => void;
+  /** Opens the character limit dialog for the ticked strings (native projects). */
+  onEditKeyLimits?: (segmentIds: string[], onSaved: () => void) => void;
+  /** Asks which comments on the ticked strings to delete (native projects). */
+  onDeleteComments?: (segmentIds: string[], onDeleted: () => void) => void;
 }
+
+export type ContentEditorStringScreenshots = {
+  /** What the answers depend on besides the strings, such as the project and the branch. */
+  scope: readonly (string | null)[];
+  /** Loads up to 50 strings at a time. */
+  load: (segmentIds: string[], signal: AbortSignal) => Promise<CatStringScreenshotsResponse>;
+};
+
+export type ContentEditorNearbyStrings = {
+  /** What the answers depend on besides the strings, such as the language and the branch. */
+  scope: readonly (string | null)[];
+  /** Loads the strings around up to 50 strings at a time. */
+  load: (segmentIds: string[], signal: AbortSignal) => Promise<CatNearbyStringsResponse>;
+};
 
 export interface ContentEditorWorkspaceServices {
   validateFormat?: (
@@ -194,6 +219,25 @@ export interface ContentEditorWorkspaceServices {
     value: string,
     options?: { signal?: AbortSignal },
   ) => Promise<ContentEditorFormatCheck[]>;
+  /**
+   * The AI grammar check of the selected segment, which in Chinese and Japanese also reads the
+   * spelling. Null when there is no answer: what a scan found stays.
+   */
+  runGrammarCheck?: (
+    segment: ContentEditorSegment,
+    value: string,
+    options?: { signal?: AbortSignal },
+  ) => Promise<ContentEditorFormatCheck[] | null>;
+  /**
+   * Finds a translation that is still that of a close memory match. `savedOrigin` is who wrote the
+   * text, when it is the saved one.
+   */
+  checkUneditedMatch?: (
+    segment: ContentEditorSegment,
+    value: string,
+    matches: readonly ContentEditorTranslationMemoryMatch[],
+    savedOrigin: TranslationOrigin | undefined,
+  ) => ContentEditorFormatCheck | null;
   /** On-demand Luna explanation for a classifier guideline finding. */
   runGuidelineExplain?: (
     segment: ContentEditorSegment,
@@ -217,6 +261,10 @@ export interface ContentEditorWorkspaceServices {
   lookupSegmentVisualContext?: (
     segment: ContentEditorSegment,
   ) => Promise<ContentEditorSegmentVisualContextResult>;
+  /** The first screenshot of each string, for the list's screenshot column. Native projects only. */
+  stringScreenshots?: ContentEditorStringScreenshots;
+  /** The strings before and after each string in its file, for a filtered list. Native projects only. */
+  nearbyStrings?: ContentEditorNearbyStrings;
   /**
    * Downloads the sanitized bundle of a ready HTML capture revision, for the rendered preview.
    * Native projects only.
@@ -239,6 +287,8 @@ export interface ContentEditorWorkspaceServices {
     options?: {
       /** The segment's source text only needs translating, which Lara can do. */
       acceptsMachineTranslation?: boolean;
+      /** Changes a passage that is already translated, which is billed as AI tokens. */
+      rewrite?: boolean;
     },
   ) => Promise<ContentEditorAiRecommendationResult>;
 }
@@ -283,6 +333,7 @@ export interface ContentEditorWorkspaceViewProps {
     returnedCount: number;
     totalCount: number;
     hasMore: boolean;
+    wordCount?: number;
   } | null;
   hasMoreQueue?: boolean;
   onLoadMoreQueue?: () => boolean | void;
@@ -295,12 +346,19 @@ export interface ContentEditorWorkspaceViewProps {
   queueFilter?: ContentEditorQueueFilter;
   queueFilterQualifier?: string;
   queueAdvanced?: ContentEditorAdvancedQueueFilter;
-  /** Turns off the filter, search and tags; offered by an empty list. */
-  onResetQueueFilters?: () => void;
+  /** Empties the search; offered by an empty list. */
+  onClearQueueSearch?: () => void;
+  /** Turns off the filters and tags and keeps the search; offered by an empty list. */
+  onClearQueueFilters?: () => void;
+  /** Looks for the search in comments instead; offered by an empty list. */
+  onSearchQueueComments?: () => void;
   buildSegmentShareUrl?: (segment: ContentEditorSegment) => string | null;
   organizationSlug?: string;
   projectId?: string;
   nativeIssuesEnabled?: boolean;
+  /** The job the editor was opened from, when it has files for people to read. */
+  referenceFilesJobId?: string | null;
+  referenceFileCount?: number;
   onReloadConcordance?: (segmentId: string) => void;
   /** Loads an HTML capture revision for the rendered preview, through the intelligence controller. */
   onLoadVisualContextPreview?: ContentEditorVisualContextPreviewLoader;

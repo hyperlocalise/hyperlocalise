@@ -10,22 +10,21 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { createIntl } from "react-intl";
 import { describe, expect, it } from "vite-plus/test";
 
 import {
-  applyProjectSettingsSection,
   applyProjectTemplate,
   createProjectCopyForm,
   createProjectFormFromRow,
   createProjectSettingsForm,
   projectFormHasErrors,
-  projectSettingsSectionIsDirty,
-  reconcileProjectForm,
   toProjectChanges,
+  projectLocalesEqual,
+  projectLocalesProblems,
+  projectTextProblem,
   toProjectPayload,
-  toProjectSectionPayload,
   validateProjectForm,
-  validateProjectSettingsSection,
   type EditableProject,
 } from "./project-form";
 
@@ -86,8 +85,6 @@ describe("project form helpers", () => {
 
     expect(values.description).toBe("Marketing site refresh");
     expect(values.translationContext).toBe("Use a concise launch voice.");
-    expect(projectSettingsSectionIsDirty("general", values, values)).toBe(false);
-    expect(projectSettingsSectionIsDirty("styleGuide", values, values)).toBe(false);
   });
 
   it("validates required name and supported field lengths", () => {
@@ -102,9 +99,9 @@ describe("project form helpers", () => {
 
     expect(projectFormHasErrors(errors)).toBe(true);
     expect(errors).toEqual({
-      name: "Project name is required.",
-      description: "Description must be 10,000 characters or fewer.",
-      translationContext: "Translation context must be 20,000 characters or fewer.",
+      name: "Enter a project name.",
+      description: "Shorten the description to 10,000 characters or fewer.",
+      translationContext: "Shorten the style guide to 20,000 characters or fewer.",
     });
   });
 
@@ -118,7 +115,7 @@ describe("project form helpers", () => {
       targetLocales: ["fr-FR", "en-us"],
     });
 
-    expect(errors.targetLocales).toBe("Remove the source locale from target locales.");
+    expect(errors.targetLocales).toBe("Remove the source language from target languages.");
   });
 
   it("trims payload fields and canonicalizes locales before sending them to the API", () => {
@@ -210,114 +207,35 @@ describe("project form helpers", () => {
     });
   });
 
-  it("builds a payload for only the dirty settings section", () => {
-    const values = {
-      name: "  Docs  ",
-      identifier: "docs",
-      description: "  Product docs  ",
-      translationContext: "  Keep it crisp.  ",
-      sourceLocale: "en",
-      targetLocales: ["fr-fr", "de-DE"],
-    };
+  it("says what to enter in one text field of the settings", () => {
+    const intl = createIntl({ locale: "en" });
 
-    expect(toProjectSectionPayload(values, "general")).toEqual({
-      name: "Docs",
-      description: "Product docs",
-      identifier: "DOCS",
-    });
-    expect(toProjectSectionPayload(values, "styleGuide")).toEqual({
-      translationContext: "Keep it crisp.",
-    });
-    expect(toProjectSectionPayload(values, "locales")).toEqual({
-      sourceLocale: "en",
-      targetLocales: ["fr-FR", "de-DE"],
-    });
-    expect(toProjectSectionPayload(values, "general", { identifierOnly: true })).toEqual({
-      identifier: "DOCS",
-    });
+    expect(projectTextProblem("name", "  ", intl)).toBe("Enter a project name.");
+    expect(projectTextProblem("identifier", "123", intl)).toBe(
+      "Use 1 to 10 letters or numbers, starting with a letter, such as HL.",
+    );
+    expect(projectTextProblem("identifier", "", intl)).not.toBeNull();
+    expect(projectTextProblem("translationContext", "x".repeat(20_001), intl)).toBe(
+      "Shorten the style guide to 20,000 characters or fewer.",
+    );
+    expect(projectTextProblem("description", "", intl)).toBeNull();
   });
 
-  it("tracks dirty state per settings section", () => {
-    const baseline = createProjectFormFromRow(createProject());
-    const values = {
-      ...baseline,
-      name: "Renamed",
-      translationContext: "New voice",
-      targetLocales: ["ja-JP"],
-    };
+  it("says which languages to choose, and compares them by their code", () => {
+    const intl = createIntl({ locale: "en" });
 
-    expect(projectSettingsSectionIsDirty("general", values, baseline)).toBe(true);
-    expect(projectSettingsSectionIsDirty("styleGuide", values, baseline)).toBe(true);
-    expect(projectSettingsSectionIsDirty("locales", values, baseline)).toBe(true);
-    expect(projectSettingsSectionIsDirty("general", baseline, baseline)).toBe(false);
+    expect(projectLocalesProblems({ sourceLocale: "", targetLocales: ["fr-FR"] }, intl)).toEqual({
+      sourceLocale: "Choose a source language.",
+    });
+    expect(projectLocalesProblems({ sourceLocale: "en-US", targetLocales: [] }, intl)).toEqual({
+      targetLocales: "Choose at least one target language.",
+    });
     expect(
-      projectSettingsSectionIsDirty("general", { ...baseline, name: "Renamed" }, baseline, {
-        identifierOnly: true,
-      }),
-    ).toBe(false);
-  });
-
-  it("validates only the fields in the settings section being saved", () => {
-    const values = {
-      name: "   ",
-      identifier: "123",
-      description: "",
-      translationContext: "x".repeat(20_001),
-      sourceLocale: "en-US",
-      targetLocales: ["en-us"],
-    };
-
-    expect(validateProjectSettingsSection("general", values)).toEqual({
-      name: "Project name is required.",
-      identifier: "Use 1–10 letters or numbers, starting with a letter (e.g. HL).",
-    });
-    expect(validateProjectSettingsSection("styleGuide", values)).toEqual({
-      translationContext: "Translation context must be 20,000 characters or fewer.",
-    });
-    expect(validateProjectSettingsSection("locales", values)).toEqual({
-      targetLocales: "Remove the source locale from target locales.",
-    });
-  });
-
-  it("keeps dirty fields when reconciling a newer project snapshot", () => {
-    const project = createProject();
-    const baseline = createProjectFormFromRow(project);
-    const current = {
-      ...baseline,
-      name: "Local rename",
-      identifier: "EDIT",
-    };
-    const nextProject = createProject({
-      name: "Website Launch",
-      identifier: "WL",
-      sourceLocale: "ja-JP",
-      targetLocales: ["ko-KR"],
-      translationContext: "Server style guide",
-      translationContextValue: "Server style guide",
-    });
-
-    const reconciled = reconcileProjectForm(current, baseline, nextProject);
-
-    expect(reconciled.values.name).toBe("Local rename");
-    expect(reconciled.values.identifier).toBe("EDIT");
-    expect(reconciled.values.sourceLocale).toBe("ja-JP");
-    expect(reconciled.values.targetLocales).toEqual(["ko-KR"]);
-    expect(reconciled.values.translationContext).toBe("Server style guide");
-    expect(reconciled.baseline.sourceLocale).toBe("ja-JP");
-  });
-
-  it("applies a saved section without clearing other drafts", () => {
-    const baseline = createProjectFormFromRow(createProject());
-    const current = {
-      ...baseline,
-      name: "Local rename",
-      targetLocales: ["ja-JP"],
-    };
-
-    expect(applyProjectSettingsSection(current, current, "locales")).toEqual({
-      ...current,
-      targetLocales: ["ja-JP"],
-    });
+      projectLocalesEqual(
+        { sourceLocale: "en-us", targetLocales: ["de-DE", "fr-fr"] },
+        { sourceLocale: "en-US", targetLocales: ["fr-FR", "de-DE"] },
+      ),
+    ).toBe(true);
   });
 });
 

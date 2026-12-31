@@ -39,6 +39,14 @@ export type ImportSettingsDraft = {
   columns: Record<ExcelColumn, string>;
   targets: { locale: string; column: string }[];
   firstLineContainsHeader: boolean | null | undefined;
+  /** The text at the top and bottom of each printed page of an Excel file. */
+  headersFooters: boolean;
+  /** Names of the sheets to leave out, also of sheets the file does not have now. */
+  skippedSheets: readonly string[];
+  /** Whether somebody changed them since they were loaded. */
+  sheetsEdited: boolean;
+  /** The descriptions of pictures in a Word or PowerPoint file. */
+  altText: boolean;
   htmlIcu: boolean;
   jsonHtml: boolean;
   jsonIcu: boolean;
@@ -50,10 +58,11 @@ export type ImportSettingsProblem =
   | { kind: "tooLong"; name: string; limit: number }
   | { kind: "notAName"; name: string }
   | { kind: "notAColumn" }
-  | { kind: "columnMissing"; locale: string };
+  | { kind: "columnMissing"; locale: string }
+  | { kind: "noSheet" };
 
 export type ImportSettingsProblems = Partial<
-  Record<NameList | ExcelColumn | "targets", ImportSettingsProblem>
+  Record<NameList | ExcelColumn | "targets" | "sheets", ImportSettingsProblem>
 >;
 
 const LAST_COLUMN = 255;
@@ -105,10 +114,55 @@ export function importSettingsDraft(
       column: columnLetters(index),
     })),
     firstLineContainsHeader: excel.firstLineContainsHeader,
+    headersFooters: excel.headersFooters ?? false,
+    skippedSheets: excel.skippedSheets ?? [],
+    sheetsEdited: false,
+    altText: settings.office?.altText ?? false,
     htmlIcu: html.icuSubfilter,
     jsonHtml: json.htmlSubfilter,
     jsonIcu: json.icuSubfilter,
   };
+}
+
+/**
+ * The sheets among `names` that are left out. A saved list that names all of them leaves none out,
+ * as when the file is read: the sheets it was for may be gone from a new version of the file.
+ */
+export function skippedSheetsOf(
+  draft: ImportSettingsDraft,
+  names: readonly string[],
+): ReadonlySet<string> {
+  const skipped = names.filter((name) => draft.skippedSheets.includes(name));
+  return new Set(!draft.sheetsEdited && skipped.length === names.length ? [] : skipped);
+}
+
+export function allSheetsAreSkipped(draft: ImportSettingsDraft, names: readonly string[]): boolean {
+  return names.length > 0 && skippedSheetsOf(draft, names).size === names.length;
+}
+
+/** Translates one sheet, or leaves it out. Names that the file does not have now stay as saved. */
+export function chooseSheet(
+  draft: ImportSettingsDraft,
+  names: readonly string[],
+  name: string,
+  translated: boolean,
+): ImportSettingsDraft {
+  const skipped = new Set([
+    ...draft.skippedSheets.filter((sheet) => !names.includes(sheet)),
+    ...skippedSheetsOf(draft, names),
+  ]);
+  if (translated) skipped.delete(name);
+  else skipped.add(name);
+  return { ...draft, skippedSheets: [...skipped], sheetsEdited: true };
+}
+
+/** Translates every sheet, or none until people tick the ones they want. */
+export function chooseAllSheets(
+  draft: ImportSettingsDraft,
+  names: readonly string[],
+  translated: boolean,
+): ImportSettingsDraft {
+  return { ...draft, skippedSheets: translated ? [] : [...names], sheetsEdited: true };
 }
 
 function listProblem(schema: z.ZodType, list: string[]): ImportSettingsProblem | null {
@@ -122,10 +176,14 @@ function listProblem(schema: z.ZodType, list: string[]): ImportSettingsProblem |
   return { kind: "notAName", name: name ?? "" };
 }
 
-/** The settings to save, with what people have to put right first for a file of this `kind`. */
+/**
+ * The settings to save, with what people have to put right first for a file of this `kind`.
+ * `sheets` names the sheets of an Excel file, when they are known.
+ */
 export function readImportSettingsDraft(
   draft: ImportSettingsDraft,
-  kind: "html" | "json" | "excel",
+  kind: "html" | "json" | "excel" | "office",
+  sheets: readonly string[] = [],
 ): { settings: RepositorySourceFileImportSettings; problems: ImportSettingsProblems } {
   const problems: ImportSettingsProblems = {};
   const list = (field: NameList) => names(draft.lists[field]);
@@ -160,7 +218,10 @@ export function readImportSettingsDraft(
         context: column("context"),
         maxLength: column("maxLength"),
       },
+      ...(draft.headersFooters ? { headersFooters: true } : {}),
+      ...(draft.skippedSheets.length > 0 ? { skippedSheets: [...draft.skippedSheets] } : {}),
     },
+    ...(draft.altText ? { office: { altText: true } } : {}),
   };
 
   const targets: Record<string, number> = {};
@@ -170,6 +231,8 @@ export function readImportSettingsDraft(
     else problems.targets ??= { kind: "columnMissing", locale: target.locale };
   }
   if (draft.targets.length > 0) settings.excel.columns.targets = targets;
+
+  if (kind === "excel" && allSheetsAreSkipped(draft, sheets)) problems.sheets = { kind: "noSheet" };
 
   if (kind === "html") {
     for (const field of HTML_LISTS) {

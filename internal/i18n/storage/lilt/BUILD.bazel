@@ -14,9 +14,7 @@ go_library(
 
 go_test(
     name = "lilt_test",
-    srcs = [
-        "adapter_test.go",
-    ],
+    srcs = ["adapter_test.go"],
     embed = [":lilt"],
     deps = ["//internal/i18n/storage"],
 )

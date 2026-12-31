@@ -48,7 +48,7 @@ func TestGenerateElevenLabsStemSeparation(t *testing.T) {
 	require.NoError(t, err)
 	require.Equal(t, elevenlabs.StemVariationTwo, variation)
 	require.Equal(t, []irisProviderOutput{
-		{Bytes: []byte("music"), Filename: "background.mp3", ContentType: "audio/mpeg"},
+		{Bytes: []byte("music"), Filename: "background.mp3", ContentType: "audio/mpeg", MeterModel: "elevenlabs:" + elevenlabs.StemVariationTwo},
 		{Bytes: []byte("voice"), Filename: "voice.mp3", ContentType: "audio/mpeg"},
 	}, outputs)
 

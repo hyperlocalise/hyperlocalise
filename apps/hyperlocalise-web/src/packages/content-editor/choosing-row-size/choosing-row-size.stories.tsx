@@ -22,8 +22,14 @@ const meta = {
   args: {
     rowSize: "comfortable",
     onRowSizeChange: fn(),
+    textSize: 100,
+    onTextSizeChange: fn(),
     oneLine: false,
     onOneLineChange: fn(),
+    showSpaces: false,
+    onShowSpacesChange: fn(),
+    showContextNotes: false,
+    onShowContextNotesChange: fn(),
     matchColumn: { shown: true, onChange: fn() },
   },
 } satisfies Meta<typeof ContentEditorRowSizeMenu>;
@@ -41,6 +47,19 @@ export const Default: Story = {
   },
 };
 
+/** The menu stays open, so people can try sizes. */
+export const LargerText: Story = {
+  args: { textSize: 125 },
+  play: async ({ canvas, args }) => {
+    await userEvent.click(canvas.getByRole("button"));
+    const size = await screen.findByRole("menuitemradio", { name: "150%" });
+    await waitFor(() => expect(size).toBeVisible());
+    await userEvent.click(size);
+    await expect(args.onTextSizeChange).toHaveBeenCalledWith(150);
+    await expect(size).toBeVisible();
+  },
+};
+
 /** Strings of a connected product have no memory matches, so there is no match column. */
 export const WithoutMatchColumn: Story = {
   args: { matchColumn: undefined, oneLine: true, rowSize: "compact" },
@@ -48,7 +67,7 @@ export const WithoutMatchColumn: Story = {
     await userEvent.click(canvas.getByRole("button"));
     const items = await screen.findAllByRole("menuitemcheckbox");
     await waitFor(() => expect(items[0]).toBeVisible());
-    await expect(items).toHaveLength(1);
+    await expect(items).toHaveLength(3);
   },
 };
 

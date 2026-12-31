@@ -66,6 +66,8 @@ type editorCatVisualContextLibraryCapture struct {
 	Inherited bool      `json:"inherited"`
 	CreatedAt time.Time `json:"createdAt"`
 	UpdatedAt time.Time `json:"updatedAt"`
+	// CreatedBy is who first added the capture; null for API keys.
+	CreatedBy *editorCatVisualContextLibraryCreator `json:"createdBy"`
 	// Latest is the newest ready revision, which the editor shows.
 	Latest *editorCatVisualContextCaptureRevisionSummary `json:"latest"`
 	// Failure is the newest refused upload, when it is newer than Latest.
@@ -91,16 +93,9 @@ func (api *editorCatAPI) listVisualContextCaptures(r *http.Request, actor editor
 	}
 	conditions := []string{"c.organization_id = $1", "c.project_id = $2"}
 	if branch.id == nil {
-		conditions = append(conditions, "c.branch_id is null")
+		conditions = append(conditions, visualContextCaptureBranchSQL(""))
 	} else {
-		branchID := arg(*branch.id)
-		conditions = append(conditions, `(c.branch_id = `+branchID+`::uuid or (c.branch_id is null and not exists (
-            select 1 from project_visual_context_captures bc
-            where bc.project_id = c.project_id and bc.branch_id = `+branchID+`::uuid
-              and bc.source_instance = c.source_instance and bc.screen_id = c.screen_id
-              and bc.locale = c.locale and bc.viewport_width = c.viewport_width
-              and bc.viewport_height = c.viewport_height and bc.variant = c.variant
-        )))`)
+		conditions = append(conditions, visualContextCaptureBranchSQL(arg(*branch.id)))
 	}
 	query := r.URL.Query()
 	if search := trimEditorCat(query.Get("q")); search != "" {
@@ -126,18 +121,43 @@ func (api *editorCatAPI) listVisualContextCaptures(r *http.Request, actor editor
 	}
 	limit := arg(visualContextCaptureListMax + 1)
 
-	rows, err := api.Pool.Query(r.Context(), `
-        select c.id::text, c.source, c.source_instance, c.screen_id, c.locale,
-               c.viewport_width, c.viewport_height, c.variant, c.title, b.name,
-               c.created_at, c.updated_at,
-               v.id::text, v.revision, v.media_type, v.preview_manifest->>'capturedAt', v.created_at,
-               v.content_digest, coalesce(oc.keys, 0), coalesce(oc.occurrences, 0), coalesce(oc.nodes, 0),
-               coalesce(jsonb_array_length(v.preview_manifest->'nodes'), 0),
-               v.object_location, v.object_key, v.thumbnail_object_key, v.duration_ms,
-               s.object_location, s.object_key,
-               f.id::text, f.revision, f.updated_at, f.validation_problems
-        from project_visual_context_captures c
-        left join project_branches b on b.id = c.branch_id
+	captures, err := api.queryVisualContextLibraryCaptures(r, branch, `
+        where `+strings.Join(conditions, " and ")+`
+        order by (c.branch_id is null), coalesce(c.title, c.screen_id), c.screen_id, c.source_instance,
+                 c.variant, c.viewport_width, c.viewport_height, c.locale, c.id
+        limit `+limit, args)
+	if err != nil {
+		return nil, 0, err
+	}
+	truncated := len(captures) > visualContextCaptureListMax
+	if truncated {
+		captures = captures[:visualContextCaptureListMax]
+	}
+	return map[string]any{
+		"captures":  captures,
+		"truncated": truncated,
+		"canManage": actor.CanEdit(),
+	}, http.StatusOK, nil
+}
+
+// visualContextCaptureBranchSQL keeps main's captures (c), or with the parameter of a version
+// branch's ID that branch's own and the main ones it does not capture itself.
+func visualContextCaptureBranchSQL(branchID string) string {
+	if branchID == "" {
+		return "c.branch_id is null"
+	}
+	return `(c.branch_id = ` + branchID + `::uuid or (c.branch_id is null and not exists (
+            select 1 from project_visual_context_captures bc
+            where bc.project_id = c.project_id and bc.branch_id = ` + branchID + `::uuid
+              and bc.source_instance = c.source_instance and bc.screen_id = c.screen_id
+              and bc.locale = c.locale and bc.viewport_width = c.viewport_width
+              and bc.viewport_height = c.viewport_height and bc.variant = c.variant
+        )))`
+}
+
+// visualContextCaptureRevisionsSQL joins to a capture (c) its latest ready revision (v), what
+// that shows (oc), and the newest refused upload since (f).
+const visualContextCaptureRevisionsSQL = `
         left join lateral (
             select * from project_visual_context_asset_revisions r
             where r.capture_id = c.id and r.status = 'ready'
@@ -148,20 +168,35 @@ func (api *editorCatAPI) listVisualContextCaptures(r *http.Request, actor editor
                    count(distinct o.node_id) as nodes
             from project_visual_context_occurrences o where o.revision_id = v.id
         ) oc on true
-        left join project_visual_context_screenshots s
-            on s.id = v.fallback_screenshot_id and s.status = 'ready'
         left join lateral (
             select * from project_visual_context_asset_revisions r
             where r.capture_id = c.id and r.status = 'upload_pending'
               and r.validation_problems is not null and r.revision > coalesce(v.revision, 0)
             order by r.revision desc limit 1
-        ) f on true
-        where `+strings.Join(conditions, " and ")+`
-        order by (c.branch_id is null), coalesce(c.title, c.screen_id), c.screen_id, c.source_instance,
-                 c.variant, c.viewport_width, c.viewport_height, c.locale, c.id
-        limit `+limit, args...)
+        ) f on true`
+
+// queryVisualContextLibraryCaptures reads the captures that tail (where, order by and limit)
+// keeps, with links to their thumbnails.
+func (api *editorCatAPI) queryVisualContextLibraryCaptures(r *http.Request, branch visualContextBranch, tail string, args []any) ([]editorCatVisualContextLibraryCapture, error) {
+	rows, err := api.Pool.Query(r.Context(), `
+        select c.id::text, c.source, c.source_instance, c.screen_id, c.locale,
+               c.viewport_width, c.viewport_height, c.variant, c.title, b.name,
+               c.created_at, c.updated_at,
+               u.id::text, nullif(trim(concat_ws(' ', u.first_name, u.last_name)), ''),
+               v.id::text, v.revision, v.media_type, v.preview_manifest->>'capturedAt', v.created_at,
+               v.content_digest, coalesce(oc.keys, 0), coalesce(oc.occurrences, 0), coalesce(oc.nodes, 0),
+               coalesce(jsonb_array_length(v.preview_manifest->'nodes'), 0),
+               v.object_location, v.object_key, v.thumbnail_object_key, v.duration_ms,
+               s.object_location, s.object_key,
+               f.id::text, f.revision, f.updated_at, f.validation_problems
+        from project_visual_context_captures c
+        left join project_branches b on b.id = c.branch_id`+visualContextCaptureRevisionsSQL+`
+        left join project_visual_context_screenshots s
+            on s.id = v.fallback_screenshot_id and s.status = 'ready'
+        left join users u on u.id = c.created_by_user_id
+        `+tail, args...)
 	if err != nil {
-		return nil, 0, err
+		return nil, err
 	}
 	defer rows.Close()
 	captures := []editorCatVisualContextLibraryCapture{}
@@ -169,6 +204,7 @@ func (api *editorCatAPI) listVisualContextCaptures(r *http.Request, actor editor
 		var capture editorCatVisualContextLibraryCapture
 		var revisionID, mediaType, revisionLocation, revisionKey, thumbnailKey *string
 		var revisionNumber, failureRevision, durationMs *int
+		var createdByID, createdByName *string
 		var capturedAt, digest, failureID *string
 		var uploadedAt, failureAt *time.Time
 		var keyCount, occurrenceCount, boundNodes, nodeCount int
@@ -176,14 +212,17 @@ func (api *editorCatAPI) listVisualContextCaptures(r *http.Request, actor editor
 		var failureProblems []byte
 		if err := rows.Scan(&capture.ID, &capture.Source, &capture.SourceInstance, &capture.ScreenID, &capture.Locale,
 			&capture.Viewport.Width, &capture.Viewport.Height, &capture.Variant, &capture.Title, &capture.BranchName,
-			&capture.CreatedAt, &capture.UpdatedAt,
+			&capture.CreatedAt, &capture.UpdatedAt, &createdByID, &createdByName,
 			&revisionID, &revisionNumber, &mediaType, &capturedAt, &uploadedAt,
 			&digest, &keyCount, &occurrenceCount, &boundNodes, &nodeCount,
 			&revisionLocation, &revisionKey, &thumbnailKey, &durationMs,
 			&fallbackLocation, &fallbackKey,
 			&failureID, &failureRevision, &failureAt, &failureProblems,
 		); err != nil {
-			return nil, 0, err
+			return nil, err
+		}
+		if createdByID != nil {
+			capture.CreatedBy = &editorCatVisualContextLibraryCreator{ID: *createdByID, Name: createdByName}
 		}
 		capture.Inherited = branch.id != nil && capture.BranchName == nil
 		if revisionID != nil {
@@ -210,7 +249,7 @@ func (api *editorCatAPI) listVisualContextCaptures(r *http.Request, actor editor
 			if location != nil && key != nil {
 				url, signErr := api.signVisualContextDownload(r, *location, *key)
 				if signErr != nil {
-					return nil, 0, signErr
+					return nil, signErr
 				}
 				latest.ThumbnailURL = &url
 			}
@@ -222,24 +261,16 @@ func (api *editorCatAPI) listVisualContextCaptures(r *http.Request, actor editor
 				Problems: []previewbundle.Problem{},
 			}
 			if err := json.Unmarshal(failureProblems, &failure.Problems); err != nil {
-				return nil, 0, err
+				return nil, err
 			}
 			capture.Failure = failure
 		}
 		captures = append(captures, capture)
 	}
 	if err := rows.Err(); err != nil {
-		return nil, 0, err
+		return nil, err
 	}
-	truncated := len(captures) > visualContextCaptureListMax
-	if truncated {
-		captures = captures[:visualContextCaptureListMax]
-	}
-	return map[string]any{
-		"captures":  captures,
-		"truncated": truncated,
-		"canManage": actor.CanEdit(),
-	}, http.StatusOK, nil
+	return captures, nil
 }
 
 type editorCatVisualContextNodeString struct {

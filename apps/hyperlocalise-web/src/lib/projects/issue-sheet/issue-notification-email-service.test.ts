@@ -180,7 +180,8 @@ describe("IssueNotificationEmailService", () => {
       notificationIds: [notification!.id],
     });
     expect(event!.subject).toMatch(/ assigned Email me to you$/);
-    expect(event!.html).toContain("Open your Inbox");
+    expect(event!.html).toContain("Open the query");
+    expect(event!.html).toContain(`/inbox/notifications/${notification!.id}"`);
     expect(event!.text).toContain("Open your Inbox");
 
     // emailed_at is marked by the workflow consumer, not the producer.
@@ -209,6 +210,52 @@ describe("IssueNotificationEmailService", () => {
     await emailService.deliverImmediate([notification!.id]);
     // A time zone that this server does not know does not stop the email.
     expect(enqueueMock.mock.calls[0]?.[0].html).toContain('lang="vi-VN"');
+  });
+
+  it("uses the workspace's own words in the reader's language, else those for every language", async () => {
+    const { notification, assigneeUserId, organization, project } =
+      await createAssignedNotification();
+    await userNotificationPreferencesService.upsertForUser(assigneeUserId, {
+      emailEnabled: true,
+      emailFormat: "immediate",
+    });
+    await db.insert(schema.notificationEmailTexts).values([
+      {
+        organizationId: organization.id,
+        type: "assigned",
+        locale: "all",
+        subject: "{{title}} in {{project}}",
+        message: "Reply within a day.",
+      },
+      {
+        organizationId: organization.id,
+        type: "assigned",
+        locale: "vi-VN",
+        subject: "",
+        message: "Vui lòng trả lời trong ngày.",
+      },
+    ]);
+
+    await emailService.deliverImmediate([notification!.id]);
+    expect(enqueueMock.mock.calls[0]?.[0]).toMatchObject({
+      subject: `Email me in ${project!.name}`,
+      text: expect.stringContaining("Reply within a day."),
+    });
+
+    await db.insert(schema.userPreferences).values({
+      userId: assigneeUserId,
+      theme: "light",
+      locale: "vi-VN",
+      timezone: "UTC",
+      hourCycle: "h23",
+    });
+    enqueueMock.mockClear();
+    await emailService.deliverImmediate([notification!.id]);
+    const event = enqueueMock.mock.calls[0]?.[0];
+    expect(event?.text).toContain("Vui lòng trả lời trong ngày.");
+    expect(event?.text).not.toContain("Reply within a day.");
+    expect(event?.subject).toContain("Email me");
+    expect(event?.subject).not.toBe(`Email me in ${project!.name}`);
   });
 
   it.each([
@@ -281,7 +328,7 @@ describe("IssueNotificationEmailService", () => {
         status: "queued",
         assigneeType: "user",
         ownerUserId: assigneeUserId,
-        inputPayload: {},
+        inputPayload: { targetLocales: ["fr-FR", "ar"] },
       },
     });
     await userNotificationPreferencesService.upsertForUser(assigneeUserId, {
@@ -307,8 +354,12 @@ describe("IssueNotificationEmailService", () => {
     const workspaceUrl = `https://app.example.com/org/${organization.slug}`;
     expect(html).toContain(`${workspaceUrl}/projects/${project!.id}/jobs/${jobId}"`);
     expect(text).toContain(`Open My jobs: ${workspaceUrl}/my-jobs`);
-    expect(text).toContain(`Unsubscribe: ${workspaceUrl}/my-jobs#task-updates`);
+    expect(text).toContain(`or unsubscribe: ${workspaceUrl}/my-jobs#task-updates`);
     expect(html).not.toContain("/inbox");
+    // The languages come from the job, and the project from the notification.
+    expect(html).toContain("French (France)");
+    expect(html).toContain("Arabic");
+    expect(text).toContain(project!.name);
   });
 
   it("skips enqueue when the inbox item is already read", async () => {

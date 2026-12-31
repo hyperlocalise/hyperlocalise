@@ -19,11 +19,30 @@ var CheckTypes = map[string]struct{}{
 	"length": {}, "placeholder_mismatch": {}, "glossary_violation": {}, "format": {}, "spelling": {},
 	"numbers_mismatch": {}, "punctuation_mismatch": {}, "character_case_mismatch": {},
 	"unreachable_plural_case": {}, "guideline": {}, "quality_estimate": {}, "whitespace_mismatch": {},
-	CustomCheckType: {},
+	CustomCheckType: {}, GrammarCheckType: {}, UneditedMatchCheckType: {}, StrayTextCheckType: {},
+	TagSpacesCheckType: {},
 }
 
 // CustomCheckType is the check that runs the rules a project wrote itself.
 const CustomCheckType = "custom_check"
+
+// SpellingCheckType is the check that finds misspelled words.
+const SpellingCheckType = "spelling"
+
+// GrammarCheckType is the check that asks a model for grammar mistakes during a project scan.
+const GrammarCheckType = "grammar"
+
+// UneditedMatchCheckType is the check that finds a translation that is still the one of a close
+// memory match, for another source text. The web app runs it.
+const UneditedMatchCheckType = "unedited_match"
+
+// StrayTextCheckType is the check that finds text a translation model left in by mistake: letters
+// from another writing system, or its own notes.
+const StrayTextCheckType = "stray_text"
+
+// TagSpacesCheckType is the check that compares the spaces around the tags inside a string with
+// the source.
+const TagSpacesCheckType = "tag_spaces"
 
 // Domains mirrors qaDomains in apps/hyperlocalise-web/src/packages/qa/setting-checks/quality-domains.ts.
 var Domains = map[string]struct{}{"general": {}, "medical": {}, "legal": {}, "financial": {}}
@@ -64,6 +83,9 @@ type CheckSetting struct {
 	Locales map[string]CheckLocaleSetting `json:"locales,omitempty"`
 	// Rules are the project's own rules. Only custom_check has them.
 	Rules []segmentvalidate.CustomCheck `json:"rules,omitempty"`
+	// AI is whether a model reads the languages that have no spelling dictionary, such as Chinese
+	// and Japanese. Only spelling has it. Nil reads as false: it uses AI credit.
+	AI *bool `json:"ai,omitempty"`
 }
 
 // CheckLocaleSetting is a check's level for one target locale.
@@ -128,6 +150,10 @@ func DefaultCheckPolicy() map[string]CheckSetting {
 		"quality_estimate":        {Enabled: false, Severity: "warning"},
 		"whitespace_mismatch":     {Enabled: true, Severity: "warning"},
 		CustomCheckType:           {Enabled: true, Severity: "warning"},
+		GrammarCheckType:          {Enabled: false, Severity: "warning"},
+		UneditedMatchCheckType:    {Enabled: false, Severity: "warning"},
+		StrayTextCheckType:        {Enabled: true, Severity: "warning"},
+		TagSpacesCheckType:        {Enabled: true, Severity: "warning"},
 	}
 }
 
@@ -214,6 +240,18 @@ func ValidCheckPolicy(checks map[string]CheckSetting) bool {
 	if _, ok := checks[CustomCheckType]; !ok {
 		checks[CustomCheckType] = CheckSetting{Enabled: true, Severity: "warning"}
 	}
+	if _, ok := checks[GrammarCheckType]; !ok {
+		checks[GrammarCheckType] = CheckSetting{Enabled: false, Severity: "warning"}
+	}
+	if _, ok := checks[UneditedMatchCheckType]; !ok {
+		checks[UneditedMatchCheckType] = CheckSetting{Enabled: false, Severity: "warning"}
+	}
+	if _, ok := checks[StrayTextCheckType]; !ok {
+		checks[StrayTextCheckType] = CheckSetting{Enabled: true, Severity: "warning"}
+	}
+	if _, ok := checks[TagSpacesCheckType]; !ok {
+		checks[TagSpacesCheckType] = CheckSetting{Enabled: true, Severity: "warning"}
+	}
 	if len(checks) != len(CheckTypes) {
 		return false
 	}
@@ -227,6 +265,9 @@ func ValidCheckPolicy(checks map[string]CheckSetting) bool {
 				return false
 			}
 			rule.Rules = rules
+		}
+		if rule.AI != nil && key != SpellingCheckType {
+			return false
 		}
 		if len(rule.Locales) > MaxCheckLocaleOverrides {
 			return false

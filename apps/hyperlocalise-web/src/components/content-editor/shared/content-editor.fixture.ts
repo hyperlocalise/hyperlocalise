@@ -10,6 +10,7 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { stringLength } from "@/packages/strings/describing-strings/length-limit";
 import type {
   ContentEditorFileContext,
   ContentEditorFormatCheck,
@@ -609,7 +610,7 @@ export async function mockValidateFormat(
     checks.unshift(...glossaryChecks);
   }
 
-  if (segment.maxLength && value.length > segment.maxLength) {
+  if (segment.maxLength && stringLength(value) > segment.maxLength) {
     checks.unshift({
       id: "check-length",
       label: "Length on mobile",

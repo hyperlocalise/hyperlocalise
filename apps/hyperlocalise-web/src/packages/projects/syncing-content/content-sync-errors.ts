@@ -65,3 +65,42 @@ export function contentSyncRequestError(code: string, intl: IntlShape): string |
   const known = requestErrorMessages[code];
   return known ? intl.formatMessage(known, SYNC_MESSAGE_VALUES) : null;
 }
+
+/** Messages for the error codes a finished run records; others show the stored text. */
+const runErrorMessages: Record<string, PanelMessage> = {
+  content_sync_path_template_required: messages.errorPathTemplateRequired,
+  content_sync_folder_invalid: messages.runFolderMissing,
+  content_sync_stale: messages.runStale,
+  content_sync_failed: messages.runUnexpected,
+  content_sync_enqueue_failed: messages.runUnexpected,
+  content_sync_service_not_connected: messages.errorServiceNotConnected,
+  content_sync_service_needs_reconnect: messages.errorServiceNeedsReconnect,
+  content_sync_service_unavailable: messages.errorServiceUnavailable,
+  content_sync_service_pull_failed: messages.runServicePullFailed,
+  content_sync_source_locale_missing: messages.runSourceLocaleMissing,
+  content_sync_items_missing: messages.errorItemsMissing,
+  content_sync_storyblok_plan: messages.runStoryblokPlan,
+};
+
+/** GitLab runs store their own reason for a connection problem, so only GitHub's is replaced. */
+const githubRunErrorMessages: Record<string, PanelMessage> = {
+  content_sync_connection_required: messages.errorRepositoryNotEnabled,
+  // A GitLab run names the file and what to do; GitHub's message is generic.
+  content_sync_pull_failed: messages.runPullFailed,
+};
+
+/** Why a run failed: our words for its error code, else the reason the run stored, if any. */
+export function contentSyncRunError(
+  run: {
+    provider?: string | null;
+    errorCode?: string | null;
+    errorMessage?: string | null;
+  },
+  intl: IntlShape,
+): string | null {
+  const known = run.errorCode
+    ? ((run.provider === "github" ? githubRunErrorMessages[run.errorCode] : undefined) ??
+      runErrorMessages[run.errorCode])
+    : undefined;
+  return known ? intl.formatMessage(known, SYNC_MESSAGE_VALUES) : run.errorMessage || null;
+}

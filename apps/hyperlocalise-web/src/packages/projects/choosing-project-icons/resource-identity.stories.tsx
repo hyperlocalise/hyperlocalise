@@ -24,7 +24,7 @@ const meta = {
   argTypes: {
     name: { control: "text" },
     description: { control: "text" },
-    children: { control: false },
+    mark: { control: false },
   },
   args: { id: "glossary-42", kind: "glossary", name: "Product terms" },
 } satisfies Meta<typeof ResourceIdentity>;
@@ -50,6 +50,11 @@ export const Kinds: Story = {
       <ResourceIdentity id="4" kind="dictionary" name="Names we never translate" />
     </Rows>
   ),
+};
+
+/** A glossary has an icon people pick, in place of the icon of its kind. */
+export const OwnIcon: Story = {
+  args: { icon: { type: "icon", name: "rocket", color: "mint" } },
 };
 
 /** Long text is cut off, and the tooltip shows the whole description. */

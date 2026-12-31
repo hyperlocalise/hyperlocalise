@@ -52,8 +52,8 @@ export const viewToolbarMessages = defineMessages({
     description: "Button that saves the current filters in the saved view with this name",
   },
   updateView: {
-    id: "UKa1jl1FkO",
-    defaultMessage: "Update to current filters",
+    id: "5wAYeV2ph6",
+    defaultMessage: "Save changes",
     description: "Item in a saved view's menu. The view was opened and its filters changed since",
   },
   renameView: {
@@ -187,6 +187,24 @@ export const viewToolbarMessages = defineMessages({
     defaultMessage: "any of",
     id: "gCIRF6cWsu",
     description: "Between a filter's field and several values, as in: Status any of New, Done",
+  },
+  matchAllFilters: {
+    defaultMessage: "Match all filters",
+    id: "aC+8jeCC85",
+    description:
+      "Before the active filters of a list, and in the menu it opens: an item has to match every filter",
+  },
+  matchAnyFilter: {
+    defaultMessage: "Match any filter",
+    id: "r6ZDeHIAwt",
+    description:
+      "Before the active filters of a list, and in the menu it opens: an item has to match at least one filter",
+  },
+  changeFilterMatch: {
+    defaultMessage: "{match}. Change",
+    id: "uvvg+MasDR",
+    description:
+      "Accessible label for the button that changes between Match all filters and Match any filter",
   },
   changeMatch: {
     defaultMessage: "{field}: {match}. Change how it matches",

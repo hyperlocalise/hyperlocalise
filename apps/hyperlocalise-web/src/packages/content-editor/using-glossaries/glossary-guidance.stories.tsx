@@ -21,10 +21,16 @@ import {
   ContentEditorAddToGlossary,
   type ContentEditorAddToGlossaryRequests,
 } from "./add-to-glossary";
+import {
+  ContentEditorEditGlossaryTermDialog,
+  type ContentEditorGlossaryTermRequests,
+} from "./edit-glossary-term";
+import { editableResellerConcept } from "./glossary-term-changes.fixture";
 import type { GlossaryLinkRenderer } from "./glossary-concept-card";
 import { ContentEditorGlossaryGuidance } from "./glossary-guidance";
 import {
   matchedGlossaryConceptFixture,
+  picturedGlossaryConceptFixture,
   primaryTermFallbackGlossaryConceptFixture,
   sourceOnlyGlossaryConceptFixture,
   untranslatableGlossaryConceptFixture,
@@ -163,6 +169,28 @@ export const Empty: Story = {
     });
     await expect(canvas.getByText(glossaryEmptyTitle)).toBeInTheDocument();
     await expect(canvas.getByText(glossaryEmptyDescription)).toBeInTheDocument();
+  },
+};
+
+/** The picture of a term shows with the card open or closed, and opens full size. */
+export const ConceptWithPicture: Story = {
+  args: {
+    intelligence: {
+      glossaryTerms: [],
+      glossaryConcepts: [picturedGlossaryConceptFixture, matchedGlossaryConceptFixture],
+    },
+  },
+  play: async ({ canvas, canvasElement }) => {
+    const user = userEvent.setup();
+    const picture = await canvas.findByRole("img", { name: "Bezel" });
+    await expect(picture).toBeVisible();
+    await user.click(canvas.getByRole("button", { name: /Bezel/, expanded: true }));
+    await expect(picture).toBeVisible();
+    await user.click(picture);
+    const page = within(canvasElement.ownerDocument.body);
+    const viewer = await page.findByRole("dialog", { name: "Bezel" });
+    await waitFor(() => expect(viewer).toBeVisible());
+    await user.keyboard("{Escape}");
   },
 };
 
@@ -519,5 +547,108 @@ export const ConceptAdded: Story = {
     await userEvent.click(await canvas.findByRole("button", { name: "Add concept" }));
     const card = await canvas.findByRole("button", { name: /Dashboard.*Added/ });
     await waitFor(() => expect(card).toBeVisible());
+  },
+};
+
+const editableIntelligence = (target: string): ContentEditorSegmentIntelligence => ({
+  ...conceptIntelligence,
+  glossaryConcepts: conceptIntelligence.glossaryConcepts?.map((concept) =>
+    concept === matchedGlossaryConceptFixture
+      ? {
+          ...concept,
+          conceptId: "reseller",
+          canEdit: true,
+          targetTerms: concept.targetTerms.map((term) =>
+            term.id === "reseller-vi-preferred" ? { ...term, text: target } : term,
+          ),
+        }
+      : concept,
+  ),
+});
+
+function EditableGuidance({ save }: { save?: ContentEditorGlossaryTermRequests["save"] }) {
+  const [state, setState] = useState<"before" | "loading" | "after">("before");
+  const [requests] = useState<ContentEditorGlossaryTermRequests>(() => ({
+    load: async () => editableResellerConcept,
+    save: save ?? (async () => undefined),
+    deleteConcept: async () => undefined,
+  }));
+  return (
+    <ContentEditorGlossaryGuidance
+      renderGlossaryLink={renderGlossaryLink}
+      renderEditGlossaryTerm={(dialog) => (
+        <ContentEditorEditGlossaryTermDialog {...dialog} requests={requests} />
+      )}
+      isLoading={state === "loading"}
+      intelligence={editableIntelligence(state === "after" ? "Nhà phân phối" : "Đại lý")}
+      sourceText="Reseller"
+      targetLocale="vi-VN"
+      onGlossaryTermChanged={() => {
+        setState("loading");
+        window.setTimeout(() => setState("after"), 200);
+      }}
+    />
+  );
+}
+
+/** Only the first concept is in a glossary that this person may change, so only it has pencils. */
+export const EditableTerms: Story = {
+  render: () => <EditableGuidance />,
+  play: async ({ canvas }) => {
+    await expect(await canvas.findByRole("button", { name: "Edit Đại lý" })).toBeVisible();
+    await expect(canvas.getAllByRole("button", { name: /^Edit / })).toHaveLength(3);
+  },
+};
+
+export const EditTerm: Story = {
+  render: () => <EditableGuidance />,
+  play: async ({ canvas, canvasElement }) => {
+    await userEvent.click(await canvas.findByRole("button", { name: "Edit Đại lý" }));
+    const body = within(canvasElement.ownerDocument.body);
+    await expect(await body.findByRole("textbox", { name: "Term" })).toHaveValue("Đại lý");
+    await expect(body.getByRole("button", { name: "Save" })).toBeDisabled();
+  },
+};
+
+/** The concepts load again after a term was changed. They stay on screen, and the card says so. */
+export const TermSaved: Story = {
+  render: () => <EditableGuidance />,
+  play: async ({ canvas, canvasElement }) => {
+    await userEvent.click(await canvas.findByRole("button", { name: "Edit Đại lý" }));
+    const body = within(canvasElement.ownerDocument.body);
+    const term = await body.findByRole("textbox", { name: "Term" });
+    await userEvent.clear(term);
+    await userEvent.type(term, "Nhà phân phối");
+    await userEvent.click(body.getByRole("button", { name: "Save" }));
+    await expect(await canvas.findByRole("button", { name: /Reseller.*Saved/ })).toBeVisible();
+    await expect(canvas.getByText("Nhà phân phối")).toBeVisible();
+  },
+};
+
+export const EditTermFailed: Story = {
+  render: () => (
+    <EditableGuidance
+      save={async () => {
+        throw new Error("This concept already has this term in this language");
+      }}
+    />
+  ),
+  play: async ({ canvas, canvasElement }) => {
+    await userEvent.click(await canvas.findByRole("button", { name: "Edit Đại lý" }));
+    const body = within(canvasElement.ownerDocument.body);
+    await userEvent.type(await body.findByRole("textbox", { name: "Term" }), " mới");
+    await userEvent.click(body.getByRole("button", { name: "Save" }));
+    await expect(await body.findByText("Couldn't save the term")).toBeVisible();
+  },
+};
+
+/** A concept has no name without a term in the source language. */
+export const DeleteLastSourceTerm: Story = {
+  render: () => <EditableGuidance />,
+  play: async ({ canvas, canvasElement }) => {
+    await userEvent.click(await canvas.findByRole("button", { name: "Edit Reseller" }));
+    const body = within(canvasElement.ownerDocument.body);
+    await userEvent.click(await body.findByRole("button", { name: "Delete concept" }));
+    await expect(await body.findByRole("alertdialog")).toHaveTextContent("Delete Reseller?");
   },
 };

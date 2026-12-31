@@ -15,8 +15,38 @@
 
 import { createContext, useContext, type ReactNode } from "react";
 
+import type { Person } from "@/components/ui/person-avatar";
 import type { MarkdownMentions } from "@/packages/documents/editing-markdown/mention-links";
+import type { MarkdownImages } from "@/packages/documents/editing-markdown/markdown-editor.types";
 import type { ContentEditorSegmentComment } from "@/packages/strings/describing-strings/string-types";
+
+export type ContentEditorThreadFollowing = {
+  /** The first comments of the string's threads that this person follows. */
+  list: (segmentId: string, options?: { targetLocale?: string }) => Promise<readonly string[]>;
+  set: (
+    segmentId: string,
+    commentId: string,
+    following: boolean,
+    options?: { targetLocale?: string },
+  ) => Promise<void>;
+};
+
+/** Changes and deletes a comment. go-svc says on each comment who may: `canEdit`, `canDelete`. */
+export type ContentEditorCommentChanging = {
+  edit: (
+    segmentId: string,
+    commentId: string,
+    input: { text: string; mentionedUserIds: string[] },
+    options?: { targetLocale?: string },
+  ) => Promise<void>;
+  /** Call `onDeleted` before the comments change, so that the comment can say it is gone. */
+  delete: (
+    segmentId: string,
+    commentId: string,
+    onDeleted: () => void,
+    options?: { targetLocale?: string },
+  ) => Promise<void>;
+};
 
 /**
  * Native projects support string comment threads: replies, mentions, and resolving or reopening
@@ -24,14 +54,29 @@ import type { ContentEditorSegmentComment } from "@/packages/strings/describing-
  * TMS projects) comments stay a flat list.
  */
 export type ContentEditorCommentThreads = {
+  /** Who writes here, for the picture beside the reply field. */
+  writer?: Person | null;
   /** Finds the people to mention. */
   mentions: MarkdownMentions;
+  /**
+   * How a picture for a comment on the string is stored. The language is the one the comment will
+   * be in, when that is not the file's: who may open the picture depends on it. Leave it out and
+   * comments take no pictures.
+   */
+  imagesFor?: (segmentId: string, options?: { targetLocale?: string }) => MarkdownImages;
   /** Reopens a resolved thread. Resolving goes through the section's onResolveComment. */
   onReopenComment: (
     segmentId: string,
     commentId: string,
     options?: { targetLocale?: string },
   ) => Promise<void>;
+  /**
+   * Who follows a thread hears of its replies without writing in it. Keep the object the same
+   * between renders: a new one reads the list again. Leave it out and threads have no button for it.
+   */
+  following?: ContentEditorThreadFollowing;
+  /** Leave it out and comments stay as they were written. */
+  changing?: ContentEditorCommentChanging;
   /**
    * Whether this person may resolve and reopen the thread. go-svc decides for each comment, as a
    * Multilingual cell's thread can be in a language with other rights than the file's.

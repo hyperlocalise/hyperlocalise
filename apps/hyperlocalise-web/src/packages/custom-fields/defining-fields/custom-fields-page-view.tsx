@@ -1,0 +1,233 @@
+"use client";
+
+/*
+ * Copyright (c) 2026 Hyperlocalise Pty Ltd
+ *
+ * Use of this software is governed by the Business Source License 1.1
+ * included in this application's LICENSE file.
+ *
+ * Change Date: Four years after publication of the applicable version.
+ *
+ * On the Change Date, in accordance with the Business Source License, use
+ * of this software will be governed by the GNU General Public License
+ * Version 2.0 or later.
+ */
+import { PencilSimpleIcon, PlusIcon, TrashIcon } from "@phosphor-icons/react";
+import { FormattedMessage, useIntl } from "react-intl";
+
+import { SettingsItem } from "@/components/settings/settings-item";
+import { SettingsSection } from "@/components/settings/settings-section";
+import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
+import { useDoneMark } from "@/components/ui/done-mark";
+import { doneMarkMessages } from "@/components/ui/done-mark.messages";
+import { Empty, EmptyDescription, EmptyHeader, EmptyTitle } from "@/components/ui/empty";
+import { useFailureNotice } from "@/components/ui/failure-notice";
+import { Row } from "@/components/ui/layout/row";
+import { LoadError } from "@/components/ui/load-error";
+import { LoadingRows } from "@/components/ui/loading-shapes";
+import { PageHeader } from "@/components/ui/page-header";
+import { SortableArrows, SortableHandle, SortableList } from "@/components/ui/sortable-list";
+import { Text } from "@/components/ui/typography";
+import { useAction } from "@/hooks/use-action";
+import { useRemovedRow } from "@/hooks/use-removed-row";
+import { SettingsPageBody } from "@/packages/workspace/browsing-settings/settings-layout";
+
+import type { CustomField } from "./custom-field";
+import { definingFieldsMessages as messages } from "./defining-fields.messages";
+import { fieldTypes } from "./field-type";
+import { useFieldDialogs, type CustomFieldActions } from "./use-field-dialogs";
+
+/** The choices named under a field. The dialog has the rest. */
+const NAMED_CHOICES = 6;
+
+const NO_FIELDS: readonly CustomField[] = [];
+const NEW_FIELD_USED_ON = ["job"] as const;
+const fieldKey = (field: CustomField) => field.id;
+
+/** The workspace's own fields for jobs and projects: add, change, order and delete them. */
+export function CustomFieldsPageView({
+  fields,
+  isPending,
+  loadError,
+  canManage,
+  actions,
+  onRetry,
+}: {
+  fields: readonly CustomField[] | undefined;
+  isPending: boolean;
+  /** Why the fields did not load, or null. */
+  loadError: string | null;
+  canManage: boolean;
+  actions: CustomFieldActions & {
+    /** Puts the fields in this order. */
+    reorder: (fieldIds: string[]) => Promise<void>;
+  };
+  onRetry: () => void;
+}) {
+  const intl = useIntl();
+  const done = useDoneMark();
+  const listFailure = useFailureNotice();
+  const removed = useRemovedRow(fields ?? NO_FIELDS, fieldKey);
+  const dialogs = useFieldDialogs({
+    fields: fields ?? NO_FIELDS,
+    usedOn: NEW_FIELD_USED_ON,
+    actions,
+    onSaved: (saved, isNew) =>
+      done.show(
+        intl.formatMessage(isNew ? doneMarkMessages.added : doneMarkMessages.saved),
+        saved.id,
+      ),
+    onRemoved: (field) => removed.remove(field, intl.formatMessage(doneMarkMessages.removed)),
+  });
+  const reorder = useAction({
+    onStart: listFailure.clear,
+    run: ({ fieldIds }: { fieldIds: string[]; movedId: string }) => actions.reorder(fieldIds),
+    onDone: (_result, { movedId }) =>
+      done.show(intl.formatMessage(doneMarkMessages.moved), movedId),
+    // The app puts the old order back, so the rows go back the way they came.
+    onFail: (_input, error) => listFailure.show(intl.formatMessage(messages.orderFailed), error),
+  });
+
+  return (
+    <SettingsPageBody data-testid="page-custom-fields">
+      <PageHeader
+        titleVisibility="visible"
+        title={<FormattedMessage {...messages.pageTitle} />}
+        description={<FormattedMessage {...messages.pageDescription} />}
+        actions={
+          canManage && fields ? (
+            <Button type="button" onClick={dialogs.add}>
+              <PlusIcon data-icon="inline-start" />
+              <FormattedMessage {...messages.addField} />
+            </Button>
+          ) : null
+        }
+      />
+      {isPending ? (
+        <LoadingRows rows={4} density="two-lines" icon value frame="outline" />
+      ) : loadError !== null ? (
+        <LoadError title={loadError} onRetry={onRetry} />
+      ) : removed.rows.length === 0 ? (
+        <Empty frame="dashed">
+          <EmptyHeader>
+            <EmptyTitle>
+              <FormattedMessage {...messages.emptyTitle} />
+            </EmptyTitle>
+            <EmptyDescription>
+              <FormattedMessage {...(canManage ? messages.emptyManager : messages.emptyMember)} />
+            </EmptyDescription>
+          </EmptyHeader>
+        </Empty>
+      ) : (
+        <SettingsSection
+          title={<FormattedMessage {...messages.sectionTitle} />}
+          description={<FormattedMessage {...messages.sectionDescription} />}
+        >
+          {listFailure.notice}
+          <SortableList
+            readOnly={!canManage}
+            spacing="0"
+            items={removed.rows}
+            keyOf={fieldKey}
+            nameOf={(field) => field.name}
+            isFixed={(field) => removed.markAt(field.id) !== null}
+            onReorder={(next, moved) =>
+              reorder.start({ fieldIds: next.map(fieldKey), movedId: moved.id })
+            }
+          >
+            {(field) => {
+              const removedMark = removed.markAt(field.id);
+              return (
+                <SettingsItem
+                  start={<SortableHandle />}
+                  done={removedMark ?? done.markAt(field.id)}
+                  label={<FieldName field={field} />}
+                  description={
+                    <Text tagName="span" size="inherit" tone="subtle" breakBehavior="anywhere">
+                      <FieldSummary field={field} />
+                    </Text>
+                  }
+                  // Under the name on a phone, where four buttons leave no room beside it.
+                  control="select"
+                >
+                  {canManage && !removedMark ? (
+                    <Row spacing="0" alignY="center" width="auto">
+                      <SortableArrows />
+                      <Button
+                        type="button"
+                        size="icon-sm"
+                        variant="ghost"
+                        aria-label={intl.formatMessage(messages.editNamed, { name: field.name })}
+                        onClick={() => dialogs.edit(field)}
+                      >
+                        <PencilSimpleIcon />
+                      </Button>
+                      <Button
+                        type="button"
+                        size="icon-sm"
+                        variant="ghost"
+                        aria-label={intl.formatMessage(messages.deleteNamed, {
+                          name: field.name,
+                        })}
+                        onClick={() => dialogs.askToDelete(field)}
+                      >
+                        <TrashIcon />
+                      </Button>
+                    </Row>
+                  ) : null}
+                </SettingsItem>
+              );
+            }}
+          </SortableList>
+        </SettingsSection>
+      )}
+      {dialogs.element}
+    </SettingsPageBody>
+  );
+}
+
+function FieldName({ field }: { field: CustomField }) {
+  const TypeIcon = fieldTypes[field.type].icon;
+  return (
+    <Row tagName="span" spacing="1u" alignY="center" width="auto" minWidth="0" wrap="wrap">
+      <Row tagName="span" spacing="1u" alignY="center" width="auto" minWidth="0">
+        <Text tagName="span" tone="subtle" flexSize="fixed">
+          <TypeIcon aria-hidden className="size-4" />
+        </Text>
+        <Text tagName="span" size="inherit" breakBehavior="anywhere" dir="auto" lang="">
+          {field.name}
+        </Text>
+      </Row>
+      {field.required ? (
+        <Badge variant="outline">
+          <FormattedMessage {...messages.required} />
+        </Badge>
+      ) : null}
+    </Row>
+  );
+}
+
+function FieldSummary({ field }: { field: CustomField }) {
+  const intl = useIntl();
+  const onJobs = field.usedOn.includes("job");
+  const onProjects = field.usedOn.includes("project");
+  const named = field.options.slice(0, NAMED_CHOICES).map((option) => option.value);
+  const more = field.options.length - named.length;
+  return [
+    intl.formatMessage(fieldTypes[field.type].label),
+    intl.formatMessage(
+      onJobs && onProjects ? messages.jobsAndProjects : onJobs ? messages.jobs : messages.projects,
+    ),
+    ...(named.length > 0
+      ? [
+          intl.formatList(
+            more > 0
+              ? [...named, intl.formatMessage(messages.moreChoices, { count: more })]
+              : named,
+            { type: "unit" },
+          ),
+        ]
+      : []),
+  ].join(" · ");
+}

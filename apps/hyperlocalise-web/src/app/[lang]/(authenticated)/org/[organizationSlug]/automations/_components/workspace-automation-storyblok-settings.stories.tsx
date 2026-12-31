@@ -23,7 +23,10 @@ import {
   type WorkspaceAutomationFormState,
 } from "@/lib/agents/workspace-automation-view-model";
 
+import { useStoryblokDefaults } from "./use-storyblok-tool";
 import { WorkspaceAutomationStoryblokSettings } from "./workspace-automation-storyblok-settings";
+
+const CONNECTIONS = [storyblokConnectionFixture];
 
 function StoryblokSettingsStory({
   connected = true,
@@ -39,13 +42,20 @@ function StoryblokSettingsStory({
     storyblokEnabled: true,
     ...overrides,
   }));
+  const connections = connected ? CONNECTIONS : [];
+  useStoryblokDefaults({
+    form,
+    storyblokConnected: connected,
+    connections,
+    onChange: setForm,
+  });
   return (
     <WorkspaceAutomationStoryblokSettings
       organizationSlug="acme"
       form={form}
       errors={errors}
       storyblokConnected={connected}
-      connections={connected ? [storyblokConnectionFixture] : []}
+      connections={connections}
       projectTargetLocales={["fr-FR", "ja-JP"]}
       onChange={setForm}
     />
@@ -64,7 +74,7 @@ type Story = StoryObj<typeof meta>;
 export const Loaded: Story = {
   play: async ({ canvas }) => {
     await waitFor(async () =>
-      expect(await canvas.findByRole("checkbox", { name: /News/ })).toBeVisible(),
+      expect(await canvas.findByRole("button", { name: /^Folders:/ })).toBeVisible(),
     );
   },
 };
@@ -81,7 +91,7 @@ export const Empty: Story = {
 export const Loading: Story = {
   parameters: { msw: { handlers: createStoryblokMswHandlers({ discoveryState: "loading" }) } },
   play: async ({ canvas }) => {
-    await waitFor(async () => expect(await canvas.findByText("Loading folders…")).toBeVisible());
+    await waitFor(async () => expect(await canvas.findByText("Loading…")).toBeVisible());
   },
 };
 

@@ -12,6 +12,10 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { LoadingRows } from "@/components/ui/loading-shapes";
+import { ProjectIconTile } from "@/packages/projects/choosing-project-icons/project-icon-tile";
+import { resolveProjectIcon } from "@/packages/projects/choosing-project-icons/project-icon";
+import { LanguageRoute } from "@/components/ui/language";
 import { useState } from "react";
 import { PencilSimpleIcon, PlusIcon, TrashIcon } from "@phosphor-icons/react";
 import { FormattedMessage, useIntl } from "react-intl";
@@ -29,7 +33,6 @@ import { Row } from "@/components/ui/layout/row";
 import { List, ListItem } from "@/components/ui/list";
 import { LoadError } from "@/components/ui/load-error";
 import { PageHeader } from "@/components/ui/page-header";
-import { Spinner } from "@/components/ui/spinner";
 import { Text } from "@/components/ui/typography";
 import { useAction } from "@/hooks/use-action";
 import { useRemovedRow } from "@/hooks/use-removed-row";
@@ -160,8 +163,8 @@ export function ProjectTemplatesPageView({
   const memoryNames = new Map(
     (resources?.memories ?? []).map((memory) => [memory.id, memory.name]),
   );
-  const glossaryNames = new Map(
-    (resources?.glossaries ?? []).map((glossary) => [glossary.id, glossary.name]),
+  const glossariesById = new Map(
+    (resources?.glossaries ?? []).map((glossary) => [glossary.id, glossary]),
   );
   const templates = removed.rows;
 
@@ -188,9 +191,7 @@ export function ProjectTemplatesPageView({
       ) : null}
 
       {isPending ? (
-        <Box display="flex" alignX="center" paddingY="5u">
-          <Spinner />
-        </Box>
+        <LoadingRows density="two-lines" icon value frame="outline" />
       ) : loadError !== null ? (
         <LoadError title={loadError} onRetry={onRetry} />
       ) : templates.length === 0 ? (
@@ -229,10 +230,10 @@ export function ProjectTemplatesPageView({
                       ) : null}
                     </Box>
                     <Text size="small">
-                      {intl.formatMessage(messages.locales, {
-                        source: template.sourceLocale,
-                        targets: intl.formatList(template.targetLocales, { type: "conjunction" }),
-                      })}
+                      <LanguageRoute
+                        source={template.sourceLocale}
+                        targets={template.targetLocales}
+                      />
                     </Text>
                     <Row spacing="1u" wrap="wrap" constrainChildren={false} width="auto">
                       {template.memoryIds.map((id) => (
@@ -243,14 +244,22 @@ export function ProjectTemplatesPageView({
                           })}
                         </Badge>
                       ))}
-                      {template.glossaryIds.map((id) => (
-                        <Badge key={id} variant="outline">
-                          {intl.formatMessage(messages.glossaryBadge, {
-                            name:
-                              glossaryNames.get(id) ?? intl.formatMessage(messages.unnamedResource),
-                          })}
-                        </Badge>
-                      ))}
+                      {template.glossaryIds.map((id) => {
+                        const glossary = glossariesById.get(id);
+                        return (
+                          <Badge key={id} variant="outline">
+                            {glossary ? (
+                              <ProjectIconTile
+                                icon={resolveProjectIcon(glossary.icon, id)}
+                                size="2xs"
+                              />
+                            ) : null}
+                            {intl.formatMessage(messages.glossaryBadge, {
+                              name: glossary?.name ?? intl.formatMessage(messages.unnamedResource),
+                            })}
+                          </Badge>
+                        );
+                      })}
                     </Row>
                   </Box>
                   {canManage && !removed.markAt(template.id) ? (

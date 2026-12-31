@@ -27,6 +27,7 @@ import { Box } from "@/components/ui/layout/box";
 import { Row } from "@/components/ui/layout/row";
 import { Text } from "@/components/ui/typography";
 
+import { PLURAL_FORM_FIELD_ATTRIBUTE } from "@/packages/content-editor/translating-plurals/plural-form-field";
 import { contentEditorPluralFormsMessages as messages } from "@/packages/content-editor/translating-plurals/plural-forms.messages";
 import {
   ContentEditorPluralFormFindings,
@@ -34,24 +35,39 @@ import {
   formatPluralFormExample,
   insertPluralFormToken,
 } from "./plural-forms-parts";
+import { insertTagsOnKey } from "@/packages/content-editor/writing-translations/insert-tags-textarea";
+import { switchLetterCaseOnKey } from "@/packages/content-editor/writing-translations/letter-case-textarea";
 import { PluralFormCard } from "./plural-forms-condensed";
+import { PLURAL_FIELD_OVER_MARKS, PluralFormLimit } from "./plural-form-limit";
 import type { ContentEditorPluralFormsState } from "./plural-forms-state";
 
 /**
  * Stacked plural editor for the Edit string panel and the Visual layout: every
  * form is a card, its source text above its field, so all forms stay in view.
  */
+/** What the text of a stacked form field looks like. */
+export const STACKED_FIELD_TEXT_CLASS_NAME =
+  "rounded-lg bg-muted-faint px-3 py-2 text-base [overflow-wrap:anywhere]";
+
 export function ContentEditorPluralFormsStacked({
   state,
+  maxLength,
   disabled = false,
 }: {
   state: ContentEditorPluralFormsState;
+  maxLength?: number | null;
   disabled?: boolean;
 }) {
   return (
     <ol className="space-y-3" data-slot="plural-forms">
       {state.forms.map((form) => (
-        <StackedForm key={form.key} form={form} state={state} disabled={disabled} />
+        <StackedForm
+          key={form.key}
+          form={form}
+          state={state}
+          maxLength={maxLength}
+          disabled={disabled}
+        />
       ))}
     </ol>
   );
@@ -60,10 +76,12 @@ export function ContentEditorPluralFormsStacked({
 function StackedForm({
   form,
   state,
+  maxLength,
   disabled,
 }: {
   form: PluralForm;
   state: ContentEditorPluralFormsState;
+  maxLength?: number | null;
   disabled: boolean;
 }) {
   const intl = useIntl();
@@ -102,24 +120,38 @@ function StackedForm({
           </Text>
         ) : null}
       </Text>
-      <textarea
-        id={fieldId}
-        ref={fieldRef}
-        dir="auto"
-        lang={contentLang(state.locale)}
-        rows={1}
+      <PluralFormLimit
+        locale={state.locale}
         value={value}
-        disabled={disabled}
-        aria-label={intl.formatMessage(messages.fieldLabel, { form: form.key })}
-        placeholder={intl.formatMessage(messages.fieldPlaceholder, { form: form.key })}
-        aria-invalid={status === "error"}
-        aria-describedby={findings.length > 0 ? findingsId : undefined}
-        onChange={(event) => state.setFormValue(form.key, event.target.value)}
-        className={cn(
-          "block field-sizing-content min-h-10 w-full resize-none rounded-lg bg-muted-faint px-3 py-2 text-base [overflow-wrap:anywhere] outline-none placeholder:text-muted-foreground disabled:cursor-not-allowed",
-          status === "error" && value.trim().length === 0 && "bg-destructive-muted/40",
-        )}
-      />
+        maxLength={maxLength}
+        fieldClassName={STACKED_FIELD_TEXT_CLASS_NAME}
+      >
+        <textarea
+          id={fieldId}
+          {...{ [PLURAL_FORM_FIELD_ATTRIBUTE]: "" }}
+          ref={fieldRef}
+          dir="auto"
+          lang={contentLang(state.locale)}
+          rows={1}
+          value={value}
+          disabled={disabled}
+          aria-label={intl.formatMessage(messages.fieldLabel, { form: form.key })}
+          placeholder={intl.formatMessage(messages.fieldPlaceholder, { form: form.key })}
+          aria-invalid={status === "error"}
+          aria-describedby={findings.length > 0 ? findingsId : undefined}
+          onChange={(event) => state.setFormValue(form.key, event.target.value)}
+          onKeyDown={(event) => {
+            if (switchLetterCaseOnKey(event, { locale: state.locale })) return;
+            insertTagsOnKey(event, { sourceText: form.sourceText, isPluralForm: true });
+          }}
+          className={cn(
+            STACKED_FIELD_TEXT_CLASS_NAME,
+            "block field-sizing-content min-h-10 w-full resize-none outline-none placeholder:text-muted-foreground disabled:cursor-not-allowed",
+            maxLength && PLURAL_FIELD_OVER_MARKS,
+            status === "error" && value.trim().length === 0 && "bg-destructive-muted/40",
+          )}
+        />
+      </PluralFormLimit>
       <Row
         spacing="1u"
         alignX="spaceBetween"

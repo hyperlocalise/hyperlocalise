@@ -14,13 +14,13 @@ import { defineMessages } from "react-intl";
 
 export const localeMenuMessages = defineMessages({
   search: {
-    defaultMessage: "Search locales",
-    id: "6E9FNz7MWA",
+    defaultMessage: "Search languages",
+    id: "HSxBJ8kcuT",
     description: "Search field above a list of locales to choose one from",
   },
   all: {
-    defaultMessage: "{count, plural, one {# locale} other {All # locales}}",
-    id: "nu82g7S5il",
+    defaultMessage: "{count, plural, one {# language} other {All # languages}}",
+    id: "QNeLe8aUQk",
     description:
       "The value of a field that holds locales, when all of a project's locales are chosen",
   },

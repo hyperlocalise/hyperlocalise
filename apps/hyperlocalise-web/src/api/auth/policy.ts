@@ -89,6 +89,7 @@ const ADMIN_CAPABILITIES_LIST = [
   "billing:write",
   // Rename, move or archive the workspace. Must match `internal/authz/authz.go`.
   "workspace:manage",
+  "activity_logs:export",
   ...LOCALIZATION_MANAGER_CAPABILITIES,
 ] as const;
 

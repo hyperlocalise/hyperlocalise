@@ -16,30 +16,30 @@ import { defineMessages } from "react-intl";
 
 export const contentEditorSegmentEditsMessages = defineMessages({
   splitAction: {
-    defaultMessage: "Split segment…",
-    id: "QpgE1eIeIN",
+    defaultMessage: "Split string…",
+    id: "g4s3RISkgU",
     description: "Segment menu item that opens the dialog for splitting a segment in two",
   },
   joinAction: {
-    defaultMessage: "Join with next segment",
-    id: "smhKxvqPBa",
+    defaultMessage: "Join with next string",
+    id: "4Mn7xfnGXK",
     description: "Segment menu item that joins a segment with the next one in the file",
   },
   splitTitle: {
-    defaultMessage: "Split segment",
-    id: "1B9emZHDDc",
+    defaultMessage: "Split string",
+    id: "2o/bxl0Dar",
     description: "Title of the dialog for choosing where to split a segment",
   },
   splitDescription: {
     defaultMessage:
-      "Choose where the second segment starts. Click a word, or use the arrow keys and press Enter. The split applies to every language.",
-    id: "mwYAJZF+xu",
+      "Choose where the second string starts. Click a word, or use the arrow keys and press Enter. The split applies to every language.",
+    id: "S5hkvIsCtl",
     description: "Instructions in the dialog for choosing where to split a segment",
   },
   splitJoinedDescription: {
     defaultMessage:
-      "This segment joins paragraphs, so it splits only where they meet (¶). Choose the paragraph where the second segment starts.",
-    id: "wW+58x1JTm",
+      "This string joins paragraphs, so it splits only where they meet (¶). Choose the paragraph where the second string starts.",
+    id: "duTUgUaiT1",
     description: "Instructions in the split dialog for a segment made by joining paragraphs",
   },
   splitPointsLabel: {
@@ -48,8 +48,8 @@ export const contentEditorSegmentEditsMessages = defineMessages({
     description: "Accessible label of the list of places a segment can be split",
   },
   noSplitPoints: {
-    defaultMessage: "This segment has no place to split: each part needs text of its own.",
-    id: "q787gzJK5+",
+    defaultMessage: "This string has no place to split: each part needs text of its own.",
+    id: "ccsplo6y/g",
     description: "Shown in the split dialog when a segment cannot be split anywhere",
   },
   splitConfirm: {
@@ -58,23 +58,23 @@ export const contentEditorSegmentEditsMessages = defineMessages({
     description: "Button that splits the segment at the chosen point",
   },
   splitDone: {
-    defaultMessage: "Segment split",
-    id: "VZwDTB9/+l",
+    defaultMessage: "String split",
+    id: "CUmqQptmnS",
     description: "Toast after a segment was split in two",
   },
   joinDone: {
-    defaultMessage: "Segments joined",
-    id: "Fs+5+VkN/9",
+    defaultMessage: "Strings joined",
+    id: "B9GTZzlZu7",
     description: "Toast after a segment was joined with the next one",
   },
   splitFailed: {
-    defaultMessage: "Couldn't split the segment",
-    id: "jgx7WL3yyZ",
+    defaultMessage: "Couldn't split the string",
+    id: "KqbUxhFtrr",
     description: "In the split dialog, when the segment was not split. The reason follows",
   },
   joinFailed: {
-    defaultMessage: "Couldn't join the segments",
-    id: "0cM7H6h+zh",
+    defaultMessage: "Couldn't join the strings",
+    id: "cS8Q8VE0o4",
     description: "Under a segment that was not joined with the next one. The reason follows",
   },
   close: {

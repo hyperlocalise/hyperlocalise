@@ -58,8 +58,8 @@ export const updateAnnouncerMessages = defineMessages({
   },
   guidelinesDescription: {
     defaultMessage:
-      "Upload the whole guide. Each segment gets the passage it needs, and must-follow rules always apply.",
-    id: "3V4y6vdMco",
+      "Upload the whole guide. Each string gets the passage it needs, and must-follow rules always apply.",
+    id: "/Vhf9ji2+S",
     description: "Body of the product update announcement for the Guidelines film",
   },
   guidelinesFilmLabel: {

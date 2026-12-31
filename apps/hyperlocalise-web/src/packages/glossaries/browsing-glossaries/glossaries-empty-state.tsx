@@ -13,17 +13,15 @@
  * Version 2.0 or later.
  */
 import {
-  ArrowRightIcon,
   CheckIcon,
   FolderSimpleIcon,
   PlusIcon,
   RobotIcon,
   TranslateIcon,
 } from "@phosphor-icons/react";
-import type { ReactNode } from "react";
 import { FormattedMessage } from "react-intl";
 
-import { PadlockIcon } from "@/components/ui/app-icons";
+import { ForwardIcon, PadlockIcon } from "@/components/ui/app-icons";
 import { Button } from "@/components/ui/button";
 
 import {
@@ -52,13 +50,13 @@ function GlossaryPreview() {
         renderRow={({ source, target, kept }, delay) => (
           <>
             <FirstRunLine width={source} />
-            <ArrowRightIcon className="size-3 shrink-0 text-muted-foreground rtl:rotate-180" />
+            <ForwardIcon className="size-3.5 shrink-0 text-muted-foreground" />
             <FirstRunLine width={target} delay={kept ? undefined : delay} />
             <FirstRunMark delay={delay}>
               {kept ? (
-                <PadlockIcon className="size-3 text-muted-foreground" />
+                <PadlockIcon className="size-3.5 text-muted-foreground" />
               ) : (
-                <CheckIcon weight="bold" className="size-3 text-foreground" />
+                <CheckIcon weight="bold" className="size-3.5 text-foreground" />
               )}
             </FirstRunMark>
           </>
@@ -68,13 +66,7 @@ function GlossaryPreview() {
   );
 }
 
-export function GlossariesEmptyState({
-  onCreate,
-  secondaryAction,
-}: {
-  onCreate: () => void;
-  secondaryAction?: ReactNode;
-}) {
+export function GlossariesEmptyState({ onCreate }: { onCreate: () => void }) {
   return (
     <FirstRun
       title={<FormattedMessage {...messages.title} />}
@@ -103,7 +95,6 @@ export function GlossariesEmptyState({
           <FormattedMessage {...glossariesPageViewMessages.createGlossary} />
         </Button>
       }
-      secondaryAction={secondaryAction}
     />
   );
 }

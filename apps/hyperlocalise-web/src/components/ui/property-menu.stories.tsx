@@ -18,9 +18,9 @@ import { PropertyMenu, PropertyPill } from "./property-menu";
 import { StatusIcon } from "./status-panel";
 
 const STATUSES = [
-  { value: "todo", label: "To do", icon: <StatusIcon status="waiting" size="small" /> },
-  { value: "done", label: "Done", icon: <StatusIcon status="passed" size="small" /> },
-  { value: "stopped", label: "Stopped", icon: <StatusIcon status="stopped" size="small" /> },
+  { value: "todo", label: "To do", icon: <StatusIcon status="waiting" /> },
+  { value: "done", label: "Done", icon: <StatusIcon status="passed" /> },
+  { value: "stopped", label: "Stopped", icon: <StatusIcon status="stopped" /> },
 ];
 
 const meta = {

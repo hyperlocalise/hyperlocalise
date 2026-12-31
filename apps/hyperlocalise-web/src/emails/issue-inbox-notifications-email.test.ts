@@ -39,10 +39,11 @@ function qaItem(overrides: Partial<EmailNotificationItem>): EmailNotificationIte
 function props(notifications: EmailNotificationItem[]): IssueInboxNotificationsEmailProps {
   return {
     notifications,
+    workspaceName: "Northwind",
     inboxUrl: "https://app.example/org/acme/inbox",
     inboxLabel: "Open your Inbox",
     unsubscribeUrl: "https://app.example/org/acme/settings/account#notifications",
-    brandLogoUrl: "https://app.example/logo.png",
+    imagesUrl: "https://app.example/images/email",
   };
 }
 
@@ -71,7 +72,8 @@ describe("issue inbox notifications email QA alerts", () => {
     const item = qaItem({ errorsChange: 1 });
     const html = await render(IssueInboxNotificationsEmail(props([item])));
 
-    expect(html).toContain("1 new QA error since the previous scan");
+    expect(html).toContain("1 new QA error");
+    expect(html).not.toContain("1 new QA errors");
     expect(html).toContain(item.actionHref);
   });
 });
@@ -90,20 +92,20 @@ describe("issue inbox notifications email strings sent back", () => {
       });
       const html = await render(IssueInboxNotificationsEmail(props([item])));
 
-      expect(html).toContain("the string");
-      expect(html).not.toContain("the issue");
+      expect(html).toContain("Sent back by Riley Reviewer");
+      expect(html).toContain("Open the string");
       expect(html).toContain("Use the formal greeting.");
     },
   );
 
-  it.each(["comment", "mentioned"] as const)(
+  it.each(["comment", "comment_resolved", "mentioned"] as const)(
     "names the string of a %s that is about its reader's task",
     async (type) => {
       const item = qaItem({ type, subjectKind: "job", issueTitle: "checkout.cta" });
       const html = await render(IssueInboxNotificationsEmail(props([item])));
 
-      expect(html).toContain("the string");
-      expect(html).not.toContain("the issue");
+      expect(html).toContain("Open the string");
+      expect(html).not.toContain("the query");
     },
   );
 
@@ -116,8 +118,8 @@ describe("issue inbox notifications email strings sent back", () => {
   });
 
   it.each([
-    [1, "1 proposed term waits for your review."],
-    [4, "4 proposed terms wait for your review."],
+    [1, "1 term to review"],
+    [4, "4 terms to review"],
   ])("counts %d glossary terms to review", async (proposalCount, summary) => {
     const item = qaItem({
       type: "glossary_proposals_waiting",
@@ -145,6 +147,15 @@ describe("issue inbox notifications email strings sent back", () => {
     ],
     [{ type: "ai_credit_low" }, "Less than 20% of this workspace's AI credit is left"],
     [{ type: "ai_credit_used_up" }, "This workspace has used all of its AI credit"],
+    [
+      { type: "auto_topup_failed", autoTopupFailure: "monthly_limit" },
+      "Auto top-up reached its monthly limit",
+    ],
+    [{ type: "auto_topup_failed" }, "Couldn't buy more AI credit."],
+    [
+      { type: "plan_change_requested", planFeatureId: "queries-board", actorName: "Lena Fischer" },
+      "Lena Fischer asks for Queries. Open Billing to change your plan.",
+    ],
     [{ type: "webhook_stopped" }, "this webhook was switched off"],
     [{ type: "content_sync_failed" }, "The latest sync failed"],
   ] as const)("says what happened for %j", (item, words) => {
@@ -164,8 +175,8 @@ describe("issue inbox notifications email strings sent back", () => {
       excerpt: "Yes, on the home page.",
     });
     const html = await render(IssueInboxNotificationsEmail(props([item])));
-    expect(html).toContain("answered your query");
-    expect(html).not.toContain("the issue");
+    expect(html).toContain("Riley Reviewer answered your query");
+    expect(html).toContain("Read the answer");
     expect(html).toContain("Yes, on the home page.");
     expect(issueInboxNotificationsPlainText(props([item]))).toContain(
       "Query Is this a greeting?\n- Riley Reviewer answered your query\n",
@@ -176,7 +187,7 @@ describe("issue inbox notifications email strings sent back", () => {
 describe("issue inbox notifications email declined tasks", () => {
   const declined = qaItem({
     type: "job_declined",
-    issueLabel: "Task",
+    issueLabel: "Job",
     issueTitle: "Proofread the cart",
     actorName: "Ana Ruiz",
     errorsChange: null,
@@ -187,12 +198,12 @@ describe("issue inbox notifications email declined tasks", () => {
       props([{ ...declined, excerpt: "On holiday until Monday" }]),
     );
     expect(text).toContain("Proofread the cart");
-    expect(text).toContain("Ana Ruiz declined this task: On holiday until Monday");
+    expect(text).toContain("Ana Ruiz declined this job: On holiday until Monday");
   });
 
   it("asks for someone else when no reason was given", () => {
     expect(issueInboxNotificationsPlainText(props([declined]))).toContain(
-      "Ana Ruiz declined this task. Give it to someone else.",
+      "Ana Ruiz declined this job. Give it to someone else.",
     );
   });
 });
@@ -226,21 +237,21 @@ describe("issue inbox notifications email subject and reader", () => {
   const subjectOf = (...items: EmailNotificationItem[]) => createEmailCopy().subject(items);
 
   it("names what one notification is about, and counts several", () => {
-    expect(subjectOf(task)).toBe("New task: Proofread the cart");
+    expect(subjectOf(task)).toBe("New job for you: Proofread the cart");
     expect(
       subjectOf(qaItem({ type: "sent_back", issueTitle: "checkout.cta", actorName: "Riley" })),
     ).toBe("Riley sent a string back to you: checkout.cta");
-    expect(subjectOf(task, qaItem({}))).toBe("You have 2 unread notifications on Hyperlocalise.");
+    expect(subjectOf(task, qaItem({}))).toBe("2 updates");
   });
 
   it("keeps a long title of several lines to one short line, without cutting a character in two", () => {
     const subject = subjectOf({ ...task, issueTitle: `Is this\r\na greeting? ${"👩‍👩‍👧".repeat(90)}` });
-    expect(subject).toMatch(/^New task: Is this a greeting\? (👩‍👩‍👧)+…$/u);
+    expect(subject).toMatch(/^New job for you: Is this a greeting\? (👩‍👩‍👧)+…$/u);
   });
 
   it("does not read braces or tags in a title as part of the message", () => {
     expect(subjectOf({ ...task, issueTitle: "{count} <b>items</b>" })).toBe(
-      "New task: {count} <b>items</b>",
+      "New job for you: {count} <b>items</b>",
     );
   });
 
@@ -248,10 +259,7 @@ describe("issue inbox notifications email subject and reader", () => {
     const dueAt = "2026-12-28T17:00:00Z";
     const sized = { ...task, wordCount: 1240, dueAt };
     expect(issueInboxNotificationsPlainText(props([sized]))).toContain(
-      "- You have a new task.\n  1,240 words, due Dec 28, 5:00 PM UTC\n",
-    );
-    expect(await render(IssueInboxNotificationsEmail(props([sized])))).toContain(
-      "1,240 words, due Dec 28, 5:00 PM UTC",
+      "- You were given a new job.\n  1,240 words, due Dec 28, 5:00 PM UTC\n",
     );
     const { detail } = createEmailCopy();
     expect(detail({ ...task, wordCount: 1 })).toBe("1 word");
@@ -268,5 +276,89 @@ describe("issue inbox notifications email subject and reader", () => {
     } as const;
     expect(issueInboxNotificationsPlainText(email)).toContain("28. Dez., 18:00 MEZ");
     expect(await render(IssueInboxNotificationsEmail(email))).toContain('lang="de-DE"');
+  });
+});
+
+describe("issue inbox notifications email facts", () => {
+  const now = new Date("2026-12-28T09:00:00Z");
+  const job = qaItem({
+    type: "job_assigned",
+    subjectKind: "job",
+    groupKey: "job:1",
+    issueTitle: "Proofread the cart",
+    projectName: "Online shop",
+    targetLocales: ["fr-FR"],
+    wordCount: 1240,
+    dueAt: "2026-12-29T16:00:00Z",
+    actorName: "Mina Chen",
+  });
+  const htmlOf = async (
+    items: EmailNotificationItem[],
+    more: Partial<IssueInboxNotificationsEmailProps> = {},
+  ) =>
+    (await render(IssueInboxNotificationsEmail({ ...props(items), now, ...more })))
+      .replaceAll("\u202f", " ")
+      .replaceAll("<!-- -->", "");
+
+  it("gives one job its language, project, words, due date and sender", async () => {
+    const html = await htmlOf([job], {
+      reader: { locale: "en", timeZone: "Europe/Paris", hourCycle: "h12" },
+    });
+    for (const words of [
+      "New job",
+      "/flags/fr.png",
+      "French (France)",
+      "Online shop",
+      "1,240",
+      "Tomorrow, Dec 29, 5:00 PM<",
+      "Mina Chen",
+      "Open the job",
+      "because the job was given to you",
+    ]) {
+      expect(html).toContain(words);
+    }
+    expect(html).toContain(`href="${job.actionHref}"`);
+  });
+
+  it("names the zone of a date only for a reader who never picked one", async () => {
+    expect(await htmlOf([job])).toContain("Tomorrow, Dec 29, 4:00 PM UTC");
+  });
+
+  it("counts the languages after the fourth, and shows letters where there is no flag", async () => {
+    const targetLocales = ["ar", "de-DE", "es-ES", "ja-JP", "fr-FR", "it-IT"];
+    const html = await htmlOf([{ ...job, targetLocales }]);
+    expect(html).toContain(">AR</span>");
+    expect(html).toContain("2 more");
+    expect(html).not.toContain("Italian");
+  });
+
+  it("does not claim to know who sent a job from nobody in particular", async () => {
+    expect(await htmlOf([{ ...job, actorName: "Someone" }])).not.toContain("Someone");
+  });
+
+  it("puts what needs the reader first, the late one on top, and says so in the subject", async () => {
+    const at = (id: string, more: Partial<EmailNotificationItem>) =>
+      qaItem({ id, groupKey: id, subjectKind: "job", ...more });
+    const items = [
+      at("done", { type: "job_completed", issueTitle: "Finished job" }),
+      at("back", { type: "sent_back", issueTitle: "checkout.cta" }),
+      at("late", { type: "job_overdue", issueTitle: "Late job", dueAt: "2026-12-27T16:00:00Z" }),
+    ];
+    const html = await htmlOf(items);
+    const order = ["2 things need you, 1 is late", "Late job", "checkout.cta", "Finished job"];
+    const places = order.map((words) => html.lastIndexOf(words));
+    expect(places).toEqual(places.toSorted((a, b) => a - b));
+    expect(places).not.toContain(-1);
+    expect(createEmailCopy().subject(items, now)).toBe(order[0]);
+  });
+
+  it("keeps only the newest update about when a job is due", async () => {
+    const due = { subjectKind: "job", groupKey: "job:1", dueAt: "2026-12-27T16:00:00Z" } as const;
+    const html = await htmlOf([
+      qaItem({ id: "soon", type: "job_due_soon", ...due }),
+      qaItem({ id: "over", type: "job_overdue", ...due }),
+    ]);
+    expect(html).toContain("Overdue");
+    expect(html).not.toContain("Due soon");
   });
 });

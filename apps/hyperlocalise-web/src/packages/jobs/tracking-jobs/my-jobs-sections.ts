@@ -30,6 +30,8 @@ export type SortableJob = {
   dueDate: string | null;
   urgent?: boolean;
   urgentFileCount?: number;
+  /** The job failed, but someone dismissed that or later work replaced it. */
+  failureSettled?: boolean;
   locales: string[];
   /** A task that can't start until the step before it is done. */
   isWaiting: boolean;
@@ -88,7 +90,7 @@ export function isStaleJob(
  * its turn.
  */
 export function classifyMyJob(job: SortableJob, tab: MyJobsTab, now: number): MyJobsIntent {
-  if (isClosedJobStatus(job.status)) return "completed";
+  if (isClosedJobStatus(job.status) || job.failureSettled) return "completed";
   if (ATTENTION_STATUSES.has(job.status)) return "attention";
   if (isStaleJob(job, now)) return "stale";
   if (tab === "assigned" && job.status === "queued" && !job.isWaiting) return "attention";
@@ -192,7 +194,9 @@ export function buildMyJobsSections<T extends SortableJob>(
 
 /** Open jobs that are moving or waiting on someone; idle and finished jobs do not count. */
 export function countActiveJobs(jobs: SortableJob[], now: number) {
-  return jobs.filter((job) => !isClosedJobStatus(job.status) && !isStaleJob(job, now)).length;
+  return jobs.filter(
+    (job) => !isClosedJobStatus(job.status) && !job.failureSettled && !isStaleJob(job, now),
+  ).length;
 }
 
 export function countAttentionJobs(jobs: SortableJob[], tab: MyJobsTab, now: number) {

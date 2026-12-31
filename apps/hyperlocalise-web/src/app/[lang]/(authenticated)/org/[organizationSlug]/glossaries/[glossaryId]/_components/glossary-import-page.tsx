@@ -12,16 +12,18 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { useActiveTmsProvider } from "../../../_hooks/use-active-tms-provider";
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { useQuery } from "@tanstack/react-query";
 import { observer } from "mobx-react-lite";
 import { FormattedMessage, useIntl } from "react-intl";
 
-import { OrgNavLink } from "@/components/app-shell/org-nav-link";
 import { Box } from "@/components/ui/layout/box";
 import { LoadError } from "@/components/ui/load-error";
 import { Skeleton } from "@/components/ui/skeleton";
+import { fetchReportingSent, type SentBytes } from "@/lib/file-storage/fetch-reporting-sent";
+import { useFileProgress } from "@/hooks/use-file-progress";
 import { goSvcErrorMessage } from "@/lib/go-svc/go-svc-error";
 import { useGoSvcClient } from "@/lib/go-svc/use-go-svc-client";
 import type { GlossaryFileFormat } from "@/packages/glossaries/exchanging-terms/glossary-exchange";
@@ -75,7 +77,10 @@ const GlossaryImport = observer(function GlossaryImport({
     retry: false,
   });
 
-  const upload = async (file: File, format: GlossaryFileFormat) => {
+  const offersTms = Boolean(useActiveTmsProvider(organizationSlug).data);
+
+  const { progress, track } = useFileProgress<"file">();
+  const upload = async (file: File, format: GlossaryFileFormat, onSent: SentBytes) => {
     try {
       const { reportId, upload } = await client.glossary.importUpload(
         organizationSlug,
@@ -91,7 +96,11 @@ const GlossaryImport = observer(function GlossaryImport({
       for (const [name, values] of Object.entries(upload.headers)) {
         headers.set(name, values.join(","));
       }
-      const response = await fetch(upload.url, { method: upload.method, headers, body: file });
+      const response = await fetchReportingSent(onSent)(upload.url, {
+        method: upload.method,
+        headers,
+        body: file,
+      });
       if (!response.ok) throw new Error(intl.formatMessage(messages.uploadFailed));
       const inspection = await client.glossary.importInspect(
         organizationSlug,
@@ -162,8 +171,8 @@ const GlossaryImport = observer(function GlossaryImport({
       store={store}
       glossaryName={glossary.name}
       conceptCount={conceptCountQuery.data?.total ?? 0}
-      backLink={<OrgNavLink href={glossaryHref} />}
       canManage={canManage}
+      offersTms={offersTms}
       tmsGlossaries={
         tms && { provider: tms.connection?.displayName ?? null, glossaries: tms.glossaries }
       }
@@ -173,7 +182,8 @@ const GlossaryImport = observer(function GlossaryImport({
           : undefined
       }
       onRetryTms={() => void tmsQuery.refetch()}
-      onUpload={upload}
+      uploadProgress={progress.get("file")}
+      onUpload={(file, format) => track("file", (onSent) => upload(file, format, onSent))}
       onPreview={async () => {
         try {
           const { reportId } = await startPreview();

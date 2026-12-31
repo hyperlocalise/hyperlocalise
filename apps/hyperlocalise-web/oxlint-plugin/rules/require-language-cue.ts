@@ -57,7 +57,11 @@ export default defineRule({
       JSXExpressionContainer(node) {
         const parent = node.parent.type;
         if (parent !== "JSXElement" && parent !== "JSXFragment") return;
-        const expression = node.expression as unknown as Node;
+        let expression = node.expression as unknown as Node;
+        // `{job.targetLocale ?? <NoValue />}` shows the code when there is one.
+        if (expression.type === "LogicalExpression" && expression.operator !== "&&") {
+          expression = expression.left as Node;
+        }
         const component =
           node.parent.type === "JSXElement" ? node.parent.openingElement.name : null;
         // A chip takes only text, and has the flag in its `icon`.
@@ -99,6 +103,14 @@ export default defineRule({
       },
       CallExpression(node) {
         const callee = node.callee as unknown as Node;
+        const [list] = node.arguments;
+        const listed = list ? lastName(list as unknown as Node) : null;
+        if (lastName(callee) === "formatList" && listed && SEVERAL_LOCALES.test(listed)) {
+          context.report({
+            node,
+            message: `Codes in a row are hard to tell apart. Show LanguageList from ${COMPONENT}, or formatLocaleNameList where only text fits.`,
+          });
+        }
         if (callee.type !== "MemberExpression" || lastName(callee) !== "join") return;
         const name = lastName(callee.object as Node);
         const [separator] = node.arguments;

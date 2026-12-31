@@ -14,7 +14,8 @@ import "dotenv/config";
 
 import { randomUUID } from "node:crypto";
 
-import { eq } from "drizzle-orm";
+import { MockLanguageModelV3 } from "ai/test";
+import { eq, sql } from "drizzle-orm";
 import { beforeAll, beforeEach, describe, expect, it, vi } from "vite-plus/test";
 
 const {
@@ -65,15 +66,21 @@ vi.mock("@/lib/go-svc/go-svc-server-client", () => ({
 
 import { createAuthTestFixture } from "@/api/test-auth.fixture";
 import * as agentRuntimeUsage from "@/lib/billing/agent-runtime-usage";
+import * as aiFeatures from "@/lib/billing/ai-features";
 import { db, schema } from "@/lib/database/client";
+import { err } from "@/lib/primitives/result/results";
 import { GoSvcClientError } from "@/lib/go-svc/go-svc-request";
 import { uniqueTestProjectIdentifier } from "@/lib/projects/issue-identifier/test-project-identifier";
 import { hyperlocaliseManagedGatewayModelId } from "@/lib/providers/language-model";
+import { hyperlocaliseProofreadingModelId } from "@/lib/providers/managed-model-ids";
+import * as organizationLanguageModel from "@/lib/providers/organization-language-model";
 import { ensureDefaultWorkspaceTeam } from "@/lib/teams/default-workspace-team";
 import type { TranslationQaScanQueue } from "@/lib/workflow/types";
 
-import { DEFAULT_QA_POLICY } from "@/packages/qa/setting-checks/qa-policy";
+import { DEFAULT_QA_POLICY, type QaCheckPolicy } from "@/packages/qa/setting-checks/qa-policy";
 import { DEFAULT_QA_SCORING_POLICY } from "@/packages/qa/setting-checks/qa-scoring";
+import type { GrammarGenerate, GrammarModelOutput } from "./grammar-check";
+import { markTranslationQaScanIncomplete } from "./qa-scan-progress";
 import type { QeDecide, QeVisualContext } from "./quality-decision";
 import type { QeGenerate } from "./quality-estimation";
 import type { TranslationQaScanScope } from "./types";
@@ -231,6 +238,174 @@ describe("custom checks in a scan", () => {
       { ...finding, targetLocale: "de-DE", severity: "warning" },
       { ...finding, targetLocale: "fr-FR", severity: "error" },
     ]);
+  });
+});
+
+describe("unedited memory matches in a scan", () => {
+  const SOURCE = "Delete these files";
+  const TEXT = "Supprimer le fichier";
+
+  type StoredString = {
+    key: string;
+    sourceText?: string;
+    text?: string;
+    locale?: string;
+    origin?: "machine" | "memory" | "human";
+    pluralCategory?: string;
+  };
+  type StoredEntry = Partial<typeof schema.memoryEntries.$inferInsert> & { ofProject?: boolean };
+
+  async function scan(input: {
+    strings: StoredString[];
+    entries: StoredEntry[];
+    memory?: Partial<typeof schema.memories.$inferInsert>;
+    matchPenalty?: number;
+  }) {
+    const { organization, user } = await authFixture.createLocalWorkosIdentity();
+    const team = await ensureDefaultWorkspaceTeam(organization.id);
+    const project = await insertProject({
+      organizationId: organization.id,
+      userId: user.id,
+      teamId: team.id,
+      source: "native",
+    });
+    const targetLocales = ["fr-FR", "de-DE"];
+    await db
+      .update(schema.projects)
+      .set({
+        targetLocales,
+        qaCheckPolicy: {
+          ...DEFAULT_QA_POLICY,
+          not_localized: { enabled: false, severity: "error" },
+          unedited_match: {
+            enabled: true,
+            severity: "warning",
+            locales: { "de-de": { enabled: false, severity: "warning" } },
+          },
+        },
+      })
+      .where(eq(schema.projects.id, project.id));
+    for (const { key, sourceText = SOURCE, text = TEXT, locale, ...rest } of input.strings) {
+      const [row] = await db
+        .insert(schema.projectTranslationKeys)
+        .values({
+          organizationId: organization.id,
+          projectId: project.id,
+          key,
+          sourceText,
+          normalizedSourceText: sourceText.toLowerCase(),
+          ...(rest.pluralCategory ? { pluralCategory: rest.pluralCategory } : {}),
+        })
+        .returning();
+      await db.insert(schema.projectTranslations).values({
+        organizationId: organization.id,
+        projectId: project.id,
+        translationKeyId: row!.id,
+        targetLocale: locale ?? "fr-FR",
+        text,
+        origin: rest.origin ?? "human",
+      });
+    }
+    const [memory] = await db
+      .insert(schema.memories)
+      .values({ organizationId: organization.id, name: "Memory", ...input.memory })
+      .returning();
+    await db.insert(schema.projectMemories).values({
+      organizationId: organization.id,
+      projectId: project.id,
+      memoryId: memory!.id,
+      matchPenalty: input.matchPenalty ?? 0,
+    });
+    for (const { ofProject, ...entry } of input.entries) {
+      const sourceText = entry.sourceText ?? "Delete this file";
+      await db.insert(schema.memoryEntries).values({
+        memoryId: memory!.id,
+        sourceLocale: "en-US",
+        targetLocale: "fr-FR",
+        targetText: TEXT,
+        metadata: ofProject ? { projectId: project.id } : {},
+        ...entry,
+        sourceText,
+        normalizedSourceText: sourceText,
+      });
+    }
+
+    const claimed = await claimTranslationQaRun({
+      organizationId: organization.id,
+      projectId: project.id,
+      trigger: "manual",
+      createdByUserId: user.id,
+    });
+    if (!claimed.ok) throw new Error("expected claimed run");
+    await scanTranslationQaPage({
+      runId: claimed.runId,
+      organizationId: organization.id,
+      projectId: project.id,
+      afterKeyId: null,
+    });
+    return db
+      .select({
+        key: schema.translationQaFindings.key,
+        targetLocale: schema.translationQaFindings.targetLocale,
+        checkType: schema.translationQaFindings.checkType,
+        severity: schema.translationQaFindings.severity,
+        message: schema.translationQaFindings.message,
+      })
+      .from(schema.translationQaFindings)
+      .where(eq(schema.translationQaFindings.runId, claimed.runId));
+  }
+
+  it("reports only the string that still has the match's own translation", async () => {
+    const findings = await scan({
+      strings: [
+        { key: "copied", origin: "memory" },
+        { key: "edited", text: "Supprimer les fichiers" },
+        { key: "ai", origin: "machine" },
+        { key: "form", pluralCategory: "few" },
+        { key: "same.source", sourceText: "Delete This File" },
+        // The check is off in German.
+        { key: "german", locale: "de-DE" },
+      ],
+      entries: [{ sourceText: "Delete a file or a folder" }, {}, { targetLocale: "de-DE" }],
+    });
+    expect(findings).toEqual([
+      {
+        key: "copied",
+        targetLocale: "fr-FR",
+        checkType: "unedited_match",
+        severity: "warning",
+        message: expect.stringMatching(/“Delete this file” \(\d\d%\)/),
+      },
+    ]);
+  });
+
+  it.each<[string, Omit<Parameters<typeof scan>[0], "strings">]>([
+    ["is pending review", { entries: [{ reviewStatus: "pending" }] }],
+    ["is for another language", { entries: [{ targetLocale: "fr-CA" }] }],
+    ["is under the memory's lowest score", { entries: [{}], memory: { suggestionMinScore: 95 } }],
+    ["scores too low after the project's penalty", { entries: [{}], matchPenalty: 50 }],
+    ["is in an archived memory", { entries: [{}], memory: { status: "archived" } }],
+  ])("leaves out a match that %s", async (_, input) => {
+    expect(await scan({ strings: [{ key: "copied" }], ...input })).toEqual([]);
+  });
+
+  it("is quiet when the memory has the same translation for this very source", async () => {
+    const strings = [{ key: "copied" }];
+    expect(await scan({ strings, entries: [{}, { sourceText: SOURCE }] })).toEqual([]);
+  });
+
+  it("still reports an approved string, whose own entry came after the match", async () => {
+    const older = new Date("2026-01-01T00:00:00Z");
+    const newer = new Date("2026-01-02T00:00:00Z");
+    const own = { sourceText: SOURCE, ofProject: true };
+    const strings = [{ key: "copied" }];
+    const entries = (match: Date, approved: Date) => [
+      { createdAt: match },
+      { ...own, createdAt: approved },
+    ];
+    expect(await scan({ strings, entries: entries(older, newer) })).toHaveLength(1);
+    // The string came first, so the other one took its translation.
+    expect(await scan({ strings, entries: entries(newer, older) })).toEqual([]);
   });
 });
 
@@ -2683,6 +2858,135 @@ describe("quality estimation", () => {
     expect(olderRow?.status).toBe("open");
   });
 
+  it("does not call a model without AI credit, and keeps earlier estimates and findings", async () => {
+    const { organization, project, runId, keyId } = await setUpEstimatedProject();
+    const input = { runId, organizationId: organization.id, projectId: project.id };
+    await estimateTranslationQaQualityPage({
+      ...input,
+      afterTranslationId: null,
+      generate: scoringModel(),
+    });
+    await completeTranslationQaScan(input);
+    await db
+      .update(schema.projectTranslations)
+      .set({ text: "Nehmen Sie heute 3 Tabletten" })
+      .where(eq(schema.projectTranslations.translationKeyId, keyId("dose")));
+    const next = await claimTranslationQaRun({
+      organizationId: organization.id,
+      projectId: project.id,
+      trigger: "manual",
+    });
+    if (!next.ok) throw new Error("expected claimed run");
+
+    const allowed = vi
+      .spyOn(aiFeatures, "ensureAiFeaturesAllowed")
+      .mockResolvedValue(err({ code: "ai_credit_exhausted", message: "No AI credit left" }));
+    const generate = scoringModel();
+    const decide = vi.fn<QeDecide>();
+    try {
+      await estimateTranslationQaQualityPage({
+        ...input,
+        runId: next.runId,
+        afterTranslationId: null,
+        generate,
+        decide,
+      });
+    } finally {
+      allowed.mockRestore();
+    }
+    await completeTranslationQaScan({ ...input, runId: next.runId });
+
+    expect(generate).not.toHaveBeenCalled();
+    expect(decide).not.toHaveBeenCalled();
+    const [completed] = await db
+      .select({
+        status: schema.translationQaRuns.status,
+        summary: schema.translationQaRuns.summary,
+      })
+      .from(schema.translationQaRuns)
+      .where(eq(schema.translationQaRuns.id, next.runId));
+    expect(completed).toMatchObject({
+      status: "succeeded",
+      summary: { estimationIncomplete: true, estimation: { segmentCount: 2, estimatedCount: 1 } },
+    });
+    const older = await db
+      .select({ status: schema.translationQaFindings.status })
+      .from(schema.translationQaFindings)
+      .where(eq(schema.translationQaFindings.runId, runId));
+    expect(older).toEqual([{ status: "open" }]);
+  });
+
+  it("does not check AI credit when every estimate is still valid", async () => {
+    const { organization, project, runId } = await setUpEstimatedProject();
+    const page = {
+      runId,
+      organizationId: organization.id,
+      projectId: project.id,
+      afterTranslationId: null,
+    };
+    await estimateTranslationQaQualityPage({ ...page, generate: scoringModel() });
+    const allowed = vi.spyOn(aiFeatures, "ensureAiFeaturesAllowed");
+    try {
+      await estimateTranslationQaQualityPage({ ...page, generate: scoringModel() });
+      expect(allowed).not.toHaveBeenCalled();
+    } finally {
+      allowed.mockRestore();
+    }
+  });
+
+  it.each([
+    { code: "ai_credit_exhausted" as const, asked: 1 },
+    { code: "ai_features_required" as const, asked: 0 },
+  ])("asks the workspace's own model $asked times after $code", async ({ code, asked }) => {
+    const { organization, project, runId } = await setUpEstimatedProject();
+    const model = new MockLanguageModelV3({
+      doGenerate: async ({ prompt }) => {
+        const text = prompt.flatMap(({ content }) =>
+          typeof content === "string"
+            ? [content]
+            : content.flatMap((part) => (part.type === "text" ? [part.text] : [])),
+        );
+        const answer = await scoringModel()({ prompt: text.join("") });
+        return {
+          content: [{ type: "text", text: JSON.stringify(answer) }],
+          finishReason: { unified: "stop", raw: undefined },
+          usage: {
+            inputTokens: { total: 4, noCache: 4, cacheRead: undefined, cacheWrite: undefined },
+            outputTokens: { total: 2, text: 2, reasoning: undefined },
+          },
+          warnings: [],
+        };
+      },
+    });
+    const resolved = vi
+      .spyOn(organizationLanguageModel, "resolveHyperlocaliseAgentLanguageModel")
+      .mockResolvedValue({ model, modelId: "openai/own-model", source: "openai" });
+    const allowed = vi
+      .spyOn(aiFeatures, "ensureAiFeaturesAllowed")
+      .mockResolvedValue(err({ code, message: "Refused" }));
+    const decide = vi.fn<QeDecide>();
+    try {
+      await estimateTranslationQaQualityPage({
+        runId,
+        organizationId: organization.id,
+        projectId: project.id,
+        afterTranslationId: null,
+        decide,
+      });
+    } finally {
+      resolved.mockRestore();
+      allowed.mockRestore();
+    }
+    // The classifier always runs on our gateway, so it would spend AI credit.
+    expect(decide).not.toHaveBeenCalled();
+    expect(model.doGenerateCalls).toHaveLength(asked);
+    const [run] = await db
+      .select({ summary: schema.translationQaRuns.summary })
+      .from(schema.translationQaRuns)
+      .where(eq(schema.translationQaRuns.id, runId));
+    expect(run?.summary.estimationIncomplete ?? false).toBe(asked === 0);
+  });
+
   it("does nothing when the check is off", async () => {
     const { organization, project, runId } = await setUpEstimatedProject();
     await db
@@ -2723,6 +3027,7 @@ describe("quality estimation", () => {
       expect(track).toHaveBeenCalledWith({
         organizationId: organization.id,
         source: "translation_qa_quality_estimate",
+        lineItemId: "ai.check.tokens",
         tokenUsage: usage,
         modelId: hyperlocaliseManagedGatewayModelId,
         credentialSource: "gateway",
@@ -3051,5 +3356,479 @@ describe("quality estimation", () => {
     } finally {
       track.mockRestore();
     }
+  });
+
+  describe("grammar", () => {
+    const wrongArticle: Omit<GrammarModelOutput["mistakes"][number], "id"> = {
+      kind: "grammar",
+      text: "3 Tabletten",
+      suggestion: "3 Tablette",
+      explanation: "Number.",
+    };
+
+    /** Reports `mistake` in every string that has its words. */
+    function grammarModel(...mistakes: (typeof wrongArticle)[]) {
+      return vi.fn<GrammarGenerate>(async ({ prompt }) => {
+        const groups = JSON.parse(prompt.slice(prompt.lastIndexOf("\n\n") + 2)) as Array<{
+          strings: Array<{ id: number; translation: string }>;
+        }>;
+        return {
+          mistakes: groups
+            .flatMap(({ strings }) => strings)
+            .flatMap(({ id, translation }) =>
+              (mistakes.length > 0 ? mistakes : [wrongArticle])
+                .filter((mistake) => translation.includes(mistake.text))
+                .map((mistake) => ({ id, ...mistake })),
+            ),
+        };
+      });
+    }
+
+    async function setUpGrammar(policy: Partial<QaCheckPolicy> = {}) {
+      const setUp = await setUpEstimatedProject();
+      const checkPolicy: QaCheckPolicy = {
+        ...DEFAULT_QA_POLICY,
+        grammar: { enabled: true, severity: "warning" },
+        ...policy,
+      };
+      await db
+        .update(schema.projects)
+        .set({ qaCheckPolicy: checkPolicy })
+        .where(eq(schema.projects.id, setUp.project.id));
+      await db
+        .update(schema.translationQaRuns)
+        .set({ checkPolicy })
+        .where(eq(schema.translationQaRuns.id, setUp.runId));
+      const input = {
+        runId: setUp.runId,
+        organizationId: setUp.organization.id,
+        projectId: setUp.project.id,
+      };
+      return { ...setUp, input, page: { ...input, afterTranslationId: null } };
+    }
+
+    const findingsOf = (runId: string) =>
+      db
+        .select()
+        .from(schema.translationQaFindings)
+        .where(eq(schema.translationQaFindings.runId, runId));
+    const summaryOf = async (runId: string) =>
+      (
+        await db
+          .select({ summary: schema.translationQaRuns.summary })
+          .from(schema.translationQaRuns)
+          .where(eq(schema.translationQaRuns.id, runId))
+      )[0]!.summary;
+
+    async function startNextRun(input: { organizationId: string; projectId: string }) {
+      const claimed = await claimTranslationQaRun({
+        ...input,
+        trigger: "manual",
+        createdByUserId: null,
+      });
+      if (!claimed.ok) throw new Error("expected claimed run");
+      return claimed.runId;
+    }
+
+    it("reports the wrong words with a fix, without estimating the quality", async () => {
+      const { page, runId, keyId } = await setUpGrammar();
+      const generate = scoringModel();
+      const generateGrammar = grammarModel();
+      await expect(
+        estimateTranslationQaQualityPage({ ...page, generate, generateGrammar }),
+      ).resolves.toEqual({ done: true });
+
+      expect(generate).not.toHaveBeenCalled();
+      expect(generateGrammar).toHaveBeenCalledTimes(1);
+      // One word has no grammar to check, so it is not paid for.
+      expect(generateGrammar.mock.calls[0]![0].prompt).not.toContain("Speichern");
+      expect(await findingsOf(runId)).toEqual([
+        expect.objectContaining({
+          translationKeyId: keyId("dose"),
+          checkType: "grammar",
+          severity: "warning",
+          origin: "ai",
+          message: "Number. Suggestion: 3 Tablette",
+          relatedTokens: ["3 Tabletten", "3 Tablette"],
+          mqmDimension: "linguistic_conventions",
+          mqmSubcategory: "grammar",
+          mqmSeverity: null,
+          spanStart: 19,
+          spanEnd: 30,
+        }),
+      ]);
+      expect(await summaryOf(runId)).not.toHaveProperty("grammarIncomplete");
+    });
+
+    it("asks again only about strings that changed", async () => {
+      const { input, page, keyId } = await setUpGrammar();
+      await estimateTranslationQaQualityPage({ ...page, generateGrammar: grammarModel() });
+      await completeTranslationQaScan(input);
+
+      const secondRun = await startNextRun(input);
+      const unchanged = grammarModel();
+      await estimateTranslationQaQualityPage({
+        ...page,
+        runId: secondRun,
+        generateGrammar: unchanged,
+      });
+      expect(unchanged).not.toHaveBeenCalled();
+      expect(await findingsOf(secondRun)).toHaveLength(1);
+      await completeTranslationQaScan({ ...input, runId: secondRun });
+
+      await db
+        .update(schema.projectTranslations)
+        .set({ text: "Nehmen Sie täglich 2 Tabletten" })
+        .where(eq(schema.projectTranslations.translationKeyId, keyId("dose")));
+      const thirdRun = await startNextRun(input);
+      const changed = grammarModel();
+      await estimateTranslationQaQualityPage({
+        ...page,
+        runId: thirdRun,
+        generateGrammar: changed,
+      });
+      expect(changed).toHaveBeenCalledTimes(1);
+      await completeTranslationQaScan({ ...input, runId: thirdRun });
+      const statuses = (await findingsOf(secondRun)).map(({ status }) => status);
+      expect(statuses).toEqual(["resolved"]);
+    });
+
+    it("does not report a word that the spelling check flagged", async () => {
+      const { organization, project, page, runId, keyId } = await setUpGrammar();
+      const [dose] = await db
+        .select({ id: schema.projectTranslations.id })
+        .from(schema.projectTranslations)
+        .where(eq(schema.projectTranslations.translationKeyId, keyId("dose")));
+      await db.insert(schema.translationQaFindings).values({
+        runId,
+        organizationId: organization.id,
+        projectId: project.id,
+        translationKeyId: keyId("dose"),
+        translationId: dose!.id,
+        key: "dose",
+        targetLocale: "de-DE",
+        checkType: "spelling",
+        severity: "warning",
+        category: "spelling",
+        message: "Misspelled",
+        relatedTokens: ["Tabletten", "Tablette"],
+        sourceText: "Take 2 tablets daily",
+        targetText: "Nehmen Sie täglich 3 Tabletten",
+      });
+      await estimateTranslationQaQualityPage({ ...page, generateGrammar: grammarModel() });
+      expect((await findingsOf(runId)).map(({ checkType }) => checkType)).toEqual(["spelling"]);
+    });
+
+    describe("spelling in Japanese", () => {
+      const text = "お客様の以見を入力してください";
+      const wrongKanji = {
+        kind: "spelling" as const,
+        text: "以見",
+        suggestion: "意見",
+        explanation: "Wrong kanji.",
+      };
+
+      async function setUpJapanese(policy: Partial<QaCheckPolicy> = {}) {
+        const setUp = await setUpGrammar({
+          spelling: { enabled: true, severity: "warning", ai: true },
+          ...policy,
+        });
+        await db
+          .update(schema.projects)
+          .set({ targetLocales: ["ja-JP"] })
+          .where(eq(schema.projects.id, setUp.project.id));
+        await db
+          .update(schema.projectTranslations)
+          .set({ targetLocale: "ja-JP", text })
+          .where(eq(schema.projectTranslations.translationKeyId, setUp.keyId("dose")));
+        // The spellchecker says that it has no dictionary for the language.
+        const skipSpelling = (runId: string) =>
+          db
+            .update(schema.translationQaRuns)
+            .set({
+              summary: sql`jsonb_set(${schema.translationQaRuns.summary}, '{skippedChecksByLocale}', '{"ja-JP":["spelling"]}')`,
+            })
+            .where(eq(schema.translationQaRuns.id, runId));
+        await skipSpelling(setUp.runId);
+        return { ...setUp, skipSpelling };
+      }
+
+      it("reports a wrong character as spelling, and no longer says it was skipped", async () => {
+        const { page, runId } = await setUpJapanese({
+          spelling: { enabled: true, severity: "error", ai: true },
+        });
+        await estimateTranslationQaQualityPage({
+          ...page,
+          generateGrammar: grammarModel(wrongKanji),
+        });
+        expect(await findingsOf(runId)).toEqual([
+          expect.objectContaining({
+            checkType: "spelling",
+            severity: "error",
+            category: "spelling",
+            origin: "ai",
+            message: "Wrong kanji. Suggestion: 意見",
+            relatedTokens: ["以見", "意見"],
+            mqmSubcategory: "spelling",
+          }),
+        ]);
+        expect((await summaryOf(runId)).skippedChecksByLocale).toEqual({});
+      });
+
+      it("closes a finding once the character is corrected, but not when the model fails", async () => {
+        const { input, page, runId, keyId, skipSpelling } = await setUpJapanese();
+        await estimateTranslationQaQualityPage({
+          ...page,
+          generateGrammar: grammarModel(wrongKanji),
+        });
+        await completeTranslationQaScan(input);
+        await db
+          .update(schema.projectTranslations)
+          .set({ text: text.replace("以見", "意見") })
+          .where(eq(schema.projectTranslations.translationKeyId, keyId("dose")));
+
+        const scan = async (generateGrammar: GrammarGenerate) => {
+          const nextRun = await startNextRun(input);
+          await skipSpelling(nextRun);
+          await estimateTranslationQaQualityPage({ ...page, runId: nextRun, generateGrammar });
+          await completeTranslationQaScan({ ...input, runId: nextRun });
+          const [finding] = await findingsOf(runId);
+          const { skippedChecksByLocale } = await summaryOf(nextRun);
+          return { status: finding!.status, skippedChecksByLocale };
+        };
+        expect(await scan(vi.fn().mockRejectedValue(new Error("model down")))).toEqual({
+          status: "open",
+          skippedChecksByLocale: { "ja-JP": ["spelling"] },
+        });
+        expect(await scan(grammarModel(wrongKanji))).toEqual({
+          status: "resolved",
+          skippedChecksByLocale: {},
+        });
+      });
+
+      it("does not need the grammar check, and then reports no grammar", async () => {
+        const { page, runId } = await setUpJapanese({
+          grammar: { enabled: false, severity: "warning" },
+        });
+        await estimateTranslationQaQualityPage({
+          ...page,
+          generateGrammar: grammarModel(wrongKanji, {
+            ...wrongKanji,
+            kind: "grammar",
+            text: "入力し",
+            suggestion: "ご入力",
+          }),
+        });
+        expect((await findingsOf(runId)).map((finding) => finding.checkType)).toEqual(["spelling"]);
+        expect((await summaryOf(runId)).skippedChecksByLocale).toEqual({});
+      });
+
+      it.each([
+        ["AI may not read it", { enabled: true, severity: "warning", ai: false }],
+        ["the project never chose AI", { enabled: true, severity: "warning" }],
+        ["the spelling check is off", { enabled: false, severity: "warning", ai: true }],
+      ] as const)("reports no spelling when %s", async (_name, spelling) => {
+        const { page, runId } = await setUpJapanese({ spelling });
+        await estimateTranslationQaQualityPage({
+          ...page,
+          generateGrammar: grammarModel(wrongKanji),
+        });
+        expect(await findingsOf(runId)).toEqual([]);
+        expect((await summaryOf(runId)).skippedChecksByLocale).toEqual({ "ja-JP": ["spelling"] });
+      });
+
+      it("asks nothing when neither is on", async () => {
+        const { page } = await setUpJapanese({
+          grammar: { enabled: false, severity: "warning" },
+          spelling: { enabled: true, severity: "warning", ai: false },
+        });
+        const generateGrammar = grammarModel(wrongKanji);
+        await estimateTranslationQaQualityPage({ ...page, generateGrammar });
+        expect(generateGrammar).not.toHaveBeenCalled();
+      });
+
+      it("accepts a word of the project's dictionary that the characters are part of", async () => {
+        const { organization, project, page, runId } = await setUpJapanese();
+        const [library] = await db
+          .insert(schema.spellcheckDictionaries)
+          .values({ organizationId: organization.id, name: "Names", status: "active" })
+          .returning();
+        await db.insert(schema.spellcheckDictionaryWords).values({
+          dictionaryId: library!.id,
+          locale: "ja-JP",
+          word: "客様の以見",
+          wordNormalized: "客様の以見",
+        });
+        await db.insert(schema.projectSpellcheckDictionaries).values({
+          organizationId: organization.id,
+          projectId: project.id,
+          dictionaryId: library!.id,
+          priority: 0,
+        });
+        await estimateTranslationQaQualityPage({
+          ...page,
+          generateGrammar: grammarModel(wrongKanji),
+        });
+        expect(await findingsOf(runId)).toEqual([]);
+      });
+    });
+
+    it("leaves a shared mistake out of the quality estimate, and keeps its other errors", async () => {
+      const { page, runId } = await setUpGrammar({
+        quality_estimate: { enabled: true, severity: "error" },
+      });
+      const generate = vi.fn<QeGenerate>(async ({ prompt }) => {
+        const rows = JSON.parse(prompt.slice(prompt.lastIndexOf("\n\n") + 2)) as Array<{
+          id: string;
+          translation: string;
+        }>;
+        const error = { severity: "minor" as const, explanation: "Wrong." };
+        return {
+          segments: rows.map((row) => ({
+            id: row.id,
+            score: 40,
+            reason: "Checked.",
+            errors: row.translation.includes("Tabletten")
+              ? [
+                  {
+                    ...error,
+                    text: "Tabletten",
+                    dimension: "linguistic_conventions" as const,
+                    subcategory: "grammar",
+                  },
+                  {
+                    ...error,
+                    text: "3 Tabletten",
+                    dimension: "accuracy" as const,
+                    subcategory: "mistranslation",
+                  },
+                ]
+              : [],
+          })),
+        };
+      });
+      await estimateTranslationQaQualityPage({
+        ...page,
+        generate,
+        generateGrammar: grammarModel(),
+      });
+      const dose = (await findingsOf(runId)).filter(({ key }) => key === "dose");
+      expect(dose.map(({ checkType, mqmDimension }) => [checkType, mqmDimension])).toEqual(
+        expect.arrayContaining([
+          ["grammar", "linguistic_conventions"],
+          ["quality_estimate", "accuracy"],
+        ]),
+      );
+      expect(dose).toHaveLength(2);
+    });
+
+    it("runs each check only for the languages that have it on", async () => {
+      const { page, runId } = await setUpGrammar({
+        grammar: {
+          enabled: true,
+          severity: "warning",
+          locales: { "de-de": { enabled: false, severity: "warning" } },
+        },
+        quality_estimate: { enabled: true, severity: "error" },
+      });
+      const generateGrammar = grammarModel();
+      await estimateTranslationQaQualityPage({
+        ...page,
+        generate: scoringModel(),
+        generateGrammar,
+      });
+      expect(generateGrammar).not.toHaveBeenCalled();
+      expect((await findingsOf(runId)).map(({ checkType }) => checkType)).toEqual([
+        "quality_estimate",
+      ]);
+    });
+
+    it("publishes with a note and keeps older findings when the model fails", async () => {
+      const { input, page, runId, keyId } = await setUpGrammar();
+      await estimateTranslationQaQualityPage({ ...page, generateGrammar: grammarModel() });
+      await completeTranslationQaScan(input);
+      await db
+        .update(schema.projectTranslations)
+        .set({ text: "Nehmen Sie täglich 3 Tabletten ein" })
+        .where(eq(schema.projectTranslations.translationKeyId, keyId("dose")));
+
+      const nextRun = await startNextRun(input);
+      await estimateTranslationQaQualityPage({
+        ...page,
+        runId: nextRun,
+        generateGrammar: vi.fn<GrammarGenerate>().mockRejectedValue(new Error("model down")),
+      });
+      await completeTranslationQaScan({ ...input, runId: nextRun });
+      expect(await summaryOf(nextRun)).toMatchObject({ grammarIncomplete: true });
+      expect((await findingsOf(runId)).map(({ status }) => status)).toEqual(["open"]);
+    });
+
+    it("does not call the model when AI is switched off", async () => {
+      const { project, page, runId } = await setUpGrammar();
+      await db
+        .update(schema.projects)
+        .set({ aiDisabled: true })
+        .where(eq(schema.projects.id, project.id));
+      const generateGrammar = grammarModel();
+      await expect(estimateTranslationQaQualityPage({ ...page, generateGrammar })).resolves.toEqual(
+        { done: true },
+      );
+      expect(generateGrammar).not.toHaveBeenCalled();
+      expect(await summaryOf(runId)).toMatchObject({ grammarIncomplete: true });
+    });
+
+    it("does not call the model without AI credit", async () => {
+      const { page, runId } = await setUpGrammar();
+      const allowed = vi
+        .spyOn(aiFeatures, "ensureAiFeaturesAllowed")
+        .mockResolvedValue(err({ code: "ai_credit_exhausted", message: "No AI credit left" }));
+      const generateGrammar = grammarModel();
+      try {
+        await estimateTranslationQaQualityPage({ ...page, generateGrammar });
+      } finally {
+        allowed.mockRestore();
+      }
+      expect(generateGrammar).not.toHaveBeenCalled();
+      expect(await summaryOf(runId)).toMatchObject({ grammarIncomplete: true });
+    });
+
+    it("bills the tokens to the workspace's AI credit", async () => {
+      const track = vi
+        .spyOn(agentRuntimeUsage, "trackAiCallTokenUsage")
+        .mockResolvedValue(undefined);
+      const { organization, project, page } = await setUpGrammar();
+      const usage = { inputTokens: 40, outputTokens: 12, totalTokens: 52 };
+      try {
+        await estimateTranslationQaQualityPage({
+          ...page,
+          generateGrammar: async ({ onUsage }) => {
+            onUsage?.(usage);
+            return { mistakes: [] };
+          },
+        });
+        expect(track).toHaveBeenCalledWith({
+          organizationId: organization.id,
+          source: "translation_qa_grammar",
+          lineItemId: "ai.check.tokens",
+          tokenUsage: usage,
+          modelId: hyperlocaliseProofreadingModelId,
+          credentialSource: "gateway",
+          projectId: project.id,
+        });
+      } finally {
+        track.mockRestore();
+      }
+    });
+
+    it("records only the parts that the scan has on when the model steps give up", async () => {
+      const { runId } = await setUpGrammar();
+      await markTranslationQaScanIncomplete({
+        runId,
+        flags: { estimationIncomplete: true, grammarIncomplete: true, carryIncomplete: true },
+      });
+      const summary = await summaryOf(runId);
+      expect(summary).toMatchObject({ grammarIncomplete: true, carryIncomplete: true });
+      expect(summary).not.toHaveProperty("estimationIncomplete");
+    });
   });
 });

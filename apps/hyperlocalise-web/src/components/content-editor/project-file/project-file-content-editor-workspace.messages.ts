@@ -51,11 +51,23 @@ export const projectFileCatWorkspaceMessages = defineMessages({
     description:
       "Above the string list, when none of the ticked rows can have tags. The reason follows",
   },
-  noTaskStringsTitle: {
-    defaultMessage: "Couldn't create the task",
-    id: "UQ45ZKC1gq",
+  noLimitStringsTitle: {
+    defaultMessage: "Couldn't set a character limit",
+    id: "lEJPeeyo52",
     description:
-      "Above the string list, when none of the ticked rows can be in a task. The reason follows",
+      "Above the string list, when none of the ticked rows can have a character limit. The reason follows",
+  },
+  noCommentStringsTitle: {
+    defaultMessage: "Couldn't delete comments",
+    id: "Eg8aD9YDHJ",
+    description:
+      "Above the string list, when none of the ticked rows is a string whose comments can be deleted. The reason follows",
+  },
+  noTaskStringsTitle: {
+    defaultMessage: "Couldn't create the job",
+    id: "rA6971DynL",
+    description:
+      "Above the string list, when none of the ticked rows can be in a job. The reason follows",
   },
   linkedStringNotOpened: {
     defaultMessage: "Couldn't open the linked string",
@@ -64,8 +76,8 @@ export const projectFileCatWorkspaceMessages = defineMessages({
       "Above the string list, after opening a link to a string that is not in the file. The reason follows",
   },
   documentSegmentsNotUpdated: {
-    defaultMessage: "Couldn't update the segments",
-    id: "/ZD/GNRvwG",
+    defaultMessage: "Couldn't update the strings",
+    id: "KDOqWmU0S+",
     description:
       "After an edited document was saved but its text could not be written to its segments. The reason follows",
   },
@@ -120,10 +132,52 @@ export const projectFileCatWorkspaceMessages = defineMessages({
     id: "onLHhVdx2Q",
     description: "Confirmation after adding or removing tags on the ticked strings",
   },
+  noLimitStrings: {
+    defaultMessage: "None of the selected rows is a string that can have a character limit.",
+    id: "JB9QPaiQ04",
+    description: "Error when the ticked rows are files or images, which have no character limit",
+  },
+  limitSaved: {
+    defaultMessage:
+      "Character limit set to {limit, number} on {count, plural, one {# string} other {# strings}}.",
+    id: "U4mmJapjrW",
+    description: "Confirmation after setting one character limit on the ticked strings",
+  },
+  limitRemoved: {
+    defaultMessage:
+      "Character limit removed from {count, plural, one {# string} other {# strings}}.",
+    id: "2gD9C+m1rj",
+    description: "Confirmation after removing the character limit from the ticked strings",
+  },
+  noCommentStrings: {
+    defaultMessage:
+      "None of the selected rows is a string. Comments on files and images can't be deleted here.",
+    id: "XS8I0P5OCE",
+    description:
+      "Error when the ticked rows are files or images, whose comments can't be deleted together",
+  },
+  commentsDeleted: {
+    defaultMessage:
+      "{count, plural, one {# comment} other {# comments}} deleted, replies included.",
+    id: "M2o2MX81pt",
+    description:
+      "Confirmation after deleting the comments on the ticked strings. The count has the replies in it",
+  },
+  noCommentsToDelete: {
+    defaultMessage: "The selected strings have no comments to delete.",
+    id: "QkrWWZ9VHE",
+    description: "Shown after deleting all comments on the ticked strings, when there were none",
+  },
+  noResolvedCommentsToDelete: {
+    defaultMessage: "The selected strings have no resolved threads to delete.",
+    id: "uAw+Sh6an2",
+    description:
+      "Shown after deleting the resolved comment threads on the ticked strings, when there were none",
+  },
   noTaskStrings: {
-    defaultMessage: "None of the selected rows is a string that can join a task.",
-    id: "6qnnQHpizk",
-    description: "Error when the ticked rows are files or images, which a key task can't hold",
+    defaultMessage: "None of the selected rows is a string that can join a job.",
+    id: "pF4NC7koSa",
+    description: "Error when the ticked rows are files or images, which a key job can't hold",
   },
   qaBlockedSave: {
     defaultMessage: "Fix the QA errors before saving: {checks}",
@@ -192,8 +246,8 @@ export const projectFileCatWorkspaceMessages = defineMessages({
     description: "Error after opening a link to a string that is not in the file any more",
   },
   segmentNotFound: {
-    defaultMessage: "Segment not found.",
-    id: "5wR0b8PqT0",
+    defaultMessage: "String not found.",
+    id: "j1V7MatpfN",
     description: "Error when adding a missing segment to the issue sheet",
   },
   contextNeededIssueTitle: {
@@ -237,13 +291,13 @@ export const projectFileCatWorkspaceMessages = defineMessages({
     description: "Fallback error when in-context visual preview fails to load",
   },
   failedToGenerateRecommendation: {
-    defaultMessage: "Couldn't generate the AI recommendation",
-    id: "2nvNH9nC/+",
+    defaultMessage: "Couldn't generate the AI suggestion",
+    id: "l6s2Rc8ytt",
     description: "Fallback error when AI translation recommendation generation fails",
   },
   noTargetLocales: {
-    defaultMessage: "No target locales are available for this file.",
-    id: "W5v3/4xBNa",
+    defaultMessage: "No target languages are available for this file.",
+    id: "z2dQUlVIsA",
     description: "Empty state when a project file has no target locales for CAT",
   },
   failedToLoadWorkspace: {
@@ -252,13 +306,13 @@ export const projectFileCatWorkspaceMessages = defineMessages({
     description: "Fallback error when the Content Editor query fails without an Error instance",
   },
   targetLocaleLabel: {
-    defaultMessage: "Target locale",
-    id: "3w6PJBQOmr",
+    defaultMessage: "Target language",
+    id: "S538KuIFzF",
     description: "Label above the target locale selector in the project file CAT workspace",
   },
   selectLocalePlaceholder: {
-    defaultMessage: "Select locale",
-    id: "zz/Y8OSRLj",
+    defaultMessage: "Select language",
+    id: "DomyHcwscI",
     description: "Placeholder for the target locale select in the project file CAT workspace",
   },
   localeCodeInParens: {
@@ -268,26 +322,26 @@ export const projectFileCatWorkspaceMessages = defineMessages({
   },
   documentDraftsSaved: {
     defaultMessage:
-      "{count, plural, one {Saved # changed segment as a draft.} other {Saved # changed segments as drafts.}}",
-    id: "/Btv5OtACg",
+      "{count, plural, one {Saved # changed string as a draft.} other {Saved # changed strings as drafts.}}",
+    id: "yRjDLm9Gsb",
     description:
       "Toast after a Markdown or HTML File view save writes edited paragraphs back to segments",
   },
   documentDraftsNotSaved: {
     defaultMessage:
-      "Couldn't save {count, plural, one {# edit to its segment} other {# edits to their segments}}",
-    id: "eeQlT82ZJb",
+      "Couldn't save {count, plural, one {# edit to its string} other {# edits to their strings}}",
+    id: "GeyLnC8uMe",
     description: "Toast title when some File view edits could not be written back to segments",
   },
   documentDraftsNotSavedDetail: {
     defaultMessage:
-      "Added, removed, or sentence-split paragraphs and edits blocked by QA keep only the file copy. Edit them in a segment view: {keys}",
-    id: "5jD6oFvCYS",
+      "Added, removed, or sentence-split paragraphs and edits blocked by QA keep only the file copy. Edit them in a string view: {keys}",
+    id: "ULxc6xDCK/",
     description: "Toast detail listing the segment keys whose File view edits were not saved",
   },
   documentParseBackFailed: {
-    defaultMessage: "The file was saved, but its edits couldn't be written back to segments.",
-    id: "naoNZtheoc",
+    defaultMessage: "The file was saved, but its edits couldn't be written back to strings.",
+    id: "h/kcy+OHqH",
     description: "Toast when the edited document could not be parsed back into segments",
   },
 });

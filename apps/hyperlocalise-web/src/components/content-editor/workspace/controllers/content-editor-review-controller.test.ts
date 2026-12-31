@@ -10,6 +10,7 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import type { ContentEditorWorkspaceServices } from "@/components/content-editor/shared/dependencies";
 import { QueryClient } from "@tanstack/react-query";
 import type { IntlShape } from "react-intl";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test";
@@ -669,10 +670,8 @@ describe("ContentEditorReviewController", () => {
       expect(generateAiRecommendation.mock.calls[0]?.[3]).toEqual({
         acceptsMachineTranslation: true,
       });
-      expect(workspace.intelligenceState.segmentFormatChecks["seg-02"]?.[0]).toMatchObject({
-        id: "ai-recommendation-failed-seg-02",
-        status: "fail",
-        aiCreditExhausted: true,
+      expect(workspace.intelligenceState.aiSuggestions.failureOf("seg-02")).toEqual({
+        creditExhausted: true,
         message: expect.stringContaining("Your workspace has used all of its AI credit."),
       });
     });
@@ -686,12 +685,98 @@ describe("ContentEditorReviewController", () => {
 
       await controller.runReview("seg-02", { includeAi: true });
 
-      const [failure] = workspace.intelligenceState.segmentFormatChecks["seg-02"] ?? [];
-      expect(failure).toMatchObject({
-        id: "ai-recommendation-failed-seg-02",
-        message: "Model unavailable",
+      const { aiSuggestions, segmentFormatChecks } = workspace.intelligenceState;
+      expect(aiSuggestions.failureOf("seg-02")).toEqual({ message: "Model unavailable" });
+      expect(aiSuggestions.isWaiting("seg-02")).toBe(false);
+      // It says nothing about the translation, so it is no QA check.
+      expect(segmentFormatChecks["seg-02"] ?? []).toEqual([]);
+    });
+
+    describe("while a suggestion is written", () => {
+      function askSlowly() {
+        const replies = new Map<string, PromiseWithResolvers<{ aiSuggestion: string }>>();
+        const generateAiRecommendation = vi.fn((segment: { id: string }) => {
+          const reply = Promise.withResolvers<{ aiSuggestion: string }>();
+          replies.set(segment.id, reply);
+          return reply.promise;
+        });
+        const { controller, workspace } = createController(undefined, {
+          services: { generateAiRecommendation, validateFormat: vi.fn().mockResolvedValue([]) },
+        });
+        workspace.attachControllers(controller);
+        const { intelligenceState } = workspace;
+        return {
+          controller,
+          workspace,
+          replies,
+          generateAiRecommendation,
+          suggestions: intelligenceState.aiSuggestions,
+          textOf: (id: string) => intelligenceState.bySegment[id]?.aiSuggestion,
+        };
+      }
+
+      it("keeps it when someone types on", async () => {
+        const { controller, workspace, replies, textOf } = askSlowly();
+        const review = controller.runReview("seg-02", { includeAi: true });
+        await vi.waitFor(() => expect(replies.has("seg-02")).toBe(true));
+
+        workspace.setTargetText("seg-02", "Mine");
+        controller.scheduleChecks(workspace.getSegmentView("seg-02")!, "Mine");
+        replies.get("seg-02")!.resolve({ aiSuggestion: "Theirs" });
+        await review;
+
+        expect(textOf("seg-02")).toBe("Theirs");
+        expect(workspace.getSegmentView("seg-02")?.targetText).toBe("Mine");
       });
-      expect(failure).not.toHaveProperty("aiCreditExhausted");
+
+      it("keeps each string's own when another string is opened and asks too", async () => {
+        const { controller, workspace, replies, suggestions, textOf } = askSlowly();
+        const first = controller.runReview("seg-02", { includeAi: true });
+        workspace.setSelectedSegmentId("seg-03");
+        expect(suggestions.isWaiting("seg-02")).toBe(true);
+        expect(suggestions.isWaiting("seg-03")).toBe(false);
+
+        const second = controller.runReview("seg-03", { includeAi: true });
+        await vi.waitFor(() => expect(replies.size).toBe(2));
+        replies.get("seg-02")!.reject(new Error("Model unavailable"));
+        await first;
+        expect(suggestions.failureOf("seg-02")?.message).toBe("Model unavailable");
+        expect(suggestions.isWaiting("seg-02")).toBe(false);
+        expect(suggestions.isWaiting("seg-03")).toBe(true);
+
+        replies.get("seg-03")!.resolve({ aiSuggestion: "Third one" });
+        await second;
+        expect(textOf("seg-03")).toBe("Third one");
+        expect(suggestions.failureOf("seg-03")).toBeUndefined();
+      });
+
+      it("asks once, however often people press", async () => {
+        const { controller, replies, generateAiRecommendation } = askSlowly();
+        const review = controller.runReview("seg-02", { includeAi: true });
+        await controller.runReview("seg-02", { includeAi: true });
+        await vi.waitFor(() => expect(replies.has("seg-02")).toBe(true));
+        replies.get("seg-02")!.resolve({ aiSuggestion: "Once" });
+        await review;
+
+        expect(generateAiRecommendation).toHaveBeenCalledTimes(1);
+      });
+
+      it("drops it once another file is open", async () => {
+        const { controller, workspace, replies, suggestions, textOf } = askSlowly();
+        const review = controller.runReview("seg-02", { includeAi: true });
+        await vi.waitFor(() => expect(replies.has("seg-02")).toBe(true));
+
+        workspace.prepareFileScopeChange({
+          sourcePath: "locales/other.json",
+          sourceLocale: "en-US",
+          targetLocale: "fr-FR",
+        });
+        expect(suggestions.isWaiting("seg-02")).toBe(false);
+        replies.get("seg-02")!.resolve({ aiSuggestion: "For the old file" });
+        await review;
+
+        expect(textOf("seg-02")).toBeUndefined();
+      });
     });
   });
 
@@ -709,6 +794,26 @@ describe("ContentEditorReviewController", () => {
       expect(workspace.queue.selectedSegmentId).toBe("seg-03");
       expect(workspace.getSegmentView("seg-02")?.status).toBe("reviewed");
       expect(workspace.isApproving).toBe(false);
+    });
+
+    it("says that the memory learned the translation, after moving on", async () => {
+      const openThen: string[] = [];
+      const onMemoryLearned = vi.fn(() => {
+        openThen.push(workspace.queue.selectedSegmentId);
+      });
+      const onApprove = vi.fn().mockResolvedValue("reviewed");
+      const { controller, workspace } = createController(undefined, {
+        review: { onApprove },
+        onMemoryLearned,
+      });
+
+      await controller.approve("seg-02", "Deuxième");
+      expect(onMemoryLearned).toHaveBeenCalledExactlyOnceWith("seg-02", "Second");
+      expect(openThen).toEqual(["seg-03"]);
+
+      onApprove.mockRejectedValue(new Error("refused"));
+      await controller.approve("seg-03", "Troisième");
+      expect(onMemoryLearned).toHaveBeenCalledTimes(1);
     });
 
     it("keeps the current selection when approving the last visible segment", async () => {
@@ -1695,6 +1800,197 @@ describe("ContentEditorReviewController", () => {
       workspace.intelligenceState.segmentFormatChecks["seg-01"]?.map((check) => check.id),
     ).toEqual(["length", "guideline-0"]);
     controller.dispose();
+  });
+
+  describe("live grammar", () => {
+    const row = (id: string, message: string) => ({
+      id,
+      label: "Grammar",
+      status: "warn" as const,
+      category: "qa" as const,
+      message,
+    });
+    const scanRow = row("qa-grammar:Old.", "Old.");
+    const liveRow = row("qa-grammar:Wrong case.", "Wrong case.");
+
+    type RunGrammarCheck = NonNullable<ContentEditorWorkspaceServices["runGrammarCheck"]>;
+    const grammarCheck = () => vi.fn<RunGrammarCheck>();
+
+    function start(runGrammarCheck: RunGrammarCheck) {
+      vi.useFakeTimers();
+      const workspace = createTestWorkspace({ selectedSegmentId: "seg-01" });
+      const ports = {
+        intl,
+        failures,
+        services: {
+          validateFormat: vi.fn().mockResolvedValue([]),
+          runQaChecks: vi.fn().mockResolvedValue([scanRow]),
+          runGrammarCheck,
+        },
+      };
+      const controller = new ContentEditorReviewController(workspace, ports);
+      controller.start();
+      const ids = () =>
+        workspace.intelligenceState.segmentFormatChecks["seg-01"]?.map((check) => check.id);
+      return { workspace, controller, ports, ids };
+    }
+
+    it("replaces what the scan found, also when the other checks run again", async () => {
+      const runGrammarCheck = grammarCheck().mockResolvedValue([liveRow]);
+      const { workspace, controller, ids } = start(runGrammarCheck);
+      await vi.advanceTimersByTimeAsync(1_499);
+      expect(runGrammarCheck).not.toHaveBeenCalled();
+      expect(ids()).toEqual([scanRow.id]);
+
+      await vi.advanceTimersByTimeAsync(1);
+      expect(runGrammarCheck).toHaveBeenCalledTimes(1);
+      expect(ids()).toEqual([liveRow.id]);
+
+      await controller.runChecks(workspace.getSegmentView("seg-01")!, "Premier");
+      expect(ids()).toEqual([liveRow.id]);
+      controller.dispose();
+    });
+
+    it("clears the scan's mistakes when the text has none now", async () => {
+      const { controller, ids } = start(grammarCheck().mockResolvedValue([]));
+      await vi.advanceTimersByTimeAsync(1_500);
+      expect(ids()).toEqual([]);
+      controller.dispose();
+    });
+
+    it.each([
+      ["there is no answer", () => grammarCheck().mockResolvedValue(null)],
+      ["the request fails", () => grammarCheck().mockRejectedValue(new Error("offline"))],
+    ])("keeps the scan's mistakes when %s", async (_name, runGrammarCheck) => {
+      const { controller, ids } = start(runGrammarCheck());
+      await vi.advanceTimersByTimeAsync(1_500);
+      expect(ids()).toEqual([scanRow.id]);
+      controller.dispose();
+    });
+
+    it("asks once typing rests, and drops the answer for an older text", async () => {
+      let answer: (checks: (typeof liveRow)[]) => void = () => {};
+      const runGrammarCheck = grammarCheck()
+        .mockImplementationOnce(() => new Promise((resolve) => (answer = resolve)))
+        .mockResolvedValue([]);
+      const { workspace, controller, ids } = start(runGrammarCheck);
+      await vi.advanceTimersByTimeAsync(1_500);
+      const segment = workspace.getSegmentView("seg-01")!;
+      controller.scheduleChecks(segment, "Premie");
+      await vi.advanceTimersByTimeAsync(1_000);
+      controller.scheduleChecks(segment, "Premier");
+      expect(runGrammarCheck.mock.calls[0]![2]?.signal?.aborted).toBe(true);
+      answer([liveRow]);
+      await vi.advanceTimersByTimeAsync(1_499);
+      expect(ids()).toEqual([scanRow.id]);
+      expect(runGrammarCheck).toHaveBeenCalledTimes(1);
+      await vi.advanceTimersByTimeAsync(1);
+      expect(runGrammarCheck).toHaveBeenCalledTimes(2);
+      expect(ids()).toEqual([]);
+      controller.dispose();
+    });
+
+    it("shows the same text again at once when a dictionary changed", async () => {
+      const { controller, ports, ids } = start(grammarCheck().mockResolvedValue([liveRow]));
+      await vi.advanceTimersByTimeAsync(1_500);
+      const runGrammarCheck = grammarCheck().mockResolvedValue([]);
+      controller.configure({ ...ports, services: { ...ports.services, runGrammarCheck } });
+      await vi.advanceTimersByTimeAsync(0);
+      expect(runGrammarCheck).toHaveBeenCalledTimes(1);
+      expect(ids()).toEqual([]);
+      controller.dispose();
+    });
+
+    it("removes the live mistakes when the check is turned off", async () => {
+      const { controller, ports, ids } = start(grammarCheck().mockResolvedValue([liveRow]));
+      await vi.advanceTimersByTimeAsync(1_500);
+      controller.configure({
+        ...ports,
+        services: { ...ports.services, runGrammarCheck: undefined },
+      });
+      await vi.advanceTimersByTimeAsync(0);
+      expect(ids()).not.toContain(liveRow.id);
+      controller.dispose();
+    });
+  });
+
+  describe("live unedited match", () => {
+    const row = (id: string, message: string) => ({
+      id,
+      label: "Check",
+      status: "warn" as const,
+      category: "qa" as const,
+      message,
+    });
+    const liveRow = row("qa-unedited-match", "Live.");
+    const scanRow = row("qa-unedited-match", "Scan.");
+    const match = { id: "m", sourceText: "One", targetText: "Un", matchPercent: 80 };
+    type CheckUneditedMatch = NonNullable<ContentEditorWorkspaceServices["checkUneditedMatch"]>;
+
+    async function start(scanChecks: (typeof scanRow)[] = []) {
+      const workspace = createTestWorkspace({ selectedSegmentId: "seg-01" });
+      const checkUneditedMatch = vi.fn<CheckUneditedMatch>((_segment, value) =>
+        value === "Changed" ? null : liveRow,
+      );
+      const ports = {
+        intl,
+        failures,
+        services: {
+          validateFormat: vi.fn().mockResolvedValue([]),
+          runQaChecks: vi.fn().mockResolvedValue(scanChecks),
+          checkUneditedMatch,
+        },
+      };
+      const controller = new ContentEditorReviewController(workspace, ports);
+      controller.start();
+      const messages = () =>
+        workspace.intelligenceState.segmentFormatChecks["seg-01"]?.map((check) => check.message);
+      await vi.waitFor(() => expect(messages()).toEqual(scanChecks.map((check) => check.message)));
+      const setMatches = (translationMemoryMatches: (typeof match)[] | undefined) =>
+        workspace.mergeSegmentIntelligence("seg-01", { translationMemoryMatches });
+      return { workspace, controller, ports, checkUneditedMatch, messages, setMatches };
+    }
+
+    it("shows once the matches load, and goes when they are forgotten", async () => {
+      const { controller, checkUneditedMatch, messages, setMatches } = await start();
+      expect(checkUneditedMatch).not.toHaveBeenCalled();
+      setMatches([match]);
+      expect(messages()).toEqual(["Live."]);
+      setMatches(undefined);
+      expect(messages()).toEqual([]);
+      controller.dispose();
+    });
+
+    it("goes when the text is changed, and stays when the other checks run again", async () => {
+      const { workspace, controller, messages, setMatches } = await start();
+      setMatches([match]);
+      await controller.runChecks(workspace.getSegmentView("seg-01")!, "x");
+      expect(messages()).toEqual(["Live."]);
+      workspace.setTargetText("seg-01", "Changed");
+      await controller.runChecks(workspace.getSegmentView("seg-01")!, "Changed");
+      expect(messages()).toEqual([]);
+      controller.dispose();
+    });
+
+    it("keeps the scan's row, with or without matches", async () => {
+      const { controller, messages, setMatches } = await start([scanRow]);
+      setMatches([match]);
+      expect(messages()).toEqual(["Scan."]);
+      setMatches(undefined);
+      expect(messages()).toEqual(["Scan."]);
+      controller.dispose();
+    });
+
+    it("goes when the check is turned off", async () => {
+      const { controller, ports, messages, setMatches } = await start();
+      setMatches([match]);
+      controller.configure({
+        ...ports,
+        services: { ...ports.services, checkUneditedMatch: undefined },
+      });
+      expect(messages()).toEqual([]);
+      controller.dispose();
+    });
   });
 
   it("does not run a guideline check for an empty translation", async () => {

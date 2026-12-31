@@ -187,7 +187,7 @@ function StoreProbe() {
 }
 
 // The page keeps one workspace store while the selected file changes.
-function page(sourcePath: string, canImportTranslations?: boolean) {
+function page(sourcePath: string, canImportTranslations?: boolean, initialSearch?: string) {
   return (
     <ContentEditorWorkspaceProvider
       initialState={createContentEditorLoadingWorkspaceState({
@@ -202,6 +202,7 @@ function page(sourcePath: string, canImportTranslations?: boolean) {
         projectId="p1"
         sourceLocale="en"
         sourcePath={sourcePath}
+        initialSearch={initialSearch}
         targetLocale="de"
         layout="fullscreen"
         canImportTranslations={canImportTranslations}
@@ -216,7 +217,7 @@ async function expectFileShown(sourcePath: string) {
     expect(store.queuePanelSegments.map((segment) => segment.id)).toEqual(SEGMENT_IDS[sourcePath]);
     expect(commentRequests).toContain(`${sourcePath}/${firstSegmentId}`);
   });
-  expect(screen.queryByText("No segments in queue.")).not.toBeInTheDocument();
+  expect(screen.queryByText("No strings in queue.")).not.toBeInTheDocument();
 }
 
 /** The notice with this title. A panel whose request fails here has an alert of its own. */
@@ -263,6 +264,25 @@ describe("ProjectFileContentEditorWorkspace file switching", () => {
     view.rerender(page("a.json"));
     await expectFileShown("a.json");
     await waitFor(() => expect(reads()).toBeGreaterThan(before));
+  });
+
+  it("opens each file on the string that was open last in it", async () => {
+    window.localStorage.clear();
+    const view = renderWithContentEditorProviders(page("a.json"));
+    await expectFileShown("a.json");
+    act(() => store.setSelectedSegmentId("a-2"));
+
+    view.rerender(page("b.json"));
+    await expectFileShown("b.json");
+    expect(store.queue.selectedSegmentId).toBe("b-1");
+    view.rerender(page("a.json"));
+    await waitFor(() => expect(store.queue.selectedSegmentId).toBe("a-2"));
+    view.unmount();
+
+    // A reload starts with a new store and an empty query cache.
+    renderWithContentEditorProviders(page("a.json"));
+    await waitFor(() => expect(store.queue.selectedSegmentId).toBe("a-2"));
+    window.localStorage.clear();
   });
 
   it.each([true, false])("offers bilingual import only to a role that may: %s", async (allowed) => {
@@ -361,11 +381,11 @@ describe("ProjectFileContentEditorWorkspace filtered download", () => {
 
   it("says why no file came", async () => {
     vi.spyOn(contentEditorExport, "downloadProjectFileContentEditorExport").mockRejectedValue(
-      new Error("No segments match the current filters."),
+      new Error("No strings match the current filters."),
     );
     await download();
     const failure = await failureCalled("Couldn't download the filtered view");
-    expect(failure).toHaveTextContent("No segments match the current filters.");
+    expect(failure).toHaveTextContent("No strings match the current filters.");
   });
 });
 
@@ -417,6 +437,20 @@ describe("ProjectFileContentEditorWorkspace when the server's list cannot be rea
     fireEvent.click(within(failure).getByRole("button", { name: "Dismiss" }));
     await new Promise((resolve) => setTimeout(resolve, 1_500));
     expect(screen.queryByText("Server is down")).not.toBeInTheDocument();
+  });
+
+  it("leads back to the list from a regular expression that took too long", async () => {
+    server.queueFailure = new GoSvcClientError({
+      code: "search_pattern_too_slow",
+      message: "This regular expression takes too long",
+      status: 400,
+    });
+    renderWithContentEditorProviders(page("a.json", undefined, "a-1"));
+    const clear = await screen.findByRole("button", { name: "Clear search" });
+    expect(screen.getByText("This regular expression takes too long")).toBeInTheDocument();
+    server.queueFailure = null;
+    fireEvent.click(clear);
+    await expectFileShown("a.json");
   });
 
   it("does not keep it when the person may no longer read the file", async () => {

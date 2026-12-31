@@ -273,13 +273,13 @@ export const ClippedOnMobile: Story = {
     await expect(node()?.hasAttribute("data-hl-preview-warning")).toBe(true);
 
     // Desktop gets its own answer, and going back to mobile measures again.
-    await userEvent.click(canvas.getByRole("button", { name: "1280×120" }));
+    await userEvent.click(canvas.getByRole("radio", { name: "1280×120" }));
     await expect(canvas.queryByText(clipped)).toBeNull();
     await canvas.findByText(/fits in 1 place in Checkout \/ Pay at 1280×120/, undefined, {
       timeout: 5000,
     });
     await expect(node()?.hasAttribute("data-hl-preview-warning")).toBe(false);
-    await userEvent.click(canvas.getByRole("button", { name: "375×120" }));
+    await userEvent.click(canvas.getByRole("radio", { name: "375×120" }));
     await expect(canvas.queryByText(/translation fits/)).toBeNull();
     await canvas.findByText(clipped, undefined, { timeout: 5000 });
 

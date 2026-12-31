@@ -119,8 +119,8 @@ export const billingSettingsContentMessages = defineMessages({
   },
   billingUnavailableDescription: {
     defaultMessage:
-      "Autumn is not configured in this environment. Add a sandbox AUTUMN_API_KEY to enable billing for this workspace.",
-    id: "5Wfh7kerri",
+      "Autumn is not configured in this environment. Add a sandbox AUTUMN_API_KEY to turn on billing for this workspace.",
+    id: "+g8MYo7DSv",
     description: "Explanation when Autumn billing is not configured",
   },
   resourceUsageLoadFailed: {
@@ -158,11 +158,6 @@ export const billingSettingsContentMessages = defineMessages({
     id: "1+xLWJmFpS",
     description: "Title while billing data is loading",
   },
-  loadingDescription: {
-    defaultMessage: "Fetching plan and usage details for this workspace.",
-    id: "Wqln3Fs89r",
-    description: "Description while billing data is loading",
-  },
   loadErrorTitle: {
     defaultMessage: "Couldn't load billing",
     id: "/K2ejMXay2",
@@ -187,6 +182,11 @@ export const billingSettingsContentMessages = defineMessages({
     defaultMessage: "Cancel at period end if you need to leave.",
     id: "LW8iVMYvaG",
     description: "Hint under the current plan when a subscription is active",
+  },
+  contractDescription: {
+    defaultMessage: "Contact us to change or end your contract.",
+    id: "DJ07bU1Gw+",
+    description: "Hint under the current plan when it comes with a contract",
   },
   renewsDate: {
     defaultMessage: "Renews {date}",
@@ -290,6 +290,19 @@ export const billingSettingsContentMessages = defineMessages({
     id: "o6mkuN62Fv",
     description: "Usage row showing remaining allowance",
   },
+  aiCreditOverage: {
+    defaultMessage: "{amount} over your credit",
+    id: "fGEiDDtr2o",
+    description:
+      "Billing card for AI credit, on a contract that allows more usage than its credit. amount is the money amount used over the credit since it last reset",
+  },
+  aiCreditOverageAllowed: {
+    defaultMessage:
+      "AI work goes on when your credit is used up, up to any limit in your contract. What you use over it is added to your invoices, so past invoices may include some of it already.",
+    id: "/LqfEuCN8Y",
+    description:
+      "Note on the billing card for AI credit, on a contract that allows more usage than its credit",
+  },
   planLimit: {
     defaultMessage: "Plan limit {granted}",
     id: "RfwcN1CxQQ",
@@ -325,6 +338,11 @@ export const billingSettingsContentMessages = defineMessages({
     defaultMessage: "Select",
     id: "i7dxDvInjb",
     description: "Button to select and attach a subscription plan",
+  },
+  contactSales: {
+    defaultMessage: "Contact us",
+    id: "XkRgm/hWYh",
+    description: "Link beside a plan that needs a contract, in place of the button to select it",
   },
   noPlansConfigured: {
     defaultMessage: "No plans are configured in Autumn yet.",

@@ -12,7 +12,7 @@
  */
 // @vitest-environment happy-dom
 
-import { render, screen, waitFor } from "@testing-library/react";
+import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { describe, expect, it, vi, beforeEach, afterEach } from "vite-plus/test";
 
 import { IntlProvider } from "react-intl";
@@ -105,7 +105,7 @@ describe("ContentEditorPdfFileViewerPane", () => {
 
     const { container, unmount } = render(
       <IntlProvider locale="en" messages={{}}>
-        <ContentEditorPdfFileViewerPane role="target" src="/target.pdf" />
+        <ContentEditorPdfFileViewerPane role="target" filename="terms.pdf" src="/target.pdf" />
       </IntlProvider>,
     );
 
@@ -138,7 +138,7 @@ describe("ContentEditorPdfFileViewerPane", () => {
 
     const { container } = render(
       <IntlProvider locale="en" messages={{}}>
-        <ContentEditorPdfFileViewerPane role="target" src="/target.pdf" />
+        <ContentEditorPdfFileViewerPane role="target" filename="terms.pdf" src="/target.pdf" />
       </IntlProvider>,
     );
 
@@ -167,7 +167,12 @@ describe("ContentEditorPdfFileViewerPane", () => {
 
     render(
       <IntlProvider locale="en" messages={{}}>
-        <ContentEditorPdfFileViewerPane role="target" src="/target.pdf" seedSrc="/source.pdf" />
+        <ContentEditorPdfFileViewerPane
+          role="target"
+          filename="terms.pdf"
+          src="/target.pdf"
+          seedSrc="/source.pdf"
+        />
       </IntlProvider>,
     );
 
@@ -193,29 +198,58 @@ describe("ContentEditorPdfFileViewerPane", () => {
 
     render(
       <IntlProvider locale="en" messages={{}}>
-        <ContentEditorPdfFileViewerPane role="target" src="/target.pdf" seedSrc="/source.pdf" />
+        <ContentEditorPdfFileViewerPane
+          role="target"
+          filename="terms.pdf"
+          src="/target.pdf"
+          seedSrc="/source.pdf"
+        />
       </IntlProvider>,
     );
 
     await waitFor(() => {
-      expect(screen.getByText("missing server call token")).toBeTruthy();
+      expect(screen.getByText("Couldn't show this file")).toBeTruthy();
     });
+    // What the server said is for its log, not for translators.
+    expect(screen.queryByText("missing server call token")).toBeNull();
     expect(screen.queryByText(/No translated PDF yet/i)).toBeNull();
     expect(fetchMock).not.toHaveBeenCalledWith("/source.pdf", { credentials: "include" });
   });
 
-  it("shows the error when the PDF request fails", async () => {
-    fetchMock.mockRejectedValue(new TypeError("Failed to fetch"));
+  it("offers to try again when the PDF request fails", async () => {
+    fetchMock.mockRejectedValueOnce(new TypeError("Failed to fetch"));
+    fetchMock.mockResolvedValue(
+      new Response(pdfBytes, { status: 200, headers: { "content-type": "application/pdf" } }),
+    );
 
     render(
       <IntlProvider locale="en" messages={{}}>
-        <ContentEditorPdfFileViewerPane role="target" src="/target.pdf" />
+        <ContentEditorPdfFileViewerPane role="target" filename="terms.pdf" src="/target.pdf" />
       </IntlProvider>,
     );
 
-    await waitFor(() => {
-      expect(screen.getByText("Failed to fetch")).toBeTruthy();
-    });
+    fireEvent.click(await screen.findByRole("button", { name: "Try again" }));
+    expect(await screen.findByRole("group", { name: "terms.pdf" })).toBeTruthy();
+    expect(screen.queryByText("Couldn't show this file")).toBeNull();
+  });
+
+  it("keeps the pages on screen when the next version does not load", async () => {
+    fetchMock.mockResolvedValueOnce(
+      new Response(pdfBytes, { status: 200, headers: { "content-type": "application/pdf" } }),
+    );
+    fetchMock.mockResolvedValueOnce(new Response(null, { status: 500 }));
+
+    const pane = (src: string) => (
+      <IntlProvider locale="en" messages={{}}>
+        <ContentEditorPdfFileViewerPane role="target" filename="terms.pdf" src={src} />
+      </IntlProvider>
+    );
+    const { rerender } = render(pane("/target.pdf"));
+    await waitFor(() => expect(observed.length).toBe(1));
+
+    rerender(pane("/target.pdf?revision=2"));
+    expect(await screen.findByText("Couldn't show this file")).toBeTruthy();
+    expect(screen.getByRole("group", { name: "terms.pdf" })).toBeTruthy();
   });
 
   it("shows script unsupported errors from the download route", async () => {
@@ -228,12 +262,12 @@ describe("ContentEditorPdfFileViewerPane", () => {
 
     render(
       <IntlProvider locale="en" messages={{}}>
-        <ContentEditorPdfFileViewerPane role="target" src="/target.pdf" />
+        <ContentEditorPdfFileViewerPane role="target" filename="terms.pdf" src="/target.pdf" />
       </IntlProvider>,
     );
 
     await waitFor(() => {
-      expect(screen.getByText("Arabic script is not supported.")).toBeTruthy();
+      expect(screen.getByText(/cannot render the target script/)).toBeTruthy();
     });
   });
 });

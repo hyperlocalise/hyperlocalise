@@ -195,7 +195,7 @@ describe("Button", () => {
       </IntlProvider>,
     );
     expect(screen.getByRole("button", { name: "Small" }).querySelector("svg")).toHaveClass(
-      "size-3",
+      "size-3.5",
     );
     const own = screen.getByRole("button", { name: "Own size" }).querySelector("svg");
     expect(own).toHaveClass("size-3.5");

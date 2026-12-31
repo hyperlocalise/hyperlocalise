@@ -12,23 +12,23 @@
  */
 "use client";
 
-import { CaretRightIcon } from "@phosphor-icons/react";
+import type { ReactNode } from "react";
 import { FormattedMessage, useIntl } from "react-intl";
 
+import { NextIcon } from "@/components/ui/app-icons";
 import { Button } from "@/components/ui/button";
+import { CellText } from "@/components/ui/cell-text";
+import { ListTable, type GroupedTableColumn } from "@/components/ui/grouped-table";
 import { Box } from "@/components/ui/layout/box";
 import { Row } from "@/components/ui/layout/row";
 import { Rows } from "@/components/ui/layout/rows";
-import { StatusBadge } from "@/components/ui/status-badge";
-import {
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from "@/components/ui/table";
-import { Text, Title, TypographyP } from "@/components/ui/typography";
+import { NoValue } from "@/components/ui/no-value";
+import { PersonAvatar } from "@/components/ui/person-avatar";
+import { RowName } from "@/components/ui/row-name";
+import { StatusBadge, statusSortValue, type StatusKind } from "@/components/ui/status-badge";
+import { TableColumnsMenu } from "@/components/ui/table-columns-menu";
+import { useTableLayout } from "@/components/ui/use-table-layout";
+import { Title, TypographyP } from "@/components/ui/typography";
 import {
   ViewToolbar,
   ViewToolbarActiveFilters,
@@ -37,72 +37,184 @@ import {
   type ViewToolbarActiveFilter,
 } from "@/components/ui/view-toolbar";
 import { personFilterOption } from "@/components/ui/view-toolbar-person-option";
-import { VisuallyHidden } from "@/components/ui/visually-hidden";
-import { ListPagination } from "@/packages/workspace/paging-lists/list-pagination";
-import { LIST_PAGE_SIZE } from "@/packages/workspace/paging-lists/paginate";
-import {
-  ReleasesFirstUse,
-  ReleasesNoMatches,
-} from "@/packages/releases/browsing-distributions/releases-states";
+import { ReleasesFirstUse } from "@/packages/releases/browsing-distributions/releases-states";
 
 import { DateRangeFilter, formatDateRange } from "./date-range-filter";
 import {
   EMPTY_HISTORY_FILTERS,
   type ReleaseHistoryFilters,
-  type ReleaseHistoryPage,
-  type ReleaseHistoryPosition,
+  type ReleaseHistoryList,
   type ReleaseSummary,
 } from "./release-comparisons";
 import { releaseHistoryMessages as messages } from "./release-history.messages";
-import { personName, ReleasePerson } from "./release-person";
+import { personName } from "./release-person";
+import { ExactTime } from "@/components/ui/relative-time";
+import { NothingFound } from "@/components/ui/nothing-found";
 
 type FilterField = "publishedBy" | "dates";
 
-/** A release's number, and whether apps get it. */
-export function ReleaseName({
+/** Whether apps get a release, got it before, or never did. */
+export function ReleaseStatusBadge({
   release,
 }: {
-  release: Pick<ReleaseSummary, "sequence" | "isLive" | "status">;
+  release: Pick<ReleaseSummary, "isLive" | "status">;
 }) {
+  const kind = releaseStatusKind(release);
   return (
-    <Box tagName="span" display="inline-flex" flexWrap="wrap" alignY="center" spacing="1u">
-      <Text tagName="span" weight="medium" size="inherit">
-        <FormattedMessage {...messages.releaseName} values={{ sequence: release.sequence }} />
-      </Text>
-      {release.isLive ? (
-        <StatusBadge status="done">
-          <FormattedMessage {...messages.live} />
-        </StatusBadge>
-      ) : release.status !== "success" ? (
-        <StatusBadge status="failed">
-          <FormattedMessage {...messages.failed} />
-        </StatusBadge>
-      ) : null}
-    </Box>
+    <StatusBadge status={kind}>
+      <FormattedMessage
+        {...(kind === "done"
+          ? messages.live
+          : kind === "failed"
+            ? messages.failed
+            : messages.replaced)}
+      />
+    </StatusBadge>
   );
 }
 
-/** Every release of a distribution, newest first, one server page at a time. */
+const releaseStatusKind = ({
+  isLive,
+  status,
+}: Pick<ReleaseSummary, "isLive" | "status">): StatusKind =>
+  isLive ? "done" : status === "success" ? "stopped" : "failed";
+
+const changeCount = ({ changes }: ReleaseSummary) =>
+  changes && changes.added + changes.updated + changes.removed;
+
+function useReleaseColumns(
+  onOpenRelease: (releaseId: string) => void,
+): GroupedTableColumn<ReleaseSummary>[] {
+  const intl = useIntl();
+  const notRecorded = <NoValue label={intl.formatMessage(messages.notRecorded)} />;
+  return [
+    {
+      id: "release",
+      label: intl.formatMessage(messages.columnRelease),
+      primary: true,
+      kind: "number",
+      sortValue: ({ sequence }) => sequence,
+      cell: ({ sequence }) => (
+        <RowName name={<FormattedMessage {...messages.releaseName} values={{ sequence }} />} />
+      ),
+    },
+    {
+      id: "status",
+      label: intl.formatMessage(messages.columnStatus),
+      kind: "status",
+      width: "compact",
+      minRem: 7.5,
+      sortValue: (release) => statusSortValue(releaseStatusKind(release)),
+      cell: (release) => <ReleaseStatusBadge release={release} />,
+    },
+    {
+      id: "published-by",
+      label: intl.formatMessage(messages.columnPublishedBy),
+      width: "wide",
+      minRem: 10,
+      sortValue: ({ publishedBy }) => publishedBy && personName(intl, publishedBy),
+      cell: ({ publishedBy }) => (
+        <Row spacing="1u" alignY="center" constrainChildren={false}>
+          {publishedBy ? (
+            <PersonAvatar userId={publishedBy.id} name={personName(intl, publishedBy)} />
+          ) : null}
+          <CellText tone="subtle">{personName(intl, publishedBy)}</CellText>
+        </Row>
+      ),
+    },
+    {
+      id: "translations",
+      label: intl.formatMessage(messages.columnTranslations),
+      numeric: true,
+      width: "compact",
+      minRem: 7,
+      sortValue: changeCount,
+      cell: (release) => {
+        const count = changeCount(release);
+        return count === null ? notRecorded : intl.formatNumber(count);
+      },
+    },
+    {
+      id: "languages",
+      optional: true,
+      label: intl.formatMessage(messages.columnLocales),
+      numeric: true,
+      width: "medium",
+      minRem: 10,
+      sortValue: ({ changes }) => changes?.localesChanged,
+      cell: ({ changes }) =>
+        changes ? (
+          <FormattedMessage
+            {...messages.localesChanged}
+            values={{ changed: changes.localesChanged, total: changes.localesTotal }}
+          />
+        ) : (
+          notRecorded
+        ),
+    },
+    {
+      id: "published",
+      label: intl.formatMessage(messages.columnPublished),
+      kind: "date",
+      width: "medium",
+      sortValue: ({ releasedAt }) => Date.parse(releasedAt),
+      cell: ({ releasedAt }) => <ExactTime value={releasedAt} />,
+    },
+    {
+      id: "actions",
+      label: intl.formatMessage(messages.columnActions),
+      hideLabel: true,
+      actions: true,
+      align: "end",
+      width: "icon",
+      cell: ({ id, sequence }) => (
+        <Button
+          type="button"
+          size="icon-xs"
+          variant="quiet"
+          aria-label={intl.formatMessage(messages.viewChangesLabel, { sequence })}
+          onClick={(event) => {
+            event.stopPropagation();
+            onOpenRelease(id);
+          }}
+        >
+          <NextIcon />
+        </Button>
+      ),
+    },
+  ];
+}
+
+/** Every release of a distribution, newest first. */
 export function ReleaseHistory({
-  page: { releases, total, nextCursor, publishers },
+  history: { releases, total, publishers },
   isRefreshing,
-  position,
-  onPositionChange,
+  filters,
+  onFiltersChange,
+  onShowMore,
+  isLoadingMore = false,
+  actions,
   onOpenRelease,
 }: {
-  page: ReleaseHistoryPage;
-  /** Whether another page is on its way, while this one still shows. */
+  history: ReleaseHistoryList;
+  /** Other filters are on their way, while the old releases still show. */
   isRefreshing: boolean;
-  /** Held by the caller, so it survives opening a comparison. */
-  position: ReleaseHistoryPosition;
-  onPositionChange: (position: ReleaseHistoryPosition) => void;
+  /** Held by the caller, so they survive opening a comparison. */
+  filters: ReleaseHistoryFilters;
+  onFiltersChange: (filters: ReleaseHistoryFilters) => void;
+  /** Gets the older releases. Leave it out when all are here. */
+  onShowMore?: () => void;
+  isLoadingMore?: boolean;
+  /** After the filters, such as a link to all activity. */
+  actions?: ReactNode;
   onOpenRelease: (releaseId: string) => void;
 }) {
   const intl = useIntl();
-  const { filters, cursors } = position;
+  const table = useTableLayout("releases");
+  const columns = useReleaseColumns(onOpenRelease);
 
   function updateFilters(next: Partial<ReleaseHistoryFilters>) {
-    onPositionChange({ filters: { ...filters, ...next }, cursors: [] });
+    onFiltersChange({ ...filters, ...next });
   }
 
   const dateLabel = formatDateRange(intl, filters.dates);
@@ -146,8 +258,6 @@ export function ReleaseHistory({
     );
   }
 
-  const pageNumber = cursors.length + 1;
-  const start = cursors.length * LIST_PAGE_SIZE;
   return (
     <Rows
       tagName="section"
@@ -158,7 +268,7 @@ export function ReleaseHistory({
       <Box>
         <ViewToolbar variant="page">
           <Row spacing="1u" alignY="baseline" wrap="wrap" constrainChildren={false} width="auto">
-            <Title tagName="h3" typographyRole="group-title">
+            <Title tagName="h2" typographyRole="section-title">
               <FormattedMessage {...messages.historyTitle} />
             </Title>
             <TypographyP size="small" tone="subtle" aria-live="polite">
@@ -182,6 +292,8 @@ export function ReleaseHistory({
               activeCount={filters.publishedBy ? 1 : 0}
               ariaLabel={intl.formatMessage(messages.filterLabel)}
             />
+            <TableColumnsMenu columns={columns} table={table} />
+            {actions}
           </ViewToolbarControls>
         </ViewToolbar>
         <ViewToolbarActiveFilters
@@ -193,124 +305,25 @@ export function ReleaseHistory({
       </Box>
 
       {total === 0 ? (
-        <ReleasesNoMatches onClear={() => updateFilters(EMPTY_HISTORY_FILTERS)} />
+        <NothingFound
+          things="releases"
+          isFiltered
+          onClearFilters={() => updateFilters(EMPTY_HISTORY_FILTERS)}
+        />
       ) : (
         <Box display="flex" flexDirection="column" spacing="1.5u" pending={isRefreshing}>
-          <Table density="comfortable" minWidth="large" frame="outline">
-            <TableHeader background="muted">
-              <TableRow>
-                <TableHead>
-                  <FormattedMessage {...messages.columnRelease} />
-                </TableHead>
-                <TableHead>
-                  <FormattedMessage {...messages.columnPublished} />
-                </TableHead>
-                <TableHead>
-                  <FormattedMessage {...messages.columnPublishedBy} />
-                </TableHead>
-                <TableHead>
-                  <FormattedMessage {...messages.columnTranslations} />
-                </TableHead>
-                <TableHead>
-                  <FormattedMessage {...messages.columnLocales} />
-                </TableHead>
-                <TableHead>
-                  <VisuallyHidden>
-                    <FormattedMessage {...messages.columnActions} />
-                  </VisuallyHidden>
-                </TableHead>
-              </TableRow>
-            </TableHeader>
-            <TableBody>
-              {releases.map((release) => (
-                <ReleaseRow key={release.id} release={release} onOpen={onOpenRelease} />
-              ))}
-            </TableBody>
-          </Table>
-          <ListPagination
-            page={{
-              items: releases,
-              page: pageNumber,
-              pageCount: Math.max(pageNumber, Math.ceil(total / LIST_PAGE_SIZE)),
-              start: start + 1,
-              end: Math.min(start + LIST_PAGE_SIZE, total),
-              total,
-            }}
-            onPageChange={(next) => {
-              if (next < pageNumber) {
-                onPositionChange({ filters, cursors: cursors.slice(0, -1) });
-              } else if (nextCursor !== null && !isRefreshing) {
-                // Until the next page arrives, `nextCursor` still belongs to the one before it.
-                onPositionChange({ filters, cursors: [...cursors, nextCursor] });
-              }
-            }}
+          <ListTable
+            ariaLabel={intl.formatMessage(messages.historyTitle)}
+            columns={columns}
+            table={table}
+            rows={releases}
+            getRowId={({ id }) => id}
+            onRowClick={({ id }) => onOpenRelease(id)}
+            things="releases"
+            serverPages={{ total, onShowMore, isLoadingMore }}
           />
         </Box>
       )}
     </Rows>
-  );
-}
-
-function ReleaseRow({
-  release,
-  onOpen,
-}: {
-  release: ReleaseSummary;
-  onOpen: (releaseId: string) => void;
-}) {
-  const intl = useIntl();
-  const { changes } = release;
-  const notRecorded = (
-    <Text tagName="span" tone="subtle" size="inherit">
-      <FormattedMessage {...messages.notRecorded} />
-    </Text>
-  );
-  return (
-    <TableRow>
-      <TableCell>
-        <ReleaseName release={release} />
-      </TableCell>
-      <TableCell>
-        <time dateTime={release.releasedAt}>
-          {intl.formatDate(release.releasedAt, { dateStyle: "medium", timeStyle: "short" })}
-        </time>
-      </TableCell>
-      <TableCell>
-        <ReleasePerson person={release.publishedBy} />
-      </TableCell>
-      <TableCell>
-        {changes ? (
-          <TypographyP size="small">
-            {intl.formatNumber(changes.added + changes.updated + changes.removed)}
-          </TypographyP>
-        ) : (
-          notRecorded
-        )}
-      </TableCell>
-      <TableCell>
-        {changes ? (
-          <FormattedMessage
-            {...messages.localesChanged}
-            values={{ changed: changes.localesChanged, total: changes.localesTotal }}
-          />
-        ) : (
-          notRecorded
-        )}
-      </TableCell>
-      <TableCell align="end">
-        <Button
-          type="button"
-          size="sm"
-          variant="ghost"
-          aria-label={intl.formatMessage(messages.viewChangesLabel, {
-            sequence: release.sequence,
-          })}
-          onClick={() => onOpen(release.id)}
-        >
-          <FormattedMessage {...messages.viewChanges} />
-          <CaretRightIcon data-icon="inline-end" className="rtl:rotate-180" />
-        </Button>
-      </TableCell>
-    </TableRow>
   );
 }

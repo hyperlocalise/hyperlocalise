@@ -10,7 +10,7 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
-import { FeatureTeaserPage } from "@/components/feature-teaser/feature-teaser-page";
+import { PlanFeaturePage } from "@/components/plan-feature-page/plan-feature-page";
 import { autumnFeatureIds } from "@/lib/billing/autumn-ids";
 import { getAutumnWorkspaceBooleanFeatureEnabled } from "@/lib/flags/workspace-flags";
 import { requireAppCapability } from "@/lib/workos/app-auth";
@@ -39,7 +39,7 @@ async function KnowledgePageLoader({ params }: { params: Promise<{ organizationS
   );
 
   if (!knowledgeEnabled) {
-    return <FeatureTeaserPage feature="guideline" />;
+    return <PlanFeaturePage feature="guidelines" organizationSlug={organizationSlug} />;
   }
 
   return <KnowledgePageContent organizationSlug={organizationSlug} canUpdateKnowledgeMemory />;

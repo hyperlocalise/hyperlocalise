@@ -14,16 +14,21 @@ import type { ReactNode } from "react";
 
 import type { aiCostForRole } from "@/api/billing/ai-cost-for-role";
 import type { AiCost } from "@/components/ui/ai-cost";
-import { buildAvailablePlansHref } from "@/lib/billing/plan-usage";
+import type { PlanWayOut } from "@/components/ui/plan-limit";
 
 /** The cost and credit that the server answers with, for `AiCostLine` or `FormDialog`. */
 export function aiCostFromAnswer(
-  { amounts, credit, canChangePlan }: ReturnType<typeof aiCostForRole>,
+  { amounts, credit }: ReturnType<typeof aiCostForRole>,
   {
-    organizationSlug,
+    wayOut,
     details,
     outdated,
-  }: { organizationSlug: string; details?: ReactNode; outdated?: boolean },
+  }: {
+    /** From `useAiCreditWayOut`. */
+    wayOut: PlanWayOut | null;
+    details?: ReactNode;
+    outdated?: boolean;
+  },
 ): AiCost {
   return {
     state: "ready",
@@ -32,7 +37,7 @@ export function aiCostFromAnswer(
       ...credit,
       leftUsd: amounts?.leftUsd,
       grantedUsd: amounts?.grantedUsd,
-      changePlanHref: canChangePlan ? buildAvailablePlansHref(organizationSlug) : undefined,
+      wayOut,
     },
     details: amounts ? details : undefined,
     outdated,

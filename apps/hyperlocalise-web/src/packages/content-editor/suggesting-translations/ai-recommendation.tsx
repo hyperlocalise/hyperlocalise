@@ -29,6 +29,10 @@ import { cn } from "@/lib/primitives/cn";
 import { useSmallAiCost } from "@/packages/ai/pricing-small-actions/small-ai-costs";
 
 import { suggestionsMessages } from "./suggestions.messages";
+import { useHotkeys } from "@/hooks/use-hotkeys";
+import { isOutsidePluralFormField } from "@/packages/content-editor/translating-plurals/plural-form-field";
+import { isCommentInputFocused } from "@/packages/content-editor/using-shortcuts/comment-input-focus";
+import { getCatShortcutHotkey } from "@/packages/content-editor/using-shortcuts/keyboard-shortcuts";
 import type { ContentEditorSegmentIntelligence } from "@/packages/strings/describing-strings/string-types";
 import { Rows } from "@/components/ui/layout/rows";
 import { Box } from "@/components/ui/layout/box";
@@ -65,6 +69,22 @@ export function ContentEditorEditorAiRecommendation({
   const cost = useSmallAiCost("suggestion");
   const hasSuggestion = Boolean(intelligence.aiSuggestion);
   const canGenerate = Boolean(onGenerateAiRecommendation) && !(error && aiCreditExhausted);
+  // The key of the card in the list, for the view of one string.
+  useHotkeys(
+    getCatShortcutHotkey("aiSuggestion"),
+    () => {
+      if (isCommentInputFocused()) return;
+      if (hasSuggestion) onUseAiSuggestion?.();
+      else if (canGenerate && !isOutOfCredit(cost)) onGenerateAiRecommendation?.();
+    },
+    {
+      enabled: !isLoading && !upgradeButton && useActions === undefined,
+      enableOnFormTags: ["textbox", "textarea"],
+      ignoreEventWhen: (event) => isOutsidePluralFormField(event.target),
+      enableOnContentEditable: true,
+      preventDefault: true,
+    },
+  );
   const showActions = hasSuggestion || canGenerate || Boolean(upgradeButton);
 
   return (
@@ -134,7 +154,7 @@ export function ContentEditorEditorAiRecommendation({
               useActions
             ) : (
               <Button variant="outline" size="xs" onClick={onUseAiSuggestion} disabled={isLoading}>
-                <CheckIcon className="size-3" aria-hidden />
+                <CheckIcon aria-hidden />
                 <FormattedMessage {...suggestionsMessages.use} />
               </Button>
             )}
@@ -154,7 +174,7 @@ export function ContentEditorEditorAiRecommendation({
                       />
                     }
                   >
-                    <ArrowClockwiseIcon className="size-3" aria-hidden data-icon="inline-start" />
+                    <ArrowClockwiseIcon aria-hidden data-icon="inline-start" />
                     {hasSuggestion ? (
                       <FormattedMessage {...suggestionsMessages.regenerate} />
                     ) : (

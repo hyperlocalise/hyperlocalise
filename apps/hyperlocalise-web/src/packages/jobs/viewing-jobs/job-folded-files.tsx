@@ -14,41 +14,25 @@ import { useState, type ReactNode } from "react";
 import { FormattedMessage } from "react-intl";
 
 import { Button } from "@/components/ui/button";
-import { Box } from "@/components/ui/layout/box";
-import { Row } from "@/components/ui/layout/row";
-import { Title } from "@/components/ui/typography";
 
+import { JobFilesSection } from "./job-files-section";
 import { jobFoldedFilesMessages as messages } from "./job-folded-files.messages";
 
 /** The files of a job from a TMS, which load only when someone asks for them. */
 export function JobFoldedFiles({ renderFiles }: { renderFiles: () => ReactNode }) {
   const [expanded, setExpanded] = useState(false);
 
+  // The files bring their own heading.
+  if (expanded) return renderFiles();
   return (
-    <Box tagName="section" borderRadius="medium" border="standard" background="muted" padding="2u">
-      <Row
-        spacing="1.5u"
-        alignX="spaceBetween"
-        alignY="center"
-        wrap="wrap"
-        constrainChildren={false}
-      >
-        <Title tagName="h2" typographyRole="card-title">
-          <FormattedMessage {...messages.sourceFilesHeading} />
-        </Title>
-        {expanded ? null : (
-          <Button size="sm" variant="outline" onClick={() => setExpanded(true)}>
-            <FormattedMessage {...messages.showSourceFiles} />
-          </Button>
-        )}
-      </Row>
-      {expanded ? (
-        renderFiles()
-      ) : (
-        <Box tagName="p" textSize="small" textTone="subtle" paddingTop="1.5u">
-          <FormattedMessage {...messages.sourceFilesCollapsedHint} />
-        </Box>
-      )}
-    </Box>
+    <JobFilesSection
+      title={<FormattedMessage {...messages.sourceFilesHeading} />}
+      description={<FormattedMessage {...messages.sourceFilesCollapsedHint} />}
+      actions={
+        <Button size="sm" variant="outline" onClick={() => setExpanded(true)}>
+          <FormattedMessage {...messages.showSourceFiles} />
+        </Button>
+      }
+    />
   );
 }

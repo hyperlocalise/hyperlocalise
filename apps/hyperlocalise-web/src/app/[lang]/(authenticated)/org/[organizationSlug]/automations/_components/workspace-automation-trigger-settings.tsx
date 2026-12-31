@@ -12,7 +12,7 @@
  */
 "use client";
 
-import Link from "next/link";
+import { OrgNavLink } from "@/components/app-shell/org-nav-link";
 import { useIntl } from "react-intl";
 
 import { AutomationTimeZoneSelect } from "@/components/automation/automation-time-zone-select";
@@ -57,6 +57,8 @@ type TriggerSettingsProps = {
   onChange: (next: WorkspaceAutomationFormState) => void;
   organizationSlug: string;
   repositories: GithubRepositoryOption[];
+  /** Changed since the automation was saved. */
+  unsaved?: boolean;
 };
 
 const GITHUB_EVENTS = {
@@ -266,7 +268,8 @@ function useTriggerParts({
                       />
                     ),
                     link: (
-                      <Link
+                      // oxlint-disable-next-line hyperlocalise/own-pages-same-tab -- The chat is tried beside changes that are not saved yet.
+                      <OrgNavLink
                         href={buildWorkspaceAutomationWebChatHref({
                           organizationSlug,
                           automationId,
@@ -316,6 +319,7 @@ export function TriggerSettings(props: TriggerSettingsProps) {
       }
       error={errors.trigger}
       disabled={disabled}
+      unsaved={props.unsaved}
       onSelect={(trigger) => onChange(selectTrigger(form, trigger, repositories))}
     />
   );

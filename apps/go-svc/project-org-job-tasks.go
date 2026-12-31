@@ -6,6 +6,7 @@ import (
 	"errors"
 	"fmt"
 	"log/slog"
+	"maps"
 	"net/http"
 	"slices"
 
@@ -63,9 +64,7 @@ func (api *projectAPI) publishJobActivity(ctx context.Context, actor projectActo
 	if projectID != nil && *projectID != "" {
 		payload["projectId"] = *projectID
 	}
-	for key, value := range extra {
-		payload[key] = value
-	}
+	maps.Copy(payload, extra)
 	actorKind, credentialID := actor.activityActor()
 	api.publishActivity(ctx, activityLogEventInput{
 		ActorCredentialID: credentialID,
@@ -149,7 +148,7 @@ func (api *projectAPI) orgJobHandOutHandler(r *http.Request, actor projectActor)
 		}
 		if !assignable {
 			return nil, 0, projectFailure(http.StatusBadRequest, "assignee_not_assignable",
-				"A team task can only be handed to a person in the team who works on jobs")
+				"A team job can only be handed to a person in the team who works on jobs")
 		}
 		// Nor to someone left out of it, or who did an earlier step it asks a different reviewer for.
 		var excluded bool
@@ -159,10 +158,14 @@ func (api *projectAPI) orgJobHandOutHandler(r *http.Request, actor projectActor)
 		}
 		if excluded {
 			return nil, 0, projectFailure(http.StatusBadRequest, "assignee_same_as_previous_review",
-				"This person is left out of the task, or has another step of the same work. Choose someone else.")
+				"This person is left out of the job, or has another step of the same work. Choose someone else.")
 		}
 	}
 
+	before, err := readJobAssignee(ctx, tx, jobID)
+	if err != nil {
+		return nil, 0, err
+	}
 	updated, err := updateJobsTracked(ctx, tx, actor.userID, `
             owner_user_id = $3::uuid,
             assignee_type = case when $3::uuid is null then null else 'user'::job_assignee_type end,
@@ -173,6 +176,9 @@ func (api *projectAPI) orgJobHandOutHandler(r *http.Request, actor projectActor)
 	}
 	if len(updated) == 0 {
 		return nil, 0, projectJobNotFound()
+	}
+	if err := recordJobAssigneeChange(ctx, tx, actor, jobID, before); err != nil {
+		return nil, 0, err
 	}
 	if err := tx.Commit(ctx); err != nil {
 		return nil, 0, fmt.Errorf("commit team task hand-out: %w", err)
@@ -204,6 +210,10 @@ func (api *projectAPI) orgJobClaimHandler(r *http.Request, actor projectActor) (
 	}
 	defer func() { _ = tx.Rollback(ctx) }()
 
+	before, err := readJobAssignee(ctx, tx, jobID)
+	if err != nil {
+		return nil, 0, err
+	}
 	claimed, err := updateJobsTracked(ctx, tx, actor.userID,
 		`owner_user_id = $2::uuid, assignee_type = 'user', updated_at = now()`,
 		`j.id = $3 and `+availableTaskSQL(1, 2), actor.organizationID, actor.userID, jobID)
@@ -218,6 +228,9 @@ func (api *projectAPI) orgJobClaimHandler(r *http.Request, actor projectActor) (
 	}
 	taskStep, err := jobTaskStep(ctx, tx, jobID)
 	if err != nil {
+		return nil, 0, err
+	}
+	if err := recordJobAssigneeChange(ctx, tx, actor, jobID, before); err != nil {
 		return nil, 0, err
 	}
 	if err := tx.Commit(ctx); err != nil {
@@ -244,11 +257,11 @@ func explainUnavailableTask(ctx context.Context, tx pgx.Tx, actor projectActor, 
 	case err != nil:
 		return fmt.Errorf("explain unavailable task: %w", err)
 	case !claimable:
-		return projectFailure(http.StatusConflict, "job_action_unavailable", "This task cannot be claimed")
+		return projectFailure(http.StatusConflict, "job_action_unavailable", "This job cannot be claimed")
 	case owner != nil:
-		return projectFailure(http.StatusConflict, "task_already_claimed", "Someone else claimed this task")
+		return projectFailure(http.StatusConflict, "task_already_claimed", "Someone else claimed this job")
 	default:
-		return projectFailure(http.StatusForbidden, "not_in_task_audience", "You are not one of the people this task was given to")
+		return projectFailure(http.StatusForbidden, "not_in_task_audience", "You are not one of the people this job was given to")
 	}
 }
 
@@ -295,7 +308,7 @@ func (api *projectAPI) orgJobReleaseHandler(r *http.Request, actor projectActor)
 			return nil, 0, fmt.Errorf("explain task release: %w", err)
 		}
 		if owner != nil && *owner == actor.userID {
-			return nil, 0, projectFailure(http.StatusConflict, "job_action_unavailable", "This task cannot be released")
+			return nil, 0, projectFailure(http.StatusConflict, "job_action_unavailable", "This job cannot be released")
 		}
 		return nil, 0, projectJobNotFound()
 	}
@@ -307,6 +320,9 @@ func (api *projectAPI) orgJobReleaseHandler(r *http.Request, actor projectActor)
 	if err := tx.QueryRow(ctx, `select j.assignment_mode::text, `+taskStepSQL+` from jobs j where j.id = $1`, jobID).
 		Scan(&assignmentMode, &taskStep); err != nil {
 		return nil, 0, fmt.Errorf("read released task: %w", err)
+	}
+	if err := recordJobAssigneeChange(ctx, tx, actor, jobID, &jobAssignee{Kind: "user", UserID: actor.userID}); err != nil {
+		return nil, 0, err
 	}
 	if err := tx.Commit(ctx); err != nil {
 		return nil, 0, fmt.Errorf("commit task release: %w", err)
@@ -377,7 +393,7 @@ func invalidTaskAudience(message string) error {
 // entries without duplicates: a person or team named twice keeps its first place and its last
 // roles.
 func (b taskAudienceBody) parse() ([]taskAudienceEntry, *int, error) {
-	invalid := invalidTaskAudience("Invalid task audience payload")
+	invalid := invalidTaskAudience("Invalid job audience payload")
 	if b.Mode != "direct" && b.Mode != "claim" && b.Mode != "auto" {
 		return nil, nil, invalid
 	}
@@ -538,7 +554,7 @@ func (api *projectAPI) orgJobAudienceHandler(r *http.Request, actor projectActor
 		if errors.As(err, &failure) && failure.code == "payload_too_large" {
 			return nil, 0, err
 		}
-		return nil, 0, invalidTaskAudience("Invalid task audience payload")
+		return nil, 0, invalidTaskAudience("Invalid job audience payload")
 	}
 	entries, claimWithin, err := body.parse()
 	if err != nil {
@@ -588,9 +604,13 @@ func (api *projectAPI) orgJobAudienceHandler(r *http.Request, actor projectActor
 	}
 	if !canHaveAudience {
 		return nil, 0, projectFailure(http.StatusConflict, "job_action_unavailable",
-			"Only an open or waiting task for people can be given to several people")
+			"Only an open or waiting job for people can be given to several people")
 	}
 
+	before, err := readJobAssignee(ctx, tx, jobID)
+	if err != nil {
+		return nil, 0, err
+	}
 	// The owner stays: changing who a task is for does not take it off them.
 	if _, err := updateJobsTracked(ctx, tx, actor.userID, `
             assignment_mode = $3::job_assignment_mode,
@@ -604,6 +624,9 @@ func (api *projectAPI) orgJobAudienceHandler(r *http.Request, actor projectActor
 	if err := replaceTaskAudience(ctx, tx, actor.organizationID, jobID, entries); err != nil {
 		return nil, 0, err
 	}
+	if err := recordJobAssigneeChange(ctx, tx, actor, jobID, before); err != nil {
+		return nil, 0, err
+	}
 	if err := tx.Commit(ctx); err != nil {
 		return nil, 0, fmt.Errorf("commit task audience: %w", err)
 	}
@@ -612,9 +635,7 @@ func (api *projectAPI) orgJobAudienceHandler(r *http.Request, actor projectActor
 		"changedFields": []string{"audience"},
 		"assignment":    taskAssignmentSummary(body.Mode, entries),
 	}
-	for key, value := range taskStepExtra(taskStep) {
-		extra[key] = value
-	}
+	maps.Copy(extra, taskStepExtra(taskStep))
 	api.publishJobActivity(ctx, actor, "job_updated", jobID, kind, projectID, extra)
 
 	if body.Mode == "auto" && owner == nil {

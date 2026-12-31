@@ -51,6 +51,16 @@ export const qaProjectsTableMessages = defineMessages({
     id: "7UZkgZj5lA",
     description: "Workspace QA projects list column for row actions",
   },
+  scheduleColumn: {
+    defaultMessage: "Schedule",
+    id: "Z4Q4adbkl9",
+    description: "Workspace QA projects list column for how often a project is scanned",
+  },
+  actionsForProject: {
+    defaultMessage: "Actions for {name}",
+    id: "yl4zKl/Bvs",
+    description: "Accessible name of the menu on a project's row in the workspace QA projects list",
+  },
   never: {
     defaultMessage: "Never",
     id: "JAv5imMLIJ",
@@ -67,8 +77,8 @@ export const qaProjectsTableMessages = defineMessages({
     description: "Workspace QA link to a project that has never been scanned",
   },
   viewFindings: {
-    defaultMessage: "View findings",
-    id: "bHXY88TkOe",
+    defaultMessage: "View issues",
+    id: "1/G3Y0LPcH",
     description: "Workspace QA action to filter findings to one project",
   },
   projectSettings: {

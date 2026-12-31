@@ -87,8 +87,8 @@ export const semrushConnectionPanelMessages = defineMessages({
     description: "Validation error when Semrush API key is missing on create",
   },
   enabled: {
-    defaultMessage: "Enabled",
-    id: "i7F4qIlR4E",
+    defaultMessage: "Turned on",
+    id: "miE19ce92O",
     description: "Badge shown when a Semrush connection is enabled",
   },
   disconnectBody: {

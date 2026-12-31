@@ -88,8 +88,8 @@ export const glossarySettingsPanelMessages = defineMessages({
     description: "Warning in the settings of a glossary",
   },
   proposalsTitle: {
-    defaultMessage: "Proposals",
-    id: "XTUE5hVAe0",
+    defaultMessage: "Suggestions",
+    id: "XYW3qxdSbw",
     description: "Settings section heading",
   },
   allowProposals: {

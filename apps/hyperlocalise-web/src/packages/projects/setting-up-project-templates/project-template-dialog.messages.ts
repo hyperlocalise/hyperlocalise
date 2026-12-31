@@ -66,8 +66,8 @@ export const projectTemplateDialogMessages = defineMessages({
     description: "Label for the translation memories a project template attaches",
   },
   memoriesHint: {
-    defaultMessage: "With none, each project gets its own memory.",
-    id: "ZXs4EedFcp",
+    defaultMessage: "With none, each project gets its own TM.",
+    id: "3EK5DYTGBr",
     description: "Under the translation memories of a project template, while there are none",
   },
   usedInOrder: {
@@ -239,18 +239,18 @@ export const projectTemplateDialogMessages = defineMessages({
     description: "Heading over how new projects fill strings from memory and with AI",
   },
   sourceLocaleLabel: {
-    defaultMessage: "Source locale",
-    id: "D3fXkkGN2/",
+    defaultMessage: "Source language",
+    id: "+6zxEiva5A",
     description: "Label of the source locale of a project template",
   },
   targetLocalesLabel: {
-    defaultMessage: "Target locales",
-    id: "4ivl0IeMMZ",
+    defaultMessage: "Target languages",
+    id: "gheyYIgBxw",
     description: "Label of the target locales of a project template",
   },
   targetLocalesPlaceholder: {
-    defaultMessage: "Add target locales",
-    id: "Ix9fO8gRQp",
+    defaultMessage: "Add target languages",
+    id: "pIt1ICzpEZ",
     description: "In place of the target locales of a project template, while there are none",
   },
   teamSearch: {
@@ -269,8 +269,8 @@ export const projectTemplateDialogMessages = defineMessages({
     description: "Search field above the job templates a project template can have",
   },
   addMemory: {
-    defaultMessage: "Add memory",
-    id: "cGktjYxs95",
+    defaultMessage: "Add translation memory",
+    id: "1kdfqdNDoK",
     description: "Button that opens the list of translation memories to add to a project template",
   },
   memoriesSearch: {
@@ -284,8 +284,8 @@ export const projectTemplateDialogMessages = defineMessages({
     description: "In the list of translation memories to add to a project template, when empty",
   },
   memoryMissing: {
-    defaultMessage: "A memory that isn't in the list",
-    id: "hMqZhZjRNl",
+    defaultMessage: "A TM that isn't in the list",
+    id: "VQ9y6mb9ll",
     description: "In place of a name: a translation memory of a template that can't be found",
   },
   addGlossary: {

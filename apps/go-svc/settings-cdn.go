@@ -246,11 +246,13 @@ func (api *settingsAPI) deleteCDNDestination(r *http.Request, actor organization
 	if _, err := tx.Exec(r.Context(), `delete from organization_cdn_destinations where id = $1`, id); err != nil {
 		return nil, 0, err
 	}
+	if err := recordActivityEvent(r.Context(), api.activityLog, "settings", tx, settingsActivity(actor,
+		"cdn_destination_deleted", cdnTargetKind, id, map[string]any{"resourceId": id})); err != nil {
+		return nil, 0, err
+	}
 	if err := tx.Commit(r.Context()); err != nil {
 		return nil, 0, err
 	}
-	api.publishActivity(r.Context(), actor, "cdn_destination_deleted", cdnTargetKind, id,
-		map[string]any{"resourceId": id})
 	return nil, http.StatusNoContent, nil
 }
 

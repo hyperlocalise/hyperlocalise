@@ -12,8 +12,9 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
-import type { AssignableIssueMember } from "./issue-assignee-picker";
+import type { AssignableIssueMember } from "./issue-assignee-options";
 import type { IssueGroupedListItem } from "./issue-grouped-list";
+import type { IssueMenuEditing } from "./issue-row-menu";
 
 export function listedIssueFixture(
   overrides: Partial<IssueGroupedListItem> = {},
@@ -29,6 +30,7 @@ export function listedIssueFixture(
     assignee: "Otto Klein",
     assigneeUserId: "user_otto",
     priority: "P1",
+    issueType: "context_request",
     updatedAt: "2026-06-07T11:30:00.000Z",
     ...overrides,
   };
@@ -40,6 +42,7 @@ export const listedIssuesFixture = [
     id: "issue_2",
     identifier: "WEB-2",
     title: "Glossary violation in onboarding",
+    issueType: "glossary_violation",
     targetLocale: "fr-FR",
     assignee: null,
     assigneeUserId: null,
@@ -56,6 +59,14 @@ export const listedIssuesFixture = [
     priority: "P2",
   }),
   listedIssueFixture({
+    id: "issue_5",
+    identifier: "WEB-5",
+    title: "Is this button a verb or a noun?",
+    status: "in_progress",
+    targetLocale: null,
+    key: "home.cta",
+  }),
+  listedIssueFixture({
     id: "issue_4",
     identifier: "APP-4",
     projectId: "project_mobile",
@@ -69,7 +80,7 @@ export const listedIssuesFixture = [
   }),
 ];
 
-export const listedIssuesSummaryFixture = { open: 2, inProgress: 1, resolved: 1, wontFix: 0 };
+export const listedIssuesSummaryFixture = { open: 2, inProgress: 2, resolved: 1, wontFix: 0 };
 
 function member(
   overrides: Pick<AssignableIssueMember, "userId" | "email" | "displayName"> &
@@ -91,7 +102,41 @@ export const assignableMembersFixture = [
     email: "mina@example.com",
     displayName: "Mina Chen",
     isCurrentUser: true,
+    languages: ["zh-CN", "fr-FR"],
+    workload: { openJobs: 3, dueSoonJobs: 1, overdueJobs: 0 },
   }),
-  member({ userId: "user_otto", email: "otto@example.com", displayName: "Otto Klein" }),
-  member({ userId: "user_lea", email: "lea@example.com", displayName: "" }),
+  member({
+    userId: "user_otto",
+    email: "otto@example.com",
+    displayName: "Otto Klein",
+    languages: ["de-DE", "nl-NL"],
+    workload: { openJobs: 9, dueSoonJobs: 0, overdueJobs: 2 },
+  }),
+  member({
+    userId: "user_lea",
+    email: "lea@example.com",
+    displayName: "",
+    languages: [],
+    workload: { openJobs: 0, dueSoonJobs: 0, overdueJobs: 0 },
+  }),
 ];
+
+/** What the menu of a query can change, for `editing`. */
+export function storyIssueEditing(
+  issues: readonly IssueGroupedListItem[],
+  { selectedIds = [], ...changes }: Partial<IssueMenuEditing> & { selectedIds?: string[] } = {},
+) {
+  return (issue: IssueGroupedListItem): IssueMenuEditing => ({
+    targets: selectedIds.includes(issue.id)
+      ? issues.filter(({ id }) => selectedIds.includes(id))
+      : [issue],
+    people: { list: assignableMembersFixture, isLoading: false },
+    disabled: false,
+    onOpen: () => {},
+    onAssign: () => {},
+    onSetStatus: () => {},
+    onSetPriority: () => {},
+    onSetIssueType: () => {},
+    ...changes,
+  });
+}

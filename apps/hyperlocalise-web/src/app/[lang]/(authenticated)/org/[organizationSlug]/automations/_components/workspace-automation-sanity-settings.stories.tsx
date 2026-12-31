@@ -22,6 +22,7 @@ import {
   type WorkspaceAutomationFormState,
 } from "@/lib/agents/workspace-automation-view-model";
 
+import { useSanityDefaults } from "./use-sanity-tool";
 import { WorkspaceAutomationSanitySettings } from "./workspace-automation-sanity-settings";
 
 const DATASET = { sanityProjectId: "abc123", sanityDataset: "production" };
@@ -40,6 +41,13 @@ function SanitySettingsStory({
     sanityEnabled: true,
     ...overrides,
   }));
+  useSanityDefaults({
+    organizationSlug: "acme",
+    form,
+    sanityConnected: connected,
+    projectSourceLocale: "en-US",
+    onChange: setForm,
+  });
   return (
     <WorkspaceAutomationSanitySettings
       organizationSlug="acme"

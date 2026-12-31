@@ -4,6 +4,7 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
+	"maps"
 	"net/http"
 	"net/http/httptest"
 	"testing"
@@ -372,9 +373,7 @@ func TestPublicAPIAuthAgent(t *testing.T) {
 			"org_id": scope.WorkOSOrganizationID,
 			"act":    map[string]any{"sub": scope.WorkOSUserID},
 		}
-		for key, value := range overrides {
-			claims[key] = value
-		}
+		maps.Copy(claims, overrides)
 		return map[string]string{"Authorization": "Bearer " + fixture.sign(t, agentClaims(claims))}
 	}
 	const notAuthorized = "Agent is not authorized for this workspace"

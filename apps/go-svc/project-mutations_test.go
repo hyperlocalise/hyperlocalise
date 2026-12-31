@@ -250,10 +250,8 @@ func TestConcurrentProjectCreateIdentifierAllocation(t *testing.T) {
 	var wg sync.WaitGroup
 	identifiers := make(chan string, concurrency)
 	errs := make(chan string, concurrency)
-	for i := 0; i < concurrency; i++ {
-		wg.Add(1)
-		go func() {
-			defer wg.Done()
+	for range concurrency {
+		wg.Go(func() {
 			rec := projectMutationRequest(api, scope, http.MethodPost, scope.OrgPath("/projects"), map[string]any{
 				"name":          "Acme Project",
 				"sourceLocale":  "en",
@@ -269,7 +267,7 @@ func TestConcurrentProjectCreateIdentifierAllocation(t *testing.T) {
 				return
 			}
 			identifiers <- resp.Project.Identifier
-		}()
+		})
 	}
 	wg.Wait()
 	close(identifiers)

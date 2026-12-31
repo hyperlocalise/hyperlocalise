@@ -6,6 +6,7 @@ import (
 	"errors"
 	"io"
 	"net/http"
+	"slices"
 	"strings"
 
 	"github.com/hyperlocalise/hyperlocalise/internal/autumn"
@@ -49,12 +50,17 @@ type workspacePaymentMethod struct {
 }
 
 type workspaceAITokenBalance struct {
-	FeatureID   string  `json:"featureId"`
-	Remaining   float64 `json:"remaining"`
-	Granted     float64 `json:"granted"`
-	Usage       float64 `json:"usage"`
-	Unlimited   bool    `json:"unlimited"`
-	NextResetAt *int64  `json:"nextResetAt"`
+	FeatureID string  `json:"featureId"`
+	Remaining float64 `json:"remaining"`
+	Granted   float64 `json:"granted"`
+	Usage     float64 `json:"usage"`
+	// Unlimited is also true while usage over the credit goes on and is invoiced, because installed copies
+	// of Iris don't read the two fields below it.
+	Unlimited bool `json:"unlimited"`
+	// OverageAllowed means usage over the credit is invoiced, up to OverageLimit if there is one.
+	OverageAllowed bool     `json:"overageAllowed"`
+	OverageLimit   *float64 `json:"overageLimit"`
+	NextResetAt    *int64   `json:"nextResetAt"`
 }
 
 type workspaceInvoice struct {
@@ -140,6 +146,14 @@ func (api *billingAPI) serveInvoices(w http.ResponseWriter, r *http.Request) {
 	writeJSON(w, http.StatusOK, map[string]any{"invoices": invoices, "nextCursor": listed.NextCursor})
 }
 
+const contactUsAboutEnterprise = "Contact us to set up, change or end an Enterprise contract"
+
+func hasContractPlan(subscriptions []autumn.CustomerSubscription) bool {
+	return slices.ContainsFunc(subscriptions, func(subscription autumn.CustomerSubscription) bool {
+		return (subscription.Status == "active" || subscription.Status == "scheduled") && knownPlanTier(subscription.PlanID, "") == autumn.PlanEnterprise
+	})
+}
+
 func (api *billingAPI) serveCheckout(w http.ResponseWriter, r *http.Request) {
 	w.Header().Set("Cache-Control", "no-store")
 	if denyBrowserMutation(r) {
@@ -159,12 +173,27 @@ func (api *billingAPI) serveCheckout(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	planID := strings.ToLower(strings.TrimSpace(body.PlanID))
+	if planID == autumn.PlanEnterprise {
+		// It comes with a contract, and may be invoiced for usage over what it includes.
+		writeBillingError(w, r, "plan", billingFailure(400, "invalid_plan", contactUsAboutEnterprise))
+		return
+	}
 	if _, ok := paidAutumnPlans[planID]; !ok {
-		writeBillingError(w, r, "plan", billingFailure(400, "invalid_plan", "Checkout only supports starter, growth or enterprise"))
+		writeBillingError(w, r, "plan", billingFailure(400, "invalid_plan", "Checkout only supports starter or growth"))
 		return
 	}
 	if api.autumn == nil || !api.autumn.HasSecretKey() {
 		writeBillingError(w, r, "availability", billingFailure(503, "billing_unavailable", "Billing is unavailable"))
+		return
+	}
+	customer, err := api.autumn.GetCustomer(ctx, actor.OrganizationID)
+	if err != nil && !autumn.IsNotFound(err) {
+		writeBillingError(w, r, "customer", mapAutumnBillingError(err, "Unable to start checkout"))
+		return
+	}
+	if hasContractPlan(customer.Subscriptions) {
+		// Another plan would end the contract, also one that starts later.
+		writeBillingError(w, r, "plan", billingFailure(400, "invalid_plan", contactUsAboutEnterprise))
 		return
 	}
 	attached, err := api.autumn.Attach(ctx, autumn.AttachRequest{
@@ -289,12 +318,22 @@ func billingSnapshotFromCustomer(customer autumn.Customer) workspaceBillingSnaps
 	}
 	if balance, ok := customer.Balances[autumn.FeatureAITokens]; ok {
 		snapshot.AITokens = workspaceAITokenBalance{
-			FeatureID:   autumn.FeatureAITokens,
-			Remaining:   derefFloat(balance.Remaining),
-			Granted:     derefFloat(balance.Granted),
-			Usage:       derefFloat(balance.Usage),
-			Unlimited:   balance.Unlimited,
-			NextResetAt: balance.NextResetAt,
+			FeatureID: autumn.FeatureAITokens,
+			Remaining: max(0, derefFloat(balance.Remaining)),
+			Granted:   derefFloat(balance.Granted),
+			Usage:     derefFloat(balance.Usage),
+			// Work doesn't stop at zero when usage over the credit is invoiced. Iris tells people that they
+			// have no credit left when this is false and nothing remains.
+			Unlimited:      balance.Unlimited || balance.OverageAllowed,
+			OverageAllowed: balance.OverageAllowed && !balance.Unlimited,
+			NextResetAt:    balance.NextResetAt,
+		}
+		if credit := &snapshot.AITokens; credit.OverageAllowed {
+			credit.OverageLimit = customer.OverageLimit(autumn.FeatureAITokens)
+			// The same check as before AI work starts.
+			if limit := credit.OverageLimit; limit != nil && credit.Granted+*limit-credit.Usage < irisMinAICreditUSD {
+				credit.Unlimited = false
+			}
 		}
 	}
 	return snapshot

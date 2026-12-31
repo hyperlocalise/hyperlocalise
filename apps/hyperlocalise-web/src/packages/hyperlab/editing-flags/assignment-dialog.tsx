@@ -271,6 +271,7 @@ export function AssignmentDialog({
       </OptionRow>
       <OptionRow
         label={<FormattedMessage {...messages.assignmentValue} />}
+        optional
         help={value.ok ? <FormattedMessage {...messages.assignmentValueHint} /> : null}
         error={value.ok ? null : <JsonProblemText problem={value.problem} />}
       >

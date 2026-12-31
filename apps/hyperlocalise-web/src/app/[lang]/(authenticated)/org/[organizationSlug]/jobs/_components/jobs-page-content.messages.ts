@@ -22,9 +22,9 @@ export const jobsPageContentMessages = defineMessages({
   },
   createJobFromStrings: {
     defaultMessage: "From strings in the content editor",
-    id: "7DBmtiJjc3",
+    id: "zWNWUL3wWM",
     description:
-      "Create job menu item that opens the content editor to tick strings for a task made of strings",
+      "Create job menu item that opens the content editor to tick strings for a job made of strings",
   },
   createJob: {
     defaultMessage: "Create job",

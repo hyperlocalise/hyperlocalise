@@ -12,13 +12,16 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { NextIcon } from "@/components/ui/app-icons";
 import { Collapsible, CollapsibleContent } from "@/components/ui/collapsible";
 import * as React from "react";
-import { ArrowDownIcon, ArrowUpIcon, CaretDownIcon, CaretRightIcon } from "@phosphor-icons/react";
+import { ArrowDownIcon, ArrowUpIcon, CaretDownIcon } from "@phosphor-icons/react";
 
 import { Skeleton } from "@/components/ui/skeleton";
 import { TypographyP } from "@/components/ui/typography";
 import { cn } from "@/lib/primitives/cn";
+
+import { useTableRowSize } from "./use-table-layout";
 
 /*
  * Tables stay native `<table>` markup: ui-sdk has no table primitive, and the browser already
@@ -32,7 +35,7 @@ type TableElementProps<Tag extends keyof React.JSX.IntrinsicElements> = Omit<
   StyledProps | "align" | "width" | "height" | "frame"
 >;
 
-export type TableDensity = "compact" | "default" | "comfortable";
+export type TableDensity = "compact" | "default" | "comfortable" | "one-line" | "two-lines";
 export type TableAlign = "start" | "center" | "end";
 export type TableColumnWidth = keyof typeof COLUMN_WIDTH_CLASS_NAMES;
 export type TableTone = keyof typeof TONE_CLASS_NAMES;
@@ -47,6 +50,11 @@ const DENSITY_CLASS_NAMES = {
     "[--table-cell-px:--spacing(3)] [--table-cell-py:--spacing(2.5)] [--table-head-py:--spacing(2)] [--table-row-height:auto]",
   comfortable:
     "[--table-cell-px:--spacing(4)] [--table-cell-py:--spacing(3)] [--table-head-py:--spacing(2.5)] [--table-row-height:auto]",
+  // For a list on a page: rows of 36px, or of 56px with a second line under the name.
+  "one-line":
+    "[--table-cell-px:--spacing(3)] [--table-cell-py:--spacing(0.5)] [--table-head-py:--spacing(0.5)] [--table-row-height:--spacing(9)]",
+  "two-lines":
+    "[--table-cell-px:--spacing(3)] [--table-cell-py:--spacing(1.5)] [--table-head-py:--spacing(0.5)] [--table-row-height:--spacing(14)]",
 } as const satisfies Record<TableDensity, string>;
 
 const MIN_WIDTH_CLASS_NAMES = {
@@ -62,6 +70,8 @@ const MAX_HEIGHT_CLASS_NAMES = {
   small: "max-h-[min(16rem,40vh)]",
   medium: "max-h-[min(24rem,50vh)]",
   large: "max-h-[min(36rem,70vh)]",
+  // As high as the container, which needs a height.
+  container: "max-h-full",
 } as const;
 
 const FRAME_CLASS_NAMES = {
@@ -75,8 +85,10 @@ const COLUMN_WIDTH_CLASS_NAMES = {
   icon: "w-12",
   narrow: "w-28",
   compact: "w-36",
+  time: "w-40",
   medium: "w-48",
   wide: "w-56",
+  text: "w-80",
   quarter: "w-1/4",
   third: "w-1/3",
   half: "w-1/2",
@@ -132,28 +144,36 @@ const HIDE_BELOW_CLASS_NAMES = {
  */
 const STACK_BELOW_CLASS_NAMES = {
   small: cn(
-    "max-sm:block max-sm:min-w-0",
+    "max-sm:block max-sm:min-w-0 max-sm:[--table-menu-cell-line:0px] max-sm:[--table-menu-row-line:2px]",
     "max-sm:[&>thead]:hidden",
     "max-sm:[&>tbody]:block",
     "max-sm:[&>tbody>tr]:grid max-sm:[&>tbody>tr]:grid-cols-[minmax(0,1fr)] max-sm:[&>tbody>tr]:gap-3 max-sm:[&>tbody>tr]:px-(--table-cell-px) max-sm:[&>tbody>tr]:py-3",
     "max-sm:[&>thead+tbody>tr:first-child]:border-t-0",
+    "max-sm:[&>tbody>tr[data-slot=table-detail-row]]:p-0",
     "max-sm:[&>tbody>tr:has(>[data-stack-end])]:grid-cols-[minmax(0,1fr)_auto] max-sm:[&>tbody>tr>[data-stack-end]]:col-start-2 max-sm:[&>tbody>tr>[data-stack-end]]:row-start-1",
+    "max-sm:[&>tbody>tr:has(>[data-stack-end])>:not(:first-child,[data-stack-end])]:col-span-full",
     "max-sm:[&>tbody>tr:has(>[data-stack-start])]:grid-cols-[auto_minmax(0,1fr)] max-sm:[&>tbody>tr:has(>[data-stack-start])>:not([data-stack-start])]:col-start-2",
     "max-sm:[&>tbody>tr>*]:h-auto max-sm:[&>tbody>tr>*]:w-auto max-sm:[&>tbody>tr>*]:max-w-none max-sm:[&>tbody>tr>*]:overflow-visible max-sm:[&>tbody>tr>*]:whitespace-normal",
     "max-sm:[&>tbody>tr>*:not([data-slot=table-state])]:p-0 max-sm:[&>tbody>tr>*:empty]:hidden",
     "max-sm:[&_[data-slot=table-cell-stack]]:flex max-sm:[&_[data-slot=table-cell-label]]:block max-sm:[&_[data-slot=table-cell-value]]:block",
+    // Chips take the width they are given, so the value has to take what the label leaves.
+    "max-sm:[&_[data-slot=table-cell-value]:has([data-slot=chip-stack])]:grow max-sm:[&_[data-slot=table-cell-value]_[data-slot=chip-stack]]:justify-end",
   ),
   medium: cn(
-    "max-md:block max-md:min-w-0",
+    "max-md:block max-md:min-w-0 max-md:[--table-menu-cell-line:0px] max-md:[--table-menu-row-line:2px]",
     "max-md:[&>thead]:hidden",
     "max-md:[&>tbody]:block",
     "max-md:[&>tbody>tr]:grid max-md:[&>tbody>tr]:grid-cols-[minmax(0,1fr)] max-md:[&>tbody>tr]:gap-3 max-md:[&>tbody>tr]:px-(--table-cell-px) max-md:[&>tbody>tr]:py-3",
     "max-md:[&>thead+tbody>tr:first-child]:border-t-0",
+    "max-md:[&>tbody>tr[data-slot=table-detail-row]]:p-0",
     "max-md:[&>tbody>tr:has(>[data-stack-end])]:grid-cols-[minmax(0,1fr)_auto] max-md:[&>tbody>tr>[data-stack-end]]:col-start-2 max-md:[&>tbody>tr>[data-stack-end]]:row-start-1",
+    "max-md:[&>tbody>tr:has(>[data-stack-end])>:not(:first-child,[data-stack-end])]:col-span-full",
     "max-md:[&>tbody>tr:has(>[data-stack-start])]:grid-cols-[auto_minmax(0,1fr)] max-md:[&>tbody>tr:has(>[data-stack-start])>:not([data-stack-start])]:col-start-2",
     "max-md:[&>tbody>tr>*]:h-auto max-md:[&>tbody>tr>*]:w-auto max-md:[&>tbody>tr>*]:max-w-none max-md:[&>tbody>tr>*]:overflow-visible max-md:[&>tbody>tr>*]:whitespace-normal",
     "max-md:[&>tbody>tr>*:not([data-slot=table-state])]:p-0 max-md:[&>tbody>tr>*:empty]:hidden",
     "max-md:[&_[data-slot=table-cell-stack]]:flex max-md:[&_[data-slot=table-cell-label]]:block max-md:[&_[data-slot=table-cell-value]]:block",
+    // Chips take the width they are given, so the value has to take what the label leaves.
+    "max-md:[&_[data-slot=table-cell-value]:has([data-slot=chip-stack])]:grow max-md:[&_[data-slot=table-cell-value]_[data-slot=chip-stack]]:justify-end",
   ),
 } as const;
 
@@ -181,6 +201,115 @@ const STICKY_CELL_BACKGROUND_CLASS_NAMES = {
   none: "max-sm:[&>*>tr>:first-child:not([colspan])]:bg-background",
   outline: "max-sm:[&>*>tr>:first-child:not([colspan])]:bg-background",
   card: "max-sm:[&>*>tr>:first-child:not([colspan])]:bg-card",
+} as const;
+
+/* The same for the second column, which names the row when the first one holds a checkbox. */
+const STICKY_SECOND_COLUMN_CLASS_NAMES = cn(
+  "max-sm:[&>*>tr>:nth-child(2):not([colspan])]:sticky max-sm:[&>*>tr>:nth-child(2):not([colspan])]:start-0 max-sm:[&>*>tr>:nth-child(2):not([colspan])]:z-1",
+  "max-sm:[&>*>tr>:nth-child(2):not([colspan])]:min-w-28 max-sm:[&>*>tr>:nth-child(2):not([colspan])]:max-w-[45vw] max-sm:[&>*>tr>:nth-child(2):not([colspan])]:whitespace-normal max-sm:[&>*>tr>:nth-child(2):not([colspan])]:wrap-break-word",
+  "max-sm:[&>*>tr>:nth-child(2):not([colspan])]:shadow-[1px_0_0_var(--border-faint)] rtl:max-sm:[&>*>tr>:nth-child(2):not([colspan])]:shadow-[-1px_0_0_var(--border-faint)]",
+  // The row's own tint, over the page's color.
+  "max-sm:[&>*>tr>:nth-child(2):not([colspan])]:bg-linear-to-r max-sm:[&>*>tr>:nth-child(2):not([colspan])]:from-(--table-row-tint,transparent) max-sm:[&>*>tr>:nth-child(2):not([colspan])]:to-(--table-row-tint,transparent)",
+  "max-sm:[&_[data-slot=table-group-label]]:sticky max-sm:[&_[data-slot=table-group-label]]:start-(--table-cell-px) max-sm:[&_[data-slot=table-group-label]]:w-fit",
+);
+
+const STICKY_SECOND_CELL_BACKGROUND_CLASS_NAMES = {
+  none: "max-sm:[&>*>tr>:nth-child(2):not([colspan])]:bg-background",
+  outline: "max-sm:[&>*>tr>:nth-child(2):not([colspan])]:bg-background",
+  card: "max-sm:[&>*>tr>:nth-child(2):not([colspan])]:bg-card",
+} as const;
+
+/*
+ * The same at every width, for tables with more columns than fit on any screen. The row's hover
+ * color needs to reach the cell that stays, because the cell covers the row.
+ */
+const STICKY_AT_EVERY_WIDTH_CLASS_NAMES = {
+  container: cn(
+    "ltr:data-more-end:mask-r-from-[calc(100%-2rem)]",
+    "rtl:data-more-end:mask-l-from-[calc(100%-2rem)]",
+  ),
+  groupLabel:
+    "[&_[data-slot=table-group-label]]:sticky [&_[data-slot=table-group-label]]:start-(--table-cell-px) [&_[data-slot=table-group-label]]:w-fit",
+  first: cn(
+    "[&>*>tr>:first-child:not([colspan])]:sticky [&>*>tr>:first-child:not([colspan])]:start-0 [&>*>tr>:first-child:not([colspan])]:z-1",
+    "[&>*>tr>:first-child:not([colspan])]:shadow-[1px_0_0_var(--border-faint)] rtl:[&>*>tr>:first-child:not([colspan])]:shadow-[-1px_0_0_var(--border-faint)]",
+    // The row's own tint, over the page's color.
+    "[&>*>tr>:first-child:not([colspan])]:bg-linear-to-r [&>*>tr>:first-child:not([colspan])]:from-(--table-row-tint,transparent) [&>*>tr>:first-child:not([colspan])]:to-(--table-row-tint,transparent)",
+    "[&>tbody>tr:hover>:first-child:not([colspan])]:from-(--table-row-tint,var(--table-row-hover)) [&>tbody>tr:hover>:first-child:not([colspan])]:to-(--table-row-tint,var(--table-row-hover))",
+    "max-sm:[&>*>tr>:first-child:not([colspan])]:max-w-[45vw] max-sm:[&>*>tr>:first-child:not([colspan])]:w-[45vw]",
+  ),
+  second: cn(
+    "[&>*>tr>:nth-child(2):not([colspan])]:sticky [&>*>tr>:nth-child(2):not([colspan])]:start-0 [&>*>tr>:nth-child(2):not([colspan])]:z-1",
+    "[&>*>tr>:nth-child(2):not([colspan])]:shadow-[1px_0_0_var(--border-faint)] rtl:[&>*>tr>:nth-child(2):not([colspan])]:shadow-[-1px_0_0_var(--border-faint)]",
+    // The row's own tint, over the page's color.
+    "[&>*>tr>:nth-child(2):not([colspan])]:bg-linear-to-r [&>*>tr>:nth-child(2):not([colspan])]:from-(--table-row-tint,transparent) [&>*>tr>:nth-child(2):not([colspan])]:to-(--table-row-tint,transparent)",
+    "[&>tbody>tr:hover>:nth-child(2):not([colspan])]:from-(--table-row-tint,var(--table-row-hover)) [&>tbody>tr:hover>:nth-child(2):not([colspan])]:to-(--table-row-tint,var(--table-row-hover))",
+    "max-sm:[&>*>tr>:nth-child(2):not([colspan])]:max-w-[45vw] max-sm:[&>*>tr>:nth-child(2):not([colspan])]:w-[45vw]",
+  ),
+  background: {
+    first: {
+      none: "[&>*>tr>:first-child:not([colspan])]:bg-background",
+      outline: "[&>*>tr>:first-child:not([colspan])]:bg-background",
+      card: "[&>*>tr>:first-child:not([colspan])]:bg-card",
+    },
+    second: {
+      none: "[&>*>tr>:nth-child(2):not([colspan])]:bg-background",
+      outline: "[&>*>tr>:nth-child(2):not([colspan])]:bg-background",
+      card: "[&>*>tr>:nth-child(2):not([colspan])]:bg-card",
+    },
+  },
+} as const;
+
+/* The same from 640px, for lists whose rows stack on phones. */
+const STICKY_ABOVE_PHONES_CLASS_NAMES = {
+  container: cn(
+    "sm:ltr:data-more-end:mask-r-from-[calc(100%-2rem)]",
+    "sm:rtl:data-more-end:mask-l-from-[calc(100%-2rem)]",
+  ),
+  first: cn(
+    "sm:[&>*>tr>:first-child:not([colspan])]:sticky sm:[&>*>tr>:first-child:not([colspan])]:start-0 sm:[&>*>tr>:first-child:not([colspan])]:z-1",
+    // The row's own tint, over the page's color.
+    "sm:[&>*>tr>:first-child:not([colspan])]:bg-linear-to-r sm:[&>*>tr>:first-child:not([colspan])]:from-(--table-row-tint,transparent) sm:[&>*>tr>:first-child:not([colspan])]:to-(--table-row-tint,transparent)",
+    "sm:[&>tbody>tr:hover>:first-child:not([colspan])]:from-(--table-row-tint,var(--table-row-hover)) sm:[&>tbody>tr:hover>:first-child:not([colspan])]:to-(--table-row-tint,var(--table-row-hover))",
+  ),
+  second: cn(
+    "sm:[&>*>tr>:nth-child(2):not([colspan])]:sticky sm:[&>*>tr>:nth-child(2):not([colspan])]:start-0 sm:[&>*>tr>:nth-child(2):not([colspan])]:z-1",
+    // The row's own tint, over the page's color.
+    "sm:[&>*>tr>:nth-child(2):not([colspan])]:bg-linear-to-r sm:[&>*>tr>:nth-child(2):not([colspan])]:from-(--table-row-tint,transparent) sm:[&>*>tr>:nth-child(2):not([colspan])]:to-(--table-row-tint,transparent)",
+    "sm:[&>tbody>tr:hover>:nth-child(2):not([colspan])]:from-(--table-row-tint,var(--table-row-hover)) sm:[&>tbody>tr:hover>:nth-child(2):not([colspan])]:to-(--table-row-tint,var(--table-row-hover))",
+  ),
+  background: {
+    first: {
+      page: "sm:[&>*>tr>:first-child:not([colspan])]:bg-background",
+      card: "sm:[&>*>tr>:first-child:not([colspan])]:bg-card",
+    },
+    second: {
+      page: "sm:[&>*>tr>:nth-child(2):not([colspan])]:bg-background",
+      card: "sm:[&>*>tr>:nth-child(2):not([colspan])]:bg-card",
+    },
+  },
+} as const;
+
+/*
+ * The last column stays in view too, from 640px, for the buttons of a row. The far edge then has no
+ * fade, because it would fade the buttons.
+ */
+const STICKY_LAST_COLUMN_CLASS_NAMES = {
+  // A line while columns wait behind it.
+  container: cn(
+    "sm:ltr:data-more-end:[&>table>*>tr>:last-child:not([colspan])]:shadow-[-1px_0_0_var(--border)]",
+    "sm:rtl:data-more-end:[&>table>*>tr>:last-child:not([colspan])]:shadow-[1px_0_0_var(--border)]",
+  ),
+  table: cn(
+    "sm:[&>*>tr>:last-child:not([colspan])]:sticky sm:[&>*>tr>:last-child:not([colspan])]:end-0 sm:[&>*>tr>:last-child:not([colspan])]:z-1",
+    // The row's own tint, over the page's color.
+    "sm:[&>*>tr>:last-child:not([colspan])]:bg-linear-to-r sm:[&>*>tr>:last-child:not([colspan])]:from-(--table-row-tint,transparent) sm:[&>*>tr>:last-child:not([colspan])]:to-(--table-row-tint,transparent)",
+    "sm:[&>tbody>tr:hover>:last-child:not([colspan])]:from-(--table-row-tint,var(--table-row-hover)) sm:[&>tbody>tr:hover>:last-child:not([colspan])]:to-(--table-row-tint,var(--table-row-hover))",
+  ),
+  background: {
+    page: "sm:[&>*>tr>:last-child:not([colspan])]:bg-background",
+    card: "sm:[&>*>tr>:last-child:not([colspan])]:bg-card",
+  },
 } as const;
 
 /*
@@ -260,9 +389,19 @@ export type TableProps = TableElementProps<"table"> & {
   stackBelow?: keyof typeof STACK_BELOW_CLASS_NAMES;
   /**
    * Keeps every column on phones, for numbers to compare. The first column stays in place while the
-   * others slide. For a list of things use `stackBelow`.
+   * others slide. For a list of things use `stackBelow`. `after-checkbox` keeps the second column,
+   * which names the row when the first one holds a checkbox.
    */
-  stickyFirstColumn?: boolean;
+  stickyFirstColumn?: boolean | "after-checkbox";
+  /**
+   * Where `stickyFirstColumn` works: on phones, or at every width for a table with many columns.
+   * `above-phones` goes with `stackBelow`.
+   */
+  stickyOn?: "phones" | "all" | "above-phones";
+  /** Keeps the last column in view too, from 640px, for the buttons of a row. */
+  stickyLastColumn?: boolean;
+  /** What the table lies on, for the cells that stay in place. A `card` frame sets it. */
+  surface?: "page" | "card";
   /** The table scrolls inside this height. Pair with `stickyHeader`. */
   maxHeight?: keyof typeof MAX_HEIGHT_CLASS_NAMES;
   /** The element that scrolls, for keeping its position or finding a row in it. */
@@ -277,6 +416,35 @@ export type TableProps = TableElementProps<"table"> & {
   busy?: boolean;
 };
 
+const REFLOW_END_MS = 100;
+
+/**
+ * Marks the table while its width moves, such as while the menu glides open, so that parts that
+ * come and go with the width can fade. A width that changes at once, as from the keyboard, is
+ * already in place before the mark is, so nothing fades.
+ */
+function useReflowMark(ref: React.RefObject<HTMLDivElement | null>, isFluid: boolean) {
+  React.useEffect(() => {
+    const element = ref.current;
+    if (!element || !isFluid || typeof ResizeObserver === "undefined") return;
+    let width = element.offsetWidth;
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    const observer = new ResizeObserver(() => {
+      if (element.offsetWidth === width) return;
+      width = element.offsetWidth;
+      element.dataset.reflowing = "";
+      clearTimeout(timer);
+      timer = setTimeout(() => delete element.dataset.reflowing, REFLOW_END_MS);
+    });
+    observer.observe(element);
+    return () => {
+      observer.disconnect();
+      clearTimeout(timer);
+      delete element.dataset.reflowing;
+    };
+  }, [ref, isFluid]);
+}
+
 /**
  * Rows of values under column names, for comparing. For records in groups that load on their own, use
  * `GroupedTable`. For rows with one or two values, use `List`.
@@ -287,6 +455,9 @@ function Table({
   minWidth = "none",
   stackBelow,
   stickyFirstColumn = false,
+  stickyOn = "phones",
+  stickyLastColumn = false,
+  surface = "page",
   maxHeight = "none",
   scrollRef,
   stickyHeader = false,
@@ -298,7 +469,12 @@ function Table({
   const ownRef = React.useRef<HTMLDivElement>(null);
   const containerRef = scrollRef ?? ownRef;
   const overflows = useOverflows(containerRef);
-  useMoreAtEnd(containerRef, stickyFirstColumn);
+  useMoreAtEnd(containerRef, stickyFirstColumn !== false);
+  useReflowMark(containerRef, typeof minWidth !== "string");
+  const stickyColumn = stickyFirstColumn === "after-checkbox" ? "second" : "first";
+  const stickyEverywhere = stickyFirstColumn !== false && stickyOn === "all";
+  const stickyAbovePhones = stickyFirstColumn !== false && stickyOn === "above-phones";
+  const stickyOnPhones = stickyEverywhere || stickyAbovePhones ? false : stickyFirstColumn;
   const label = props["aria-label"];
   const labelledBy = props["aria-labelledby"];
   const named = Boolean(label || labelledBy);
@@ -316,7 +492,12 @@ function Table({
           "relative w-full overflow-auto outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50",
           FRAME_CLASS_NAMES[frame],
           MAX_HEIGHT_CLASS_NAMES[maxHeight],
-          stickyFirstColumn && STICKY_FIRST_COLUMN_CLASS_NAMES.container,
+          // Its columns follow its width: see `tableColumnWidths`.
+          typeof minWidth !== "string" && "[container-type:inline-size]",
+          stickyOnPhones && STICKY_FIRST_COLUMN_CLASS_NAMES.container,
+          stickyEverywhere && STICKY_AT_EVERY_WIDTH_CLASS_NAMES.container,
+          stickyLastColumn && STICKY_LAST_COLUMN_CLASS_NAMES.container,
+          stickyAbovePhones && !stickyLastColumn && STICKY_ABOVE_PHONES_CLASS_NAMES.container,
         )}
       >
         <table
@@ -343,11 +524,32 @@ function Table({
               ? "[--table-row-hover:var(--accent-muted)]"
               : "[--table-row-hover:transparent]",
             // Collapsed borders scroll away with the rows, so a sticky header draws its own line.
-            stickyHeader &&
+            stickyHeader && [
               "[&>thead]:sticky [&>thead]:top-0 [&>thead]:z-10 [&>thead]:bg-background [&>thead]:shadow-[inset_0_-1px_0_var(--border)] [&>thead+tbody>tr:first-child]:border-t-0",
+              // The cell that stays covers that line, so it draws its own.
+              stickyFirstColumn === true &&
+                "ltr:[&>thead>tr>:first-child:not([colspan])]:shadow-[inset_0_-1px_0_var(--border),1px_0_0_var(--border-faint)] rtl:[&>thead>tr>:first-child:not([colspan])]:shadow-[inset_0_-1px_0_var(--border),-1px_0_0_var(--border-faint)]",
+            ],
             stackBelow && STACK_BELOW_CLASS_NAMES[stackBelow],
-            stickyFirstColumn && STICKY_FIRST_COLUMN_CLASS_NAMES.table,
-            stickyFirstColumn && STICKY_CELL_BACKGROUND_CLASS_NAMES[frame],
+            stickyOnPhones === true && STICKY_FIRST_COLUMN_CLASS_NAMES.table,
+            stickyOnPhones === true && STICKY_CELL_BACKGROUND_CLASS_NAMES[frame],
+            stickyOnPhones === "after-checkbox" && STICKY_SECOND_COLUMN_CLASS_NAMES,
+            stickyOnPhones === "after-checkbox" && STICKY_SECOND_CELL_BACKGROUND_CLASS_NAMES[frame],
+            stickyAbovePhones && [
+              STICKY_ABOVE_PHONES_CLASS_NAMES[stickyColumn],
+              STICKY_ABOVE_PHONES_CLASS_NAMES.background[stickyColumn][
+                frame === "card" ? "card" : surface
+              ],
+            ],
+            stickyLastColumn && [
+              STICKY_LAST_COLUMN_CLASS_NAMES.table,
+              STICKY_LAST_COLUMN_CLASS_NAMES.background[frame === "card" ? "card" : surface],
+            ],
+            stickyEverywhere && [
+              STICKY_AT_EVERY_WIDTH_CLASS_NAMES.groupLabel,
+              STICKY_AT_EVERY_WIDTH_CLASS_NAMES[stickyColumn],
+              STICKY_AT_EVERY_WIDTH_CLASS_NAMES.background[stickyColumn][frame],
+            ],
           )}
         />
       </div>
@@ -366,6 +568,7 @@ function TableHeader({
       {...props}
       data-slot="table-header"
       className={cn(
+        "[--table-row-hover:transparent]",
         background === "muted" && "bg-muted-faint [--table-row-tint:var(--muted-faint)]",
       )}
     />
@@ -408,6 +611,20 @@ export type TableRowProps = TableElementProps<"tr"> & {
   flash?: boolean;
 };
 
+/**
+ * While its `RowMenu` is open, the row that the menu acts on stands out: the color of a selected row,
+ * stronger, and a line at its start. The pointer has often left the row by then. A row that stacks
+ * its cells has the line itself, not its first cell.
+ */
+const MENU_OPEN_ROW_CLASS_NAME = cn(
+  "data-open:bg-(--table-row-tint) data-open:[--table-row-hover:var(--table-row-tint)] data-open:[--table-row-tint:color-mix(in_oklab,var(--primary-muted)_75%,transparent)]",
+  "has-[[data-row-menu-button][data-open]]:bg-(--table-row-tint) has-[[data-row-menu-button][data-open]]:[--table-row-hover:var(--table-row-tint)] has-[[data-row-menu-button][data-open]]:[--table-row-tint:color-mix(in_oklab,var(--primary-muted)_75%,transparent)]",
+  "data-open:[&>:first-child]:shadow-[inset_var(--table-menu-cell-line,2px)_0_var(--primary)] data-open:rtl:[&>:first-child]:shadow-[inset_calc(-1*var(--table-menu-cell-line,2px))_0_var(--primary)]",
+  "data-open:shadow-[inset_var(--table-menu-row-line,0px)_0_var(--primary)] data-open:rtl:shadow-[inset_calc(-1*var(--table-menu-row-line,0px))_0_var(--primary)]",
+  "has-[[data-row-menu-button][data-open]]:[&>:first-child]:shadow-[inset_var(--table-menu-cell-line,2px)_0_var(--primary)] has-[[data-row-menu-button][data-open]]:rtl:[&>:first-child]:shadow-[inset_calc(-1*var(--table-menu-cell-line,2px))_0_var(--primary)]",
+  "has-[[data-row-menu-button][data-open]]:shadow-[inset_var(--table-menu-row-line,0px)_0_var(--primary)] has-[[data-row-menu-button][data-open]]:rtl:shadow-[inset_calc(-1*var(--table-menu-row-line,0px))_0_var(--primary)]",
+);
+
 function TableRow({
   selected = false,
   background = "none",
@@ -427,9 +644,12 @@ function TableRow({
         // Lines sit above body rows, so there is none under the last row or above a first row
         // that has no header.
         "[tbody>&]:border-t [tbody>&]:border-border-faint [table>tbody:first-child>&:first-child]:border-t-0",
-        selected ? "bg-primary-muted/40" : ROW_BACKGROUND_CLASS_NAMES[background],
+        selected
+          ? "bg-primary-muted/40 [--table-row-tint:color-mix(in_oklab,var(--primary-muted)_40%,transparent)]"
+          : ROW_BACKGROUND_CLASS_NAMES[background],
         props.onClick && "cursor-pointer",
         flash && "animate-suggestion-flash motion-reduce:animate-none",
+        MENU_OPEN_ROW_CLASS_NAME,
         weight && WEIGHT_CLASS_NAMES[weight],
         VERTICAL_ALIGN_CLASS_NAMES[alignY],
       )}
@@ -459,6 +679,8 @@ export type TableHeadProps = TableElementProps<"th"> &
   TableColumnProps & {
     /** Keeps the column's name for screen readers only, such as over a column of buttons. */
     hideLabel?: boolean;
+    /** Names sit at the bottom, unless some of them are buttons, which are taller. */
+    alignY?: keyof typeof VERTICAL_ALIGN_CLASS_NAMES;
     /** The current sort. Setting it with `onSort` makes the header a button. */
     sort?: TableSortDirection;
     onSort?: () => void;
@@ -469,6 +691,7 @@ function TableHead({
   numeric = false,
   width,
   hideBelow,
+  alignY = "bottom",
   hideLabel = false,
   sort,
   onSort,
@@ -486,7 +709,8 @@ function TableHead({
       {...props}
       data-slot="table-head"
       className={cn(
-        "px-(--table-cell-px) py-(--table-head-py) align-bottom text-xs font-medium break-words hyphens-auto [white-space:var(--table-head-white-space)] text-muted-foreground",
+        "px-(--table-cell-px) py-(--table-head-py) text-xs font-medium break-words hyphens-auto [white-space:var(--table-head-white-space)] text-muted-foreground",
+        VERTICAL_ALIGN_CLASS_NAMES[alignY],
         columnClassName({ align: resolvedAlign, width, hideBelow }),
       )}
     >
@@ -525,7 +749,7 @@ function TableSortButton({
         // end-aligned columns it goes before the label, which stays lined up with the figures.
         "group/sort inline-flex max-w-full align-top items-center gap-1 rounded-sm text-start outline-none hover:text-foreground focus-visible:ring-[3px] focus-visible:ring-ring/50",
         // A larger hit area than the text, without changing the header's height.
-        "relative after:absolute after:-inset-x-1 after:-inset-y-2",
+        "relative after:absolute after:-inset-x-1 after:-inset-y-2 pointer-coarse:after:-inset-y-3.5",
         align === "end" && "flex-row-reverse text-end",
         sort !== "none" && "text-foreground",
       )}
@@ -534,7 +758,7 @@ function TableSortButton({
       <Icon
         aria-hidden
         className={cn(
-          "size-3 shrink-0",
+          "size-3.5 shrink-0",
           sort === "none" &&
             "opacity-0 group-hover/sort:opacity-50 group-focus-visible/sort:opacity-50",
         )}
@@ -555,6 +779,8 @@ type TableCellStyleProps = TableColumnProps & {
   indent?: boolean;
   /** Monospaced text, for keys and codes. */
   mono?: boolean;
+  /** Holds a value to press, such as a `PropertyPill`. Its text lines up with the heading. */
+  holdsPill?: boolean;
 };
 
 const CELL_BACKGROUND_CLASS_NAMES = {
@@ -572,10 +798,12 @@ function cellClassName({
   indent = false,
   mono = false,
   numeric = false,
+  holdsPill = false,
   ...column
 }: TableCellStyleProps) {
   return cn(
     "h-(--table-row-height) px-(--table-cell-px) py-(--table-cell-py)",
+    holdsPill && "px-[calc(var(--table-cell-px)-var(--spacing)*2)]",
     columnClassName({ numeric, ...column }),
     numeric && "whitespace-nowrap tabular-nums",
     tone && TONE_CLASS_NAMES[tone],
@@ -613,6 +841,7 @@ function TableCell({
   background,
   indent,
   mono,
+  holdsPill,
   label,
   stackAtStart = false,
   stackAtEnd = false,
@@ -639,6 +868,7 @@ function TableCell({
         background,
         indent,
         mono,
+        holdsPill,
       })}
     >
       {label === undefined ? (
@@ -707,11 +937,14 @@ function TableRowHeader({
 function TableGroupRow({
   colSpan,
   count,
+  leading,
   collapsed = false,
   onToggle,
   children,
 }: {
   colSpan: number;
+  /** Before the label, such as a checkbox for every row of the group. */
+  leading?: React.ReactNode;
   /** A quiet figure after the label, such as how many rows the group holds. */
   count?: React.ReactNode;
   collapsed?: boolean;
@@ -719,7 +952,7 @@ function TableGroupRow({
   children: React.ReactNode;
 }) {
   const role = useTableRole("rowheader");
-  const Caret = collapsed ? CaretRightIcon : CaretDownIcon;
+  const Caret = collapsed ? NextIcon : CaretDownIcon;
   const label = (
     <>
       <span className="min-w-0 break-words">{children}</span>
@@ -738,25 +971,25 @@ function TableGroupRow({
         data-slot="table-group-header"
         className="px-(--table-cell-px) py-2 text-start text-xs font-medium"
       >
-        {onToggle ? (
-          <button
-            type="button"
-            aria-expanded={!collapsed}
-            onClick={onToggle}
-            data-slot="table-group-label"
-            className="flex max-w-full items-center gap-2 rounded-sm text-start outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50"
-          >
-            <Caret
-              aria-hidden
-              className={cn("size-3 shrink-0 text-muted-foreground", collapsed && "rtl:rotate-180")}
-            />
-            {label}
-          </button>
-        ) : (
-          <span data-slot="table-group-label" className="flex items-baseline gap-2">
-            {label}
-          </span>
-        )}
+        <div className="flex items-center gap-2">
+          {leading}
+          {onToggle ? (
+            <button
+              type="button"
+              aria-expanded={!collapsed}
+              onClick={onToggle}
+              data-slot="table-group-label"
+              className="touch-area relative flex max-w-full items-center gap-2 rounded-sm text-start outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50"
+            >
+              <Caret aria-hidden className="size-3.5 shrink-0 text-muted-foreground" />
+              {label}
+            </button>
+          ) : (
+            <span data-slot="table-group-label" className="flex items-baseline gap-2">
+              {label}
+            </span>
+          )}
+        </div>
       </th>
     </TableRow>
   );
@@ -764,7 +997,7 @@ function TableGroupRow({
 
 /**
  * More about the row above it, which slides open. Put a button in that row with `aria-expanded`,
- * because the detail row has no control of its own. Not for a table that stacks on phones.
+ * because the detail row has no control of its own.
  */
 function TableDetailRow({
   colSpan,
@@ -802,17 +1035,29 @@ function TableStateRow({
   tone = "content",
   align = "start",
   compact = false,
+  children,
 }: {
   colSpan: number;
-  title: React.ReactNode;
+  title?: React.ReactNode;
   description?: React.ReactNode;
   action?: React.ReactNode;
+  /** Its own content instead of a title, such as `NothingFound`. */
+  children?: React.ReactNode;
   tone?: "content" | "critical";
   align?: "start" | "center";
   /** Tighter padding for a row shown below existing rows. */
   compact?: boolean;
 }) {
   const role = useTableRole("cell");
+  if (children) {
+    return (
+      <TableRow>
+        <td role={role} colSpan={colSpan} data-slot="table-state" className="p-0">
+          {children}
+        </td>
+      </TableRow>
+    );
+  }
   return (
     <TableRow>
       <td
@@ -845,7 +1090,10 @@ function TableStateRow({
 export type TableLoadingColumn = Pick<
   TableColumnProps,
   "align" | "numeric" | "width" | "hideBelow"
->;
+> & {
+  /** An icon tile beside a name and its description, as `ResourceIdentity` draws them. */
+  loadingShape?: "identity";
+};
 
 /**
  * Placeholder rows that match the table's columns, so nothing moves when the rows arrive. Set
@@ -861,17 +1109,25 @@ function TableLoadingRows({
 }) {
   const shapes: readonly TableLoadingColumn[] =
     typeof columns === "number" ? Array.from({ length: columns }, () => ({})) : columns;
+  const isCompact = useTableRowSize() === "compact";
 
   return Array.from({ length: rows }, (_, rowIndex) => (
     <TableRow key={rowIndex} aria-hidden="true">
-      {shapes.map(({ align, numeric, width, hideBelow }, columnIndex) => {
+      {shapes.map(({ align, numeric, width, hideBelow, loadingShape }, columnIndex) => {
         const resolvedAlign = align ?? (numeric ? "end" : "start");
         return (
           <TableCell key={columnIndex} align={resolvedAlign} width={width} hideBelow={hideBelow}>
-            {/* As tall as a line of text, so a loaded row is the same height. */}
-            <div className="py-0.5">
-              <Skeleton height={4} width={24} maxWidth="full" align={resolvedAlign} />
-            </div>
+            {loadingShape === "identity" ? (
+              <div className={cn("flex h-9 items-center gap-2", isCompact && "sm:h-6")}>
+                <Skeleton shape="tile" height={isCompact ? 5 : 8} width={isCompact ? 5 : 8} />
+                <Skeleton height={4} width={24} maxWidth="full" />
+              </div>
+            ) : (
+              // As tall as a line of text, so a loaded row is the same height.
+              <div className="py-0.5">
+                <Skeleton height={4} width={24} maxWidth="full" align={resolvedAlign} />
+              </div>
+            )}
           </TableCell>
         );
       })}

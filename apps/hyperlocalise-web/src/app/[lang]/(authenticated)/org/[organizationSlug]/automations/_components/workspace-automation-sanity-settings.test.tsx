@@ -33,6 +33,7 @@ import {
   type WorkspaceAutomationFormState,
 } from "@/lib/agents/workspace-automation-view-model";
 
+import { useSanityDefaults } from "./use-sanity-tool";
 import { WorkspaceAutomationSanitySettings } from "./workspace-automation-sanity-settings";
 
 const mocks = vi.hoisted(() => ({
@@ -72,6 +73,17 @@ function Harness({ form: overrides, errors = {}, connected = true }: Options) {
     sanityEnabled: true,
     ...overrides,
   }));
+  const onChange = (next: WorkspaceAutomationFormState) => {
+    mocks.onForm(next);
+    setForm(next);
+  };
+  useSanityDefaults({
+    organizationSlug: "acme",
+    form,
+    sanityConnected: connected,
+    projectSourceLocale: "en-US",
+    onChange,
+  });
   return (
     <WorkspaceAutomationSanitySettings
       organizationSlug="acme"
@@ -80,10 +92,7 @@ function Harness({ form: overrides, errors = {}, connected = true }: Options) {
       sanityConnected={connected}
       projectSourceLocale="en-US"
       projectTargetLocales={["fr-FR", "ja-JP"]}
-      onChange={(next) => {
-        mocks.onForm(next);
-        setForm(next);
-      }}
+      onChange={onChange}
     />
   );
 }
@@ -128,7 +137,7 @@ describe("WorkspaceAutomationSanitySettings", () => {
     renderSettings({ form: DATASET });
     expect(screen.getByText("Loading projects…")).toBeInTheDocument();
     expect(screen.getByText("Loading datasets…")).toBeInTheDocument();
-    expect(screen.getByText("Loading translatable document types…")).toBeInTheDocument();
+    expect(screen.getByText("Loading…")).toBeInTheDocument();
     expect(mocks.projects).not.toHaveBeenCalled();
     expect(mocks.typeNames).not.toHaveBeenCalled();
   });
@@ -162,13 +171,15 @@ describe("WorkspaceAutomationSanitySettings", () => {
       { localeType: "locale", tagField: "tag", titleField: "name" },
       expect.anything(),
     );
-    expect(await screen.findByText("From Locales collection (2 locales).")).toBeInTheDocument();
-    expect(screen.getByText(/Japanese.*→ Unmapped, skipped/)).toBeInTheDocument();
+    expect(await screen.findByText(/From Locales collection \(2 locales\)\./)).toBeInTheDocument();
+    expect(
+      screen.getAllByRole("listitem").find((item) => item.textContent?.includes("ja")),
+    ).toHaveTextContent("Unmapped, skipped");
   });
 
   it("selects document types and inspects them", async () => {
     const user = renderSettings({ form: DATASET });
-    await user.click(await screen.findByPlaceholderText("Search document types"));
+    await user.click(await screen.findByRole("button", { name: /^Document types:/ }));
     await user.click(await screen.findByRole("option", { name: /Post/ }));
     await waitFor(() =>
       expect(mocks.documentTypes).toHaveBeenCalledWith(

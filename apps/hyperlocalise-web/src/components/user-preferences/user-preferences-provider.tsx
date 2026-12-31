@@ -39,7 +39,7 @@ import { useGoSvcClient } from "@/lib/go-svc/use-go-svc-client";
 import {
   USER_PREFERENCES_QUERY_KEY,
   buildDefaultUserPreferences,
-  formattingLocaleForHourCycle,
+  formattingLocaleForPreferences,
   parseUserPreferences,
   type UserPreferences,
 } from "@/lib/user-preferences/user-preferences";
@@ -83,10 +83,13 @@ export function useUserPreferences() {
   return value;
 }
 
-export type EditorRowPreferences = Pick<UserPreferences, "editorDensity" | "editorOneLine">;
+export type EditorRowPreferences = Pick<
+  UserPreferences,
+  "editorDensity" | "editorOneLine" | "editorTextSize"
+>;
 
 /**
- * The account's editor row settings, or null until they load (and outside the
+ * The account's editor row and text size settings, or null until they load (and outside the
  * provider), so the editor keeps its own value instead of flashing a default.
  */
 export function useEditorRowPreferences(): EditorRowPreferences | null {
@@ -95,8 +98,8 @@ export function useEditorRowPreferences(): EditorRowPreferences | null {
     if (!value || value.isLoading || value.isError) {
       return null;
     }
-    const { editorDensity, editorOneLine } = value.preferences;
-    return { editorDensity, editorOneLine };
+    const { editorDensity, editorOneLine, editorTextSize } = value.preferences;
+    return { editorDensity, editorOneLine, editorTextSize };
   }, [value]);
 }
 
@@ -134,6 +137,8 @@ export function UserPreferencesProvider({ children }: { children: ReactNode }) {
   const saveMutation = useMutation({
     mutationKey: SAVE_PREFERENCES_MUTATION_KEY,
     scope: { id: "user-preferences" },
+    // Losing one with the tab costs no work, so it is not counted as an unsaved edit.
+    meta: { isPersonsWork: false },
     mutationFn: async (patch: Partial<UserPreferences>) => {
       // Loads the account when that failed before: defaults sent in its place would replace every
       // other preference the person has.
@@ -144,7 +149,13 @@ export function UserPreferencesProvider({ children }: { children: ReactNode }) {
       });
       const latest =
         parseUserPreferences(confirmed.preferences) ?? buildDefaultUserPreferences(locale);
-      return client.account.updatePreferences({ ...latest, ...patch });
+      return client.account.updatePreferences({
+        ...latest,
+        ...patch,
+        // The server keeps what isn't sent. This browser may have older ones than another.
+        tableRowSize: patch.tableRowSize,
+        tableLayouts: patch.tableLayouts,
+      });
     },
     onSuccess: async (account) => {
       // A load that started before this save could otherwise put the old preferences back.
@@ -248,7 +259,7 @@ export function UserPreferencesProvider({ children }: { children: ReactNode }) {
 
   // Same locale as the parent I18nProvider (a locale change navigates), so reuse its catalog.
   const messagesCatalog = intl.messages;
-  const formattingLocale = formattingLocaleForHourCycle(locale, preferences.hourCycle);
+  const formattingLocale = formattingLocaleForPreferences(locale, preferences);
 
   return (
     <UserPreferencesContext.Provider value={value}>

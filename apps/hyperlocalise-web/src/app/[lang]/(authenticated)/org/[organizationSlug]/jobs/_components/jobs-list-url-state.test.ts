@@ -54,6 +54,42 @@ describe("jobs-list-url-state", () => {
     );
   });
 
+  it("keeps languages, people, due dates and progress in the URL, without values the service refuses", () => {
+    const userId = "0b9f7f3e-6f0f-4b86-9f57-0d6f6a4b1c11";
+    const state = parseJobsListSearchParams(
+      new URLSearchParams({
+        language: "fr-FR,de-DE,fr-FR,<b>",
+        assignee: `me,${userId},someone`,
+        due: "today,soon,2026-06-01..2026-06-30,2026-07-01..",
+        progress: "translating,halfway,done",
+      }),
+    );
+
+    expect(state.plan).toEqual({
+      locales: ["fr-FR", "de-DE"],
+      assignees: ["me", userId],
+      due: ["today", "2026-06-01..2026-06-30"],
+      progress: ["translating", "done"],
+    });
+    const href = buildJobsListHref("/org/acme/jobs", state);
+    expect(parseJobsListSearchParams(new URL(href, "https://app.test").searchParams)).toEqual(
+      state,
+    );
+    expect(buildJobsListHref("/org/acme/jobs", clearJobsListFilters(state))).toBe("/org/acme/jobs");
+    expect(parseJobsListSearchParams(new URLSearchParams("due=soon")).plan).toBeUndefined();
+  });
+
+  it("keeps a sort by a column in the URL, and in a saved view", () => {
+    const state = parseJobsListSearchParams(new URLSearchParams("sort=-due"));
+    expect(state.fieldSort).toEqual({ fieldId: "due", descending: true });
+    expect(buildJobsListHref("/org/acme/jobs", state)).toBe("/org/acme/jobs?sort=-due");
+    const { read, write } = jobsListViewFormat("workspace");
+    expect(read(write(state))?.fieldSort).toEqual(state.fieldSort);
+    expect(parseJobsListSearchParams(new URLSearchParams("sort=languages"))).not.toHaveProperty(
+      "fieldSort",
+    );
+  });
+
   it("ignores unknown status values", () => {
     expect(parseJobsListSearchParams(new URLSearchParams({ status: "nope" })).status).toBe("all");
   });
@@ -86,6 +122,17 @@ describe("jobsListViewFormat", () => {
     });
     expect(jobsListViewFormat("project").write(state)).toEqual({ ...filters, available: "1" });
     expect(jobsListViewFormat("personal").write(state)).toEqual({ ...filters, list: "created" });
+  });
+
+  it("saves languages, due dates and progress in every list, and people where the list has them", () => {
+    const state = {
+      search: "",
+      status: "all",
+      plan: { locales: ["fr-FR"], assignees: ["me"], due: ["today"], progress: ["to_review"] },
+    } as const;
+    const saved = { language: "fr-FR", due: "today", progress: "to_review" };
+    expect(jobsListViewFormat("workspace").write(state)).toEqual({ ...saved, assignee: "me" });
+    expect(jobsListViewFormat("personal").write(state)).toEqual(saved);
   });
 
   it("shows views of TMS jobs only in the workspace, and opens Assigned to me by default", () => {

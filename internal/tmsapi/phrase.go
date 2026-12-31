@@ -6,6 +6,7 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"maps"
 	"net/http"
 	"net/url"
 	"strconv"
@@ -50,11 +51,12 @@ func PhraseAccount(accountID string, segments ...string) string {
 }
 
 func phrasePath(scope, id string, segments []string) string {
-	path := "/" + scope + "/" + url.PathEscape(strings.TrimSpace(id))
+	var path strings.Builder
+	path.WriteString("/" + scope + "/" + url.PathEscape(strings.TrimSpace(id)))
 	for _, segment := range segments {
-		path += "/" + url.PathEscape(strings.TrimSpace(segment))
+		path.WriteString("/" + url.PathEscape(strings.TrimSpace(segment)))
 	}
-	return path
+	return path.String()
 }
 
 // Get reads one resource.
@@ -97,9 +99,7 @@ func PhraseTMSList[T any](ctx context.Context, p *Phrase, path string, list List
 	}
 	for page := 0; ; page++ {
 		query := url.Values{"pageNumber": {strconv.Itoa(page)}, "pageSize": {strconv.Itoa(limit)}}
-		for name, values := range list.Query {
-			query[name] = values
-		}
+		maps.Copy(query, list.Query)
 		var body struct {
 			Content    []T `json:"content"`
 			TotalPages int `json:"totalPages"`

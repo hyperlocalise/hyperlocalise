@@ -31,6 +31,10 @@ const { client } = vi.hoisted(() => ({
   },
 }));
 
+vi.mock("next/navigation", () => ({
+  usePathname: () => "/en/org/acme/projects/p1/settings",
+  useRouter: () => ({ prefetch: () => {} }),
+}));
 vi.mock("@/lib/go-svc/use-go-svc-client", () => ({
   useGoSvcClient: () => ({ client, loading: false }),
 }));

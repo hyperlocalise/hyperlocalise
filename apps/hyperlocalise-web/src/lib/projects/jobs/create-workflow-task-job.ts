@@ -183,7 +183,7 @@ export async function prepareWorkflowTaskJob(
   if (input.afterJobId && input.step === "translate") {
     return err({
       code: "translate_task_cannot_wait",
-      message: "Only a post-edit or proofread task can come after another task.",
+      message: "Only a post-edit or proofread job can come after another job.",
     });
   }
 
@@ -292,7 +292,7 @@ export async function prepareWorkflowTaskJob(
     if (earlierOwners.includes(ownerUserId)) {
       return err({
         code: "assignee_same_as_previous_review",
-        message: "The assignee owns an earlier task this one comes after. Choose someone else.",
+        message: "The assignee owns an earlier job this one comes after. Choose someone else.",
       });
     }
   }
@@ -425,13 +425,13 @@ export function workflowTaskInsertError(error: unknown): CreateWorkflowTaskJobEr
   if (error instanceof AfterJobNotFoundError) {
     return {
       code: "after_job_not_found",
-      message: "The task to come after was not found in this project.",
+      message: "The job to come after was not found in this project.",
     };
   }
   if (error instanceof StringsInActiveTaskFailure) {
     return error.toError();
   }
-  return { code: "task_job_create_failed", message: "Unable to create the task." };
+  return { code: "task_job_create_failed", message: "Unable to create the job." };
 }
 
 /**

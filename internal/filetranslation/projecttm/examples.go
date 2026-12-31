@@ -34,11 +34,6 @@ type ExampleSearch struct {
 	LeaveOut []string
 }
 
-type scoredExample struct {
-	promptctx.TranslationExample
-	score int
-}
-
 // SimilarTranslations finds the approved memory entries closest to each text, closest first, among
 // the memories a job of the project may search. An entry must reach the lowest band the editor
 // shows as a match. The answer has one list per text, in the order asked.
@@ -58,7 +53,7 @@ func SimilarTranslations(ctx context.Context, db DB, search ExampleSearch) ([][]
 	if err != nil {
 		return nil, fmt.Errorf("read memory penalties: %w", err)
 	}
-	queries, err := memorymatch.LoadWordQueries(ctx, db, search.Texts)
+	queries, err := memorymatch.LoadWordQueries(ctx, db, memoryIDs, search.Texts)
 	if err != nil {
 		return nil, fmt.Errorf("prepare memory search: %w", err)
 	}
@@ -73,25 +68,26 @@ func SimilarTranslations(ctx context.Context, db DB, search ExampleSearch) ([][]
 	}
 	rows, err := db.Query(ctx, `
 with requested as (
-  select r.position, r.search::tsquery, r.rank::tsquery, r.length
-  from unnest($4::int[], $5::text[], $6::text[], $7::int[]) as r(position, search, rank, length)
+  select r.position, r.close::tsquery, r.search::tsquery, r.rank::tsquery, r.length
+  from unnest($4::int[], $5::text[], $6::text[], $7::text[], $8::int[]) as r(position, close, search, rank, length)
 )
 select r.position, c.memory_id::text, c.source_text, c.target_text
 from requested r
-cross join lateral (
+cross join lateral (`+memorymatch.CloseFirstSQL("r.close", "r.search", func(query string) string {
+		return `
   select e.memory_id, e.source_text, e.target_text
   from memory_entries e
   where e.memory_id = any($1::uuid[]) and e.source_locale = $2 and e.target_locale = $3
     and e.review_status = 'approved'
-    and `+memorymatch.WordCandidateSQL("r.search", "r.length")+`
-    and lower(e.normalized_source_text) <> all($8::text[])
+    and ` + memorymatch.WordCandidateSQL(query, "r.length") + `
+    and lower(e.normalized_source_text) <> all($9::text[])
   order by ts_rank(e.search_vector, r.rank) desc, e.updated_at desc, e.id
-  limit $9
-) c`, memoryIDs, search.SourceLocale, search.TargetLocale, positions, queries.Search, queries.Rank, lengths, leaveOut, exampleCandidates)
+  limit $10`
+	})+`) c`, memoryIDs, search.SourceLocale, search.TargetLocale, positions, queries.Close, queries.Search, queries.Rank, lengths, leaveOut, exampleCandidates)
 	if err != nil {
 		return nil, fmt.Errorf("search memories: %w", err)
 	}
-	scored := make([][]scoredExample, len(search.Texts))
+	scored := make([][]promptctx.TranslationExample, len(search.Texts))
 	var position int32
 	var memoryID, source, target string
 	if _, err := pgx.ForEachRow(rows, []any{&position, &memoryID, &source, &target}, func() error {
@@ -100,18 +96,20 @@ cross join lateral (
 		}
 		score := memoryinterchange.PenalizedMatchScore(memoryinterchange.MatchScore(search.Texts[position], source), penalties[memoryID])
 		if score >= memoryinterchange.LowestBandScore {
-			scored[position] = append(scored[position], scoredExample{promptctx.TranslationExample{Source: source, Target: target}, score})
+			scored[position] = append(scored[position], promptctx.TranslationExample{Source: source, Target: target, Score: score})
 		}
 		return nil
 	}); err != nil {
 		return nil, fmt.Errorf("search memories: %w", err)
 	}
 	for i, examples := range scored {
-		slices.SortStableFunc(examples, func(a, b scoredExample) int { return cmp.Compare(b.score, a.score) })
+		slices.SortStableFunc(examples, func(a, b promptctx.TranslationExample) int { return cmp.Compare(b.Score, a.Score) })
 		for _, e := range examples {
 			// Several memories may hold the same pair.
-			if len(found[i]) < search.Limit && !slices.Contains(found[i], e.TranslationExample) {
-				found[i] = append(found[i], e.TranslationExample)
+			if len(found[i]) < search.Limit && !slices.ContainsFunc(found[i], func(kept promptctx.TranslationExample) bool {
+				return kept.Source == e.Source && kept.Target == e.Target
+			}) {
+				found[i] = append(found[i], e)
 			}
 		}
 	}

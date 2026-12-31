@@ -16,8 +16,8 @@ import { defineMessages } from "react-intl";
 
 export const createDistributionDialogMessages = defineMessages({
   description: {
-    defaultMessage: "Choose the files, locales and format that apps download, and where from.",
-    id: "HzfGogb3U/",
+    defaultMessage: "Choose the files, languages and format that apps download, and where from.",
+    id: "5TQ6VI0/gy",
     description: "Read out to screen readers when the dialog for a new CDN distribution opens",
   },
   namePlaceholder: {
@@ -60,8 +60,8 @@ export const createDistributionDialogMessages = defineMessages({
     description: "Error when a new distribution has no source files",
   },
   localesRequired: {
-    defaultMessage: "Select at least one locale.",
-    id: "8LUWDG3fiK",
+    defaultMessage: "Select at least one language.",
+    id: "c1OsOEIh2v",
     description: "Error when a new distribution has no locales",
   },
   resourceNamesTitle: {
@@ -120,26 +120,6 @@ export const createDistributionDialogMessages = defineMessages({
     defaultMessage: "Create distribution",
     id: "3B+bqOvOQk",
     description: "Button that creates the distribution",
-  },
-  discardTitle: {
-    defaultMessage: "Discard this distribution?",
-    id: "oyoj+xu+A6",
-    description: "Title of the dialog that confirms closing an unfinished distribution",
-  },
-  discardDescription: {
-    defaultMessage: "Your choices will be lost.",
-    id: "EgYTS69wxa",
-    description: "Explains that closing loses the choices made so far",
-  },
-  keepEditing: {
-    defaultMessage: "Keep editing",
-    id: "fUpvHT2Scv",
-    description: "Button that returns to the unfinished distribution",
-  },
-  discard: {
-    defaultMessage: "Discard",
-    id: "p3HQYVOwE6",
-    description: "Button that closes the unfinished distribution",
   },
   dialogTitle: {
     defaultMessage: "New distribution",

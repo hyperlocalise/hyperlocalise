@@ -5,9 +5,13 @@ formatted text, and plural messages split into their forms.
 
 - `message-text.tsx`: `MessageText`, a text with its placeholders and tags as chips. Use it wherever a
   source text or a translation is shown
+- `over-limit-mark.tsx`: `OverLimitMark`, the letters after a character limit. `MessageText` and
+  `ContentEditorMessagePreview` draw it with `overLimit`
 - `changed-message-text.tsx`: `RevisionDiffText`, an old and a new text with the change marked
 - `message-preview.tsx`: `ContentEditorMessagePreview`, the same with Markdown and Office formatting, and
   with terms or QA problems marked
+- `hidden-characters.ts` and `hidden-character-marks.tsx`: finds and marks characters people can't see,
+  such as non-breaking spaces. `ShowSpacesProvider` marks ordinary spaces and line breaks, too
 - `message-chips.ts`: `messageChips`, which finds the chips in a text, and `unmatchedChips`, the ones
   another text lacks
 - `message-format.ts`: `analyzeCatMessageFormat` and `compareCatMessageFormats`, which compare the

@@ -25,19 +25,4 @@ export const projectFilesListMessages = defineMessages({
     id: "m7exD0VpxA",
     description: "Loads the translation progress of the project's files again after it failed",
   },
-  loadingFiles: {
-    defaultMessage: "Loading files…",
-    id: "e8ygO/tdr3",
-    description: "Loading state body while project files are fetched",
-  },
-  loadMore: {
-    defaultMessage: "Load more files",
-    id: "MFBsxdpfed",
-    description: "Button to load the next page of project files",
-  },
-  loadingMore: {
-    defaultMessage: "Loading more…",
-    id: "YkWm74hjVM",
-    description: "Button label while the next page of project files is loading",
-  },
 });

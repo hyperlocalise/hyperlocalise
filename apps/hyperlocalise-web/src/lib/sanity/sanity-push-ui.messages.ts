@@ -47,15 +47,15 @@ export const sanityPushUiMessages = defineMessages({
     description: "Explains the selected automation overwrites newer Sanity drafts on push",
   },
   pushPolicyKeepRemote: {
-    id: "dSWTPScGc1",
+    id: "/EdH+b7Dze",
     defaultMessage:
-      "Keep Sanity drafts that teammates edited after the last push. Unchanged approved text is skipped.",
+      "Keep Sanity drafts that people edited after the last push. Unchanged approved text is skipped.",
     description:
       "Explains the selected automation keeps newer Sanity drafts and skips unchanged locales",
   },
   searchDocumentsLabel: {
-    id: "3Fwkb+iT9m",
     defaultMessage: "Search documents",
+    id: "3Fwkb+iT9m",
     description: "Accessible label for the Sanity document search field",
   },
   loadingDocuments: {

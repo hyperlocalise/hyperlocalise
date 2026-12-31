@@ -56,8 +56,8 @@ export const issueBulkActionBarMessages = defineMessages({
     description: "Shown in the bar for selected queries while a bulk change is saved",
   },
   rowSelectAria: {
-    defaultMessage: "Select issue {title}",
-    id: "82drjDfpox",
+    defaultMessage: "Select query {title}",
+    id: "OlsraxmfKn",
     description: "Accessible label for selecting an issue row for bulk actions",
   },
 });

@@ -147,7 +147,8 @@ export const overviewFixture: WorkspaceOverviewSnapshot = {
       source: "native",
       providerKind: null,
       domain: null,
-      localeRoute: "en-US → fr-FR, de-DE +1",
+      sourceLocale: "en-US",
+      targetLocales: ["fr-FR", "de-DE", "ja-JP"],
       latestJobTitle: {
         kind: "review",
         criteria: "terminology consistency",
@@ -155,6 +156,7 @@ export const overviewFixture: WorkspaceOverviewSnapshot = {
       latestJobAt: "2026-03-18T12:15:00.000Z",
       openCount: 2,
       failedCount: 0,
+      nextDueAt: "2026-03-20T17:00:00.000Z",
       href: "/org/acme/projects/project_website",
     },
     {
@@ -165,7 +167,8 @@ export const overviewFixture: WorkspaceOverviewSnapshot = {
       source: "native",
       providerKind: null,
       domain: null,
-      localeRoute: "en → ja-JP, ko-KR",
+      sourceLocale: "en-US",
+      targetLocales: ["ja-JP", "ko-KR"],
       latestJobTitle: {
         kind: "review",
         criteria: "terminology consistency",
@@ -183,7 +186,8 @@ export const overviewFixture: WorkspaceOverviewSnapshot = {
       source: "native",
       providerKind: "lokalise",
       domain: null,
-      localeRoute: "en-US → fr-FR, de-DE +1",
+      sourceLocale: "en-US",
+      targetLocales: ["fr-FR", "de-DE", "ja-JP"],
       latestJobTitle: {
         kind: "review",
         criteria: "terminology consistency",
@@ -191,6 +195,7 @@ export const overviewFixture: WorkspaceOverviewSnapshot = {
       latestJobAt: "2026-03-18T12:15:00.000Z",
       openCount: 1,
       failedCount: 1,
+      nextDueAt: "2026-03-16T09:00:00.000Z",
       href: "/org/acme/projects/project_docs",
     },
   ],
@@ -399,6 +404,30 @@ export const overviewAttentionStateFixture: OverviewAdaptiveState = {
     projectCount: 2,
   },
   summary: { ...overviewSummaryFixture, failedAutomations: 1 },
+};
+
+/** Failed agent jobs that the reader may dismiss. */
+export const overviewFailedJobsStateFixture: OverviewAdaptiveState = {
+  ...overviewAttentionStateFixture,
+  mode: {
+    kind: "attention",
+    risks: {
+      total: 2,
+      items: ["en-US.json", "help-center.json"].map((name) =>
+        overviewRiskFixture({
+          id: `job_${name}`,
+          kind: "job_failed",
+          title: { kind: "text", text: name },
+          status: "failed",
+          targetLocales: ["es-ES", "ja-JP"],
+          assignedToAgent: true,
+          dueAt: null,
+          canDismiss: true,
+        }),
+      ),
+    },
+    projectCount: 1,
+  },
 };
 
 export const overviewAssignmentsFixture: OverviewAssignment[] = [

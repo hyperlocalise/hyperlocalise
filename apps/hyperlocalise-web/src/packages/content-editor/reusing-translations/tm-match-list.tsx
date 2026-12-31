@@ -21,19 +21,22 @@ import {
   type ContentEditorPluralSuggestionTarget,
 } from "./plural-suggestion-coverage";
 import { CaretDownIcon } from "@phosphor-icons/react";
-import { Fragment, useMemo, useState, type ReactNode } from "react";
+import { useMemo, useState, type ReactNode } from "react";
 import { FormattedMessage, useIntl } from "react-intl";
 
 import { ContentEditorTmNeedsReviewBadge } from "./tm-needs-review-badge";
-import { diffWords } from "@/lib/primitives/diff-words";
+import { highlightTmDifferences } from "./tm-differences";
+import { ContentEditorTmDiffersBadge } from "./tm-differs-badge";
 import type { ContentEditorShortcutId } from "@/packages/content-editor/using-shortcuts/keyboard-shortcuts";
 import { ContentEditorShortcutHint } from "@/packages/content-editor/using-shortcuts/shortcut-hints";
 import { formatInternalMarkupForDisplay } from "@/packages/strings/showing-messages/internal-markup";
 import { MessageText } from "@/packages/strings/showing-messages/message-text";
+import type { ContentEditorTmMatchDetail } from "./tm-match-details";
 import { tmMatchesMessages } from "./tm-matches.messages";
 import type { ContentEditorTranslationMemoryMatch } from "@/packages/strings/describing-strings/string-types";
 import { Button } from "@/components/ui/button";
 import { Row } from "@/components/ui/layout/row";
+import { RelativeTime } from "@/components/ui/relative-time";
 import { Text } from "@/components/ui/typography";
 import { Box } from "@/components/ui/layout/box";
 import { Column } from "@/components/ui/layout/column";
@@ -49,6 +52,8 @@ import {
 } from "./edit-tm-segment";
 import { ShowLessButton } from "@/components/ui/expandable-content";
 
+const NO_HIDDEN_DETAILS: readonly ContentEditorTmMatchDetail[] = [];
+
 /** Text longer than this, or on several lines, is clamped to two lines until expanded. */
 const TM_CLAMP_MIN_CHARS = 140;
 
@@ -63,62 +68,45 @@ function matchKindLabel(match: ContentEditorTranslationMemoryMatch) {
   }
 }
 
-/** Above this share of changed characters the marks say nothing, so none are drawn. */
-const TM_DIFFERENCE_MARK_MAX_SHARE = 0.5;
-
-/**
- * The match's source with the words that differ from the current source marked, so a
- * translator sees what to change after using a fuzzy match. Neighbouring changed words
- * share one mark, and a source that differs almost everywhere is left plain.
- */
-export function highlightTmSourceDifferences(
-  matchSource: string,
-  currentSource: string,
-): ReactNode {
-  const parts = diffWords(currentSource, matchSource).filter((part) => part.kind !== "removed");
-  const changedLength = parts
-    .filter((part) => part.kind === "added")
-    .reduce((total, part) => total + part.text.trim().length, 0);
-  if (
-    changedLength === 0 ||
-    changedLength > matchSource.replace(/\s+/g, "").length * TM_DIFFERENCE_MARK_MAX_SHARE
-  ) {
-    return <MessageText text={matchSource} />;
-  }
-
-  // Runs of changed words, with the spaces between them, become one mark.
-  const runs: { changed: boolean; text: string }[] = [];
-  parts.forEach((part, index) => {
-    const isSpaceBetweenChanges =
-      part.kind !== "added" &&
-      !part.text.trim() &&
-      parts[index - 1]?.kind === "added" &&
-      parts[index + 1]?.kind === "added";
-    const changed = (part.kind === "added" && Boolean(part.text.trim())) || isSpaceBetweenChanges;
-    const last = runs.at(-1);
-    if (last && last.changed === changed) {
-      last.text += part.text;
-    } else {
-      runs.push({ changed, text: part.text });
-    }
-  });
-  return runs.map((run, index) => {
-    if (!run.changed) {
-      return <MessageText key={index} text={run.text} />;
-    }
-    // Spaces at the edges stay outside the mark, so it covers only the words.
-    const [, leading = "", words = "", trailing = ""] =
-      /^(\s*)([\s\S]*?)(\s*)$/.exec(run.text) ?? [];
-    return (
-      <Fragment key={index}>
-        {leading}
-        <mark className="rounded-xs bg-warning-muted text-foreground" data-tm-source-difference="">
-          <MessageText text={words} />
-        </mark>
-        {trailing}
-      </Fragment>
-    );
-  });
+/** Who approved or added the match, its project and when it last changed, as far as known. */
+function TmMatchProvenance({
+  match,
+  hiddenDetails,
+}: {
+  match: ContentEditorTranslationMemoryMatch;
+  hiddenDetails: readonly ContentEditorTmMatchDetail[];
+}) {
+  const { approvedBy, addedBy, projectName, lastChangedAt } = match.provenance ?? {};
+  const person = approvedBy ?? addedBy;
+  const showPerson = Boolean(person) && !hiddenDetails.includes("person");
+  const showProject = Boolean(projectName) && !hiddenDetails.includes("project");
+  const showChanged = Boolean(lastChangedAt) && !hiddenDetails.includes("changed");
+  if (!showPerson && !showProject && !showChanged) return null;
+  return (
+    <Row spacing="1u" alignY="center" wrap="wrap" constrainChildren={false}>
+      {showPerson ? (
+        <Text tagName="span" size="xsmall" tone="subtle" breakBehavior="anywhere">
+          <FormattedMessage
+            {...(approvedBy ? tmMatchesMessages.matchApprovedBy : tmMatchesMessages.matchAddedBy)}
+            values={{ name: person }}
+          />
+        </Text>
+      ) : null}
+      {showProject ? (
+        <Text tagName="span" size="xsmall" tone="subtle" breakBehavior="anywhere">
+          <FormattedMessage {...tmMatchesMessages.matchProject} values={{ project: projectName }} />
+        </Text>
+      ) : null}
+      {showChanged ? (
+        <Text tagName="span" size="xsmall" tone="subtle">
+          <FormattedMessage
+            {...tmMatchesMessages.matchChanged}
+            values={{ date: <RelativeTime value={lastChangedAt} inSentence /> }}
+          />
+        </Text>
+      ) : null}
+    </Row>
+  );
 }
 
 type OnTmSegmentMutated = (
@@ -129,6 +117,7 @@ type OnTmSegmentMutated = (
 function TranslationMemoryRow({
   match,
   currentSourceText,
+  differentTranslation,
   pluralTarget,
   onUse,
   useShortcut,
@@ -136,6 +125,7 @@ function TranslationMemoryRow({
   onTmSegmentMutated,
   mark,
   isRemoved,
+  hiddenDetails,
   sourceLocale,
   targetLocale,
 }: {
@@ -144,6 +134,8 @@ function TranslationMemoryRow({
   targetLocale?: string;
   match: ContentEditorTranslationMemoryMatch;
   currentSourceText?: string;
+  /** The string's translation, given when it says something else than this exact match. */
+  differentTranslation?: string;
   pluralTarget?: ContentEditorPluralSuggestionTarget;
   onUse?: (match: ContentEditorTranslationMemoryMatch) => void;
   useShortcut?: ContentEditorShortcutId;
@@ -153,6 +145,7 @@ function TranslationMemoryRow({
   /** Says what was just done to the entry. */
   mark?: ReactNode;
   isRemoved: boolean;
+  hiddenDetails: readonly ContentEditorTmMatchDetail[];
 }) {
   const intl = useIntl();
   const [isExpanded, setIsExpanded] = useState(false);
@@ -161,21 +154,29 @@ function TranslationMemoryRow({
   );
   const target = formatInternalMarkupForDisplay(match.targetText);
   const source = formatInternalMarkupForDisplay(match.sourceText);
-  const isLong =
-    target.length > TM_CLAMP_MIN_CHARS ||
-    source.length > TM_CLAMP_MIN_CHARS ||
-    target.includes("\n") ||
-    source.includes("\n");
+  const showSource = !hiddenDetails.includes("source");
+  const isLong = (showSource ? [target, source] : [target]).some(
+    (text) => text.length > TM_CLAMP_MIN_CHARS || text.includes("\n"),
+  );
   const clamp = isLong && !isExpanded;
   const showDifferences = match.matchPercent < 100 && currentSourceText !== undefined;
   const sourceNode = useMemo(
     () =>
       showDifferences && currentSourceText !== undefined ? (
-        highlightTmSourceDifferences(match.sourceText, currentSourceText)
+        highlightTmDifferences(match.sourceText, currentSourceText)
       ) : (
         <MessageText text={match.sourceText} />
       ),
     [currentSourceText, showDifferences, match.sourceText],
+  );
+  const targetNode = useMemo(
+    () =>
+      differentTranslation === undefined ? (
+        <MessageText text={match.targetText} />
+      ) : (
+        highlightTmDifferences(match.targetText, differentTranslation, targetLocale)
+      ),
+    [differentTranslation, match.targetText, targetLocale],
   );
   const kindLabel = matchKindLabel(match);
 
@@ -188,6 +189,7 @@ function TranslationMemoryRow({
               <MatchScore percent={match.matchPercent} />
               {mark}
               {match.needsReview ? <ContentEditorTmNeedsReviewBadge /> : null}
+              {differentTranslation !== undefined && !mark ? <ContentEditorTmDiffersBadge /> : null}
               {match.matchLocale ? (
                 <Badge size="xs" intent="info" appearance="muted" data-tm-match-locale="">
                   <FormattedMessage
@@ -196,7 +198,7 @@ function TranslationMemoryRow({
                   />
                 </Badge>
               ) : null}
-              {match.matchPenalty ? (
+              {match.matchPenalty && !hiddenDetails.includes("penalty") ? (
                 <Text tagName="span" size="xsmall" tone="subtle" numeric="tabular">
                   <FormattedMessage
                     {...tmMatchesMessages.matchPenalty}
@@ -204,18 +206,18 @@ function TranslationMemoryRow({
                   />
                 </Text>
               ) : null}
-              {match.originalTargetText !== undefined ? (
+              {match.originalTargetText !== undefined && !hiddenDetails.includes("adapted") ? (
                 <Text tagName="span" size="xsmall" tone="subtle" data-tm-adapted="">
                   {intl.formatMessage(tmMatchesMessages.tmMatchAdapted)}
                 </Text>
               ) : null}
-              {kindLabel && !mark ? (
+              {kindLabel && !mark && !hiddenDetails.includes("kind") ? (
                 <Text tagName="span" size="xsmall" tone="subtle">
                   {intl.formatMessage(kindLabel)}
                 </Text>
               ) : null}
               {/* The mark takes the place of the quiet details, so the match doesn't grow. */}
-              {match.contextLabel && !mark ? (
+              {match.contextLabel && !mark && !hiddenDetails.includes("memory") ? (
                 <Text tagName="span" maxWidth="9rem" lineClamp={1} size="xsmall" tone="subtlest">
                   {match.contextLabel}
                 </Text>
@@ -252,25 +254,27 @@ function TranslationMemoryRow({
             dir="auto"
             lang={contentLang(match.matchLocale ?? targetLocale)}
           >
-            <MessageText text={match.targetText} />
+            {targetNode}
           </Text>
           <ContentEditorPluralSuggestionCoverage
             target={pluralTarget}
             suggestion={match.targetText}
           />
-          <Text
-            wrapStyle="pretty"
-            preserveWhitespace
-            breakBehavior="anywhere"
-            lineHeight="relaxed"
-            lineClamp={clamp ? 2 : undefined}
-            size="small"
-            tone="content"
-            dir="auto"
-            lang={contentLang(sourceLocale)}
-          >
-            {sourceNode}
-          </Text>
+          {showSource ? (
+            <Text
+              wrapStyle="pretty"
+              preserveWhitespace
+              breakBehavior="anywhere"
+              lineHeight="relaxed"
+              lineClamp={clamp ? 2 : undefined}
+              size="small"
+              tone="content"
+              dir="auto"
+              lang={contentLang(sourceLocale)}
+            >
+              {sourceNode}
+            </Text>
+          ) : null}
           {isLong ? (
             <Button
               type="button"
@@ -287,6 +291,7 @@ function TranslationMemoryRow({
               />
             </Button>
           ) : null}
+          <TmMatchProvenance match={match} hiddenDetails={hiddenDetails} />
         </Rows>
       </Rows>
     </li>
@@ -299,11 +304,14 @@ export const TM_MATCH_SHORTCUTS = ["useSuggestion1", "useSuggestion2", "useSugge
 export function ContentEditorTmMatchList({
   matches,
   currentSourceText,
+  currentTranslation,
+  differentMatchIds,
   onUse,
   renderEditDialog,
   onTmSegmentMutated,
   markAt,
   removedMatchId,
+  hiddenDetails = NO_HIDDEN_DETAILS,
   pluralTarget,
   sourceLocale,
   targetLocale,
@@ -316,6 +324,10 @@ export function ContentEditorTmMatchList({
   pluralTarget?: ContentEditorPluralSuggestionTarget;
   /** The string's source, to mark how a fuzzy match differs from it. */
   currentSourceText?: string;
+  /** The string's translation, to mark how the matches in `differentMatchIds` differ from it. */
+  currentTranslation?: string;
+  /** The exact matches that say something else than the translation (`useMemoryDifference`). */
+  differentMatchIds?: ReadonlySet<string>;
   onUse?: (match: ContentEditorTranslationMemoryMatch) => void;
   /** The dialog that changes an entry of the memory. Left out where that is not possible. */
   renderEditDialog?: (props: ContentEditorEditTmSegmentDialogProps) => ReactNode;
@@ -324,6 +336,8 @@ export function ContentEditorTmMatchList({
   markAt?: (matchId: string) => ReactNode;
   /** The match that was just deleted. It has no buttons. */
   removedMatchId?: string;
+  /** What the person turned off in `ContentEditorTmMatchDetailsMenu`. */
+  hiddenDetails?: readonly ContentEditorTmMatchDetail[];
 }) {
   const [isExpanded, setIsExpanded] = useState(false);
   const hiddenCount = matches.length - TM_COLLAPSED_MATCH_COUNT;
@@ -341,6 +355,7 @@ export function ContentEditorTmMatchList({
             sourceLocale={sourceLocale}
             targetLocale={targetLocale}
             currentSourceText={currentSourceText}
+            differentTranslation={differentMatchIds?.has(match.id) ? currentTranslation : undefined}
             pluralTarget={pluralTarget}
             onUse={onUse}
             useShortcut={onUse ? TM_MATCH_SHORTCUTS[index] : undefined}
@@ -348,6 +363,7 @@ export function ContentEditorTmMatchList({
             onTmSegmentMutated={onTmSegmentMutated}
             mark={markAt?.(match.id)}
             isRemoved={match.id === removedMatchId}
+            hiddenDetails={hiddenDetails}
           />
         ))}
       </List>
@@ -365,7 +381,7 @@ export function ContentEditorTmMatchList({
               {...tmMatchesMessages.translationMemoryShowMore}
               values={{ count: hiddenCount }}
             />
-            <CaretDownIcon className="size-3.5" aria-hidden />
+            <CaretDownIcon aria-hidden />
           </Button>
         </Box>
       ) : null}

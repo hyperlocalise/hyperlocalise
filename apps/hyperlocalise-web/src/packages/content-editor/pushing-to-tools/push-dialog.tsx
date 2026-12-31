@@ -22,11 +22,11 @@ import { FormDialog } from "@/components/ui/form-dialog";
 import { Box } from "@/components/ui/layout/box";
 import { Row } from "@/components/ui/layout/row";
 import { LoadError } from "@/components/ui/load-error";
+import { LoadingRows } from "@/components/ui/loading-shapes";
 import { MiddleCutText } from "@/components/ui/middle-cut-text";
 import { PickList, PickRow } from "@/components/ui/pick-row";
 import { PropertyMenu } from "@/components/ui/property-menu";
 import { SearchField } from "@/components/ui/search-field";
-import { Spinner } from "@/components/ui/spinner";
 import { StatusBadge } from "@/components/ui/status-badge";
 import { Text } from "@/components/ui/typography";
 
@@ -211,12 +211,7 @@ export function ContentEditorPushFilesDialog<
       }
     >
       {isLoading ? (
-        <Box padding="4u" textTone="subtle">
-          <Row spacing="1u" align="center" alignY="center">
-            <Spinner />
-            <FormattedMessage {...own.loading} />
-          </Row>
-        </Box>
+        <LoadingRows label={<FormattedMessage {...own.loading} />} icon />
       ) : failed ? (
         <LoadError
           title={<FormattedMessage {...own.loadFailed} />}
@@ -335,9 +330,9 @@ function PushProperties<
         <Box paddingX="1u">
           <Row spacing="1u" alignY="baseline" textSize="small">
             {overwrites ? (
-              <ArrowsClockwiseIcon size={14} aria-hidden />
+              <ArrowsClockwiseIcon size={16} aria-hidden />
             ) : (
-              <ShieldCheckIcon size={14} aria-hidden />
+              <ShieldCheckIcon size={16} aria-hidden />
             )}
             <Text>
               <FormattedMessage {...(overwrites ? newerCopies.overwrite : newerCopies.keep)} />

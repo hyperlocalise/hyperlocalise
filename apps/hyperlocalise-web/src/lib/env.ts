@@ -13,7 +13,6 @@
 import { createEnv } from "@t3-oss/env-nextjs";
 import { z } from "zod";
 
-import { parseMeterModes } from "@/lib/billing/meter-modes";
 import { assertWorkosApiHostnameSafe } from "@/lib/workos/api-hostname";
 
 const isTestEnv = process.env.VITEST === "true" || process.env.NODE_ENV === "test";
@@ -124,6 +123,13 @@ export const env = createEnv({
     WORKOS_FEATURE_FLAGS_POLLING_INTERVAL_MS: z.coerce.number().int().positive().optional(),
 
     /**
+     * How long the public audit leaderboard and ranks are kept, in seconds. Unset keeps them for 5
+     * minutes. go-svc reads the same name. Only the e2e stack sets it, so a test that looks for a
+     * new score waits seconds.
+     */
+    LOCALISATION_AUDIT_SCORES_CACHE_SECONDS: z.coerce.number().int().positive().optional(),
+
+    /**
      * AuthKit domain for agent registration (host only, no scheme).
      * Used to reverse-proxy `/auth.md` and to verify agent access-token JWTs.
      * Example: `hyperlocalise.authkit.app`
@@ -182,20 +188,17 @@ export const env = createEnv({
     /** Autumn secret key for server-side usage tracking. */
     AUTUMN_API_KEY: z.string().min(1).optional(),
 
+    /** Signs what Autumn sends to `/api/webhooks/autumn`. Without it those deliveries are refused. */
+    AUTUMN_WEBHOOK_SECRET: z.string().min(1).optional(),
+
     /** Optional Autumn API URL override, for a local stand-in. */
     AUTUMN_API_URL: z.url().optional(),
 
-    /** Which call sites report usage to the meter, such as `web-chat=shadow`. See `meter-modes.ts`. */
-    USAGE_METER_MODES: z
-      .string()
-      .default("")
-      .superRefine((value, context) => {
-        try {
-          parseMeterModes(value);
-        } catch (error) {
-          context.addIssue({ code: "custom", message: (error as Error).message });
-        }
-      }),
+    /**
+     * How long pages remember whether a plan has a feature. Defaults to a minute. The e2e stack
+     * sets 0, so a test that changes the plan sees it on the next page.
+     */
+    AUTUMN_PLAN_CHECK_CACHE_MS: z.coerce.number().int().nonnegative().optional(),
 
     /** Autumn custom model ID used to price one generated image as one synthetic token. */
     AI_CREDIT_IMAGE_MODEL_ID: z.string().min(1).default("custom/hyperlocalise-gpt-image-2"),
@@ -472,6 +475,7 @@ export const env = createEnv({
     WORKOS_API_HTTPS: process.env.WORKOS_API_HTTPS as "true" | "false" | undefined,
     WORKOS_API_PORT: process.env.WORKOS_API_PORT,
     WORKOS_FEATURE_FLAGS_POLLING_INTERVAL_MS: process.env.WORKOS_FEATURE_FLAGS_POLLING_INTERVAL_MS,
+    LOCALISATION_AUDIT_SCORES_CACHE_SECONDS: process.env.LOCALISATION_AUDIT_SCORES_CACHE_SECONDS,
     WORKOS_AUTHKIT_DOMAIN:
       process.env.WORKOS_AUTHKIT_DOMAIN ?? (isTestEnv ? "authkit.test" : undefined),
     FLAGS_SECRET:
@@ -497,8 +501,9 @@ export const env = createEnv({
     SLACK_CONNECT_HOST_USER_IDS: process.env.SLACK_CONNECT_HOST_USER_IDS,
     SLACK_CONNECT_CHANNEL_PREFIX: process.env.SLACK_CONNECT_CHANNEL_PREFIX,
     AUTUMN_API_KEY: process.env.AUTUMN_API_KEY,
+    AUTUMN_WEBHOOK_SECRET: process.env.AUTUMN_WEBHOOK_SECRET,
     AUTUMN_API_URL: process.env.AUTUMN_API_URL,
-    USAGE_METER_MODES: process.env.USAGE_METER_MODES ?? "",
+    AUTUMN_PLAN_CHECK_CACHE_MS: process.env.AUTUMN_PLAN_CHECK_CACHE_MS,
     AI_CREDIT_IMAGE_MODEL_ID:
       process.env.AI_CREDIT_IMAGE_MODEL_ID ?? "custom/hyperlocalise-gpt-image-2",
     AI_CREDIT_VIDEO_MODEL_ID:

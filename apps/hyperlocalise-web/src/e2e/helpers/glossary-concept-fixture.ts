@@ -13,13 +13,14 @@
 import { glossaryConceptEditorMessages } from "@/packages/glossaries/editing-concepts/glossary-concept-editor.messages";
 import { and, asc, count, eq, isNull } from "drizzle-orm";
 import type { Locator, Page, Request, Route } from "playwright";
+import { expect, vi } from "vite-plus/test";
 
 import { glossaryDetailPageContentMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/glossaries/[glossaryId]/_components/glossary-detail-page-content.messages";
 import { db, schema } from "@/lib/database/client";
 
 import { organizationPath } from "../constants";
 import { openDialog, openPage } from "../fixtures/browser";
-import { uiText } from "./ui-text";
+import { uiPattern, uiText } from "./ui-text";
 
 const messages = glossaryDetailPageContentMessages;
 
@@ -60,6 +61,7 @@ export async function seedConcept(
     primaryTerm: string;
     subject?: string;
     definition?: string;
+    note?: string;
     translatable?: boolean;
     terms: SeedConceptTerm[];
   },
@@ -71,6 +73,7 @@ export async function seedConcept(
       primaryTerm: input.primaryTerm,
       subject: input.subject ?? "",
       definition: input.definition ?? "",
+      note: input.note ?? "",
       translatable: input.translatable ?? true,
     })
     .returning({ id: schema.glossaryConcepts.id });
@@ -198,6 +201,25 @@ export function glossaryPath(organizationSlug: string, glossaryId: string) {
   return organizationPath(organizationSlug, `/glossaries/${glossaryId}`);
 }
 
+/** One pixel. */
+export const PNG_PICTURE = Buffer.from(
+  "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==",
+  "base64",
+);
+
+/** Waits until the browser has drawn a concept's picture, found by the button that opens it. */
+export async function expectPictureLoaded(picture: Locator) {
+  await vi.waitFor(
+    async () =>
+      expect(
+        await picture
+          .locator("img")
+          .evaluate((image) => (image as HTMLImageElement).naturalWidth, null, { timeout: 5_000 }),
+      ).toBeGreaterThan(0),
+    { timeout: 30_000, interval: 500 },
+  );
+}
+
 export function conceptPath(organizationSlug: string, glossaryId: string, conceptId: string) {
   return organizationPath(organizationSlug, `/glossaries/${glossaryId}/concepts/${conceptId}`);
 }
@@ -259,6 +281,19 @@ export function localeGroup(page: Page, locale: string) {
 /** The text box of the first term in a locale's box. */
 export function termText(page: Page, locale: string) {
   return localeGroup(page, locale).getByRole("textbox").first();
+}
+
+/** Picks "Delete concept" from the menu in the header of the concept page, which asks first. */
+export async function pickDeleteConcept(page: Page) {
+  await page
+    .getByRole("button", { name: uiPattern(glossaryConceptEditorMessages.moreActions) })
+    .click();
+  await page
+    .getByRole("menuitem", {
+      name: uiText(glossaryConceptEditorMessages.deleteConcept),
+      exact: true,
+    })
+    .click();
 }
 
 /** A labelled concept field on the concept page, such as the subject. */

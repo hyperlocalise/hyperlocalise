@@ -15,10 +15,12 @@
 import { NoValue } from "@/components/ui/no-value";
 import { Grid } from "@/components/ui/layout/grid";
 import { createElement, useEffect, useRef, useState, type ReactNode } from "react";
-import { CaretDownIcon, type Icon } from "@phosphor-icons/react";
+import { CaretDownIcon, SidebarSimpleIcon, type Icon } from "@phosphor-icons/react";
 import { FormattedMessage, useIntl } from "react-intl";
 
+import { Button } from "@/components/ui/button";
 import { Box } from "@/components/ui/layout/box";
+import { SidePanelSheet, useRoomBeside } from "@/components/ui/side-panel";
 import { Row } from "@/components/ui/layout/row";
 import { Rows } from "@/components/ui/layout/rows";
 import { ScrollArea } from "@/components/ui/scroll-area";
@@ -44,8 +46,9 @@ import { JobInspectorHost } from "@/packages/jobs/following-jobs/job-inspector-h
 import { jobDetailViewMessages as messages } from "./job-detail-view.messages";
 
 export type JobDetailViewMetric = {
+  id: string;
   icon: Icon;
-  label: string;
+  label: ReactNode;
 };
 
 export type JobDetailViewProperty = {
@@ -56,7 +59,7 @@ export type JobDetailViewProperty = {
 };
 
 // Run details render beside the task on wide screens and beside the selected event otherwise.
-function MetricItem({ icon, label }: JobDetailViewMetric) {
+function MetricItem({ icon, label }: Omit<JobDetailViewMetric, "id">) {
   return (
     <Box
       tagName="span"
@@ -240,6 +243,8 @@ export function JobDetailView({
   }, [isLoading, error, hasStatusPanel]);
   const intl = useIntl();
   const isPhone = useIsPhone();
+  const room = useRoomBeside();
+  const [factsOpen, setFactsOpen] = useState(false);
 
   if (isLoading) {
     return <JobDetailSkeleton />;
@@ -252,31 +257,34 @@ export function JobDetailView({
       </Rows>
     </JobInspectorHost.Provider>
   );
-  // The padding is room for the panel's controls, which reach 8px past its text.
   const facts = (
+    <Rows spacing="2u">
+      {statusPanel ? (
+        <StatusPanelColumn detailsRef={host}>
+          {statusPanel}
+          <PropertiesCard
+            framed={false}
+            properties={properties}
+            secondaryProperties={secondaryProperties}
+          />
+        </StatusPanelColumn>
+      ) : (
+        <>
+          <PropertiesCard properties={properties} secondaryProperties={secondaryProperties} />
+          <div ref={host} className="empty:hidden" />
+        </>
+      )}
+    </Rows>
+  );
+  // Between a phone and a computer there is no room beside the work, and too much to put above it.
+  const slidesOver = !room && !isPhone;
+  // The padding is room for the panel's controls, which reach 8px past its text.
+  const factsColumn = (
     <aside
       key="facts"
       className="flex min-w-0 flex-col xl:sticky xl:top-5 xl:self-start xl:max-h-[calc(100dvh-2.5rem)]"
     >
-      <ScrollArea bleed={isPhone ? undefined : "1u"}>
-        <Rows spacing="2u">
-          {statusPanel ? (
-            <StatusPanelColumn detailsRef={host}>
-              {statusPanel}
-              <PropertiesCard
-                framed={false}
-                properties={properties}
-                secondaryProperties={secondaryProperties}
-              />
-            </StatusPanelColumn>
-          ) : (
-            <>
-              <PropertiesCard properties={properties} secondaryProperties={secondaryProperties} />
-              <div ref={host} className="empty:hidden" />
-            </>
-          )}
-        </Rows>
-      </ScrollArea>
+      <ScrollArea bleed={isPhone ? undefined : "1u"}>{facts}</ScrollArea>
     </aside>
   );
 
@@ -305,13 +313,13 @@ export function JobDetailView({
             <Box paddingTop="1u">
               <Row spacing="3u" spacingY="1u" alignY="center" wrap="wrap" constrainChildren={false}>
                 {metrics.map((metric) => (
-                  <MetricItem key={metric.label} {...metric} />
+                  <MetricItem key={metric.id} icon={metric.icon} label={metric.label} />
                 ))}
               </Row>
             </Box>
           ) : null}
         </Box>
-        {headerActions ? (
+        {headerActions || slidesOver ? (
           <Box
             position="relative"
             display="flex"
@@ -320,6 +328,12 @@ export function JobDetailView({
             alignY="center"
             spacing="1u"
           >
+            {slidesOver && !error ? (
+              <Button size="sm" variant="outline" onClick={() => setFactsOpen(true)}>
+                <SidebarSimpleIcon className="-scale-x-100 rtl:scale-x-100" />
+                <FormattedMessage {...messages.detailsHeading} />
+              </Button>
+            ) : null}
             {headerActions}
             {/* In the space under the buttons, so a long title doesn't wrap again while it shows. */}
             {headerDone ? (
@@ -337,8 +351,17 @@ export function JobDetailView({
 
       {!error ? (
         <Grid columns={{ base: 1, extraLarge: ["fill", "20rem"] }} spacing="3u">
-          {isPhone ? [facts, work] : [work, facts]}
+          {isPhone ? [factsColumn, work] : slidesOver ? work : [work, factsColumn]}
         </Grid>
+      ) : null}
+      {slidesOver && !error ? (
+        <SidePanelSheet
+          label={intl.formatMessage(messages.detailsHeading)}
+          open={factsOpen}
+          onClose={() => setFactsOpen(false)}
+        >
+          {facts}
+        </SidePanelSheet>
       ) : null}
     </Box>
   );

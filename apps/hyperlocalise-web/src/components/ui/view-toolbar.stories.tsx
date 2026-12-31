@@ -111,7 +111,7 @@ function ContentEditorStoryDemo() {
       options: [
         { value: "untranslated", label: "Untranslated" },
         { value: "needs_review", label: "Needs review" },
-        { value: "reviewed", label: "Reviewed" },
+        { value: "reviewed", label: "Approved" },
       ],
     },
     {
@@ -200,7 +200,7 @@ function ContentEditorStoryDemo() {
                 id: "ai",
                 label: "AI Agent",
                 active: (selectedFilters.origin ?? []).includes("ai"),
-                icon: <UnicornIcon className="size-3" aria-hidden />,
+                icon: <UnicornIcon className="size-3.5" aria-hidden />,
                 onToggle: () => toggleFilter("origin", "ai"),
               },
             ]}
@@ -463,11 +463,15 @@ export const OnAPage: Story = {
   ),
   play: async ({ canvas }) => {
     const content = canvas.getByText("Release 2.4 is live in 12 languages.");
-    const start = Math.round(content.getBoundingClientRect().left);
+    const startOf = (element: Element) => {
+      const { left, right } = element.getBoundingClientRect();
+      return Math.round(getComputedStyle(element).direction === "rtl" ? right : left);
+    };
+    const start = startOf(content);
     const view = canvas.getByRole("button", { name: "All releases" });
-    await expect(Math.round(view.getBoundingClientRect().left)).toBe(start);
+    await expect(startOf(view)).toBe(start);
     const bar = canvas.getByRole("banner");
-    await expect(Math.round(bar.getBoundingClientRect().left)).toBe(start);
+    await expect(startOf(bar)).toBe(start);
     await expect(getComputedStyle(bar).backgroundColor).toBe("rgba(0, 0, 0, 0)");
   },
 };

@@ -13,7 +13,7 @@
  * Version 2.0 or later.
  */
 import { observer } from "mobx-react-lite";
-import { FormattedMessage } from "react-intl";
+import { FormattedMessage, useIntl } from "react-intl";
 
 import { contentEditorFailuresMessages as failureMessages } from "@/packages/content-editor/showing-failures/failures.messages";
 import { useAttemptOnString } from "@/components/content-editor/failures/use-attempt-on-string";
@@ -25,6 +25,7 @@ import {
 import { isNativeContentEditorProviderKind } from "@/components/content-editor/shared/content-editor-native-project";
 import { contentEditorSideBySidePanelMessages } from "@/components/content-editor/shared/content-editor.messages";
 import { useContentEditorTaskScope } from "@/components/content-editor/shared/content-editor-task-scope-context";
+import { withCurrentLength } from "@/packages/strings/describing-strings/length-limit";
 import type { ContentEditorFormatCheck } from "@/packages/strings/describing-strings/string-types";
 import { Box } from "@/components/ui/layout/box";
 import { ScrollArea } from "@/components/ui/scroll-area";
@@ -42,6 +43,7 @@ import { ContentEditorPanelLocaleNote } from "./content-editor-panel-locale-note
 
 /** The format and QA checks on the string the Details tools follow, with its scan history. */
 const ContentEditorQaView = observer(function ContentEditorQaView() {
+  const intl = useIntl();
   const store = useContentEditorWorkspace();
   const { taskScoped } = useContentEditorTaskScope();
   const attemptOnString = useAttemptOnString();
@@ -52,7 +54,11 @@ const ContentEditorQaView = observer(function ContentEditorQaView() {
 
   const { dependencies, organizationSlug, projectId } = readViewInputs(store);
   const onExplainGuideline = dependencies.review.onExplainGuideline;
-  const formatChecks = selectSegmentFormatChecks(store, segment.id);
+  const formatChecks = withCurrentLength(
+    selectSegmentFormatChecks(store, segment.id),
+    segment,
+    intl,
+  );
   const isLoading = selectIsCheckingFormat(store, segment.id);
   // Scan history lives on native strings; task-scoped access does not reach project reports.
   const showQaHistory = Boolean(
@@ -81,7 +87,7 @@ const ContentEditorQaView = observer(function ContentEditorQaView() {
             onExplain={
               onExplainGuideline
                 ? (check: ContentEditorFormatCheck) => {
-                    attemptOnString(segment.id, failureMessages.explain, () =>
+                    void attemptOnString(segment.id, failureMessages.explain, () =>
                       onExplainGuideline(segment.id, check),
                     );
                   }

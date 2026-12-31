@@ -70,6 +70,7 @@ const SETTING_LABELS: Partial<Record<VisualCatalogType, Record<string, MessageDe
     projectFolder: messages.contentSyncProjectFolder,
     branch: messages.contentSyncBranch,
     pathTemplate: messages.contentSyncPathTemplate,
+    commitMessage: messages.contentSyncCommitMessage,
     ...ON_ERROR,
   },
   "action.machine_translate": {
@@ -136,7 +137,7 @@ const SETTING_LABELS: Partial<Record<VisualCatalogType, Record<string, MessageDe
   },
   "action.check_progress": {
     projectId: messages.localizationProjectId,
-    sourceFileId: messages.localizationSourceFileIdOptional,
+    sourceFileId: messages.localizationSourceFileId,
     targetLocales: messages.localizationTargetLocales,
     jobId: messages.checkProgressJobId,
     ...WHAT,
@@ -145,7 +146,7 @@ const SETTING_LABELS: Partial<Record<VisualCatalogType, Record<string, MessageDe
   "action.run_qa": {
     mode: messages.runQaMode,
     projectId: messages.localizationProjectId,
-    sourceFileId: messages.localizationSourceFileIdOptional,
+    sourceFileId: messages.localizationSourceFileId,
     targetLocales: messages.localizationTargetLocales,
     jobId: messages.runQaJobId,
     source: messages.runQaSource,
@@ -193,7 +194,7 @@ const SETTING_LABELS: Partial<Record<VisualCatalogType, Record<string, MessageDe
     contentType: messages.fileContentType,
     encoding: messages.fileEncoding,
     locale: messages.fileLocale,
-    sourceFileId: messages.localizationSourceFileIdOptional,
+    sourceFileId: messages.localizationSourceFileId,
   },
   "action.file_convert": {
     fileId: messages.localizationSourceFileId,
@@ -249,7 +250,7 @@ const SETTING_LABELS: Partial<Record<VisualCatalogType, Record<string, MessageDe
   },
   "action.crowdin_check_progress": {
     crowdinProjectId: messages.crowdinProjectId,
-    fileIds: messages.crowdinFileIdsOptional,
+    fileIds: messages.crowdinFileIds,
     languageIds: messages.crowdinLanguageIds,
     taskIds: messages.crowdinTaskIds,
     preTranslationId: messages.crowdinPreTranslationId,
@@ -269,7 +270,7 @@ const SETTING_LABELS: Partial<Record<VisualCatalogType, Record<string, MessageDe
   "action.tms_check_progress": {
     provider: messages.tmsProvider,
     tmsProjectId: messages.tmsProjectId,
-    jobIds: messages.tmsJobIdsOptional,
+    jobIds: messages.tmsJobIds,
     ...ON_ERROR,
   },
   "action.tms_get_translations": {

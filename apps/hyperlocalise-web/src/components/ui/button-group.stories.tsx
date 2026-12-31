@@ -52,8 +52,8 @@ export const Vertical: Story = {
 /** `ButtonGroupText` says what the buttons are about. */
 export const WithText: Story = {
   render: () => (
-    <ButtonGroup aria-label="Locales">
-      <ButtonGroupText>Locales</ButtonGroupText>
+    <ButtonGroup aria-label="Languages">
+      <ButtonGroupText>Languages</ButtonGroupText>
       <ButtonGroupSeparator />
       <Button variant="outline">12 selected</Button>
     </ButtonGroup>

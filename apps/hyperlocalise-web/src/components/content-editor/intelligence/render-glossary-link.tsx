@@ -10,13 +10,13 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
-import Link from "next/link";
+import { OrgNavLink } from "@/components/app-shell/org-nav-link";
 
 import type { GlossaryLinkRenderer } from "@/packages/content-editor/using-glossaries/glossary-concept-card";
 
 /** The link from a concept in the editor to its glossary or its own page. */
 export const renderGlossaryLink: GlossaryLinkRenderer = ({ href, className, children }) => (
-  <Link href={href} className={className}>
+  <OrgNavLink href={href} className={className}>
     {children}
-  </Link>
+  </OrgNavLink>
 );

@@ -42,6 +42,11 @@ export const contentEditorSegmentSendBackMessages = defineMessages({
     id: "uUUX5R6cCl",
     description: "Placeholder in the send back reason field",
   },
+  reasonRequired: {
+    defaultMessage: "Enter what the translator should change.",
+    id: "MoHedNCmi5",
+    description: "Error when a string is sent back to the translator without a reason",
+  },
   confirm: {
     defaultMessage: "Send back",
     id: "fl0cBo5bMP",
@@ -53,10 +58,10 @@ export const contentEditorSegmentSendBackMessages = defineMessages({
     description: "Toast after a reviewer sent a string back and its translator was notified",
   },
   sentBackTaskReopened: {
-    defaultMessage: "Sent back to the translator, and their task is open again",
-    id: "ZQiyBU6HqH",
+    defaultMessage: "Sent back to the translator, and their job is open again",
+    id: "qp/RbWlVDq",
     description:
-      "Toast after a reviewer sent a string back: its translator was notified and the task of theirs that held the string, already marked done, was reopened so they can fix it",
+      "Toast after a reviewer sent a string back: its translator was notified and the job of theirs that held the string, already marked done, was reopened so they can fix it",
   },
   sentBackNobodyNotified: {
     defaultMessage: "Sent back. Nobody else translated this string, so nobody was notified.",

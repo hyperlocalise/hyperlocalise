@@ -10,9 +10,9 @@ import (
 	"os"
 	"time"
 
-	"github.com/hyperlocalise/hyperlocalise/apps/go-svc/internal/tmsauth"
 	"github.com/hyperlocalise/hyperlocalise/internal/authz"
 	"github.com/hyperlocalise/hyperlocalise/internal/autumn"
+	"github.com/hyperlocalise/hyperlocalise/internal/tmsauth"
 	"github.com/hyperlocalise/hyperlocalise/internal/webhookendpoint"
 )
 
@@ -35,6 +35,8 @@ type settingsAPI struct {
 	cdnWorkflow settingsWorkflow
 	// aiEngineWorkflow reads and changes AI models and keys there. Nil uses callWebWorkflow.
 	aiEngineWorkflow settingsWorkflow
+	// webActions sends webhook tests and reads Slack channels there. Nil uses callWebWorkflow.
+	webActions settingsWorkflow
 	// signIn reads and opens the setup of SSO and user sync. Nil when WorkOS is not configured.
 	signIn signInProvider
 	autumn *autumn.Client
@@ -70,8 +72,11 @@ func (api *settingsAPI) register(mux *http.ServeMux, verifier SessionVerifier) {
 	api.registerWebhookEndpoints(route)
 	api.registerCDNDestinations(route)
 	api.registerAIEngine(route)
+	api.registerWebActions(route)
 	api.registerSavedViews(route)
+	api.registerCustomFields(route)
 	api.registerSignIn(route)
+	api.registerNotificationEmails(route)
 }
 
 // requireSettingsCapability refuses a member whose role lacks the capability, as the Hono route does.
@@ -169,7 +174,11 @@ func decodeSettingsBody(r *http.Request, target any, invalidCode string) error {
 }
 
 func (api *settingsAPI) publishActivity(ctx context.Context, actor organizationActor, eventType, targetKind, targetID string, payload map[string]any) {
-	publishActivityEvent(ctx, api.activityLog, "settings", activityLogEventInput{
+	publishActivityEvent(ctx, api.activityLog, "settings", settingsActivity(actor, eventType, targetKind, targetID, payload))
+}
+
+func settingsActivity(actor organizationActor, eventType, targetKind, targetID string, payload map[string]any) activityLogEventInput {
+	return activityLogEventInput{
 		ActorKind:      "user",
 		ActorUserID:    actor.UserID,
 		EventType:      eventType,
@@ -177,7 +186,7 @@ func (api *settingsAPI) publishActivity(ctx context.Context, actor organizationA
 		Payload:        payload,
 		TargetID:       targetID,
 		TargetKind:     targetKind,
-	})
+	}
 }
 
 // optionalField tells a field left out of a patch from one sent as null.

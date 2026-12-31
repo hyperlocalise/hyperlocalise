@@ -139,6 +139,8 @@ func newHandlerWithOutbound(auth authenticator, store resourceStore, outbound ou
 	mux.HandleFunc("/v1/projects/{projectId}/branches/{branchName}", s.projectBranch)
 	mux.HandleFunc("/v1/projects/{projectId}/branches/{branchName}/merge-preview", s.projectBranchMergePreview)
 	mux.HandleFunc("/v1/projects/{projectId}/branches/{branchName}/merge", s.projectBranchMerge)
+	mux.HandleFunc("/v1/operations/{operationId}", s.operation)
+	mux.HandleFunc("/v1/operations/{operationId}/cancel", s.operationCancel)
 	mux.HandleFunc("/v1/glossaries", s.glossaries)
 	mux.HandleFunc("/v1/glossaries/{glossaryId}", s.glossary)
 	mux.HandleFunc("/v1/glossaries/{glossaryId}/terms", s.glossaryTerms)
@@ -164,6 +166,7 @@ func newHandlerWithOutbound(auth authenticator, store resourceStore, outbound ou
 	mux.HandleFunc("/v1/jobs/{jobId}/report", s.jobReport)
 	mux.HandleFunc("/v1/jobs/{jobId}/complete", s.jobComplete)
 	mux.HandleFunc("/v1/jobs/{jobId}/cancel", s.jobCancel)
+	mux.HandleFunc("/v1/jobs/{jobId}/custom-fields", s.jobCustomFields)
 	mux.HandleFunc("/v1/jobs/{jobId}/claim", s.jobClaim)
 	mux.HandleFunc("/v1/jobs/{jobId}/release", s.jobRelease)
 	mux.HandleFunc("/v1/projects/{projectId}/source-files", s.projectSourceFiles)
@@ -210,11 +213,11 @@ func newHandlerWithOutbound(auth authenticator, store resourceStore, outbound ou
 	mux.HandleFunc("/", func(w http.ResponseWriter, _ *http.Request) {
 		writeError(w, http.StatusNotFound, "not_found", "Route not found")
 	})
-	return requestLogMiddleware(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+	return compressionMiddleware(requestLogMiddleware(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		w.Header().Set("Cache-Control", "no-store")
 		w.Header().Set("X-Content-Type-Options", "nosniff")
 		mux.ServeHTTP(w, r)
-	}))
+	})))
 }
 
 func (s apiServer) health(w http.ResponseWriter, r *http.Request) {

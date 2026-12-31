@@ -49,7 +49,7 @@ export function DownloadCsvButton({ download }: { download: () => Promise<Report
         <DownloadSimpleIcon
           data-icon="inline-start"
           aria-hidden
-          className="size-3.5 text-muted-foreground"
+          className="text-muted-foreground"
         />
         <FormattedMessage {...messages.downloadCsv} />
       </Button>

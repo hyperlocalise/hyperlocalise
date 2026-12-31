@@ -16,7 +16,7 @@ import { useState } from "react";
 import { FormattedMessage } from "react-intl";
 
 import { LoadError } from "@/components/ui/load-error";
-import { Spinner } from "@/components/ui/spinner";
+import { LoadingRows } from "@/components/ui/loading-shapes";
 import { TypographyP } from "@/components/ui/typography";
 import { isLiveDomainResearchId } from "@/lib/domains/research-prototype";
 import {
@@ -29,7 +29,6 @@ import { AuditFindings } from "@/packages/domains/auditing-domains/audit-finding
 import { DomainAudit } from "@/packages/domains/auditing-domains/domain-audit";
 import {
   ALL_AUDIT_FINDINGS,
-  AUDIT_FINDINGS_PAGE_SIZE,
   type DomainAuditRun,
 } from "@/packages/domains/auditing-domains/domain-audit-run";
 import { domainAuditMessages as messages } from "@/packages/domains/auditing-domains/domain-audit.messages";
@@ -63,7 +62,7 @@ export function DomainAuditView({
     );
   }
   if (runs.isPending) {
-    return <Spinner />;
+    return <LoadingRows rows={4} density="two-lines" value frame="outline" />;
   }
   if (runs.isError) {
     return (
@@ -90,7 +89,7 @@ export function DomainAuditView({
   );
 }
 
-/** Loads a page of a run's findings, filtered by go-svc. */
+/** Loads a run's findings, filtered by go-svc. */
 function DomainAuditFindings({
   organizationSlug,
   linkedDomainId,
@@ -106,14 +105,16 @@ function DomainAuditFindings({
     organizationSlug,
     linkedDomainId,
     runId: run.id,
-    query: { creditId: checkId, ...query, limit: AUDIT_FINDINGS_PAGE_SIZE },
+    query: { creditId: checkId, ...query },
   });
 
   if (detail.isPending) {
-    return <Spinner />;
+    return <LoadingRows rows={5} density="two-lines" icon value frame="outline" />;
   }
-  const summary = detail.data?.deepAudit.summary;
-  if (detail.isError || !summary) {
+  const pages = detail.data?.pages ?? [];
+  const latest = pages.at(-1);
+  const summary = latest?.deepAudit.summary;
+  if (!latest || !summary) {
     return (
       <TypographyP size="small" tone="subtle">
         <FormattedMessage {...messages.loadError} />
@@ -131,13 +132,15 @@ function DomainAuditFindings({
         checkReach: summary.creditStats,
         templateKeys: summary.templates.map((template) => template.key),
         locales: summary.detectedLocales.map((entry) => entry.locale),
-        findings: detail.data.findings,
-        findingsTotal: detail.data.findingsTotal,
+        findings: pages.flatMap((page) => page.findings),
+        findingsTotal: latest.findingsTotal,
       }}
       comparesRuns={run.previousRunId !== null}
       filter={filter}
       onFilterChange={setFilter}
       isRefreshing={detail.isPlaceholderData}
+      onShowMore={() => void detail.fetchNextPage()}
+      isLoadingMore={detail.isFetchingNextPage}
     />
   );
 }

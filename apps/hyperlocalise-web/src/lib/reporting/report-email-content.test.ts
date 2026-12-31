@@ -168,9 +168,9 @@ describe("reportEmailContent", () => {
 describe("how an email names its report", () => {
   it("writes one day once", () => {
     expect(formatReportDates({ from: "2026-12-14", to: "2026-12-20" })).toBe(
-      "14 Dec 2026 to 20 Dec 2026",
+      "Dec 14, 2026 to Dec 20, 2026",
     );
-    expect(formatReportDates({ from: "2026-12-23", to: "2026-12-23" })).toBe("23 Dec 2026");
+    expect(formatReportDates({ from: "2026-12-23", to: "2026-12-23" })).toBe("Dec 23, 2026");
   });
 
   it("says what the report is narrowed to", () => {
@@ -179,6 +179,6 @@ describe("how an email names its report", () => {
         { ...DEFAULT_REPORTS_STATE, targetLocale: "de-DE", jobId: "job_1" },
         "Web",
       ),
-    ).toEqual(["Web", "one task", "de-DE"]);
+    ).toEqual(["Web", "one job", "German (Germany)"]);
   });
 });

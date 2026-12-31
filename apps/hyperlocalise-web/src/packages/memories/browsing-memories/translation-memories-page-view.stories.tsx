@@ -23,6 +23,7 @@ import {
   memoryLibraryFixture,
   translationMemoriesFixture,
 } from "./translation-memories.fixture";
+import { expectToLoadInPlace, LoadsInPlace } from "@/lib/primitives/loads-in-place/loads-in-place";
 import { TranslationMemoriesPageView } from "./translation-memories-page-view";
 
 const meta = {
@@ -61,7 +62,7 @@ export const Default: Story = {
   play: async ({ canvas }) => {
     await expect(canvas.getByRole("heading", { name: "Translation Memories" })).toBeInTheDocument();
     const table = within(canvas.getByRole("table", { name: "Translation Memories" }));
-    for (const name of ["Name", "Source", "Translation units", "Languages", "Projects"]) {
+    for (const name of ["Name", "Source", "Entries", "Languages", "Projects"]) {
       await expect(table.getByRole("columnheader", { name })).toBeInTheDocument();
     }
     for (const name of [/Product UI.*Workspace/, /Phrase TM.*Phrase/, /Crowdin Memory.*Crowdin/]) {
@@ -69,7 +70,6 @@ export const Default: Story = {
     }
     await expect(canvas.getByText("1 workspace · 2 provider-managed")).toBeInTheDocument();
     await expect(canvas.getByText("59.7K")).toBeInTheDocument();
-    await expect(canvas.getByRole("button", { name: "All sources (3)" })).toBeInTheDocument();
     await expect(canvas.getByRole("button", { name: "Import file" })).toBeInTheDocument();
   },
 };
@@ -77,7 +77,13 @@ export const Default: Story = {
 export const RowMenu: Story = {
   play: async ({ canvas, userEvent }) => {
     await userEvent.click(await canvas.findByRole("button", { name: "Actions for Product UI" }));
-    for (const name of ["Open", "Rename", "Export", "Import history", "Delete memory"]) {
+    for (const name of [
+      "Open",
+      "Rename",
+      "Export",
+      "Import history",
+      "Delete translation memory",
+    ]) {
       await expect(await screen.findByRole("menuitem", { name })).toBeInTheDocument();
     }
   },
@@ -115,10 +121,10 @@ export const Filtered: Story = {
       syncFilter: "synced",
       accessFilter: "view",
     },
-    hasActiveFilters: true,
+    hasOtherFilters: true,
   },
   play: async ({ canvas, args, userEvent }) => {
-    await expect(canvas.getByText("1 memory matches")).toBeInTheDocument();
+    await expect(canvas.getByText("1 TM matches")).toBeInTheDocument();
     await expect(
       canvas.getByRole("button", { name: "Used in project: Product website. Change" }),
     ).toBeInTheDocument();
@@ -129,6 +135,9 @@ export const Filtered: Story = {
     await userEvent.click(await screen.findByRole("menuitem", { name: /^Provider/ }));
     await userEvent.click(await screen.findByRole("menuitemradio", { name: "Phrase" }));
     await expect(args.onFiltersChange).toHaveBeenCalledWith({ providerFilter: "phrase" });
+    await userEvent.click(await screen.findByRole("menuitem", { name: /^Source/ }));
+    await userEvent.click(await screen.findByRole("menuitemradio", { name: "Workspace" }));
+    await expect(args.onFiltersChange).toHaveBeenCalledWith({ sourceFilter: "native" });
     await userEvent.click(await screen.findByRole("menuitem", { name: /^Drafts/ }));
     await userEvent.click(
       await screen.findByRole("menuitemradio", { name: "Has drafts to review" }),
@@ -149,7 +158,6 @@ export const Loading: Story = {
       "aria-busy",
       "true",
     );
-    await expect(canvas.getByRole("button", { name: "All sources" })).toBeInTheDocument();
   },
 };
 
@@ -160,10 +168,7 @@ export const Empty: Story = {
       canvas.getByRole("heading", { name: "Translate each sentence once" }),
     ).toBeInTheDocument();
     await expect(canvas.getAllByRole("button", { name: "Import file" }).length).toBeGreaterThan(0);
-    await expect(canvas.getByRole("link", { name: "Connect a provider" })).toHaveAttribute(
-      "href",
-      "/org/acme/integrations",
-    );
+    await expect(canvas.queryByText(/TMS|provider/)).not.toBeInTheDocument();
   },
 };
 
@@ -171,7 +176,9 @@ export const EmptyReadOnly: Story = {
   args: { ...emptyMemoryLibraryFixture, allowCreateMemories: false, hasConnectedProvider: false },
   play: async ({ canvas }) => {
     await expect(canvas.getByText("No translation memories yet")).toBeInTheDocument();
-    await expect(canvas.queryByRole("button", { name: "Create memory" })).not.toBeInTheDocument();
+    await expect(
+      canvas.queryByRole("button", { name: "Create translation memory" }),
+    ).not.toBeInTheDocument();
   },
 };
 
@@ -181,9 +188,27 @@ export const ImportDialogOpen: Story = {
   },
   play: async () => {
     const dialog = await within(document.body).findByRole("dialog", {
-      name: "Create a memory from a file",
+      name: "Create a translation memory from a file",
     });
     await expect(within(dialog).getByRole("button", { name: "Choose file" })).toBeInTheDocument();
+  },
+};
+
+/** The new memory's file shows how much of it was sent. */
+export const ImportDialogUploading: Story = {
+  args: {
+    importDialogOpen: true,
+    isCreating: true,
+    importProgress: { state: "sending", sent: 0.4 },
+    createForm: {
+      name: "product",
+      description: "",
+      importFile: new File(["en,fr\n".repeat(400)], "product.csv"),
+    },
+  },
+  play: async () => {
+    const dialog = await within(document.body).findByRole("dialog");
+    await expect(within(dialog).getByText(/· 40%$/)).toBeInTheDocument();
   },
 };
 
@@ -260,9 +285,7 @@ export const ProviderFailed: Story = {
   play: async ({ canvas }) => {
     await expect(canvas.getByText("Product UI")).toBeInTheDocument();
     await expect(canvas.getByText("Crowdin did not answer.")).toBeInTheDocument();
-    await expect(canvas.getByText("Without the memories of Crowdin")).toBeInTheDocument();
-    await expect(canvas.getByRole("button", { name: "Workspace (1)" })).toBeInTheDocument();
-    await expect(canvas.getByRole("button", { name: "Provider" })).toBeInTheDocument();
+    await expect(canvas.getByText("Without the TMs of Crowdin")).toBeInTheDocument();
   },
 };
 
@@ -288,15 +311,11 @@ export const NoFilterMatches: Story = {
     memories: [],
     sourceCounts: { native: 0, external_tms: 0 },
     filters: { ...memoryLibraryFixture.filters, sourceFilter: "external_tms", searchQuery: "xyz" },
-    hasActiveFilters: true,
+    hasOtherFilters: true,
   },
   play: async ({ canvas, args, userEvent }) => {
-    await expect(
-      canvas.getByText("No translation memories match your filters."),
-    ).toBeInTheDocument();
-    await expect(
-      canvas.getByRole("button", { name: "Provider (0)", pressed: true }),
-    ).toBeInTheDocument();
+    await expect(canvas.getByText("No translation memories match “xyz”")).toBeInTheDocument();
+    await expect(canvas.getByRole("button", { name: "Source: TMS. Change" })).toBeInTheDocument();
     // The totals are those of the whole library.
     await expect(canvas.getByText("1 workspace · 2 provider-managed")).toBeInTheDocument();
     await userEvent.click(canvas.getByRole("button", { name: "Clear filters" }));
@@ -307,7 +326,24 @@ export const NoFilterMatches: Story = {
 export const LoadMore: Story = {
   args: { hasMore: true },
   play: async ({ canvas, args, userEvent }) => {
-    await userEvent.click(canvas.getByRole("button", { name: "Load more" }));
+    await userEvent.click(canvas.getByRole("button", { name: /^Show( \d+)? more$/ }));
     await expect(args.onLoadMore).toHaveBeenCalledTimes(1);
+  },
+};
+
+/** What shows while the page loads stays where it is once the data is there. */
+export const LoadsWithoutJumps: Story = {
+  render: (args) => (
+    <LoadsInPlace>
+      {(isLoading) => (
+        <TranslationMemoriesPageView {...args} {...(isLoading ? Loading.args : null)} />
+      )}
+    </LoadsInPlace>
+  ),
+  play: async ({ canvasElement }) => {
+    await expectToLoadInPlace(canvasElement, {
+      selectors: ["h1", "[data-slot=view-toolbar]", "thead", "tbody tr:nth-child(2)"],
+      loadedText: "Product UI",
+    });
   },
 };

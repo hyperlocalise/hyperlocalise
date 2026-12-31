@@ -21,6 +21,24 @@ type editorCatGlossaryTerm struct {
 	Target    string `json:"target"`
 	Approved  bool   `json:"approved"`
 	Forbidden bool   `json:"forbidden"`
+	// What the glossary says about the term: the concept's definition and note, and the notes on
+	// the source and the target term themselves. Each is left out when it is empty.
+	Definition string `json:"definition,omitempty"`
+	Note       string `json:"note,omitempty"`
+	SourceNote string `json:"sourceNote,omitempty"`
+	TargetNote string `json:"targetNote,omitempty"`
+	// PictureFileID is the stored picture of the term's concept, served by GET .../files/{fileId}.
+	PictureFileID string `json:"pictureFileId,omitempty"`
+	// The glossary the term comes from. GlossaryIcon is left out when the glossary keeps its
+	// automatic icon, which apps pick from GlossaryID.
+	GlossaryID   string       `json:"glossaryId"`
+	GlossaryName string       `json:"glossaryName"`
+	GlossaryIcon *projectIcon `json:"glossaryIcon,omitempty"`
+	// The term's concept, and its translation when it has one. ID is the source term's.
+	ConceptID    string `json:"conceptId,omitempty"`
+	TargetTermID string `json:"targetTermId,omitempty"`
+	// CanEdit says that the person may change or delete the terms, as on the glossary's own page.
+	CanEdit bool `json:"canEdit,omitempty"`
 }
 
 type editorCatTmSegmentRef struct {
@@ -95,9 +113,20 @@ func (api *editorCatAPI) loadConcordance(r *http.Request, actor editorCatActor, 
 			memoryMatches[i].TargetText, memoryMatches[i].OriginalTargetText = adapted, match.TargetText
 		}
 	}
+	// Parts of the string help only when no match covers all of it.
+	fragments := []editorCatMemoryFragment{}
+	if !slices.ContainsFunc(memoryMatches, func(match editorCatMemoryMatch) bool {
+		return match.MatchPercent >= editorCatExactMatchPercent
+	}) {
+		fragments, err = findEditorCatMemoryFragments(r.Context(), api.Pool, actor.OrganizationID, project.ID, sourceLocale, targetLocale, sourceText)
+		if err != nil {
+			return nil, 0, err
+		}
+	}
 	return map[string]any{"concordance": map[string]any{
-		"glossaryTerms":            glossaryTerms,
-		"translationMemoryMatches": memoryMatches,
+		"glossaryTerms":              glossaryTerms,
+		"translationMemoryMatches":   memoryMatches,
+		"translationMemoryFragments": fragments,
 	}}, 200, nil
 }
 
@@ -113,19 +142,26 @@ const (
 // boundaries ("art" is not in "start"), with the term's case sensitivity.
 func (api *editorCatAPI) searchConcordanceGlossary(r *http.Request, actor editorCatActor, project editorCatProject, sourceLocale, targetLocale, sourceText string) ([]editorCatGlossaryTerm, error) {
 	rows, err := api.Pool.Query(r.Context(), `
-        select st.id::text, st.term, coalesce(tt.term, ''), coalesce(tt.forbidden, false), st.case_sensitive, not st.include_word_forms, pg.priority
+        select st.id::text, st.term, coalesce(tt.term, ''), coalesce(tt.forbidden, false), st.case_sensitive, not st.include_word_forms, pg.priority,
+               coalesce(c.definition, ''), coalesce(c.note, ''), st.note, coalesce(tt.note, ''), coalesce(c.figure, ''),
+               g.id::text, g.name, g.icon, coalesce(st.concept_id::text, ''), coalesce(tt.id::text, ''),
+               st.concept_id is not null and ($10::boolean or ($11::boolean and g.control_level='team' and exists (
+                   select 1 from team_memberships m where m.team_id=g.team_id and m.user_id=$8)))
         from project_glossaries pg
         join glossaries g on g.id = pg.glossary_id
         join glossary_terms st on st.glossary_id = g.id and st.locale=$3 and st.archived_at is null
             and st.review_status='approved' and ($7::boolean or `+glossaryTermReadPredicate("g", "st", 1, 8, 9)+`)
         left join glossary_terms tt on tt.glossary_id = g.id and tt.concept_id = st.concept_id
             and tt.locale=$4 and tt.archived_at is null and tt.review_status='approved'
+        left join glossary_concepts c on c.id = st.concept_id
         where pg.project_id=$2 and g.organization_id=$1 and g.status='active' and g.source='native'
           and st.term <> ''
           and $5 ilike '%' || replace(replace(replace(st.term, E'\\', E'\\\\'), '%', E'\\%'), '_', E'\\_') || '%' escape '\'
         order by pg.priority, st.term
         limit $6`, actor.OrganizationID, project.ID, sourceLocale, targetLocale, sourceText, editorCatGlossaryCandidateLimit,
-		grantReadsSource(actor, project, sourceLocale), actor.UserID, false)
+		grantReadsSource(actor, project, sourceLocale), actor.UserID, false,
+		// Keep in step with canContributeGlossary.
+		!actor.IsVendor() && actor.CanManageGlossaries(), !actor.IsVendor() && actor.Role == "translator")
 	if err != nil {
 		return nil, err
 	}
@@ -136,7 +172,11 @@ func (api *editorCatAPI) searchConcordanceGlossary(r *http.Request, actor editor
 		var term editorCatGlossaryTerm
 		var caseSensitive, exactFormOnly bool
 		var priority int
-		if err := rows.Scan(&term.ID, &term.Source, &term.Target, &term.Forbidden, &caseSensitive, &exactFormOnly, &priority); err != nil {
+		var icon []byte
+		var figure string
+		if err := rows.Scan(&term.ID, &term.Source, &term.Target, &term.Forbidden, &caseSensitive, &exactFormOnly, &priority,
+			&term.Definition, &term.Note, &term.SourceNote, &term.TargetNote, &figure,
+			&term.GlossaryID, &term.GlossaryName, &icon, &term.ConceptID, &term.TargetTermID, &term.CanEdit); err != nil {
 			return nil, err
 		}
 		if len(terms) >= editorCatConcordanceGlossaryLimit || !glossarymatch.ContainsSourceTerm(sourceText, term.Source, caseSensitive, exactFormOnly) {
@@ -152,6 +192,11 @@ func (api *editorCatAPI) searchConcordanceGlossary(r *http.Request, actor editor
 				translatedAt[key] = priority
 			}
 		}
+		for _, text := range []*string{&term.Definition, &term.Note, &term.SourceNote, &term.TargetNote} {
+			*text = strings.TrimSpace(*text)
+		}
+		term.PictureFileID = uploadedPictureID(figure)
+		term.GlossaryIcon = storedProjectIcon(icon)
 		term.Approved = !term.Forbidden && term.Target != ""
 		terms = append(terms, term)
 	}
@@ -188,25 +233,30 @@ func (api *editorCatAPI) searchConcordanceMemory(r *http.Request, actor editorCa
 	if err != nil || len(memories.ids) == 0 {
 		return []editorCatMemoryMatch{}, err
 	}
-	queries, err := memorymatch.LoadWordQueries(r.Context(), api.Pool, []string{sourceText})
+	queries, err := memorymatch.LoadWordQueries(r.Context(), api.Pool, memories.ids, []string{sourceText})
 	if err != nil {
 		return nil, err
 	}
 	// The units with the string's normalized source come first, then the entries sharing the most
 	// of its words. Recency only breaks ties.
 	rows, err := api.Pool.Query(r.Context(), `
-        select e.id::text, e.memory_id::text, e.source_text, e.target_text, e.context_key, m.name,
-               e.review_status <> 'approved'
-        from memory_entries e
-        join memories m on m.id = e.memory_id
-        where e.memory_id = any($1::uuid[])
-          and e.source_locale=$2 and e.target_locale=$3
-          and `+reviewStatusSQL+`
-          and (e.normalized_source_text = $4 or `+memorymatch.WordCandidateSQL("$5::text::tsquery", "$7::int")+`)
-        order by (e.normalized_source_text = $4) desc, ts_rank(e.search_vector, $6::text::tsquery) desc,
-            (e.review_status = 'approved') desc, e.updated_at desc, e.id
-        limit $8`, memories.ids, sourceLocale, targetLocale, normalizeMemorySourceText(sourceText),
-		queries.Search[0], queries.Rank[0], utf8.RuneCountInString(sourceText), editorCatMemoryCandidateLimit)
+        select id, memory_id, source_text, target_text, context_key, name, needs_review
+        from (`+memorymatch.CloseFirstSQL("$5::text::tsquery", "$6::text::tsquery", func(query string) string {
+		return `
+            select e.id::text, e.memory_id::text, e.source_text, e.target_text, e.context_key, m.name,
+                   e.review_status <> 'approved' as needs_review
+            from memory_entries e
+            join memories m on m.id = e.memory_id
+            where e.memory_id = any($1::uuid[])
+              and e.source_locale=$2 and e.target_locale=$3
+              and ` + reviewStatusSQL + `
+              and (e.normalized_source_text = $4 or ` + memorymatch.WordCandidateSQL(query, "$8::int") + `)
+            order by (e.normalized_source_text = $4) desc, ts_rank(e.search_vector, $7::text::tsquery) desc,
+                (e.review_status = 'approved') desc, e.updated_at desc, e.id
+            limit $9`
+	})+`) candidates
+        order by place`, memories.ids, sourceLocale, targetLocale, normalizeMemorySourceText(sourceText),
+		queries.Close[0], queries.Search[0], queries.Rank[0], utf8.RuneCountInString(sourceText), editorCatMemoryCandidateLimit)
 	if err != nil {
 		return nil, err
 	}
@@ -274,7 +324,7 @@ func filterEditorCatActivityEventTypes(allowed []string, requested []string) ([]
 	selected := make([]string, 0, len(allowed))
 	seen := map[string]bool{}
 	for _, raw := range requested {
-		for _, part := range strings.Split(raw, ",") {
+		for part := range strings.SplitSeq(raw, ",") {
 			eventType := trimEditorCat(part)
 			if eventType == "" {
 				continue
@@ -318,6 +368,7 @@ func (api *editorCatAPI) listActivityLogs(r *http.Request, actor editorCatActor,
 		"string_segment_locked",
 		"string_segment_unlocked",
 		"string_segment_commented",
+		"string_segment_comments_deleted",
 		"string_segment_qa_finding_ignored",
 		"string_segment_qa_finding_reopened",
 		"string_segment_qa_error_marked",
@@ -347,6 +398,7 @@ func (api *editorCatAPI) listActivityLogs(r *http.Request, actor editorCatActor,
 			return nil, 0, editorCatFailure(400, "invalid_project_payload", "Invalid CAT query")
 		}
 	}
+	withDetails := query.Get("include") == "details"
 	segmentID := query.Get("segmentId")
 	targetLocale := query.Get("targetLocale")
 	groupID := query.Get("groupId")
@@ -440,6 +492,7 @@ func (api *editorCatAPI) listActivityLogs(r *http.Request, actor editorCatActor,
 		args = append(args, decoded.createdAt, decoded.id)
 		argN += 2
 	}
+	window := api.history.window(r.Context(), actor.OrganizationID)
 	args = append(args, limit+1)
 	rows, err := api.Pool.Query(r.Context(), `
         select e.actor_credential_id, e.actor_kind, e.actor_user_id, e.created_at, e.event_type, e.id,
@@ -469,6 +522,7 @@ func (api *editorCatAPI) listActivityLogs(r *http.Request, actor editorCatActor,
 		userEmail         *string
 	}
 	events := make([]eventRow, 0)
+	olderHidden := false
 	for rows.Next() {
 		var row eventRow
 		var payloadRaw []byte
@@ -477,6 +531,10 @@ func (api *editorCatAPI) listActivityLogs(r *http.Request, actor editorCatActor,
 			&payloadRaw, &row.targetID, &row.targetKind, &row.userFirstName, &row.userLastName, &row.userEmail,
 		); err != nil {
 			return nil, 0, err
+		}
+		// Newest first, so everything from here on is older than the plan shows.
+		if olderHidden = window.hides(row.createdAt); olderHidden {
+			break
 		}
 		row.payload = map[string]any{}
 		if len(payloadRaw) > 0 && string(payloadRaw) != "null" {
@@ -487,6 +545,7 @@ func (api *editorCatAPI) listActivityLogs(r *http.Request, actor editorCatActor,
 	if err := rows.Err(); err != nil {
 		return nil, 0, err
 	}
+	rows.Close()
 	hasNext := len(events) > limit
 	page := events
 	if hasNext {
@@ -511,7 +570,7 @@ func (api *editorCatAPI) listActivityLogs(r *http.Request, actor editorCatActor,
 		return nil, 0, err
 	}
 
-	items := make([]activityLogListItem, 0, len(page))
+	items := make([]editorCatActivityItem, 0, len(page))
 	for _, row := range page {
 		key := activityLogTargetKey(row.targetKind, row.targetID)
 		target, ok := targets[key]
@@ -524,14 +583,19 @@ func (api *editorCatAPI) listActivityLogs(r *http.Request, actor editorCatActor,
 				credential = &view
 			}
 		}
-		items = append(items, activityLogListItem{
+		items = append(items, editorCatActivityItem{activityLogListItem: activityLogListItem{
 			Actor:     activityLogActorViewFromRow(row.actorKind, row.actorUserID, row.actorCredentialID, row.userFirstName, row.userLastName, row.userEmail, credential),
 			CreatedAt: formatActivityLogTime(row.createdAt),
 			EventType: row.eventType,
 			ID:        row.id,
 			Payload:   row.payload,
 			Target:    target,
-		})
+		}})
+	}
+	if withDetails {
+		if err := api.addEditorCatActivityDetails(r.Context(), actor.OrganizationID, project.ID, items); err != nil {
+			return nil, 0, err
+		}
 	}
 	var nextCursor *string
 	if hasNext && len(page) > 0 {
@@ -539,5 +603,7 @@ func (api *editorCatAPI) listActivityLogs(r *http.Request, actor editorCatActor,
 		encoded := encodeActivityLogCursor(activityLogCursor{createdAt: last.createdAt, id: last.id}, fingerprint)
 		nextCursor = &encoded
 	}
-	return map[string]any{"activityLogs": items, "nextCursor": nextCursor}, 200, nil
+	return map[string]any{
+		"activityLogs": items, "nextCursor": nextCursor, "historyDays": window.days, "olderHidden": olderHidden,
+	}, 200, nil
 }

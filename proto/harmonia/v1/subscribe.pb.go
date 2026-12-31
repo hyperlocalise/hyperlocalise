@@ -23,8 +23,9 @@ const (
 
 // ScopeKind says which rows a scope covers, and so which of its fields are set.
 //
-// Every kind but a file leaves out branch and file_id. A server from before kinds existed
-// ignores the kind, and then refuses the scope because those are missing.
+// Every kind but those of a file leaves out branch and file_id. A server from before kinds
+// existed ignores the kind, and then refuses the scope because those are missing. The kinds of
+// a file came later than that: a server that does not know them refuses the kind.
 type ScopeKind int32
 
 const (
@@ -53,21 +54,30 @@ const (
 	// Whether a project's strings or translations changed, and with them how much
 	// of its files is translated. Vendors are refused.
 	ScopeKind_SCOPE_KIND_PROJECT_PROGRESS ScopeKind = 9
+	// Some strings of one file in one target locale: those in key_ids, with their
+	// translations, comments and locks. For files too large to follow whole.
+	ScopeKind_SCOPE_KIND_FILE_STRINGS ScopeKind = 10
+	// What a client that follows only some of a file's strings has to know about
+	// the rest: who is in the file, how many strings it has, which were added, and
+	// whether any string or translation changed. It has the presence of the file.
+	ScopeKind_SCOPE_KIND_FILE_ACTIVITY ScopeKind = 11
 )
 
 // Enum value maps for ScopeKind.
 var (
 	ScopeKind_name = map[int32]string{
-		0: "SCOPE_KIND_UNSPECIFIED",
-		1: "SCOPE_KIND_PROJECT_STATUS",
-		2: "SCOPE_KIND_PROJECT_QUERIES",
-		3: "SCOPE_KIND_LANGUAGE_RESOURCES",
-		4: "SCOPE_KIND_WORKSPACE_PROJECTS",
-		5: "SCOPE_KIND_PROJECT_FILES",
-		6: "SCOPE_KIND_WORKSPACE_TASKS",
-		7: "SCOPE_KIND_PERSON_TASKS",
-		8: "SCOPE_KIND_WORKSPACE_GUIDELINES",
-		9: "SCOPE_KIND_PROJECT_PROGRESS",
+		0:  "SCOPE_KIND_UNSPECIFIED",
+		1:  "SCOPE_KIND_PROJECT_STATUS",
+		2:  "SCOPE_KIND_PROJECT_QUERIES",
+		3:  "SCOPE_KIND_LANGUAGE_RESOURCES",
+		4:  "SCOPE_KIND_WORKSPACE_PROJECTS",
+		5:  "SCOPE_KIND_PROJECT_FILES",
+		6:  "SCOPE_KIND_WORKSPACE_TASKS",
+		7:  "SCOPE_KIND_PERSON_TASKS",
+		8:  "SCOPE_KIND_WORKSPACE_GUIDELINES",
+		9:  "SCOPE_KIND_PROJECT_PROGRESS",
+		10: "SCOPE_KIND_FILE_STRINGS",
+		11: "SCOPE_KIND_FILE_ACTIVITY",
 	}
 	ScopeKind_value = map[string]int32{
 		"SCOPE_KIND_UNSPECIFIED":          0,
@@ -80,6 +90,8 @@ var (
 		"SCOPE_KIND_PERSON_TASKS":         7,
 		"SCOPE_KIND_WORKSPACE_GUIDELINES": 8,
 		"SCOPE_KIND_PROJECT_PROGRESS":     9,
+		"SCOPE_KIND_FILE_STRINGS":         10,
+		"SCOPE_KIND_FILE_ACTIVITY":        11,
 	}
 )
 
@@ -127,7 +139,15 @@ type Scope struct {
 	Locale string    `protobuf:"bytes,5,opt,name=locale,proto3" json:"locale,omitempty"`
 	Kind   ScopeKind `protobuf:"varint,6,opt,name=kind,proto3,enum=harmonia.v1.ScopeKind" json:"kind,omitempty"`
 	// Person tasks only.
-	UserId        string `protobuf:"bytes,7,opt,name=user_id,json=userId,proto3" json:"user_id,omitempty"`
+	UserId string `protobuf:"bytes,7,opt,name=user_id,json=userId,proto3" json:"user_id,omitempty"`
+	// Project queries only. The snapshot leaves out queries that were closed long
+	// ago, with their replies. One of those comes with all its replies when any of
+	// it changes, so a query that the client has always has all its replies.
+	RecentQueries bool `protobuf:"varint,8,opt,name=recent_queries,json=recentQueries,proto3" json:"recent_queries,omitempty"`
+	// File strings only: the ids of the keys, in lower case and ascending order,
+	// each once. The server refuses more than 500. Ids that are not in the file
+	// have no rows.
+	KeyIds        []string `protobuf:"bytes,9,rep,name=key_ids,json=keyIds,proto3" json:"key_ids,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -209,6 +229,20 @@ func (x *Scope) GetUserId() string {
 		return x.UserId
 	}
 	return ""
+}
+
+func (x *Scope) GetRecentQueries() bool {
+	if x != nil {
+		return x.RecentQueries
+	}
+	return false
+}
+
+func (x *Scope) GetKeyIds() []string {
+	if x != nil {
+		return x.KeyIds
+	}
+	return nil
 }
 
 // Subscribe starts a subscription. Without a cursor the server sends a
@@ -326,7 +360,7 @@ var File_harmonia_v1_subscribe_proto protoreflect.FileDescriptor
 
 const file_harmonia_v1_subscribe_proto_rawDesc = "" +
 	"\n" +
-	"\x1bharmonia/v1/subscribe.proto\x12\vharmonia.v1\"\xdd\x01\n" +
+	"\x1bharmonia/v1/subscribe.proto\x12\vharmonia.v1\"\x9d\x02\n" +
 	"\x05Scope\x12'\n" +
 	"\x0forganization_id\x18\x01 \x01(\tR\x0eorganizationId\x12\x1d\n" +
 	"\n" +
@@ -335,13 +369,15 @@ const file_harmonia_v1_subscribe_proto_rawDesc = "" +
 	"\afile_id\x18\x04 \x01(\tR\x06fileId\x12\x16\n" +
 	"\x06locale\x18\x05 \x01(\tR\x06locale\x12*\n" +
 	"\x04kind\x18\x06 \x01(\x0e2\x16.harmonia.v1.ScopeKindR\x04kind\x12\x17\n" +
-	"\auser_id\x18\a \x01(\tR\x06userId\"v\n" +
+	"\auser_id\x18\a \x01(\tR\x06userId\x12%\n" +
+	"\x0erecent_queries\x18\b \x01(\bR\rrecentQueries\x12\x17\n" +
+	"\akey_ids\x18\t \x03(\tR\x06keyIds\"v\n" +
 	"\tSubscribe\x12'\n" +
 	"\x0fsubscription_id\x18\x01 \x01(\tR\x0esubscriptionId\x12(\n" +
 	"\x05scope\x18\x02 \x01(\v2\x12.harmonia.v1.ScopeR\x05scope\x12\x16\n" +
 	"\x06cursor\x18\x03 \x01(\tR\x06cursor\"6\n" +
 	"\vUnsubscribe\x12'\n" +
-	"\x0fsubscription_id\x18\x01 \x01(\tR\x0esubscriptionId*\xcd\x02\n" +
+	"\x0fsubscription_id\x18\x01 \x01(\tR\x0esubscriptionId*\x88\x03\n" +
 	"\tScopeKind\x12\x1a\n" +
 	"\x16SCOPE_KIND_UNSPECIFIED\x10\x00\x12\x1d\n" +
 	"\x19SCOPE_KIND_PROJECT_STATUS\x10\x01\x12\x1e\n" +
@@ -352,7 +388,10 @@ const file_harmonia_v1_subscribe_proto_rawDesc = "" +
 	"\x1aSCOPE_KIND_WORKSPACE_TASKS\x10\x06\x12\x1b\n" +
 	"\x17SCOPE_KIND_PERSON_TASKS\x10\a\x12#\n" +
 	"\x1fSCOPE_KIND_WORKSPACE_GUIDELINES\x10\b\x12\x1f\n" +
-	"\x1bSCOPE_KIND_PROJECT_PROGRESS\x10\tBEZCgithub.com/hyperlocalise/hyperlocalise/proto/harmonia/v1;harmoniav1b\x06proto3"
+	"\x1bSCOPE_KIND_PROJECT_PROGRESS\x10\t\x12\x1b\n" +
+	"\x17SCOPE_KIND_FILE_STRINGS\x10\n" +
+	"\x12\x1c\n" +
+	"\x18SCOPE_KIND_FILE_ACTIVITY\x10\vBEZCgithub.com/hyperlocalise/hyperlocalise/proto/harmonia/v1;harmoniav1b\x06proto3"
 
 var (
 	file_harmonia_v1_subscribe_proto_rawDescOnce sync.Once

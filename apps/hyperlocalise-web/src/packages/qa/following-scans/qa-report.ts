@@ -51,6 +51,8 @@ export type ProjectQaReport = {
     quality?: TranslationQaQuality;
     estimation?: TranslationQaEstimationSummary;
     estimationIncomplete?: boolean;
+    /** The grammar check did not reach every string. */
+    grammarIncomplete?: boolean;
     /** Segments the checks could not run on; they have no findings from this scan. */
     uncheckedSegmentCount?: number;
     /** Reviewer decisions from earlier scans did not carry over. */

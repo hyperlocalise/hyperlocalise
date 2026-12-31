@@ -19,8 +19,9 @@ import {
 } from "@/lib/projects/content-editor/content-editor-advanced-queue-filter";
 import type { ProjectVisualContextCoverageCounts } from "@/lib/visual-context/project-screenshots.types";
 
-/** Files listed before "Show all files". */
-export const CONTEXT_COVERAGE_COLLAPSED_FILE_COUNT = 5;
+/** Prefix of every coverage query of a project, to refetch after bindings change. */
+export const contextCoverageQueryKey = (organizationSlug: string, projectId: string) =>
+  ["context-coverage", organizationSlug, projectId] as const;
 
 /**
  * Shares of a string count, in percent. Covered rounds down so a project with one string

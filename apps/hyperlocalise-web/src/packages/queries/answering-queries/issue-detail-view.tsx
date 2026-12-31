@@ -17,7 +17,7 @@ import { DeleteDialog } from "@/components/ui/delete-dialog";
 import { useDoneMark } from "@/components/ui/done-mark";
 import { FailureNotice, WithFailureNotice } from "@/components/ui/failure-notice";
 import { LoadError } from "@/components/ui/load-error";
-import { useId, useRef, type ReactNode } from "react";
+import { useId, useRef, useState, type ReactElement, type ReactNode } from "react";
 import { observer } from "mobx-react-lite";
 import {
   ArrowSquareOutIcon,
@@ -41,6 +41,7 @@ import {
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
+import { SidePanel, useRoomBeside } from "@/components/ui/side-panel";
 import {
   StatusPanelProperties,
   StatusPanelProperty,
@@ -69,7 +70,7 @@ import { ownerNoteFromIssue } from "./issue-detail-draft-store";
 import { issueDetailPanelMessages as messages } from "./issue-detail-panel.messages";
 import { issueStatusPanelMessages as statusPanelMessages } from "./issue-status-panel.messages";
 
-import type { AssignableIssueMember } from "@/packages/queries/tracking-queries/issue-assignee-picker";
+import type { AssignableIssueMember } from "@/packages/queries/tracking-queries/issue-assignee-options";
 import type { MarkdownImages } from "@/packages/documents/editing-markdown/markdown-editor.types";
 import type { IssueDetailIssue } from "./issue-detail";
 import type { IssueSheetColumn } from "./issue-sheet-column-types";
@@ -119,6 +120,7 @@ export const IssueDetailView = observer(function IssueDetailView({
   deletion,
   banner,
   contentEditorHref = null,
+  contentEditorLink,
   discussion,
   statusPanel,
 }: {
@@ -154,6 +156,8 @@ export const IssueDetailView = observer(function IssueDetailView({
   banner?: ReactNode;
   /** Where its string opens in the Content Editor: the main button on a phone. */
   contentEditorHref?: string | null;
+  /** The app's own link to `contentEditorHref`, so that the editor opens without a reload. */
+  contentEditorLink?: ReactElement;
   /** Who follows the query and what they say: `IssueWatchControl` and `IssueCommentThread`. */
   discussion: ReactNode;
   /** The fields every query has: `IssueStatusPanel`. */
@@ -161,11 +165,18 @@ export const IssueDetailView = observer(function IssueDetailView({
 }) {
   const intl = useIntl();
   const isPhone = useIsPhone();
+  const room = useRoomBeside();
+  // Where the panel covers the query, it starts closed, whatever was chosen on a wider screen.
+  const [slidesOver, setSlidesOver] = useState(false);
+  const panelOpen = room ? sidebarOpen : slidesOver;
   const discussionRef = useRef<HTMLDivElement>(null);
   const writeComment = () => {
-    const field = discussionRef.current?.querySelector<HTMLElement>(
-      "[data-slot=comment-composer] [contenteditable=true]",
-    );
+    // The last one. The others are replies that someone left open.
+    const field = [
+      ...(discussionRef.current?.querySelectorAll<HTMLElement>(
+        "[data-slot=comment-box] [contenteditable=true]",
+      ) ?? []),
+    ].at(-1);
     field?.focus({ preventScroll: true });
     field?.scrollIntoView({ block: "center" });
   };
@@ -180,7 +191,7 @@ export const IssueDetailView = observer(function IssueDetailView({
   const sidebarColumns = columns.filter(isSidebarCustomColumn);
   const failureAt = (field: string) => (failedField === field ? failure : null);
   const sidebarToggleLabel = intl.formatMessage(
-    sidebarOpen ? messages.collapseSidebar : messages.expandSidebar,
+    panelOpen ? messages.collapseSidebar : messages.expandSidebar,
   );
   // The side panel shows a plain web link itself.
   const linkKind = issue.linkKind === "url" ? null : issue.linkKind;
@@ -307,7 +318,7 @@ export const IssueDetailView = observer(function IssueDetailView({
     <>
       <div
         className={cn(
-          "grid h-full min-h-0 flex-1 grid-rows-[minmax(0,1fr)_auto] overflow-hidden lg:grid-rows-none",
+          "grid h-full min-h-0 flex-1 overflow-hidden",
           sidebarOpen ? "lg:grid-cols-[minmax(0,1fr)_20rem]" : "lg:grid-cols-[minmax(0,1fr)]",
         )}
         aria-busy={isSaving}
@@ -348,7 +359,7 @@ export const IssueDetailView = observer(function IssueDetailView({
                       />
                     }
                   >
-                    <DotsThreeCircleIcon className="size-4" />
+                    <DotsThreeCircleIcon />
                   </DropdownMenuTrigger>
                   <DropdownMenuContent align="end" minWidth="3xs">
                     <DropdownMenuItem
@@ -370,13 +381,15 @@ export const IssueDetailView = observer(function IssueDetailView({
                         variant="ghost"
                         size="icon-sm"
                         aria-label={sidebarToggleLabel}
-                        aria-expanded={sidebarOpen}
-                        aria-controls={sidebarId}
-                        onClick={() => onSidebarOpenChange(!sidebarOpen)}
+                        aria-expanded={panelOpen}
+                        aria-controls={room ? sidebarId : undefined}
+                        onClick={() =>
+                          room ? onSidebarOpenChange(!sidebarOpen) : setSlidesOver(true)
+                        }
                       />
                     }
                   >
-                    <SidebarSimpleIcon className="size-4 -scale-x-100 rtl:scale-x-100" />
+                    <SidebarSimpleIcon className="-scale-x-100 rtl:scale-x-100" />
                   </TooltipTrigger>
                   <TooltipContent>{sidebarToggleLabel}</TooltipContent>
                 </Tooltip>
@@ -398,7 +411,7 @@ export const IssueDetailView = observer(function IssueDetailView({
               {issue.title}
             </Title>
           )}
-          {failureAt("title") ?? (sidebarOpen || isPhone ? null : sidebarFailure)}
+          {failureAt("title") ?? (panelOpen || isPhone ? null : sidebarFailure)}
           {isPhone ? <Box>{facts}</Box> : null}
 
           <Box position="relative">
@@ -484,7 +497,7 @@ export const IssueDetailView = observer(function IssueDetailView({
                 <Row spacing="1u" alignX="spaceBetween" alignY="center" width="auto">
                   <TypographyP size="small" weight="medium" tone="content">
                     <Row tagName="span" spacing="0.5u" alignY="center" width="auto">
-                      <ArrowSquareOutIcon className="size-3.5 text-muted-foreground" />
+                      <ArrowSquareOutIcon className="size-4 text-muted-foreground" />
                       <FormattedMessage {...messages.linkedContext} />
                     </Row>
                   </TypographyP>
@@ -521,20 +534,22 @@ export const IssueDetailView = observer(function IssueDetailView({
         </Box>
 
         {isPhone ? null : (
-          <aside
+          <SidePanel
             id={sidebarId}
-            className={cn(
-              // Below the query on small screens, so it must leave the query itself room to scroll.
-              "flex min-h-0 flex-col border-t border-border max-lg:max-h-[50dvh] lg:border-t-0 lg:border-s",
-              !sidebarOpen && "lg:hidden",
-            )}
+            label={intl.formatMessage(messages.properties)}
+            open={panelOpen}
+            onClose={() => setSlidesOver(false)}
           >
-            <ScrollArea>
-              <Box display="flex" flexDirection="column" spacing="0.5u" padding="2u">
-                {facts}
-              </Box>
-            </ScrollArea>
-          </aside>
+            {room ? (
+              <ScrollArea>
+                <Box display="flex" flexDirection="column" spacing="0.5u" padding="2u">
+                  {facts}
+                </Box>
+              </ScrollArea>
+            ) : (
+              facts
+            )}
+          </SidePanel>
         )}
       </div>
       {isPhone ? (
@@ -544,14 +559,10 @@ export const IssueDetailView = observer(function IssueDetailView({
             <FormattedMessage {...messages.comment} />
           </Button>
           {contentEditorHref ? (
-            <Button
-              render={
-                <a href={contentEditorHref} target="_blank" rel="noopener noreferrer">
-                  <TranslateIcon />
-                  <FormattedMessage {...statusPanelMessages.openInEditor} />
-                </a>
-              }
-            />
+            <Button render={contentEditorLink ?? <a href={contentEditorHref} />}>
+              <TranslateIcon />
+              <FormattedMessage {...statusPanelMessages.openInEditor} />
+            </Button>
           ) : null}
         </PageActions>
       ) : null}

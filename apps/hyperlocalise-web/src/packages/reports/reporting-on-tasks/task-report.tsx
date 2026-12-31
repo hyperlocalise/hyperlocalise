@@ -69,6 +69,7 @@ import type { TaskAnalysisState, TaskFigures, TaskTimeEntry } from "./task-figur
 import { SegmentedSwitch } from "@/packages/reports/showing-figures/segmented-switch";
 import { taskReportMessages as messages } from "./task-report.messages";
 import { UnitSwitch } from "@/packages/reports/showing-figures/unit-switch";
+import { formatFullDay } from "@/lib/time-zone/format-timestamp";
 
 type Intl = ReturnType<typeof useIntl>;
 /** The task's words and match bands, shown to the roles that see Reports. */
@@ -79,12 +80,7 @@ type FormProps = { onSaved: () => void; onClose: () => void };
 
 /** A day, written as a UTC date: Reports keeps days in UTC. */
 function utcDay(intl: Intl, value: string) {
-  return intl.formatDate(value, {
-    day: "numeric",
-    month: "short",
-    year: "numeric",
-    timeZone: "UTC",
-  });
+  return formatFullDay(value.slice(0, 10), intl);
 }
 
 /** A task's own report, on its Report tab: its whole life, whatever the dates. */
@@ -576,7 +572,12 @@ function TimeSection({
       {deletedRow.rows.length === 0 ? (
         <ReportEmpty description={intl.formatMessage(messages.noTime)} />
       ) : (
-        <Table density="compact" rowHover aria-label={intl.formatMessage(messages.timeLabel)}>
+        <Table
+          density="compact"
+          stackBelow="small"
+          rowHover
+          aria-label={intl.formatMessage(messages.timeLabel)}
+        >
           <TableHeader>
             <TableRow>
               <TableHead>{intl.formatMessage(messages.dayColumn)}</TableHead>
@@ -592,13 +593,24 @@ function TimeSection({
             {deletedRow.rows.map((entry) => (
               <TableRow key={entry.id}>
                 <TableCell>{utcDay(intl, entry.workDate)}</TableCell>
-                <TableCell>{entry.person ?? <NoValue />}</TableCell>
-                <TableCell>{stepLabel(intl, entry.step as ReportStep)}</TableCell>
-                <TableCell>
+                <TableCell label={intl.formatMessage(messages.personColumn)}>
+                  {entry.person ?? <NoValue />}
+                </TableCell>
+                <TableCell label={intl.formatMessage(messages.stepColumn)}>
+                  {stepLabel(intl, entry.step as ReportStep)}
+                </TableCell>
+                <TableCell label={intl.formatMessage(messages.languageColumn)}>
                   <Language locale={entry.targetLocale} />
                 </TableCell>
-                <TableCell numeric>{formatDuration(intl, entry.minutes)}</TableCell>
-                <TableCell maxWidth="medium" overflow="truncate" tone="subtle">
+                <TableCell label={intl.formatMessage(messages.timeColumn)} numeric>
+                  {formatDuration(intl, entry.minutes)}
+                </TableCell>
+                <TableCell
+                  label={intl.formatMessage(messages.noteColumn)}
+                  maxWidth="medium"
+                  overflow="truncate"
+                  tone="subtle"
+                >
                   {entry.note}
                 </TableCell>
                 <TableCell align="end">

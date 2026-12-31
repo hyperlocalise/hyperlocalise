@@ -47,6 +47,7 @@ describe("QaSettingsStore", () => {
       enabled: true,
       severity: "error",
       dismissible: false,
+      ai: false,
       locales: { "ja-jp": { enabled: false, severity: "error" } },
     });
 
@@ -55,6 +56,7 @@ describe("QaSettingsStore", () => {
       enabled: true,
       severity: "error",
       dismissible: false,
+      ai: false,
     });
 
     store.setCheckLevel(store.draftPolicy!, "spelling", "off");

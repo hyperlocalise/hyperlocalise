@@ -16,24 +16,13 @@ import { defineMessages } from "react-intl";
 
 export const issueGroupedListMessages = defineMessages({
   loadingAria: {
-    defaultMessage: "Loading issues",
-    id: "YGfWnIp6A9",
+    defaultMessage: "Loading queries",
+    id: "9jPQXx40NP",
     description: "Accessible label while the grouped issue list is loading",
   },
   rowSelectAria: {
-    defaultMessage: "Select issue {title}",
-    id: "82drjDfpox",
+    defaultMessage: "Select query {title}",
+    id: "OlsraxmfKn",
     description: "Accessible label for selecting an issue row for bulk actions",
-  },
-  loadMore: {
-    defaultMessage: "Load more",
-    id: "0h2AsWZyeE",
-    description: "Button at the end of an issue list that loads the next issues",
-  },
-  loadingMore: {
-    defaultMessage: "Loading…",
-    id: "t+U4gZ1jHN",
-    description:
-      "Label of the load more button at the end of an issue list while the next issues load",
   },
 });

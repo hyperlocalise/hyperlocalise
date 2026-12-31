@@ -36,10 +36,13 @@ type editorCatTmSearchEntry struct {
 
 type editorCatGlossarySearchTerm struct {
 	ConceptID    string `json:"conceptId"`
+	GlossaryID   string `json:"glossaryId"`
 	GlossaryName string `json:"glossaryName"`
-	SourceTerm   string `json:"sourceTerm"`
-	TargetTerm   string `json:"targetTerm"`
-	Forbidden    bool   `json:"forbidden"`
+	// GlossaryIcon is left out when the glossary keeps its automatic icon.
+	GlossaryIcon *projectIcon `json:"glossaryIcon,omitempty"`
+	SourceTerm   string       `json:"sourceTerm"`
+	TargetTerm   string       `json:"targetTerm"`
+	Forbidden    bool         `json:"forbidden"`
 }
 
 type editorCatTranslatedStringMatch struct {
@@ -177,7 +180,7 @@ func (api *editorCatAPI) searchConcordanceMemoryText(ctx context.Context, actor 
 	rows, err := api.Pool.Query(ctx, `
         select e.id::text, e.memory_id::text, m.name, e.source_text, e.target_text,
                e.source_locale, e.target_locale, e.provenance, e.updated_at,
-               nullif(trim(concat_ws(' ', u.first_name, u.last_name)), ''),
+               nullif(trim(concat_ws(' ', u.first_name, u.last_name)), ''), m.provenance_visibility,
                e.review_status <> 'approved'
         from project_memories pm
         join memories m on m.id = pm.memory_id
@@ -198,11 +201,15 @@ func (api *editorCatAPI) searchConcordanceMemoryText(ctx context.Context, actor 
 	for rows.Next() {
 		var entry editorCatTmSearchEntry
 		var updatedAt time.Time
+		var provenanceVisibility string
 		if err := rows.Scan(&entry.ID, &entry.MemoryID, &entry.MemoryName, &entry.SourceText, &entry.TargetText,
-			&entry.SourceLocale, &entry.TargetLocale, &entry.Provenance, &updatedAt, &entry.ModifiedByName, &entry.NeedsReview); err != nil {
+			&entry.SourceLocale, &entry.TargetLocale, &entry.Provenance, &updatedAt, &entry.ModifiedByName, &provenanceVisibility, &entry.NeedsReview); err != nil {
 			return nil, err
 		}
 		entry.UpdatedAt = formatEditorCatSearchTime(updatedAt)
+		if !seesMemoryProvenance(provenanceVisibility, actor.CanWriteMemories(), actor.IsVendor()) {
+			entry.ModifiedByName = nil
+		}
 		entries = append(entries, entry)
 	}
 	return entries, rows.Err()
@@ -210,7 +217,7 @@ func (api *editorCatAPI) searchConcordanceMemoryText(ctx context.Context, actor 
 
 func (api *editorCatAPI) searchConcordanceGlossaryText(ctx context.Context, actor editorCatActor, project editorCatProject, input editorCatConcordanceSearchInput) ([]editorCatGlossarySearchTerm, error) {
 	rows, err := api.Pool.Query(ctx, `
-        select st.concept_id::text, g.name, st.term, coalesce(tt.term, ''), coalesce(tt.forbidden, false)
+        select st.concept_id::text, g.id::text, g.name, g.icon, st.term, coalesce(tt.term, ''), coalesce(tt.forbidden, false)
         from project_glossaries pg
         join glossaries g on g.id = pg.glossary_id
         join glossary_terms st on st.glossary_id = g.id and st.locale=$3 and st.archived_at is null
@@ -231,9 +238,11 @@ func (api *editorCatAPI) searchConcordanceGlossaryText(ctx context.Context, acto
 	terms := make([]editorCatGlossarySearchTerm, 0)
 	for rows.Next() {
 		var term editorCatGlossarySearchTerm
-		if err := rows.Scan(&term.ConceptID, &term.GlossaryName, &term.SourceTerm, &term.TargetTerm, &term.Forbidden); err != nil {
+		var icon []byte
+		if err := rows.Scan(&term.ConceptID, &term.GlossaryID, &term.GlossaryName, &icon, &term.SourceTerm, &term.TargetTerm, &term.Forbidden); err != nil {
 			return nil, err
 		}
+		term.GlossaryIcon = storedProjectIcon(icon)
 		terms = append(terms, term)
 	}
 	return terms, rows.Err()

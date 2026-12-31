@@ -32,6 +32,7 @@ var visualWorkflowUpdateKeys = map[string]struct{}{
 	"projectId":        {},
 	"status":           {},
 	"definition":       {},
+	"testSetup":        {},
 }
 
 type visualWorkflowRecord struct {
@@ -53,11 +54,15 @@ type visualWorkflowRecord struct {
 }
 
 type visualWorkflowWrite struct {
-	name                string
-	projectID           *string
-	status              string
-	definition          json.RawMessage
-	expectedRevision    int
+	name             string
+	projectID        *string
+	status           string
+	definition       json.RawMessage
+	expectedRevision int
+	// testSetup is the editor's test data and test run choices, as the client sent them.
+	testSetup json.RawMessage
+	// encryptedTestSetup is the test setup as it is stored. Nil keeps the stored one.
+	encryptedTestSetup  []byte
 	hasName             bool
 	hasProjectID        bool
 	hasStatus           bool
@@ -144,6 +149,11 @@ func (api *automationAPI) patchVisualWorkflow(r *http.Request, actor automationA
 	}
 	if write.status == "active" && publishedDefinitionEmpty(existing.PublishedDefinition) {
 		return nil, 0, automationFailure(http.StatusBadRequest, "invalid_definition", "Publish a version before activating.")
+	}
+	if write.testSetup != nil {
+		if write.encryptedTestSetup, err = encryptVisualWorkflowTestSetup(r.Context(), actor, write); err != nil {
+			return nil, 0, err
+		}
 	}
 	record, err := api.updateVisualWorkflow(r.Context(), actor.organizationID, existing, write)
 	if err != nil {
@@ -333,6 +343,7 @@ func parseVisualWorkflowUpdate(r *http.Request, existing visualWorkflowRecord) (
 		write.definition = definition
 		write.name = name
 	}
+	write.testSetup = fields["testSetup"]
 	return write, nil
 }
 
@@ -469,10 +480,10 @@ func (api *automationAPI) updateVisualWorkflow(ctx context.Context, organization
 	tag, err := api.pool.Exec(ctx, `
         update visual_workflows
         set name=$4, project_id=$5, status=$6, definition=$7::jsonb, revision=revision+1,
-            definition_version=$8, updated_at=now()
+            definition_version=$8, encrypted_test_setup=coalesce($9::jsonb, encrypted_test_setup), updated_at=now()
         where organization_id=$1 and id=$2 and revision=$3 and status <> 'archived'`,
 		organizationID, existing.ID, existing.Revision, write.name, write.projectID, write.status,
-		string(write.definition), definitionVersion,
+		string(write.definition), definitionVersion, write.encryptedTestSetup,
 	)
 	if err != nil {
 		return visualWorkflowRecord{}, err

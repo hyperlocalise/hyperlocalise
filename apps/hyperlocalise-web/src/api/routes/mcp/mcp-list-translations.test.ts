@@ -296,6 +296,60 @@ describe("MCP list_translations", () => {
     });
   });
 
+  it("sorts by the text in the language's own alphabet, and by the translation's length", async () => {
+    const stored = await fixture.createStoredProjectFixture();
+    const headers = await authenticatedMcpHeaders(stored.identity);
+    const { keys } = await seedFileKeys({
+      organizationId: stored.organization.id,
+      projectId: stored.project.id,
+      sourcePath: "locales/home.json",
+      entries: [
+        { key: "none", text: "banana" },
+        { key: "apple", text: "Apple" },
+        { key: "zebra", text: "Zebra" },
+        { key: "duck", text: "duck" },
+      ],
+    });
+    for (const [key, text] of [
+      ["apple", "Äpple"],
+      ["zebra", "Zebror"],
+      ["duck", "anka"],
+    ]) {
+      await insertTranslation({
+        organizationId: stored.organization.id,
+        projectId: stored.project.id,
+        translationKeyId: keys.find((row) => row.key === key)!.id,
+        targetLocale: "sv-SE",
+        text: text!,
+        status: "approved",
+      });
+    }
+
+    for (const sourcePath of ["locales/home.json", "*"]) {
+      for (const [queueSort, expected] of [
+        ["source_text_asc", ["apple", "none", "duck", "zebra"]],
+        ["source_text_desc", ["zebra", "duck", "none", "apple"]],
+        ["target_text_asc", ["duck", "zebra", "apple", "none"]],
+        ["target_text_desc", ["apple", "zebra", "duck", "none"]],
+        ["target_length_asc", ["duck", "apple", "zebra", "none"]],
+        ["target_length_desc", ["zebra", "apple", "duck", "none"]],
+      ] as const) {
+        const sorted = await readToolResult(
+          await callMcpTool(headers, {
+            projectId: stored.project.id,
+            targetLocale: "sv-SE",
+            sourcePath,
+            queueSort,
+          }),
+        );
+        expect(
+          sorted.output.translations?.map((row) => row.key),
+          queueSort,
+        ).toEqual(expected);
+      }
+    }
+  });
+
   it("filters untranslated keys and matches CAT search on key, source, and target text", async () => {
     const stored = await fixture.createStoredProjectFixture();
     const headers = await authenticatedMcpHeaders(stored.identity);

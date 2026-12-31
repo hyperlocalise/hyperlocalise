@@ -230,8 +230,7 @@ func walkCSV(body io.Reader, visit func(Row) error) error {
 		if errors.Is(err, io.EOF) {
 			return nil
 		}
-		var parseErr *csv.ParseError
-		if errors.As(err, &parseErr) {
+		if _, ok := errors.AsType[*csv.ParseError](err); ok {
 			return fmt.Errorf("%w: %w", ErrUnreadable, err)
 		}
 		if err != nil {
@@ -331,8 +330,7 @@ func tbxLocales(body io.Reader) ([]string, error) {
 		if errors.Is(err, io.EOF) {
 			break
 		}
-		var syntaxErr *xml.SyntaxError
-		if errors.As(err, &syntaxErr) {
+		if _, ok := errors.AsType[*xml.SyntaxError](err); ok {
 			return nil, fmt.Errorf("%w: %w", ErrUnreadable, err)
 		}
 		if err != nil {

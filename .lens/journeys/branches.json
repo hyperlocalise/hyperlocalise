@@ -19,6 +19,28 @@
               "id": "branch.create.refused",
               "title": "An invalid or taken name",
               "who": "Developer"
+            },
+            {
+              "id": "branch.tree",
+              "title": "See which branch each one was copied from, as a tree",
+              "who": "Developer"
+            },
+            {
+              "id": "branch.create.large",
+              "title": "A large branch is made while you wait, and the page says when it is ready",
+              "who": "Developer",
+              "steps": [
+                {
+                  "id": "branch.create.large.lost",
+                  "title": "The answer gets lost, and still only one branch is made",
+                  "who": "Developer"
+                },
+                {
+                  "id": "branch.create.large.agent",
+                  "title": "A coding agent waits for it over MCP",
+                  "who": "Developer"
+                }
+              ]
             }
           ]
         },
@@ -35,7 +57,18 @@
             }
           ]
         },
-        { "id": "branch.roles", "title": "Who may do it", "who": "Anyone" }
+        {
+          "id": "branch.roles",
+          "title": "Who may do it",
+          "who": "Anyone",
+          "steps": [
+            {
+              "id": "branch.roles.background",
+              "title": "Nobody else can start work on a branch, or follow it",
+              "who": "Anyone"
+            }
+          ]
+        }
       ]
     },
     {
@@ -86,6 +119,43 @@
               "id": "branch.sync.refused",
               "title": "On main, when merged, or for a translator",
               "who": "Translator"
+            },
+            {
+              "id": "branch.sync.large",
+              "title": "A large branch is synced while you wait",
+              "who": "Developer",
+              "steps": [
+                {
+                  "id": "branch.sync.large.left",
+                  "title": "Leave the page, and see the result later",
+                  "who": "Developer"
+                },
+                {
+                  "id": "branch.sync.large.offline",
+                  "title": "The connection is gone for a while",
+                  "who": "Developer"
+                },
+                {
+                  "id": "branch.sync.large.stopped",
+                  "title": "The work stops half way, and is picked up again",
+                  "who": "System"
+                },
+                {
+                  "id": "branch.sync.large.gone",
+                  "title": "The branch is deleted or merged meanwhile",
+                  "who": "Developer"
+                },
+                {
+                  "id": "branch.sync.large.twice",
+                  "title": "Two people sync it at the same time",
+                  "who": "Developer"
+                },
+                {
+                  "id": "branch.sync.large.agent",
+                  "title": "A coding agent waits for it over MCP",
+                  "who": "Developer"
+                }
+              ]
             }
           ]
         }
@@ -139,6 +209,30 @@
                   "id": "branch.merge.script.refused",
                   "title": "A child is still open, or the key may not",
                   "who": "Developer"
+                }
+              ]
+            },
+            {
+              "id": "branch.merge.large",
+              "title": "A large branch is merged while you wait",
+              "who": "Developer",
+              "steps": [
+                {
+                  "id": "branch.merge.large.agent",
+                  "title": "A coding agent waits for it over MCP",
+                  "who": "Developer",
+                  "steps": [
+                    {
+                      "id": "branch.merge.large.agent.slow",
+                      "title": "It takes longer than the agent can wait",
+                      "who": "Developer"
+                    }
+                  ]
+                },
+                {
+                  "id": "branch.merge.large.stopped",
+                  "title": "The work stops half way, and is picked up again",
+                  "who": "System"
                 }
               ]
             }

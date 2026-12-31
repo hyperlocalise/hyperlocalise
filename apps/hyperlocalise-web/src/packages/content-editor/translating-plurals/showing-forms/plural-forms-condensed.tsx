@@ -12,6 +12,8 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { insertTagsOnKey } from "@/packages/content-editor/writing-translations/insert-tags-textarea";
+import { switchLetterCaseOnKey } from "@/packages/content-editor/writing-translations/letter-case-textarea";
 import { contentLang } from "@/lib/i18n/content-language";
 import { WarningCircleIcon } from "@phosphor-icons/react";
 import { useEffect, useId, useLayoutEffect, useRef, type ReactNode } from "react";
@@ -33,6 +35,7 @@ import {
   formatPluralFormExample,
   formatPluralFormFinding,
 } from "./plural-forms-parts";
+import { PLURAL_FIELD_OVER_MARKS, PluralFormLimit } from "./plural-form-limit";
 import type { ContentEditorPluralFormsState } from "./plural-forms-state";
 
 /*
@@ -82,12 +85,15 @@ export function PluralFormLine({
   );
 }
 
-/** The form's name, such as `one` or `few`. */
+/**
+ * The form's name, such as `one` or `few`. It keeps its size when a person enlarges the text, also
+ * inside a source, where `text-2xs` grows: its column is as wide as the longest name.
+ */
 export function PluralFormKey(props: Omit<React.ComponentProps<"span">, "className">) {
   return (
     <span
       {...props}
-      className="w-10 shrink-0 font-mono text-2xs leading-(--editor-line-height) text-muted-foreground"
+      className="w-10 shrink-0 font-mono text-[0.6875rem] leading-(--editor-line-height) text-muted-foreground"
     />
   );
 }
@@ -144,8 +150,13 @@ export function PluralFormStatusIcon({ status }: { status: "ok" | "warning" | "e
   );
 }
 
+/** What the text of a condensed form field looks like. */
+export const CONDENSED_FIELD_TEXT_CLASS_NAME =
+  "rounded-xs bg-background px-1 text-(length:--editor-font-size) leading-(--editor-line-height) [overflow-wrap:anywhere]";
+
 export function ContentEditorPluralFormsCondensed({
   state,
+  maxLength,
   disabled = false,
   framed = false,
   autoFocus = false,
@@ -154,6 +165,7 @@ export function ContentEditorPluralFormsCondensed({
   renderRaw,
 }: {
   state: ContentEditorPluralFormsState;
+  maxLength?: number | null;
   disabled?: boolean;
   framed?: boolean;
   autoFocus?: boolean;
@@ -202,23 +214,36 @@ export function ContentEditorPluralFormsCondensed({
                   <TooltipTrigger render={<PluralFormKey aria-hidden />}>{form.key}</TooltipTrigger>
                   <TooltipContent>{form.sourceText}</TooltipContent>
                 </Tooltip>
-                <textarea
-                  {...{ [PLURAL_FORM_FIELD_ATTRIBUTE]: "" }}
-                  dir="auto"
-                  lang={contentLang(state.locale)}
-                  rows={1}
+                <PluralFormLimit
+                  locale={state.locale}
                   value={value}
-                  disabled={disabled}
-                  aria-label={intl.formatMessage(messages.fieldLabel, { form: form.key })}
-                  aria-invalid={status === "error"}
-                  aria-describedby={showFindings ? findingsId : undefined}
-                  placeholder={formatPluralFormExample(intl, form)}
-                  onChange={(event) => state.setFormValue(form.key, event.target.value)}
-                  className={cn(
-                    "block field-sizing-content min-h-(--editor-line-height) min-w-0 flex-1 resize-none rounded-xs bg-background px-1 text-(length:--editor-font-size) leading-(--editor-line-height) [overflow-wrap:anywhere] outline-1 outline-ring/40 placeholder:text-muted-foreground focus:outline-ring disabled:cursor-not-allowed",
-                    status === "error" && "outline-destructive",
-                  )}
-                />
+                  maxLength={maxLength}
+                  fieldClassName={CONDENSED_FIELD_TEXT_CLASS_NAME}
+                >
+                  <textarea
+                    {...{ [PLURAL_FORM_FIELD_ATTRIBUTE]: "" }}
+                    dir="auto"
+                    lang={contentLang(state.locale)}
+                    rows={1}
+                    value={value}
+                    disabled={disabled}
+                    aria-label={intl.formatMessage(messages.fieldLabel, { form: form.key })}
+                    aria-invalid={status === "error"}
+                    aria-describedby={showFindings ? findingsId : undefined}
+                    placeholder={formatPluralFormExample(intl, form)}
+                    onChange={(event) => state.setFormValue(form.key, event.target.value)}
+                    onKeyDown={(event) => {
+                      if (switchLetterCaseOnKey(event, { locale: state.locale })) return;
+                      insertTagsOnKey(event, { sourceText: form.sourceText, isPluralForm: true });
+                    }}
+                    className={cn(
+                      CONDENSED_FIELD_TEXT_CLASS_NAME,
+                      "block field-sizing-content min-h-(--editor-line-height) w-full min-w-0 flex-1 resize-none outline-1 outline-ring/40 placeholder:text-muted-foreground focus:outline-ring disabled:cursor-not-allowed",
+                      maxLength && PLURAL_FIELD_OVER_MARKS,
+                      status === "error" && "outline-destructive",
+                    )}
+                  />
+                </PluralFormLimit>
                 <PluralFormStatusIcon status={status} />
               </PluralFormLine>
             );
@@ -242,7 +267,7 @@ export function ContentEditorPluralFormsCondensed({
               tone={line.error ? "critical" : "warn"}
             >
               {intl.formatMessage(messages.formFinding, {
-                form: line.forms.join(", "),
+                form: intl.formatList(line.forms, { type: "unit" }),
                 finding: label,
               })}
             </Text>

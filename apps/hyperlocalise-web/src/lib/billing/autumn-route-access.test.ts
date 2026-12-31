@@ -14,6 +14,8 @@ import { describe, expect, it } from "vite-plus/test";
 
 import {
   AUTUMN_BILLING_WRITE_ROUTE_NAMES,
+  checkAutumnRequest,
+  hasContractPlan,
   getAutumnRouteNameFromPath,
 } from "@/lib/billing/autumn-route-access";
 import { isErr } from "@/lib/primitives/result/results";
@@ -40,5 +42,58 @@ describe("autumn route access", () => {
     expect([...AUTUMN_BILLING_WRITE_ROUTE_NAMES].sort()).toEqual(
       ["attach", "multiAttach", "openCustomerPortal", "setupPayment", "updateSubscription"].sort(),
     );
+  });
+
+  it.each([
+    ["getOrCreateCustomer", { expand: ["invoices"] }],
+    ["getOrCreateCustomer", {}],
+    ["listPlans", {}],
+    ["attach", { planId: "growth", successUrl: "https://app.test/billing" }],
+    ["updateSubscription", { planId: "growth", cancelAction: "uncancel" }],
+    ["openCustomerPortal", { returnUrl: "https://app.test/billing" }],
+    ["openCustomerPortal", null],
+  ])("takes what the web app sends: %s %j", (route, body) => {
+    expect(checkAutumnRequest(route, body)).toMatchObject({ ok: true });
+  });
+
+  it.each(["enterprise", "Enterprise", "enterprise_acme"])(
+    "doesn't start, cancel or restore %s",
+    (planId) => {
+      for (const [route, body] of [
+        ["attach", { planId }],
+        ["updateSubscription", { planId, cancelAction: "cancel_end_of_cycle" }],
+        ["updateSubscription", { planId, cancelAction: "uncancel" }],
+      ] as const) {
+        expect(checkAutumnRequest(route, body)).toMatchObject({
+          error: { code: "enterprise_needs_contract" },
+        });
+      }
+    },
+  );
+
+  it("knows a workspace with a contract, also beside another plan", () => {
+    const free = { planId: "free", status: "active" };
+    expect(hasContractPlan([free, { planId: "enterprise_acme", status: "active" }])).toBe(true);
+    expect(hasContractPlan([free, { planId: "enterprise", status: "expired" }])).toBe(false);
+    expect(hasContractPlan([free, { planId: "enterprise", status: "scheduled" }])).toBe(true);
+    expect(hasContractPlan(undefined)).toBe(false);
+  });
+
+  it.each([
+    ["getOrCreateCustomer", { note: "x" }],
+    ["getOrCreateCustomer", { expand: ["subscriptions.plan"] }],
+    ["getOrCreateCustomer", JSON.parse('{"__proto__":{"note":"x"}}')],
+    ["listPlans", { note: "x" }],
+    ["attach", { planId: "growth", note: "x" }],
+    ["attach", { planId: ["growth"] }],
+    ["attach", "growth"],
+    ["updateSubscription", { planId: "growth", cancelAction: "other" }],
+    ["openCustomerPortal", { note: "x" }],
+    ["multiAttach", {}],
+    ["listEvents", {}],
+  ])("refuses anything else: %s %j", (route, body) => {
+    expect(checkAutumnRequest(route, body)).toMatchObject({
+      error: { code: "billing_change_not_allowed" },
+    });
   });
 });

@@ -341,7 +341,6 @@ async function logTranslatedFileDiagnostics(
   console.info("[email-translation-workflow] translated email attachment diagnostics", {
     requestId: task.requestId,
     attachmentId: attachment.id,
-    sourceFilename: attachment.filename,
     targetLocale: task.parameters.translate.targetLocale,
     diagnostics,
   });
@@ -371,6 +370,7 @@ async function sendReplyEmail(
   const { env } = await import("@/lib/env");
   const { inferAttachmentContentType, toBase64AttachmentContent } =
     await import("@/lib/resend/attachments");
+  const { translatedFileEmail } = await import("@/emails/translated-file-email-content");
 
   if (!env.RESEND_API_KEY) {
     throw new Error("Resend is not configured");
@@ -383,21 +383,14 @@ async function sendReplyEmail(
     to: task.senderEmail,
     replyTo: task.inboundEmailAddress,
     subject: replySubject(task.subject),
-    text: [
-      `Your translation is ready. I've converted ${attachment.filename} into ${targetLocale} and attached it as ${outputFilename}.`,
-      "",
-      sourceLocale
-        ? `Source: ${sourceLocale} -> ${targetLocale}`
-        : `Source: auto-detect -> ${targetLocale}`,
-      instructions ? `Instructions applied: ${instructions}` : null,
-      "",
-      "Let me know if anything looks off or if you need another language.",
-      "",
-      "Hyperlocalise Agent",
-      `Request ID: ${task.requestId}`,
-    ]
-      .filter((line): line is string => line !== null)
-      .join("\n"),
+    ...(await translatedFileEmail({
+      filename: attachment.filename,
+      outputFilename,
+      sourceLocale,
+      targetLocale,
+      instructions,
+      requestId: task.requestId,
+    })),
     attachments: [
       {
         filename: outputFilename,
@@ -425,26 +418,26 @@ async function sendFailureReplyEmail(
 
   const { Resend } = await import("resend");
   const { env } = await import("@/lib/env");
+  const { untranslatedFileEmail } = await import("@/emails/translated-file-email-content");
 
   if (!env.RESEND_API_KEY) {
     throw new Error("Resend is not configured");
   }
 
   const resend = new Resend(env.RESEND_API_KEY);
+  const { sourceLocale, targetLocale } = task.parameters.translate;
   const result = await resend.emails.send({
     from: `${env.RESEND_FROM_NAME ?? "Hyperlocalise"} <${task.inboundEmailAddress}>`,
     to: task.senderEmail,
     replyTo: task.inboundEmailAddress,
     subject: replySubject(task.subject),
-    text: [
-      `Sorry, I hit a snag while processing ${attachment.filename} and couldn't finish the task.`,
-      "",
-      `What happened: ${reason}`,
-      "Could you double-check the file and send it again? If it fails a second time, just reply and I'll flag it for the team.",
-      "",
-      "Hyperlocalise Agent",
-      `Request ID: ${task.requestId}`,
-    ].join("\n"),
+    ...(await untranslatedFileEmail({
+      filename: attachment.filename,
+      reason,
+      sourceLocale,
+      targetLocale,
+      requestId: task.requestId,
+    })),
     headers: {
       "In-Reply-To": task.originalMessageId,
       References: task.originalMessageId,

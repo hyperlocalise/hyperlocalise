@@ -21,11 +21,12 @@ import { eq } from "drizzle-orm";
 import type { Locator, Page } from "playwright";
 import { describe, expect, it } from "vite-plus/test";
 
-import { slackChannelFieldMessages } from "@/packages/automations/choosing-channels/slack-channel-field.messages";
 import { askingTheAssistantMessages as assistantMessages } from "@/packages/automations/asking-the-assistant/asking-the-assistant.messages";
 import { automationDetailPageContentMessages as detailMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/automations/_components/automation-detail-page-content.messages";
 import { automationUndoMessages as undoMessages } from "@/packages/automations/editing-automations/automation-undo.messages";
 import { automationEditorMessages as formMessages } from "@/packages/automations/setting-up-automations/automation-editor.messages";
+import { toolValuesMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/automations/_components/workspace-automation-tool-values.messages";
+import { automationToolsMessages as toolsMessages } from "@/packages/automations/setting-up-automations/automation-tools.messages";
 import { choosingTriggersMessages } from "@/packages/automations/choosing-triggers/choosing-triggers.messages";
 import { mcpServerAllowedToolsMessages as mcpToolsMessages } from "@/packages/integrations/connecting-mcp-servers/mcp-server-allowed-tools.messages";
 import { mcpServerConnectionPanelMessages as mcpMessages } from "@/packages/integrations/connecting-mcp-servers/mcp-server-connection-panel.messages";
@@ -46,6 +47,8 @@ import {
 } from "../fixtures/browser";
 import { aiRequestsWithText } from "../helpers/ai-provider-fixture";
 import {
+  addTool,
+  chooseToolValue,
   chooseFormMenuItem,
   createAutomation,
   formButton,
@@ -166,12 +169,7 @@ describe("setting up an automation", () => {
       await page
         .getByRole("option", { name: formatAutomationTimeZoneLabel(TIME_ZONE), exact: true })
         .click();
-      await chooseFormMenuItem(
-        page,
-        uiText(formMessages.addTool),
-        uiText(formMessages.issuesToolsMenu),
-        uiText(formMessages.createIssue),
-      );
+      await addTool(page, uiText(formMessages.createIssue));
       const { id, triggerConfig, nextRunAt } = await create(page, name);
       expect(triggerConfig).toMatchObject({
         mode: "scheduled",
@@ -268,9 +266,7 @@ describe("setting up an automation", () => {
       await page
         .getByPlaceholder(uiText(formMessages.instructionsWithSkillsPlaceholder))
         .fill("MOCK_AI_AGENT_ANSWER Green tea sells best in Lyon.");
-      await page
-        .getByLabel(uiText(slackChannelFieldMessages.channelLabel), { exact: true })
-        .fill(channel.id);
+      await chooseToolValue(page, uiText(toolValuesMessages.channel), "research");
       // One more skill, which brings its own tools.
       const skill = getWorkspaceAutomationSkill("file-issues-for-findings")!;
       await formButton(page, uiText(formMessages.addSkill)).click();
@@ -488,12 +484,8 @@ describe("setting up an automation", () => {
       // Nothing is ticked yet: the form warns, and the run says why it failed.
       const name = unique("Term check");
       await startNewAutomation(page, project, name);
-      await chooseFormMenuItem(page, uiText(formMessages.addTool), uiText(formMessages.mcpServer));
-      await chooseOption(
-        page,
-        page.getByRole("combobox", { name: uiText(formMessages.selectConnection), exact: true }),
-        "Term bank",
-      );
+      await addTool(page, uiText(formMessages.mcpServer));
+      await chooseToolValue(page, uiText(toolsMessages.connection), "Term bank");
       const warning = page.getByText(uiText(formMessages.mcpServerNoAllowedTools));
       await warning.waitFor({ state: "visible" });
       await page

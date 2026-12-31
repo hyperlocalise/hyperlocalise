@@ -20,7 +20,7 @@ const meta = {
   title: "Packages/Memories/Editing entries/Locale field",
   component: MemoryEntryLocaleField,
   args: {
-    label: "Target locale",
+    label: "Target language",
     value: "fr-FR",
     locales: ["en-US", "fr-FR", "ja-JP"],
     onValueChange: fn(),

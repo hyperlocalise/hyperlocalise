@@ -29,6 +29,7 @@ const apiMocks = vi.hoisted(() => ({
 }));
 
 vi.mock("next/navigation", () => ({
+  useRouter: () => ({ prefetch: () => {} }),
   usePathname: () => "/en/org/acme/dictionaries",
   useSearchParams: () => new URLSearchParams(),
 }));
@@ -106,7 +107,7 @@ describe("DictionariesPageContent", () => {
     apiMocks.listDictionaries.mockResolvedValue({ dictionaries: [], total: 0 });
   });
 
-  it("loads later dictionaries when Load more is clicked", async () => {
+  it("loads later dictionaries when more are asked for", async () => {
     const user = userEvent.setup();
     apiMocks.listDictionaries.mockImplementation(async (args: { query?: { offset?: string } }) => {
       const offset = Number(args.query?.offset ?? "0");
@@ -132,7 +133,7 @@ describe("DictionariesPageContent", () => {
     expect(within(table).getByRole("columnheader", { name: "Status" })).toBeInTheDocument();
     expect(screen.queryByText("Product terms")).not.toBeInTheDocument();
 
-    await user.click(within(table).getByRole("button", { name: "Load more" }));
+    await user.click(screen.getByRole("button", { name: "Show 1 more" }));
 
     await waitFor(() => {
       expect(screen.getByText("Product terms")).toBeInTheDocument();
@@ -153,8 +154,7 @@ describe("DictionariesPageContent", () => {
     expect(
       await screen.findByRole("heading", { name: "Teach spellcheck your words" }),
     ).toBeInTheDocument();
-    expect(screen.getByText("Add words by locale")).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: "Dictionaries", pressed: true })).toBeInTheDocument();
+    expect(screen.getByText("Add words by language")).toBeInTheDocument();
     await user.click(screen.getByRole("button", { name: "Create dictionary" }));
     const dialog = screen.getByRole("dialog");
     await user.type(within(dialog).getByRole("textbox", { name: "Name" }), "Product terms");
@@ -218,9 +218,8 @@ describe("DictionariesPageContent", () => {
     renderDictionariesPage();
 
     expect(await screen.findByText("Brand names")).toBeInTheDocument();
-    await user.click(screen.getByRole("button", { name: "Search" }));
     await user.type(await screen.findByPlaceholderText("Name or description…"), "product");
     expect(screen.queryByText("Brand names")).not.toBeInTheDocument();
-    expect(screen.getByText("Product terms")).toBeInTheDocument();
+    expect(screen.getByText("Product", { selector: "mark" })).toBeInTheDocument();
   });
 });

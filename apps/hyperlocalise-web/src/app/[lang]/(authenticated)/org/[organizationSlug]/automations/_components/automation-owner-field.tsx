@@ -38,6 +38,9 @@ function toAutomationOwner(member: MemberRecord): AutomationOwner {
     id: member.userId,
     name: member.displayName.trim() || member.email,
     email: member.email,
+    userId: member.userId,
+    avatarUrl: member.avatarUrl,
+    isCurrentUser: member.isCurrentUser,
   };
 }
 

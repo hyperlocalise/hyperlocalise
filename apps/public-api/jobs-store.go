@@ -65,11 +65,14 @@ type job struct {
 	OutputFiles *[]jobOutputFile `json:"outputFiles"`
 	// FailedLocales are the languages a finished job did not translate in full, also when it
 	// succeeded; FollowUpJobID is the job that retries them. See nativejob.UnfinishedLocales.
-	FailedLocales []string       `json:"failedLocales"`
-	FollowUpJobID *string        `json:"followUpJobId"`
-	SourceFile    *jobSourceFile `json:"sourceFile"`
-	SourceLocale  *string        `json:"sourceLocale"`
-	TargetLocales *[]string      `json:"targetLocales"`
+	FailedLocales []string `json:"failedLocales"`
+	// IncompleteFiles are files of FailedLocales where only a few strings failed. They are never in
+	// OutputFiles, so a client that delivers those does not ship untranslated text.
+	IncompleteFiles []nativejob.IncompleteFile `json:"incompleteFiles"`
+	FollowUpJobID   *string                    `json:"followUpJobId"`
+	SourceFile      *jobSourceFile             `json:"sourceFile"`
+	SourceLocale    *string                    `json:"sourceLocale"`
+	TargetLocales   *[]string                  `json:"targetLocales"`
 	// Step is the job's step as a task for people: translate, post_edit or proofread.
 	Step *string `json:"step"`
 	// After is the job this task comes after; while that job is unfinished the task is queued.
@@ -191,6 +194,7 @@ func scanJob(row rowScanner) (job, error) {
 		item.Claimed = item.OwnerEmail != nil
 		item.OutputFiles = jobOutputFiles(item.Type, outcomeKind, outcomePayload)
 		item.FailedLocales, item.FollowUpJobID = nativejob.UnfinishedLocales(outcomePayload)
+		item.IncompleteFiles = nativejob.IncompleteFiles(outcomePayload)
 		item.SourceFile = jobSourceFileOf(sourceFileID, sourcePath, sourceBranch)
 		item.TargetLocales = jobTargetLocales(targetLocales)
 		item.Delivery = reporting.DeliveryStatus(item.Status, item.DueAt, item.CompletedAt, &item.UpdatedAt, time.Now())

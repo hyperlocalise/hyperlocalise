@@ -35,8 +35,8 @@ export function useIssueBulkActions({
   onSettled,
 }: {
   organizationSlug: string;
-  /** Called with the issues that still need the change, so they can stay selected. */
-  onSettled: (remainingIssueIds: string[]) => void;
+  /** Called with the issues that still need the change, so they can stay selected, and all of them. */
+  onSettled: (remainingIssueIds: string[], issues: IssueBulkActionBody["issues"]) => void;
 }) {
   const intl = useIntl();
   const queryClient = useQueryClient();
@@ -88,7 +88,10 @@ export function useIssueBulkActions({
       ].map((key) => queryClient.invalidateQueries({ queryKey: [key, organizationSlug] })),
     );
 
-    onSettledRef.current([...result.failed, ...result.skipped].map((issue) => issue.issueId));
+    onSettledRef.current(
+      [...result.failed, ...result.skipped].map((issue) => issue.issueId),
+      body.issues,
+    );
 
     const reasons: string[] = [];
     let title: string | undefined;

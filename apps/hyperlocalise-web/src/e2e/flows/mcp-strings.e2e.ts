@@ -20,7 +20,7 @@ import { describe, expect, it, vi } from "vite-plus/test";
 
 import { contentEditorAdvancedFilterMessages } from "@/packages/content-editor/filtering-strings/advanced-filter.messages";
 import { jobDetailEditableTitleMessages } from "@/packages/jobs/editing-jobs/job-detail-editable-title.messages";
-import { contentEditorCommentThreadsMessages as threadMessages } from "@/packages/content-editor/commenting-on-strings/comment-threads.messages";
+import { commentMessages } from "@/components/ui/comment.messages";
 import { filterNameMessages } from "../../packages/content-editor/filtering-strings/filter-names.messages";
 import { db, schema } from "@/lib/database/client";
 import type { CatReplaceApplyResponse } from "@/lib/go-svc/go-svc-cat-replace.types";
@@ -572,7 +572,7 @@ describe("MCP tools for strings, review, tasks and queries", () => {
         .waitFor({ state: "visible", timeout: UI_TIMEOUT_MS });
       await openPanel(page, "comments");
       await commentThread(page, question)
-        .getByText(uiPattern(threadMessages.resolvedBy))
+        .getByText(uiPattern(commentMessages.resolvedBy))
         .waitFor({ state: "visible", timeout: UI_TIMEOUT_MS });
     },
     TEST_TIMEOUT_MS,

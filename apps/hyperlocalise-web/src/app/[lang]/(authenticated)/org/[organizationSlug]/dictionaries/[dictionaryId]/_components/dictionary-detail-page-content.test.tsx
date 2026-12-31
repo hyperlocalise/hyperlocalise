@@ -41,7 +41,11 @@ const apiMocks = vi.hoisted(() => ({
   toastSuccess: vi.fn(),
 }));
 
+vi.mock("@/components/app-shell/store/use-app-shell-breadcrumb", () => ({
+  useAppShellBreadcrumbAppend: () => undefined,
+}));
 vi.mock("next/navigation", () => ({
+  useRouter: () => ({ prefetch: () => {} }),
   usePathname: () => "/en/org/acme/dictionaries/11111111-1111-4111-8111-111111111111",
 }));
 
@@ -232,10 +236,6 @@ describe("DictionaryDetailPageContent", () => {
     await waitFor(() => {
       expect(screen.getByText("AuthKit")).toBeInTheDocument();
     });
-    expect(screen.getByRole("link", { name: "Dictionaries" })).toHaveAttribute(
-      "href",
-      "/en/org/acme/dictionaries",
-    );
     expect(screen.getByText("Accepted tokens")).toBeInTheDocument();
     expect(screen.getByRole("heading", { name: "Used in projects" })).toBeInTheDocument();
     expect(screen.getByText("Marketing site")).toBeInTheDocument();
@@ -397,9 +397,9 @@ describe("DictionaryDetailPageContent", () => {
     );
     expect(await within(dialog).findByText("brand.csv")).toBeInTheDocument();
     expect(within(dialog).getByRole("combobox", { name: "Import into" })).toHaveTextContent(
-      "All locales in the file",
+      "All languages in the file",
     );
-    const words = within(dialog).getByRole("list", { name: "Words per locale" });
+    const words = within(dialog).getByRole("list", { name: "Words per language" });
     expect(
       within(words)
         .getAllByRole("listitem")
@@ -866,7 +866,7 @@ describe("DictionaryDetailPageContent", () => {
     });
     renderDetailPage({ canWriteDictionaries: true });
 
-    await user.click(await screen.findByRole("button", { name: "Activate" }));
+    await user.click(await screen.findByRole("button", { name: "Turn on" }));
 
     await waitFor(() => {
       expect(apiMocks.update).toHaveBeenCalledWith(
@@ -887,7 +887,7 @@ describe("DictionaryDetailPageContent", () => {
 
     await user.click(screen.getByRole("button", { name: "Assign project" }));
     expect(await screen.findByRole("option", { name: /Help center/ })).toHaveTextContent(
-      "3 locales",
+      "3 languages",
     );
     await user.click(screen.getByRole("option", { name: /Help center/ }));
 

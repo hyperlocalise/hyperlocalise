@@ -179,7 +179,7 @@ type issueListQuery struct {
 	status           string
 	issueType        string
 	priority         string
-	locale           string
+	locales          []string // empty for all
 	assignee         string
 	translationKeyID string
 	qaCheckType      string
@@ -207,7 +207,6 @@ func parseIssueListQuery(r *http.Request, actorUserID string) (issueListQuery, e
 		status:           strings.TrimSpace(q.Get("status")),
 		issueType:        strings.TrimSpace(q.Get("issueType")),
 		priority:         strings.TrimSpace(q.Get("priority")),
-		locale:           strings.TrimSpace(q.Get("locale")),
 		assignee:         strings.TrimSpace(q.Get("assignee")),
 		translationKeyID: strings.TrimSpace(q.Get("translationKeyId")),
 		qaCheckType:      strings.TrimSpace(q.Get("qaCheckType")),
@@ -216,6 +215,11 @@ func parseIssueListQuery(r *http.Request, actorUserID string) (issueListQuery, e
 		sortDir:          strings.TrimSpace(q.Get("sortDir")),
 		limit:            50,
 		offset:           0,
+	}
+	for _, locale := range q["locale"] {
+		if locale = strings.TrimSpace(locale); locale != "" {
+			out.locales = append(out.locales, locale)
+		}
 	}
 	if out.view != "" {
 		switch out.view {
@@ -338,8 +342,8 @@ func buildIssueListWhere(organizationID, projectID, actorUserID string, query is
 	if query.priority != "" {
 		add("priority_values.value #>> '{}' = $%d", query.priority)
 	}
-	if query.locale != "" {
-		add("i.target_locale = $%d", query.locale)
+	if len(query.locales) > 0 {
+		add(queries.InLanguageSQL("any($%d::text[])"), query.locales)
 	}
 	switch query.assignee {
 	case "":
@@ -357,13 +361,9 @@ func buildIssueListWhere(organizationID, projectID, actorUserID string, query is
 		add("i.metadata #>> '{qaFinding,checkType}' = $%d", query.qaCheckType)
 	}
 	if query.search != "" {
-		pattern := containsPattern(query.search)
-		args = append(args, pattern)
-		n := len(args)
-		parts = append(parts, fmt.Sprintf(
-			`(i.identifier ilike $%d or i.title ilike $%d or i.description ilike $%d or i.source_path ilike $%d)`,
-			n, n, n, n,
-		))
+		var clause string
+		clause, args = everyWordClause(query.search, args, "i.identifier", "i.title", "i.description", "i.source_path")
+		parts = append(parts, clause)
 	}
 
 	return strings.Join(parts, " and "), args, needsPriorityJoin
@@ -474,6 +474,7 @@ func (api *issueSheetAPI) listAssignableMembers(ctx context.Context, actor issue
 	}
 	defer rows.Close()
 	members := []map[string]any{}
+	userIDs := []string{}
 	for rows.Next() {
 		var userID, workosUserID, email string
 		var firstName, lastName, avatarURL *string
@@ -484,6 +485,7 @@ func (api *issueSheetAPI) listAssignableMembers(ctx context.Context, actor issue
 		if display == "" {
 			display = email
 		}
+		userIDs = append(userIDs, userID)
 		members = append(members, map[string]any{
 			"userId":        userID,
 			"workosUserId":  workosUserID,
@@ -496,6 +498,10 @@ func (api *issueSheetAPI) listAssignableMembers(ctx context.Context, actor issue
 		})
 	}
 	if err := rows.Err(); err != nil {
+		return nil, 0, err
+	}
+	rows.Close()
+	if err := addPeopleDetails(ctx, api.pool, actor.organizationID, actor.role, userIDs, members); err != nil {
 		return nil, 0, err
 	}
 	return map[string]any{"members": members}, 200, nil

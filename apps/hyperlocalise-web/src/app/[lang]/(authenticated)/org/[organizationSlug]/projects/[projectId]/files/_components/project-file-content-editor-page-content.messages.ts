@@ -47,13 +47,13 @@ export const projectFileCatPageContentMessages = defineMessages({
     description: "Empty state when a provider file type cannot open in the Content Editor",
   },
   chooseTargetLocale: {
-    defaultMessage: "Choose a target locale to open this file in the Content Editor.",
-    id: "AytrEpkx2G",
+    defaultMessage: "Choose a target language to open this file in the Content Editor.",
+    id: "Pwcltuj20p",
     description: "Empty state when no target locale is available for the Content Editor file",
   },
   missingSourceLocale: {
-    defaultMessage: "This project does not have a source locale.",
-    id: "DQ07Hv8A9f",
+    defaultMessage: "This project does not have a source language.",
+    id: "HG7/NQ/M4Y",
     description: "Error when the project has no configured source locale for CAT",
   },
   repositoriesLoadFailed: {
@@ -63,8 +63,8 @@ export const projectFileCatPageContentMessages = defineMessages({
   },
   localeFallback: {
     defaultMessage:
-      "{requestedLocale} is not a target locale for this file. Showing {targetLocale} instead.",
-    id: "9RzqUudO7g",
+      "{requestedLocale} is not a target language for this file. Showing {targetLocale} instead.",
+    id: "CkYSUbflja",
     description: "Banner when CAT shows a fallback target locale",
   },
   providerKindAndFormat: {

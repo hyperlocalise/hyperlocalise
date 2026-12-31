@@ -15,11 +15,6 @@
 import { defineMessages } from "react-intl";
 
 export const glossaryConceptHistoryMessages = defineMessages({
-  back: {
-    defaultMessage: "Back to concept",
-    id: "jEOEOLKA4l",
-    description: "Link from a concept history page back to the concept",
-  },
   title: {
     defaultMessage: "History of “{term}”",
     id: "XR9iX8rWFp",
@@ -60,39 +55,34 @@ export const glossaryConceptHistoryMessages = defineMessages({
     id: "6dE1eyHL1d",
     description: "Accessible label of the concept history filter by language",
   },
-  restore: {
-    defaultMessage: "Restore",
-    id: "FDQejZeRq/",
-    description: "Button that puts back the values from before a change",
+  restoreVersion: {
+    defaultMessage: "Restore this version",
+    id: "eY1E6129tf",
+    description: "Button that puts back the values a change of a glossary term or concept made",
   },
-  restoreLabel: {
-    defaultMessage: "Restore the version before: {summary}",
-    id: "0CRx2JWi42",
-    description: "Accessible label of the Restore button on one history entry",
+  restoreTerm: {
+    defaultMessage: "Restore the term",
+    id: "eMvmIwK2U9",
+    description: "Button that brings a deleted glossary term back",
+  },
+  undo: {
+    defaultMessage: "Undo",
+    id: "fEozEdlpXo",
+    description: "Button that takes back the newest change of a glossary term or concept",
   },
   restoreFailed: {
     defaultMessage: "Couldn't restore this version",
     id: "soDUvmd8A7",
     description: "Toast when a change in the concept history could not be undone",
   },
-  showMore: {
-    defaultMessage: "{count, plural, one {Show # more change} other {Show # more changes}}",
-    id: "Vq9NuW2qUZ",
-    description: "Button that shows the hidden entries in a long run of similar history entries",
-  },
   empty: {
     defaultMessage: "No changes yet",
     id: "GqMp1Ysd9y",
     description: "Empty state of a concept history page",
   },
-  noMatches: {
-    defaultMessage: "No changes match these filters",
-    id: "jfVS4cuHVP",
-    description: "Empty state when concept history filters match nothing",
-  },
   compareDescription: {
-    defaultMessage: "Pick two versions to see what is different.",
-    id: "59G8lFZyX0",
+    defaultMessage: "Choose two versions to see what is different.",
+    id: "+32QUgoeWI",
     description: "Description of the version comparison dialog",
   },
   compareClose: {

@@ -62,15 +62,28 @@ export const STATUS_STYLES = {
   { icon: typeof QueuedIcon; intent: SemanticIntent; iconClassName: string }
 >;
 
+/** Statuses in the order to work on them, for sorting a list: what failed first, what is done last. */
+const STATUS_ORDER: readonly StatusKind[] = [
+  "failed",
+  "problem",
+  "waiting",
+  "running",
+  "queued",
+  "done",
+  "stopped",
+];
+
+export const statusSortValue = (status: StatusKind) => STATUS_ORDER.indexOf(status);
+
 const statusBadgeVariants = cva(
   "inline-flex w-fit shrink-0 items-center align-middle font-medium whitespace-nowrap text-foreground",
   {
     variants: {
       size: {
         default: "h-5 gap-1.5 text-xs [&>svg]:size-3.5",
-        sm: "h-5 gap-1 text-2xs [&>svg]:size-3",
+        sm: "h-5 gap-1 text-2xs [&>svg]:size-3.5",
         /** 16px high, for a line of small text. */
-        xs: "h-4 gap-1 text-2xs leading-none [&>svg]:size-3",
+        xs: "h-4 gap-1 text-2xs leading-none [&>svg]:size-3.5",
       },
       /** For values that arrive in lower case, such as a status from an API. */
       capitalization: {
@@ -90,7 +103,7 @@ const statusBadgeVariants = cva(
 export type StatusBadgeProps = WithoutStyling<ComponentProps<"span">> &
   Omit<VariantProps<typeof statusBadgeVariants>, "class" | "className"> & {
     status: StatusKind;
-    /** The feature's own word for the status, such as "Waiting for review". */
+    /** The feature's own word for the status, such as "Needs review". */
     children: ReactNode;
   };
 

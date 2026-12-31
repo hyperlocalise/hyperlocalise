@@ -172,7 +172,7 @@ export function ProposeTermPopover({
             />
           </Field>
           <Field density="compact">
-            <FieldLabel htmlFor={`${id}-reason`}>
+            <FieldLabel htmlFor={`${id}-reason`} optional>
               <FormattedMessage {...messages.why} />
             </FieldLabel>
             <Textarea

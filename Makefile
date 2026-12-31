@@ -91,6 +91,17 @@ build-eval-lambda: ## build the eval Lambda bootstrap binary
 	@mkdir -p dist/eval-lambda
 	CGO_ENABLED=0 GOOS=linux GOARCH=amd64 go build -trimpath -ldflags="-s -w" -o dist/eval-lambda/bootstrap ./apps/eval-lambda
 
+.PHONY: build-operations-lambda
+build-operations-lambda: ## build the operations Lambda bootstrap binary
+	@mkdir -p dist/operations-lambda
+	CGO_ENABLED=0 GOOS=linux GOARCH=amd64 go build -trimpath -ldflags="-s -w" -o dist/operations-lambda/bootstrap ./apps/operations-lambda
+
+# go-svc's own program: it runs the generation jobs when the Lambda runtime starts it.
+.PHONY: build-iris-generation-lambda
+build-iris-generation-lambda: ## build the iris-generation Lambda bootstrap binary
+	@mkdir -p dist/iris-generation-lambda
+	CGO_ENABLED=0 GOOS=linux GOARCH=amd64 go build -trimpath -ldflags="-s -w" -o dist/iris-generation-lambda/bootstrap ./apps/go-svc
+
 .PHONY: check-build-public-api
 check-build-public-api: ## check standalone public API service build
 	@go build -o /dev/null ./apps/public-api
@@ -225,13 +236,25 @@ bench-go-svc: ## run the go-svc benchmarks that need no Postgres or Valkey
 
 # Merges, imports and first loads take seconds and prepare new data for each run, so they run fewer times.
 .PHONY: bench-database
-bench-database: ## run the editor, file list, QA, memory match, branch, import, progress and memory list benchmarks against Postgres and Valkey (DATABASE_URL + VALKEY_URL)
+bench-database: ## run the editor, file list, jobs list, Harmonia, public API, QA, memory match, branch, import, progress and memory list benchmarks against Postgres and Valkey (DATABASE_URL + VALKEY_URL)
 	@test -n "$(DATABASE_URL)" || (echo "DATABASE_URL is required for database benchmarks" >&2 && exit 1)
 	@test -n "$(VALKEY_URL)" || (echo "VALKEY_URL is required for database benchmarks" >&2 && exit 1)
-	go test -run '^$$' -bench '^BenchmarkDatabase(Editor|FileLists|Progress|Qa)' -benchtime=3x -count=5 -timeout=30m ./apps/go-svc
+	go test -run '^$$' -bench '^BenchmarkDatabase(Editor|FileLists|Harmonia|Jobs|Progress|Qa)' -benchtime=3x -count=5 -timeout=30m ./apps/go-svc
+	go test -run '^$$' -bench '^BenchmarkDatabase' -benchtime=3x -count=5 -timeout=30m ./apps/public-api
 	go test -run '^$$' -bench '^BenchmarkDatabase(BranchCreate|BranchMerge|FirstProgress)' -benchtime=1x -count=3 -timeout=30m ./apps/go-svc
 	go test -run '^$$' -bench '^BenchmarkDatabaseMemory(EntryStats|Library)' -benchtime=20x -timeout=30m ./apps/go-svc
 	go test -p 1 -run '^$$' -bench '^BenchmarkDatabase' -benchtime=1x -count=3 -timeout=30m ./apps/memory-interchange-lambda ./apps/glossary-interchange-lambda
+	go test -p 1 -run '^$$' -bench '^BenchmarkDatabase' -benchtime=5x -count=3 -timeout=30m ./internal/projectmemory ./internal/filetranslation/projecttm
+
+
+# Use a database you can drop: this fills it, and deleting 1,000,000 strings afterwards took over 13 minutes.
+# EXTREME_STRINGS, EXTREME_FILES, EXTREME_MEMORY_ENTRIES and EXTREME_GLOSSARY_TERMS set other sizes.
+.PHONY: bench-extreme
+bench-extreme: ## time the app with a very large client's data: 1,000,000 strings, 100,000 files and 2,000,000 memory entries (DATABASE_URL + VALKEY_URL)
+	@test -n "$(DATABASE_URL)" || (echo "DATABASE_URL is required for database benchmarks" >&2 && exit 1)
+	@test -n "$(VALKEY_URL)" || (echo "VALKEY_URL is required for database benchmarks" >&2 && exit 1)
+	go test -run '^$$' -bench '^BenchmarkDatabaseExtreme' -benchtime=1x -timeout=3h ./apps/go-svc
+	go test -run '^$$' -bench '^BenchmarkDatabaseExtreme' -benchtime=1x -timeout=3h ./apps/public-api
 
 
 .PHONY: bench-large

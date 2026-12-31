@@ -17,11 +17,10 @@ import { useEffect, useMemo, useRef } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { FormattedMessage, useIntl } from "react-intl";
 
-import Link from "next/link";
+import { OrgNavLink } from "@/components/app-shell/org-nav-link";
 
 import { Button } from "@/components/ui/button";
 import { Box } from "@/components/ui/layout/box";
-import { Spinner } from "@/components/ui/spinner";
 import { isInternalStorageFilename } from "@/lib/projects/jobs/native-job-source-file-display";
 import { TypographyP } from "@/components/ui/typography";
 import { useGoSvcClient } from "@/lib/go-svc/use-go-svc-client";
@@ -39,6 +38,7 @@ import {
 } from "./load-job-content-editor-files";
 import { sortJobContentEditorProviderFiles } from "./select-job-content-editor-repository";
 import { jobCatPageContentMessages } from "./job-content-editor-page-content.messages";
+import { useJobNameInPath } from "./use-job-name-in-path";
 import { ContentEditorBrazeIngestButton } from "@/components/content-editor/page/content-editor-braze-ingest-button";
 import { ContentEditorBrazePushButton } from "@/components/content-editor/page/content-editor-braze-push-button";
 import { ContentEditorCustomerIoIngestButton } from "@/components/content-editor/page/content-editor-customer-io-ingest-button";
@@ -72,6 +72,7 @@ import {
   attemptCatPageNavigation,
   type ContentEditorPageNavigationGuardRef,
 } from "@/components/content-editor/workspace/content-editor-page-navigation-guard";
+import { ContentEditorPageLoading } from "@/packages/content-editor/arranging-panels/page-loading";
 import {
   isServerQueueFilter,
   type ContentEditorQueueFilter,
@@ -236,6 +237,7 @@ export function JobContentEditorPageContent({
   const { client: goSvcClient } = useGoSvcClient();
   const pageNavigationGuardRef = useRef<ContentEditorPageNavigationGuardRef["current"]>(null);
   const taskHref = `/org/${organizationSlug}/projects/${encodeURIComponent(projectId)}/jobs/${encodeURIComponent(jobId)}`;
+  useJobNameInPath({ organizationSlug, jobId });
   const intercomPushHeaderTrailing = canManageAutomations ? (
     <>
       <ContentEditorIntercomIngestButton
@@ -644,24 +646,9 @@ export function JobContentEditorPageContent({
   if (!hasFileReference) {
     if (defaultFileQuery.isLoading) {
       return (
-        <ProjectPageShell>
-          <Box
-            display="flex"
-            minHeight="section"
-            alignY="center"
-            alignX="center"
-            spacing="1u"
-            borderRadius="medium"
-            border="standard"
-            background="surface"
-            padding="2u"
-          >
-            <Spinner />
-            <TypographyP size="small" tone="subtle">
-              <FormattedMessage {...jobCatPageContentMessages.loadingWorkspace} />
-            </TypographyP>
-          </Box>
-        </ProjectPageShell>
+        <ContentEditorPageLoading
+          label={<FormattedMessage {...jobCatPageContentMessages.loadingWorkspace} />}
+        />
       );
     }
 
@@ -698,24 +685,9 @@ export function JobContentEditorPageContent({
     }
 
     return (
-      <ProjectPageShell>
-        <Box
-          display="flex"
-          minHeight="section"
-          alignY="center"
-          alignX="center"
-          spacing="1u"
-          borderRadius="medium"
-          border="standard"
-          background="surface"
-          padding="2u"
-        >
-          <Spinner />
-          <TypographyP size="small" tone="subtle">
-            <FormattedMessage {...jobCatPageContentMessages.openingWorkspace} />
-          </TypographyP>
-        </Box>
-      </ProjectPageShell>
+      <ContentEditorPageLoading
+        label={<FormattedMessage {...jobCatPageContentMessages.openingWorkspace} />}
+      />
     );
   }
 
@@ -742,24 +714,9 @@ export function JobContentEditorPageContent({
       (!selectedTargetLocale && jobLocalesQuery.isLoading)
     ) {
       return (
-        <ProjectPageShell>
-          <Box
-            display="flex"
-            minHeight="section"
-            alignY="center"
-            alignX="center"
-            spacing="1u"
-            borderRadius="medium"
-            border="standard"
-            background="surface"
-            padding="2u"
-          >
-            <Spinner />
-            <TypographyP size="small" tone="subtle">
-              <FormattedMessage {...jobCatPageContentMessages.loadingWorkspace} />
-            </TypographyP>
-          </Box>
-        </ProjectPageShell>
+        <ContentEditorPageLoading
+          label={<FormattedMessage {...jobCatPageContentMessages.loadingWorkspace} />}
+        />
       );
     }
 
@@ -776,16 +733,20 @@ export function JobContentEditorPageContent({
       );
     }
 
-    if (!sourceLocale || !selectedTargetLocale) {
+    if (!sourceLocale) {
+      return (
+        <ContentEditorPageLoading
+          label={<FormattedMessage {...jobCatPageContentMessages.loadingWorkspace} />}
+        />
+      );
+    }
+
+    if (!selectedTargetLocale) {
       return (
         <ProjectPageShell>
           <Box borderRadius="medium" border="standard" background="surface" padding="2u">
             <TypographyP size="small" tone="subtle">
-              {!sourceLocale ? (
-                <FormattedMessage {...jobCatPageContentMessages.loadingWorkspace} />
-              ) : (
-                <FormattedMessage {...jobCatPageContentMessages.noTargetLocaleForTask} />
-              )}
+              <FormattedMessage {...jobCatPageContentMessages.noTargetLocaleForTask} />
             </TypographyP>
           </Box>
         </ProjectPageShell>
@@ -855,7 +816,7 @@ export function JobContentEditorPageContent({
           projectId,
           showFileSidebar: true,
         }}
-        backHref={taskHref}
+        back={{ to: "job", href: taskHref }}
         actions={{
           onSelectFile: handleJobFileChange,
           onSelectAllFiles: canUseAllFiles ? handleJobSelectAllFiles : undefined,
@@ -882,6 +843,7 @@ export function JobContentEditorPageContent({
           initialSearch={initialSearch}
           initialQueueFilterQualifier={initialQueueFilterQualifier}
           initialQueueAdvanced={initialQueueAdvanced}
+          jobId={jobId}
           sourcePathsFilter={serializeCatSourcePathsFilter(jobSourcePaths)}
           layout="fullscreen"
           className="min-h-0 flex-1"
@@ -895,24 +857,9 @@ export function JobContentEditorPageContent({
 
   if (targetFileQuery.isLoading || projectQuery.isLoading) {
     return (
-      <ProjectPageShell>
-        <Box
-          display="flex"
-          minHeight="section"
-          alignY="center"
-          alignX="center"
-          spacing="1u"
-          borderRadius="medium"
-          border="standard"
-          background="surface"
-          padding="2u"
-        >
-          <Spinner />
-          <TypographyP size="small" tone="subtle">
-            <FormattedMessage {...jobCatPageContentMessages.loadingWorkspace} />
-          </TypographyP>
-        </Box>
-      </ProjectPageShell>
+      <ContentEditorPageLoading
+        label={<FormattedMessage {...jobCatPageContentMessages.loadingWorkspace} />}
+      />
     );
   }
 
@@ -988,24 +935,9 @@ export function JobContentEditorPageContent({
 
   if (!sourceLocale) {
     return (
-      <ProjectPageShell>
-        <Box
-          display="flex"
-          minHeight="section"
-          alignY="center"
-          alignX="center"
-          spacing="1u"
-          borderRadius="medium"
-          border="standard"
-          background="surface"
-          padding="2u"
-        >
-          <Spinner />
-          <TypographyP size="small" tone="subtle">
-            <FormattedMessage {...jobCatPageContentMessages.loadingWorkspace} />
-          </TypographyP>
-        </Box>
-      </ProjectPageShell>
+      <ContentEditorPageLoading
+        label={<FormattedMessage {...jobCatPageContentMessages.loadingWorkspace} />}
+      />
     );
   }
 
@@ -1046,7 +978,7 @@ export function JobContentEditorPageContent({
           projectId,
           showFileSidebar: true,
         }}
-        backHref={taskHref}
+        back={{ to: "job", href: taskHref }}
         actions={{
           onSelectFile: () => undefined,
           onLocaleChange: handleLocaleChange,
@@ -1073,6 +1005,7 @@ export function JobContentEditorPageContent({
           initialSearch={initialSearch}
           initialQueueFilterQualifier={initialQueueFilterQualifier}
           initialQueueAdvanced={initialQueueAdvanced}
+          jobId={jobId}
           layout="fullscreen"
           className="min-h-0 flex-1"
           pageNavigationGuardRef={pageNavigationGuardRef}
@@ -1167,7 +1100,7 @@ export function JobContentEditorPageContent({
         projectId,
         showFileSidebar: true,
       }}
-      backHref={taskHref}
+      back={{ to: "job", href: taskHref }}
       actions={{
         onSelectFile: handleFileChange,
         onSelectAllFiles: canUseAllFiles
@@ -1222,7 +1155,7 @@ function readableJobFileName(name: string | null | undefined) {
 function BackToJobButton({ href }: { href: string }) {
   return (
     <Box paddingTop="2u">
-      <Button variant="outline" size="sm" render={<Link href={href} />}>
+      <Button variant="outline" size="sm" render={<OrgNavLink href={href} />}>
         <FormattedMessage {...jobCatPageContentMessages.backToJob} />
       </Button>
     </Box>

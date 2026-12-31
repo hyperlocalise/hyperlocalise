@@ -151,14 +151,14 @@ func segmentQuestionTitle(text string) string {
 	return strings.TrimSpace(string([]rune(line)[:segmentQuestionTitleRunes-1])) + "…"
 }
 
-// loadOwnQuestions reads the queries the person asked about a string in a language, newest first,
-// each with its replies, oldest first.
+// loadOwnQuestions reads the queries the person asked about a string in a language, or that the team
+// has since made about all languages, newest first, each with its replies, oldest first.
 func (api *editorCatAPI) loadOwnQuestions(ctx context.Context, actor editorCatActor, projectID, keyID, targetLocale string) ([]segmentQuestion, error) {
 	rows, err := api.Pool.Query(ctx, `
         select id::text, identifier, title, description, status, created_at
-        from issue_sheet_issues
+        from issue_sheet_issues i
         where organization_id = $1 and project_id = $2 and translation_key_id = $3
-          and target_locale = $4 and reporter_user_id = $5
+          and `+queries.InLanguageSQL("$4")+` and reporter_user_id = $5
         order by created_at desc, id
         limit $6`, actor.OrganizationID, projectID, keyID, targetLocale, actor.UserID, segmentQuestionLimit)
 	if err != nil {

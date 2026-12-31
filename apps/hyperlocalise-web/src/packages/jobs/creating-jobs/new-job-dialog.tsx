@@ -12,35 +12,40 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import type { FileProgress } from "@/components/ui/file-progress";
 import { ArrowsOutSimpleIcon, CalendarBlankIcon, PlusIcon } from "@phosphor-icons/react";
 import { type ReactNode, useRef, useState } from "react";
 import { FormattedMessage, useIntl } from "react-intl";
 
 import { LocalesMenu } from "@/components/locale-menu/locales-menu";
-import { PeopleMenu, type PeopleMenuChoice } from "@/components/people-menu/people-menu";
 import type { AiCost } from "@/components/ui/ai-cost";
 import { Button } from "@/components/ui/button";
 import { DatePickerButton } from "@/components/ui/date-input";
+import { usePassedDueDay } from "@/components/ui/due-date";
 import { FieldError } from "@/components/ui/field";
 import { FormDialog, FormDialogName } from "@/components/ui/form-dialog";
 import { Box } from "@/components/ui/layout/box";
 import { Row } from "@/components/ui/layout/row";
+import { Rows } from "@/components/ui/layout/rows";
 import { OperationProgress } from "@/components/ui/operation-progress";
 import { PropertyPill } from "@/components/ui/property-menu";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { AgentAvatar } from "@/components/unicorn-icon/agent-avatar";
 import type { BulkProgress } from "@/lib/primitives/run-bulk/run-bulk";
-import { calendarDay, displayTimeZone, endOfCalendarDay } from "@/lib/time-zone/calendar-day";
+import { displayTimeZone, endOfCalendarDay } from "@/lib/time-zone/calendar-day";
+import { FIRST_DUE_DAY } from "@/lib/time-zone/due-urgency";
 import { MarkdownEditor } from "@/packages/documents/editing-markdown/markdown-editor";
 import type { MarkdownImages } from "@/packages/documents/editing-markdown/markdown-editor.types";
 import { jobReferenceFilesMessages } from "@/packages/jobs/attaching-files/job-reference-files.messages";
 import { NewJobReferenceFiles } from "@/packages/jobs/attaching-files/new-job-reference-files";
+import { formatDay } from "@/lib/time-zone/format-timestamp";
+import { PeopleMenu, type PeopleMenuAgent } from "@/packages/workspace/choosing-people/people-menu";
+import type { PersonChoice, TeamChoice } from "@/packages/workspace/choosing-people/person-choice";
 
 import { JobFileTree, type JobFileMeta } from "./job-file-tree";
 import type { JobStringScope } from "./job-plan";
 import {
   type JobKind,
-  type JobReviewer,
   ReviewerProperty,
   SplitProperty,
   StringScopeProperty,
@@ -104,12 +109,14 @@ export function NewJobDialog({
   people,
   agentAvailable,
   canSplitByWords,
+  customFields,
   templateProperty,
   templateSteps,
   withTemplate = false,
   madeByTemplate = false,
   model = {},
   plan,
+  sendingReferenceFiles,
   pending,
   progress,
   stoppedNote,
@@ -135,14 +142,16 @@ export function NewJobDialog({
     onRetry: () => void;
   };
   people: {
-    options: PeopleMenuChoice[];
-    /** Who can do the proofread step, teams included. */
-    reviewers: readonly JobReviewer[];
+    options: readonly PersonChoice[];
+    /** Teams that can do the proofread step. */
+    reviewTeams: readonly TeamChoice[];
     isLoading: boolean;
     loadError: string | null;
   };
   agentAvailable: boolean;
   canSplitByWords: boolean;
+  /** The workspace's own fields, as rows of the form. */
+  customFields?: ReactNode;
   /** Picks a job template, where the project can use one. */
   templateProperty?: ReactNode;
   /** What the picked template does. */
@@ -163,6 +172,8 @@ export function NewJobDialog({
     /** The person picked to proofread also translates. */
     reviewerTranslates: boolean;
   };
+  /** How far each of the reference files is, once they upload. */
+  sendingReferenceFiles?: ReadonlyMap<File, FileProgress>;
   pending: boolean;
   progress: NewJobProgress | null;
   /** What was left when someone pressed Stop. */
@@ -173,6 +184,7 @@ export function NewJobDialog({
   const intl = useIntl();
   const timeZone = displayTimeZone(intl);
   const dueAt = form.dueDate ? endOfCalendarDay(form.dueDate, timeZone) : undefined;
+  const passedDueDay = usePassedDueDay(form.dueDate);
   const titleRequired = !madeByTemplate;
   const descriptionTooLong = form.description.trim().length > descriptionMaxLength;
   const splitByWords = canSplitByWords && form.splitByWords;
@@ -190,41 +202,18 @@ export function NewJobDialog({
     );
   };
 
-  const assigneeChoices: PeopleMenuChoice[] = [
-    ...(agentAvailable
-      ? [
-          {
-            id: AGENT_ASSIGNEE_ID,
-            name: intl.formatMessage(messages.agentAssignee),
-            description: intl.formatMessage(messages.agentAssigneeHint),
-            icon: <AgentAvatar size="xs" />,
-          },
-        ]
-      : []),
-    ...people.options,
-  ];
-
-  const canSubmit =
-    !pending &&
-    (!titleRequired || Boolean(form.title.trim())) &&
-    form.locales.length > 0 &&
-    form.fileIds.length > 0 &&
-    targetLocales.length > 0 &&
-    !descriptionTooLong &&
-    !plan.reviewerTranslates &&
-    !plan.nothingToDo;
+  const agent: PeopleMenuAgent | null = agentAvailable
+    ? {
+        id: AGENT_ASSIGNEE_ID,
+        name: intl.formatMessage(messages.agentAssignee),
+        description: intl.formatMessage(messages.agentAssigneeHint),
+        icon: <AgentAvatar size="xs" />,
+      }
+    : null;
 
   function footerNote() {
     if (stoppedNote) return stoppedNote;
-    if (titleRequired && !form.title.trim()) {
-      return <FormattedMessage {...messages.needTitleHint} />;
-    }
-    if (form.fileIds.length === 0) {
-      return <FormattedMessage {...messages.needFilesHint} />;
-    }
-    if (form.locales.length === 0) {
-      return <FormattedMessage {...messages.needLocalesHint} />;
-    }
+    if (form.fileIds.length === 0 || form.locales.length === 0) return null;
     if (plan.nothingToDo) return <FormattedMessage {...messages.nothingToDo} />;
     if (forConnectedTms) return null;
     return [
@@ -272,7 +261,9 @@ export function NewJobDialog({
         <PeopleMenu
           name={intl.formatMessage(messages.assigneesLabel)}
           placeholder={intl.formatMessage(messages.assignPlaceholder)}
-          choices={assigneeChoices}
+          people={people.options}
+          agent={agent}
+          locales={form.locales}
           value={agentOnJob ? [AGENT_ASSIGNEE_ID] : form.assigneeIds}
           onValueChange={(ids) => {
             // The agent or people do a translation, never both, so the last choice counts.
@@ -309,7 +300,9 @@ export function NewJobDialog({
       {model.property}
       {!forConnectedTms && form.kind === "translation" && !withTemplate ? (
         <ReviewerProperty
-          reviewers={people.reviewers}
+          reviewers={people.options}
+          teams={people.reviewTeams}
+          locales={form.locales}
           withReviewStep={form.withReviewStep}
           reviewerId={form.reviewerId}
           onChange={onFormChange}
@@ -323,14 +316,14 @@ export function NewJobDialog({
         <DatePickerButton
           label={intl.formatMessage(messages.dueDateLabel)}
           value={form.dueDate}
-          min={calendarDay(new Date(), timeZone)}
+          min={FIRST_DUE_DAY}
           disabled={pending}
           onValueChange={(dueDate) => onFormChange({ dueDate })}
           trigger={<PropertyPill icon={<CalendarBlankIcon />} empty={!form.dueDate} />}
         >
           {dueAt
             ? intl.formatMessage(messages.dueDateValue, {
-                date: intl.formatDate(dueAt, { month: "short", day: "numeric" }),
+                date: formatDay(dueAt, intl),
               })
             : intl.formatMessage(messages.noDueDate)}
         </DatePickerButton>
@@ -357,36 +350,50 @@ export function NewJobDialog({
       }
       submitLabel={<FormattedMessage {...messages.submit} />}
       submitIcon={<PlusIcon data-icon="inline-start" />}
-      submitDisabled={!canSubmit && !pending}
+      submitDisabled={targetLocales.length === 0 || plan.nothingToDo}
+      hasChanges={
+        form.title.trim() !== "" || form.description.trim() !== "" || form.referenceFiles.length > 0
+      }
+      missing={[
+        form.fileIds.length === 0 && intl.formatMessage(messages.filesRequired),
+        form.locales.length === 0 && intl.formatMessage(messages.localesRequired),
+      ]}
       pending={pending}
-      onSubmit={onSubmit}
+      onSubmit={() => {
+        if (!descriptionTooLong && !plan.reviewerTranslates) onSubmit();
+      }}
       failure={failure}
       errors={[
         plan.reviewerTranslates ? intl.formatMessage(messages.reviewerTranslates) : undefined,
         model.error,
       ]}
       warning={
-        openJobFileIds.length > 0 ? (
-          <Row spacing="1.5u" alignY="center" alignX="spaceBetween">
-            <span>
-              {intl.formatMessage(messages.openJobsWarning, {
-                count: openJobFileIds.length,
-              })}
-            </span>
-            <Button
-              type="button"
-              variant="outline"
-              size="compact"
-              disabled={pending}
-              onClick={() =>
-                onFormChange({
-                  fileIds: form.fileIds.filter((id) => !openJobFileIds.includes(id)),
-                })
-              }
-            >
-              <FormattedMessage {...messages.leaveOutOpenJobFiles} />
-            </Button>
-          </Row>
+        openJobFileIds.length > 0 || passedDueDay ? (
+          <Rows spacing="1u">
+            {passedDueDay ? <span>{passedDueDay}</span> : null}
+            {openJobFileIds.length > 0 ? (
+              <Row spacing="1.5u" alignY="center" alignX="spaceBetween">
+                <span>
+                  {intl.formatMessage(messages.openJobsWarning, {
+                    count: openJobFileIds.length,
+                  })}
+                </span>
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="compact"
+                  disabled={pending}
+                  onClick={() =>
+                    onFormChange({
+                      fileIds: form.fileIds.filter((id) => !openJobFileIds.includes(id)),
+                    })
+                  }
+                >
+                  <FormattedMessage {...messages.leaveOutOpenJobFiles} />
+                </Button>
+              </Row>
+            ) : null}
+          </Rows>
         ) : undefined
       }
       properties={properties}
@@ -408,6 +415,7 @@ export function NewJobDialog({
           label={intl.formatMessage(messages.titleLabel)}
           placeholder={intl.formatMessage(messages.titlePlaceholder)}
           value={form.title}
+          required={titleRequired ? intl.formatMessage(messages.titleRequired) : undefined}
           onValueChange={(title) => onFormChange({ title })}
           maxLength={256}
           disabled={pending}
@@ -453,6 +461,7 @@ export function NewJobDialog({
         {!forConnectedTms ? (
           <NewJobReferenceFiles
             files={form.referenceFiles}
+            sending={sendingReferenceFiles}
             onFilesChange={(referenceFiles) => onFormChange({ referenceFiles })}
             disabled={pending}
           />
@@ -467,6 +476,7 @@ export function NewJobDialog({
           disabled={pending}
           fileMeta={files.meta}
         />
+        {customFields}
         {templateSteps}
         {model.note}
       </Box>

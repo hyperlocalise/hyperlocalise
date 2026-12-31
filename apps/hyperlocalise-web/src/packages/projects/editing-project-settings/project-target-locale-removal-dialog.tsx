@@ -12,8 +12,9 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { LanguageList } from "@/components/ui/language";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
-import { FormattedMessage, useIntl } from "react-intl";
+import { FormattedMessage } from "react-intl";
 
 import { projectTargetLocaleRemovalDialogMessages as messages } from "./project-target-locale-removal-dialog.messages";
 
@@ -28,8 +29,6 @@ export function ProjectTargetLocaleRemovalDialog({
   onCancel: () => void;
   onConfirm: () => void;
 }) {
-  const intl = useIntl();
-
   return (
     <ConfirmDialog
       open={removedLocales.length > 0}
@@ -42,7 +41,7 @@ export function ProjectTargetLocaleRemovalDialog({
       description={
         <FormattedMessage
           {...messages.description}
-          values={{ locales: intl.formatList(removedLocales, { type: "conjunction" }) }}
+          values={{ locales: <LanguageList locales={removedLocales} show="name" /> }}
         />
       }
       cancelLabel={<FormattedMessage {...messages.cancel} />}

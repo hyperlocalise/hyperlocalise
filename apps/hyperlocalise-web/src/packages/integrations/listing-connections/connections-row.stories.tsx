@@ -26,7 +26,7 @@ const messages = {
   rowDescription: text("SEO and traffic data"),
   fetchFailed: text("Couldn't load connections"),
   saveFailed: text("Couldn't save the connection"),
-  enabled: text("Enabled"),
+  enabled: text("Turned on"),
   addConnection: text("Add connection"),
   displayNameLabel: text("Name"),
   cancel: text("Cancel"),

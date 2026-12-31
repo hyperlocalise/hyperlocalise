@@ -14,7 +14,8 @@ import type { Meta, StoryObj } from "@storybook/nextjs-vite";
 import { expect, fn } from "storybook/test";
 
 import { AiCreditByFeatureCard } from "./ai-credit-by-feature-card";
-import { BillingNoticeView, BillingPageView } from "./billing-page-view";
+import { AutoTopupCard } from "./auto-topup-card";
+import { BillingNoticeView, BillingPageLoading, BillingPageView } from "./billing-page-view";
 
 const DAY = 24 * 60 * 60 * 1000;
 const start = Date.UTC(2026, 11, 1);
@@ -28,6 +29,7 @@ const meta = {
       id: "team",
       name: "Team",
       isActive: true,
+      hasContract: false,
       isScheduledForCancel: false,
       renewalLabel: "Dec 31, 2026",
       cycleStart: start,
@@ -37,6 +39,7 @@ const meta = {
         granted: 60,
         remaining: 9.01,
         unlimited: false,
+        overage: null,
         percent: 85,
         tone: "warning",
         resetAt: start + 30 * DAY,
@@ -93,6 +96,19 @@ const meta = {
         renderReportLink={(props) => <a {...props} href="#report" />}
       />
     ),
+    autoTopup: (
+      <AutoTopupCard
+        autoTopup={{
+          hasPaymentMethod: true,
+          paused: false,
+          settings: { enabled: true, thresholdUsd: 5, amountUsd: 20, monthlyLimitUsd: 100 },
+          chargedThisMonthUsd: 40,
+        }}
+        canManageBilling
+        onSave={fn(async () => {})}
+        onOpenPortal={fn(async () => {})}
+      />
+    ),
     usageSectionId: "plan-usage",
     plansSectionId: "available-plans",
     onViewPlans: fn(),
@@ -100,6 +116,7 @@ const meta = {
     onSelectPlan: fn(async () => {}),
     onCancelPlan: fn(async () => {}),
     onRestorePlan: fn(async () => {}),
+    renderContactLink: () => <a href="#contact" />,
   },
 } satisfies Meta<typeof BillingPageView>;
 
@@ -126,6 +143,50 @@ export const PlanNotStarted: Story = {
   },
 };
 
+/** A contract that allows more usage than its credit. People contact us to change or end it. */
+export const OverTheCredit: Story = {
+  args: {
+    plan: {
+      ...meta.args.plan,
+      id: "enterprise",
+      name: "Enterprise",
+      hasContract: true,
+      aiCredit: {
+        ...meta.args.plan.aiCredit,
+        usage: 74.25,
+        remaining: 0,
+        overage: 14.25,
+        percent: 100,
+        tone: "default",
+      },
+    },
+    offers: [
+      ...meta.args.offers,
+      { id: "enterprise", name: "Enterprise", description: null, isSalesLed: true },
+    ],
+    autoTopup: undefined,
+  },
+  play: async ({ canvas }) => {
+    await expect(await canvas.findByText(/\$14\.25 over your credit/)).toBeVisible();
+    await expect(canvas.queryByText(/remaining/)).toBeNull();
+    // For the plan itself, and in place of the button to select each other plan.
+    await expect(canvas.getAllByText("Contact us")).toHaveLength(3);
+    await expect(canvas.queryByRole("button", { name: "Select" })).toBeNull();
+    await expect(canvas.queryByRole("button", { name: "Cancel at period end" })).toBeNull();
+  },
+};
+
+/** People contact us about a plan that needs a contract. */
+export const PlanWithContract: Story = {
+  args: {
+    offers: [...meta.args.offers, { id: "enterprise", name: "Enterprise", isSalesLed: true }],
+  },
+  play: async ({ canvas }) => {
+    await expect(await canvas.findAllByRole("button", { name: "Select" })).toHaveLength(1);
+    await expect(canvas.getByText("Contact us")).toHaveAttribute("href", "#contact");
+  },
+};
+
 export const ReadOnly: Story = { args: { canManageBilling: false } };
 
 export const NotLoaded: Story = {
@@ -136,4 +197,12 @@ export const NotLoaded: Story = {
       onRetry={fn()}
     />
   ),
+};
+
+/** The shape of the page until the plan is known. */
+export const Loading: Story = {
+  render: () => <BillingPageLoading />,
+  play: async ({ canvas }) => {
+    await expect(canvas.getAllByRole("status")[0]).toBeInTheDocument();
+  },
 };

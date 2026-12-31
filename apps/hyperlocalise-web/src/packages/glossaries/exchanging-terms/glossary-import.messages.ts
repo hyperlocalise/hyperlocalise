@@ -20,11 +20,6 @@ export const glossaryImportMessages = defineMessages({
     id: "xVjOssa8BJ",
     description: "Heading of the page that imports terms into a glossary",
   },
-  backToGlossary: {
-    defaultMessage: "Back to glossary",
-    id: "GSXQDlRl0/",
-    description: "Link from the glossary import page back to the glossary",
-  },
   noAccess: {
     defaultMessage: "You can't import into this glossary.",
     id: "+jLjwpZ3yo",
@@ -60,11 +55,6 @@ export const glossaryImportMessages = defineMessages({
     defaultMessage: "Preparing the preview",
     id: "k11zil4QS7",
     description: "Label shown while the preview of a glossary import is started",
-  },
-  readingFile: {
-    defaultMessage: "Uploading and reading {filename}…",
-    id: "NTzvJbvN2U",
-    description: "Progress while the chosen glossary file is uploaded and its columns are read",
   },
   chooseAnotherFile: {
     defaultMessage: "Choose another file",
@@ -476,6 +466,26 @@ export const glossaryImportMessages = defineMessages({
     defaultMessage: "The language is not one this glossary can use.",
     id: "7Xj4+4dFC1",
     description: "Reason a file row is skipped",
+  },
+  picturesTitle: {
+    defaultMessage: "Pictures left out",
+    id: "0nc6osCsmC",
+    description: "Heading of the table of term pictures an import leaves out of a glossary",
+  },
+  pictureMissing: {
+    defaultMessage: "The picture isn't in the file. The term is imported without it.",
+    id: "oZpectmBUr",
+    description: "Reason a term's picture is left out of a glossary import",
+  },
+  pictureTooLarge: {
+    defaultMessage: "The picture is empty or larger than 5 MB. The term is imported without it.",
+    id: "CsbBoQRMlT",
+    description: "Reason a term's picture is left out of a glossary import",
+  },
+  pictureUnsupported: {
+    defaultMessage: "The picture isn't a PNG, JPEG or WebP image. The term is imported without it.",
+    id: "gGIp+0VByP",
+    description: "Reason a term's picture is left out of a glossary import",
   },
   beforeTitle: {
     defaultMessage: "Before you import",

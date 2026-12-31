@@ -32,8 +32,8 @@ export const changingStepSettingsMessages = defineMessages({
   },
   findStringContextRepositoryHint: {
     defaultMessage:
-      "All project repositories searches the project's linked code repositories (up to three), whatever provider they are on. When the project links none, it searches the workspace's enabled GitHub repositories instead, so link a GitLab or Bitbucket repository to the project or pick one here.",
-    id: "3mYcpQiqOI",
+      "All project repositories searches the project's linked code repositories (up to three), whatever provider they are on. When the project links none, it searches the GitHub repositories turned on for the workspace instead, so link a GitLab or Bitbucket repository to the project or choose one here.",
+    id: "HPE6cFvWgs",
     description: "Help text under the repository setting of the find string context step",
   },
   findStringContextOnlyEnabledRepository: {
@@ -98,8 +98,8 @@ export const changingStepSettingsMessages = defineMessages({
     description: "Enable locale-aware comparison",
   },
   compareLocale: {
-    defaultMessage: "Locale",
-    id: "O+MFwwsPPs",
+    defaultMessage: "Language",
+    id: "jXm29gqm0y",
     description: "Compare locale input label",
   },
   compareSensitivity: {
@@ -171,16 +171,6 @@ export const changingStepSettingsMessages = defineMessages({
     defaultMessage: "Value {index} default",
     id: "kvULP2fnaS",
     description: "Coalesce inline default input",
-  },
-  moveCoalesceInputUp: {
-    defaultMessage: "Move value {index} up",
-    id: "rBsLPnxGVI",
-    description: "Move a Coalesce input earlier",
-  },
-  moveCoalesceInputDown: {
-    defaultMessage: "Move value {index} down",
-    id: "5Hth+Ot9Y5",
-    description: "Move a Coalesce input later",
   },
   removeCoalesceInput: {
     defaultMessage: "Remove value {index}",
@@ -273,16 +263,6 @@ export const changingStepSettingsMessages = defineMessages({
     id: "BHHt9+y7Na",
     description: "Remove a Create Object field",
   },
-  moveCreateObjectFieldUp: {
-    defaultMessage: "Move object field {index} up",
-    id: "8bubQShwFP",
-    description: "Move a Create Object field upward",
-  },
-  moveCreateObjectFieldDown: {
-    defaultMessage: "Move object field {index} down",
-    id: "nB3IXQfE4i",
-    description: "Move a Create Object field downward",
-  },
   mergeObjectsConflictReject: {
     defaultMessage: "Reject conflicts",
     id: "JlldqkR4C6",
@@ -313,16 +293,6 @@ export const changingStepSettingsMessages = defineMessages({
     id: "PV2k2eiaiP",
     description: "Remove a Merge Objects input",
   },
-  moveMergeObjectsInputUp: {
-    defaultMessage: "Move merge object {index} up",
-    id: "gO4ZluW8Rk",
-    description: "Move a Merge Objects input upward",
-  },
-  moveMergeObjectsInputDown: {
-    defaultMessage: "Move merge object {index} down",
-    id: "gBrgYSI8np",
-    description: "Move a Merge Objects input downward",
-  },
   translationAsSourceHint: {
     defaultMessage:
       "The file is sent once every string is approved. Until then the step fails, and the run can be retried.",
@@ -331,13 +301,13 @@ export const changingStepSettingsMessages = defineMessages({
   },
   translationAsSourceJobIdHint: {
     defaultMessage:
-      "The finished task, from a Job changed trigger with Job kinds set to Proofread and New status set to Succeeded.",
-    id: "X9/tMTQPl+",
+      "The finished job, from a Job changed trigger with Job kinds set to Proofread and New status set to Done.",
+    id: "up8SImf6ey",
     description: "Help text under the Job ID setting of the use translation as source step",
   },
   translationAsSourceDestinationHint: {
-    defaultMessage: "Its source language must be one the task's project translates into.",
-    id: "Qne7ssswyd",
+    defaultMessage: "Its source language must be one the job's project translates into.",
+    id: "7JTFwein6q",
     description:
       "Help text under the Send to project setting of the use translation as source step",
   },
@@ -396,8 +366,8 @@ export const changingStepSettingsMessages = defineMessages({
   },
   jobKindPostEdit: {
     defaultMessage: "Post-edit",
-    id: "OOGPf6At4J",
-    description: "Job kind checkbox on the job changed trigger: a post-edit task for a person",
+    id: "V2NcguWk0i",
+    description: "Job kind checkbox on the job changed trigger: a post-edit job for a person",
   },
   jobKindProofread: {
     defaultMessage: "Proofread",
@@ -425,8 +395,8 @@ export const changingStepSettingsMessages = defineMessages({
     description: "Job status option on the job changed trigger",
   },
   jobStatusSucceeded: {
-    defaultMessage: "Succeeded",
-    id: "rzBQEN3n2o",
+    defaultMessage: "Done",
+    id: "IJ9c4QDPiv",
     description: "Job status option on the job changed trigger",
   },
   jobStatusFailed: {
@@ -435,8 +405,8 @@ export const changingStepSettingsMessages = defineMessages({
     description: "Job status option on the job changed trigger",
   },
   jobStatusWaitingForReview: {
-    defaultMessage: "Waiting for review",
-    id: "0G2aUMQEkR",
+    defaultMessage: "Needs review",
+    id: "BuIIE0e7Uf",
     description: "Job status option on the job changed trigger",
   },
   jobStatusCancelled: {
@@ -620,16 +590,6 @@ export const changingStepSettingsMessages = defineMessages({
     id: "NJNmXs5MqR",
     description: "Remove a Sequence execution output",
   },
-  moveSequenceOutputUp: {
-    defaultMessage: "Move output {index} up",
-    id: "OKuhgUJXOJ",
-    description: "Move a Sequence output upward",
-  },
-  moveSequenceOutputDown: {
-    defaultMessage: "Move output {index} down",
-    id: "exjYr2VS99",
-    description: "Move a Sequence output downward",
-  },
   mergeModeAll: {
     defaultMessage: "All selected paths",
     id: "JmHjqkDgSi",
@@ -660,16 +620,6 @@ export const changingStepSettingsMessages = defineMessages({
     id: "FdmB8M+qZc",
     description: "Remove a Merge execution input",
   },
-  moveMergeInputUp: {
-    defaultMessage: "Move input {index} up",
-    id: "V99Pmv6BsN",
-    description: "Move a Merge input upward",
-  },
-  moveMergeInputDown: {
-    defaultMessage: "Move input {index} down",
-    id: "QugOsjCCw4",
-    description: "Move a Merge input downward",
-  },
   humanApprovalReviewerType: {
     defaultMessage: "Reviewer type",
     id: "+nKpOXtDzW",
@@ -696,18 +646,18 @@ export const changingStepSettingsMessages = defineMessages({
     description: "Human Approval prompt field",
   },
   humanApprovalArtifactReference: {
-    defaultMessage: "Artifact reference (optional)",
-    id: "NCCUCBym5a",
+    defaultMessage: "Artifact reference",
+    id: "yD5hjxlKpf",
     description: "Human Approval protected artifact reference field",
   },
   humanApprovalJobReference: {
-    defaultMessage: "Job reference (optional)",
-    id: "JHWc0sKhNb",
+    defaultMessage: "Job reference",
+    id: "pFwvdo3TPC",
     description: "Human Approval job reference field",
   },
   humanApprovalDeadline: {
-    defaultMessage: "Deadline",
-    id: "sSzIe3av3r",
+    defaultMessage: "Due date",
+    id: "DeBV54K02F",
     description: "Human Approval deadline field",
   },
   humanApprovalDeadlineHint: {
@@ -718,8 +668,8 @@ export const changingStepSettingsMessages = defineMessages({
   },
   humanApprovalDueInHoursHint: {
     defaultMessage:
-      "Counted from when the step asks for the approval, for example 48 for two days. Used when the deadline above is empty.",
-    id: "5QWcD3fyOp",
+      "Counted from when the step asks for the approval, for example 48 for two days. Used when the due date above is empty.",
+    id: "YShQcVtGRm",
     description: "Hint under the Due in (hours) setting of a Human Approval step",
   },
   waitModeDuration: {
@@ -1036,6 +986,12 @@ export const changingStepSettingsMessages = defineMessages({
     id: "8bfWDHVAiv",
     description: "Help text under the path template setting",
   },
+  contentSyncCommitMessageHelp: {
+    defaultMessage:
+      "Also the title of new pull or merge requests. One that is already open keeps its title.",
+    id: "fBZdlXq3Sf",
+    description: "Help text under the commit message setting of the content sync action",
+  },
   localizationPickProject: {
     defaultMessage: "Choose a project",
     id: "oxzB/oMCuE",
@@ -1052,14 +1008,14 @@ export const changingStepSettingsMessages = defineMessages({
     description: "Placeholder for the optional output filename of a file conversion",
   },
   fileConvertLocalePlaceholder: {
-    defaultMessage: "Preserve source locale",
-    id: "CIcsaiziRl",
+    defaultMessage: "Preserve source language",
+    id: "QzoAEAvO71",
     description: "Placeholder for the optional locale of a file conversion",
   },
   localizationTargetLocalesHint: {
     defaultMessage:
-      "Separate locales with commas. Leave empty for every target locale of the project.",
-    id: "o6AEWOMRJB",
+      "Separate languages with commas. Leave empty for every target language of the project.",
+    id: "zLZoo7zEs9",
     description: "Help text under the target locales setting",
   },
   createTranslationJobSourceString: {
@@ -1073,58 +1029,58 @@ export const changingStepSettingsMessages = defineMessages({
     description: "Stored file source option on the create translation job step",
   },
   createTranslationJobTargetLocalesHint: {
-    defaultMessage: "Separate one or more target locales with commas.",
-    id: "fCJqBOlPJw",
+    defaultMessage: "Separate one or more target languages with commas.",
+    id: "1FQRRYqyXb",
     description: "Target locale help on the create translation job step",
   },
   createTranslationJobContextOverridesHint: {
-    defaultMessage: "Optional bounded JSON object with translation context overrides.",
-    id: "kk28w+hjbt",
+    defaultMessage: "A JSON object with changes to the translation context.",
+    id: "kODNj+ujKu",
     description: "Context override help on the create translation job step",
   },
   createTaskStepTranslate: {
     defaultMessage: "Translate",
-    id: "iE7kZbhfQJ",
-    description: "Assign task step option: a person translates from scratch",
+    id: "k0l3opUJiF",
+    description: "Assign job step option: a person translates from scratch",
   },
   createTaskStepEdit: {
     defaultMessage: "Post-edit",
-    id: "JlYoa6li0M",
-    description: "Assign task step option: a person edits machine or AI output",
+    id: "AHrIZJF8X5",
+    description: "Assign job step option: a person edits machine or AI output",
   },
   createTaskStepProofread: {
     defaultMessage: "Proofread",
-    id: "wEo1jzylG4",
-    description: "Assign task step option: a person proofreads edited translations",
+    id: "qWdHlDObit",
+    description: "Assign job step option: a person proofreads edited translations",
   },
   createTaskMode: {
     defaultMessage: "Who does it",
-    id: "UC10ffBLTG",
+    id: "ACc3ByFBV4",
     description:
-      "Select on the assign task step: one named person, the first of a group to claim it, or one of a group picked automatically",
+      "Select on the assign job step: one named person, the first of a group to claim it, or one of a group picked automatically",
   },
   createTaskModeDirect: {
     defaultMessage: "One person",
-    id: "YPbGgb/Wdr",
-    description: "Assign task option: the task goes to one named assignee",
+    id: "uHFdxBxFv8",
+    description: "Assign job option: the job goes to one named assignee",
   },
   createTaskModeClaim: {
     defaultMessage: "First to claim it",
-    id: "UioqQJc/Qf",
+    id: "eMHaaVsM1Z",
     description:
-      "Assign task option: the task goes to a group of people and teams, and the first of them to claim it does it",
+      "Assign job option: the job goes to a group of people and teams, and the first of them to claim it does it",
   },
   createTaskModeAuto: {
     defaultMessage: "Assign automatically",
-    id: "dzxThkmGoE",
+    id: "vv5N6YBt+w",
     description:
-      "Assign task option: the platform gives the task to one of a group of people and teams when it opens",
+      "Assign job option: the platform gives the job to one of a group of people and teams when it opens",
   },
   createTaskAssignToHint: {
     defaultMessage:
-      "People and teams this task is for. A row can come from an earlier step, such as Pick assignee.",
-    id: "2I9GBBWcL5",
-    description: "Help text under Assign to on the assign task step",
+      "People and teams this job is for. A row can come from an earlier step, such as Choose assignee.",
+    id: "plpLtpU8vJ",
+    description: "Help text under Assign to on the assign job step",
   },
   createTaskRowKind: {
     defaultMessage: "Type",
@@ -1154,105 +1110,105 @@ export const changingStepSettingsMessages = defineMessages({
   },
   createTaskAddRow: {
     defaultMessage: "Add person or team",
-    id: "kpVNA9lYXT",
-    description: "Button that adds a row to Assign to on the assign task step",
+    id: "yzm4fRlU5N",
+    description: "Button that adds a row to Assign to on the assign job step",
   },
   createTaskAutoStrategy: {
-    defaultMessage: "How to pick",
-    id: "zDbIamgTWH",
-    description: "Select on the assign task step: how the platform picks the person it assigns",
+    defaultMessage: "How to choose",
+    id: "YmLYdwcguF",
+    description: "Select on the assign job step: how the platform picks the person it assigns",
   },
   createTaskDifferentReviewerLabel: {
     defaultMessage: "Different reviewer",
-    id: "jT40Rx6pvw",
+    id: "mvIWBjJsnt",
     description:
-      "Label of the select on the assign task step that keeps owners of earlier tasks in the chain from getting this one",
+      "Label of the select on the assign job step that keeps owners of earlier jobs in the chain from getting this one",
   },
   createTaskDifferentReviewerNone: {
     defaultMessage: "Off",
-    id: "+3sr+SSzHb",
-    description: "Different reviewer option: anyone in the audience may get the task",
+    id: "H23B42limk",
+    description: "Different reviewer option: anyone in the audience may get the job",
   },
   createTaskDifferentReviewerPrevious: {
-    defaultMessage: "Not whoever has the task before",
-    id: "lQpLWJg1ir",
+    defaultMessage: "Not whoever has the job before",
+    id: "894s2Jc8Lz",
     description:
-      "Different reviewer option: the owner of the task this one comes after may not get it",
+      "Different reviewer option: the owner of the job this one comes after may not get it",
   },
   createTaskDifferentReviewerAllEarlier: {
     defaultMessage: "Nobody who worked on an earlier step",
-    id: "SFxOeazVYY",
+    id: "oKu5nXqxvd",
     description:
-      "Different reviewer option: the owners of every earlier task in the chain may not get it",
+      "Different reviewer option: the owners of every earlier job in the chain may not get it",
   },
   createTaskClaimRoles: {
     defaultMessage: "Only these roles",
-    id: "7d+FYZBrtO",
-    description: "Role picker that narrows who can claim a task on the assign task step",
+    id: "dJpEzitED6",
+    description: "Role picker that narrows who can claim a job on the assign job step",
   },
   createTaskClaimAnyRole: {
     defaultMessage: "Any role",
-    id: "7HvgfxwU6I",
-    description: "Placeholder in the role picker on the assign task step when no role is chosen",
+    id: "434eO1Lyrl",
+    description: "Placeholder in the role picker on the assign job step when no role is chosen",
   },
   createTaskExcludeHint: {
-    defaultMessage: "People never given this task, for example whoever edited it before review.",
-    id: "mwEHtisz4J",
-    description: "Help text for the leave-out field on the assign task step",
+    defaultMessage: "People never given this job, for example whoever edited it before review.",
+    id: "FUFZOO6020",
+    description: "Help text for the leave-out field on the assign job step",
   },
   createTaskClaimWithin: {
     defaultMessage: "Tell me if unclaimed after (hours)",
-    id: "hbt1rzAtdo",
+    id: "8sqBC1Trva",
     description:
-      "Number of hours after which the workflow's creator is told nobody claimed the task",
+      "Number of hours after which the workflow's creator is told nobody claimed the job",
   },
   createTaskClaimWithinHint: {
-    defaultMessage: "You are also told when an unclaimed task is due within a day.",
-    id: "dclejqU3aF",
-    description: "Help text for the unclaimed reminder field on the assign task step",
+    defaultMessage: "You are also told when an unclaimed job is due within a day.",
+    id: "w/UVgq8bWI",
+    description: "Help text for the unclaimed reminder field on the assign job step",
   },
   createTaskRoleAdmin: {
     defaultMessage: "Admin",
-    id: "JrO/WQ0S+1",
-    description: "Workspace role name in the assign task role picker",
+    id: "iJCgZVUewg",
+    description: "Workspace role name in the assign job role picker",
   },
   createTaskRoleLocalizationManager: {
     defaultMessage: "Localization manager",
-    id: "cuYhlIMqZF",
-    description: "Workspace role name in the assign task role picker",
+    id: "qvZddhXFBz",
+    description: "Workspace role name in the assign job role picker",
   },
   createTaskRoleDeveloper: {
     defaultMessage: "Developer",
-    id: "HKTZw91/aR",
-    description: "Workspace role name in the assign task role picker",
+    id: "ZOwNPudkzU",
+    description: "Workspace role name in the assign job role picker",
   },
   createTaskRoleReviewer: {
     defaultMessage: "Reviewer",
-    id: "5i74xWBPzd",
-    description: "Workspace role name in the assign task role picker",
+    id: "Kd2qGBPHpH",
+    description: "Workspace role name in the assign job role picker",
   },
   createTaskRoleTranslator: {
     defaultMessage: "Translator",
-    id: "7HdMbJhYHy",
-    description: "Workspace role name in the assign task role picker",
+    id: "lsDE46J7Yz",
+    description: "Workspace role name in the assign job role picker",
   },
   createTaskUnassigned: {
     defaultMessage: "Unassigned",
-    id: "z6CwBj1X+C",
-    description: "Assign task option that leaves the task without an assignee",
+    id: "WjVaLu+NTD",
+    description: "Assign job option that leaves the job without an assignee",
   },
   createTaskAfterJobHint: {
     defaultMessage:
-      "The job ID from an earlier Assign task or AI translate step. This task waits and opens when that job is marked done or finishes. If that job is cancelled, this task keeps waiting. Leave empty to open the task straight away.",
-    id: "Dq8M5J+gji",
-    description: "Help text for the Comes after setting of the Assign task workflow step",
+      "The job ID from an earlier Assign job or AI translate step. This job waits and opens when the earlier one is marked done or finishes. If the earlier one is cancelled, this job keeps waiting. Leave empty to open it straight away.",
+    id: "TO1HSWTNv2",
+    description: "Help text for the Comes after setting of the Assign job workflow step",
   },
   taskDueAtHint: {
     defaultMessage:
       "A date such as 2026-05-01T17:00Z, a period from when the step runs such as +3d or +12h, or a value from an earlier step. Leave empty for no due date.",
-    id: "r//PBG5Cpu",
+    id: "3vII27G5H0",
     description:
-      "Help text for the due date setting of the Assign task and Crowdin task workflow steps",
+      "Help text for the due date setting of the Assign job and Crowdin task workflow steps",
   },
   listFilesPathPrefixHint: {
     defaultMessage: "For example locales/en/. Up to 100 files are listed.",
@@ -1314,8 +1270,8 @@ export const changingStepSettingsMessages = defineMessages({
     description: "Help text for the audit note on the update job step",
   },
   pickAssigneeLocaleHint: {
-    defaultMessage: "One locale, or several for a job in many locales.",
-    id: "LAxJwBLxhc",
+    defaultMessage: "One language, or several for a job in many languages.",
+    id: "zuEa2nyKWD",
     description: "Help text under the pick assignee locale input",
   },
   pickAssigneeSizeHint: {
@@ -1335,8 +1291,8 @@ export const changingStepSettingsMessages = defineMessages({
   },
   pickAssigneeExcludeHint: {
     defaultMessage:
-      "People this step never picks, usually an earlier step's assignee, so one person does not review their own work.",
-    id: "C+CHLWK1AO",
+      "People this step never chooses, usually an earlier step's assignee, so one person does not review their own work.",
+    id: "24cb37cbwf",
     description: "Help text under the pick assignee input listing people who are never picked",
   },
   pickAssigneeRuleNamePlaceholder: {
@@ -1374,16 +1330,6 @@ export const changingStepSettingsMessages = defineMessages({
     defaultMessage: "Remove rule {number}",
     id: "w5MQavc77w",
     description: "Button that removes a pick assignee rule",
-  },
-  pickAssigneeMoveRuleUp: {
-    defaultMessage: "Move rule {number} up",
-    id: "xDzNX/iyQu",
-    description: "Button that checks a pick assignee rule earlier",
-  },
-  pickAssigneeMoveRuleDown: {
-    defaultMessage: "Move rule {number} down",
-    id: "6kuZ6kPWkr",
-    description: "Button that checks a pick assignee rule later",
   },
   pickAssigneeSearchPeople: {
     defaultMessage: "Search members",
@@ -1453,6 +1399,19 @@ export const changingStepSettingsMessages = defineMessages({
       "To wait for people to finish, put this step in a Wait step's condition, for example isApproved.",
     id: "3kHwpx5fUv",
     description: "Help text on the check progress step",
+  },
+  crowdinNotConnected: {
+    defaultMessage:
+      "Needs a Crowdin connection. Add it in Integrations before you run the workflow.",
+    id: "47dNctp9O4",
+    description: "Help text on Crowdin steps while Crowdin is not connected",
+  },
+  tmsNotConnected: {
+    defaultMessage:
+      "Needs a connection to this TMS. Add it in Integrations before you run the workflow.",
+    id: "3YQpIsaqae",
+    description:
+      "Help text on steps that work in a translation management system, while none is connected",
   },
   crowdinConnectionHint: {
     defaultMessage: "Runs with your Crowdin connection once you save the workflow.",
@@ -1618,8 +1577,8 @@ export const changingStepSettingsMessages = defineMessages({
   },
   runQaJobHint: {
     defaultMessage:
-      "Checks this job's file and languages, such as the task that was just marked done. A file or languages set above take precedence.",
-    id: "M7UxdPJ+uA",
+      "Checks this job's file and languages, such as the job that was just marked done. A file or languages set above take precedence.",
+    id: "oFidZgJruG",
     description: "Hint under the Run QA step's job setting",
   },
   taskDueInHoursHint: {
@@ -1656,21 +1615,21 @@ export const changingStepSettingsMessages = defineMessages({
     description: "Hint under the AI translate model picker when the workspace has model keys",
   },
   translationModelNoKeysHint: {
-    defaultMessage: "Add your own model key on the AI engine page to pick another model.",
-    id: "/zkSeTpsHc",
+    defaultMessage: "Add your own model key on the AI engine page to choose another model.",
+    id: "MNFmDrEIal",
     description: "Hint under the AI translate model picker when the workspace has no model key",
   },
   translationModelKeyMissing: {
     defaultMessage:
-      "The {provider} key was removed, so runs of this step will fail. Add the key back on the AI engine page, or pick another model.",
-    id: "Jw3Gi+/gC4",
+      "The {provider} key was removed, so runs of this step will fail. Add the key back on the AI engine page, or choose another model.",
+    id: "meSFyW2G4I",
     description:
       "Warning under the AI translate model picker when the chosen model's provider no longer has a key. {provider} is a company such as Anthropic",
   },
   pickAssigneeFirstMatchHint: {
     defaultMessage:
-      "Rules are checked from the top, and the first one that matches picks the people.",
-    id: "Of0aXWl4vO",
+      "Rules are checked from the top, and the first one that matches chooses the people.",
+    id: "5k96dGPBHp",
     description: "Hint under the heading of the Pick assignee rule list",
   },
   pickAssigneePeopleWorkspaceShort: {
@@ -1704,6 +1663,11 @@ export const changingStepSettingsMessages = defineMessages({
     defaultMessage: "Add someone",
     id: "0QFOm4tJ8l",
     description: "Shown in a Pick assignee rule that lists nobody to give work to",
+  },
+  pickAssigneeRule: {
+    defaultMessage: "Rule {number}",
+    id: "Zxnd0abtGM",
+    description: "What the buttons that move a Pick assignee rule call it, when it has no name",
   },
   pickAssigneeEditRule: {
     defaultMessage: "Edit rule {number}",
@@ -1771,9 +1735,9 @@ export const changingStepSettingsMessages = defineMessages({
     id: "8EkdWZQMfv",
     description: "Hint under the people of a Pick assignee rule that lists nobody",
   },
-  pickAssigneeRuleNameOptional: {
-    defaultMessage: "Name (optional)",
-    id: "LKyA0dG5KX",
+  pickAssigneeRuleName: {
+    defaultMessage: "Name",
+    id: "QV3HwBd3kC",
     description: "Pick assignee rule field: a label for the rule, shown in run results",
   },
   pickAssigneeEveryoneElseHint: {
@@ -1790,8 +1754,8 @@ export const changingStepSettingsMessages = defineMessages({
   },
   pickAssigneeStrategyLeastBusyShort: {
     defaultMessage: "Least busy",
-    id: "k2+UIyKvLw",
-    description: "Pick assignee strategy: the person with the fewest open tasks",
+    id: "jydKZyXHW+",
+    description: "Pick assignee strategy: the person with the fewest open jobs",
   },
   pickAssigneeStrategyRoundRobinShort: {
     defaultMessage: "Take turns",
@@ -1804,18 +1768,18 @@ export const changingStepSettingsMessages = defineMessages({
     description: "Pick assignee strategy: always the first person of the rule",
   },
   pickAssigneeStrategyLeastBusyDescription: {
-    defaultMessage: "Gives the task to whoever has the fewest open tasks.",
-    id: "y2Gj4gWcEj",
+    defaultMessage: "Gives the job to whoever has the fewest open jobs.",
+    id: "VYO3FjJMoD",
     description: "Explains the Least busy strategy of the Pick assignee step",
   },
   pickAssigneeStrategyRoundRobinDescription: {
-    defaultMessage: "Gives each task to the next person in the list, starting over after the last.",
-    id: "ct6ilY5lQX",
+    defaultMessage: "Gives each job to the next person in the list, starting over after the last.",
+    id: "XjSnqJJHKM",
     description: "Explains the Take turns strategy of the Pick assignee step",
   },
   pickAssigneeStrategyFirstDescription: {
-    defaultMessage: "Always gives the task to the first person in the list.",
-    id: "3aczxJY1Lc",
+    defaultMessage: "Always gives the job to the first person in the list.",
+    id: "HLYDsUEtO3",
     description: "Explains the Always first strategy of the Pick assignee step",
   },
   pickAssigneeWorkDetails: {

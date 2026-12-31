@@ -107,6 +107,15 @@ export const automationEditorMswHandlers = [
     }
     return HttpResponse.json({ channel });
   }),
+  http.get("/api/orgs/:organizationSlug/visual-workflow-slack-channels", () =>
+    HttpResponse.json({
+      channels: automationEditorSlackChannelsFixture.map(({ id, name, private: isPrivate }) => ({
+        id,
+        name,
+        isPrivate,
+      })),
+    }),
+  ),
   http.get("/api/orgs/:organizationSlug/contentful-connections", () =>
     HttpResponse.json({ contentfulConnections: automationEditorContentfulConnectionsFixture }),
   ),

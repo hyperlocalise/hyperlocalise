@@ -12,9 +12,10 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
-import { ArrowRightIcon, CaretUpIcon } from "@phosphor-icons/react";
+import { CaretUpIcon } from "@phosphor-icons/react";
+import { ForwardIcon } from "@/components/ui/app-icons";
 import { Column } from "@/components/ui/layout/column";
-import Link from "next/link";
+import { OrgNavLink } from "@/components/app-shell/org-nav-link";
 import { useMemo, useState } from "react";
 import { useCustomer, useListPlans } from "autumn-js/react";
 import { FormattedMessage, useIntl, type IntlShape } from "react-intl";
@@ -39,6 +40,7 @@ import {
 } from "@/lib/billing/plan-usage";
 import { cn } from "@/lib/primitives/cn";
 import { Meter } from "@/components/ui/meter";
+import { formatDay } from "@/lib/time-zone/format-timestamp";
 
 import { planUsageSummaryMessages } from "./plan-usage-summary.messages";
 
@@ -209,7 +211,7 @@ export function AiCreditFooterControl({
                 {triggerValue}
               </span>
             ) : null}
-            <CaretUpIcon aria-hidden className="size-3 text-muted-foreground" />
+            <CaretUpIcon aria-hidden className="text-muted-foreground" />
           </Button>
         }
       />
@@ -306,10 +308,17 @@ function AiCreditQuickView({
                   meter.tone === "default" && "text-foreground",
                 )}
               >
-                <FormattedMessage
-                  {...planUsageSummaryMessages.creditRemaining}
-                  values={{ remaining: formatCreditUsd(intl, meter.remaining) }}
-                />
+                {meter.overage ? (
+                  <FormattedMessage
+                    {...planUsageSummaryMessages.creditOverage}
+                    values={{ amount: formatCreditUsd(intl, meter.overage) }}
+                  />
+                ) : (
+                  <FormattedMessage
+                    {...planUsageSummaryMessages.creditRemaining}
+                    values={{ remaining: formatCreditUsd(intl, meter.remaining) }}
+                  />
+                )}
               </span>
             )}
             {meter.resetAt ? (
@@ -317,10 +326,7 @@ function AiCreditQuickView({
                 <FormattedMessage
                   {...planUsageSummaryMessages.creditResets}
                   values={{
-                    date: intl.formatDate(new Date(meter.resetAt), {
-                      month: "short",
-                      day: "numeric",
-                    }),
+                    date: formatDay(meter.resetAt, intl),
                   }}
                 />
               </Text>
@@ -329,7 +335,7 @@ function AiCreditQuickView({
         </>
       ) : null}
 
-      <Link
+      <OrgNavLink
         href={
           !isLoading && !hasError && !meter && !planName
             ? buildAvailablePlansHref(organizationSlug)
@@ -343,8 +349,8 @@ function AiCreditQuickView({
         ) : (
           <FormattedMessage {...planUsageSummaryMessages.openBilling} />
         )}
-        <ArrowRightIcon aria-hidden className="size-3.5 rtl:-scale-x-100" />
-      </Link>
+        <ForwardIcon aria-hidden className="size-4" />
+      </OrgNavLink>
     </>
   );
 }

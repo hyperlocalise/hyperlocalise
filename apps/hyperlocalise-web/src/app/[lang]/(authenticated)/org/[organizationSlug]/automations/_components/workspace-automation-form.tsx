@@ -12,7 +12,7 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
-import Link from "next/link";
+import { OrgNavLink } from "@/components/app-shell/org-nav-link";
 import type { ComponentProps, ReactNode } from "react";
 
 import { buildOrganizationPath } from "@/components/app-shell/navigation-config";
@@ -29,7 +29,9 @@ import { AutomationAssistantProvider } from "./automation-assistant-provider";
 import { AutomationAssistantSummary } from "./automation-assistant-summary";
 import { AutomationOwnerField } from "./automation-owner-field";
 import { useAutomationConnections } from "./use-automation-connections";
+import { WorkspaceAutomationToolDefaults } from "./workspace-automation-tool-defaults";
 import { WorkspaceAutomationToolSettings } from "./workspace-automation-tool-settings";
+import { WorkspaceAutomationToolValues } from "./workspace-automation-tool-values";
 import { TriggerSettings } from "./workspace-automation-trigger-settings";
 
 /** Connects the automation's settings to the workspace, and puts the assistant beside them. */
@@ -54,7 +56,10 @@ export function WorkspaceAutomationEditor({
   | "guidelineLink"
   | "renderIntegrationsLink"
   | "renderOwner"
+  | "renderToolDefaults"
   | "renderToolSettings"
+  | "renderToolValues"
+  | "onConnectService"
   | "renderTriggerSettings"
 > & {
   /** The assistant's calls in place of the server's, for a story. */
@@ -98,11 +103,11 @@ export function WorkspaceAutomationEditor({
               }
             : undefined
         }
-        guidelineLink={<Link href={buildOrganizationPath(organizationSlug, "knowledge")} />}
+        guidelineLink={<OrgNavLink href={buildOrganizationPath(organizationSlug, "knowledge")} />}
         renderIntegrationsLink={(words) => (
-          <Link href={`/org/${organizationSlug}/integrations`} className="underline">
+          <OrgNavLink href={`/org/${organizationSlug}/integrations`} className="underline">
             {words}
-          </Link>
+          </OrgNavLink>
         )}
         renderOwner={
           mode === "detail" && automationId
@@ -118,6 +123,13 @@ export function WorkspaceAutomationEditor({
               )
             : undefined
         }
+        renderToolDefaults={(settings) => (
+          <WorkspaceAutomationToolDefaults
+            connections={connections}
+            organizationSlug={organizationSlug}
+            settings={settings}
+          />
+        )}
         renderToolSettings={(tool, settings) => (
           <WorkspaceAutomationToolSettings
             automationId={automationId}
@@ -127,7 +139,20 @@ export function WorkspaceAutomationEditor({
             tool={tool}
           />
         )}
-        renderTriggerSettings={() => (
+        renderToolValues={(tool, settings) => (
+          <WorkspaceAutomationToolValues
+            automationId={automationId}
+            connections={connections}
+            organizationSlug={organizationSlug}
+            settings={settings}
+            tool={tool}
+          />
+        )}
+        // In a new tab, so that what isn't saved here stays.
+        onConnectService={() =>
+          window.open(buildOrganizationPath(organizationSlug, "integrations"), "_blank", "noopener")
+        }
+        renderTriggerSettings={(unsaved) => (
           <TriggerSettings
             automationId={automationId}
             contentfulConnected={contentfulConnections.length > 0}
@@ -139,6 +164,7 @@ export function WorkspaceAutomationEditor({
             onChange={onChange}
             organizationSlug={organizationSlug}
             repositories={repositories}
+            unsaved={unsaved}
           />
         )}
       />

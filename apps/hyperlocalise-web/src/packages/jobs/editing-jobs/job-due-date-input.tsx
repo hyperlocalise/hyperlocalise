@@ -21,11 +21,9 @@ import { Row } from "@/components/ui/layout/row";
 import { PropertyPill } from "@/components/ui/property-menu";
 import { Text } from "@/components/ui/typography";
 import { calendarDay, displayTimeZone, endOfCalendarDay } from "@/lib/time-zone/calendar-day";
+import { FIRST_DUE_DAY } from "@/lib/time-zone/due-urgency";
 
 import { jobDueDateInputMessages as messages } from "./job-due-date-input.messages";
-
-/** Catches a year typed one digit short. */
-const FIRST_DAY = "2000-01-01";
 
 function toDay(dueAt: string | null | undefined, timeZone: string) {
   if (!dueAt || Number.isNaN(Date.parse(dueAt))) return "";
@@ -57,7 +55,7 @@ export function JobDueDateInput({
     <DatePickerButton
       label={intl.formatMessage(messages.dueDateAriaLabel)}
       value={toDay(dueAt, timeZone)}
-      min={FIRST_DAY}
+      min={FIRST_DUE_DAY}
       clearable={Boolean(onClear)}
       disabled={disabled}
       onValueChange={(day) => {

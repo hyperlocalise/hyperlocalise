@@ -17,12 +17,14 @@
  * translation in place, next to the string. How the bundle's HTML is cleaned is tested in Go.
  */
 import { and, asc, eq } from "drizzle-orm";
-import type { Locator, Page } from "playwright";
+import type { Page } from "playwright";
 import type { MessageDescriptor } from "react-intl";
 import { describe, expect, it, vi } from "vite-plus/test";
 
-import { capturesSectionMessages as messages } from "@/packages/screenshots/managing-captures/captures-section.messages";
+import { capturesMessages as messages } from "@/packages/screenshots/managing-captures/captures.messages";
+import { screenshotsPageMessages as pageMessages } from "@/packages/screenshots/managing-screenshots/screenshots-page.messages";
 import { contentEditorHtmlPreviewMessages as previewMessages } from "@/packages/content-editor/previewing-strings/html-preview.messages";
+import { fileProgressTextMessages } from "@/components/ui/file-progress-text.messages";
 import { db, schema } from "@/lib/database/client";
 
 import { waitForDone } from "../helpers/done-mark";
@@ -40,7 +42,18 @@ import {
 } from "../helpers/content-editor-fixture";
 import { openPanel } from "../helpers/editor-actions";
 import { previewBundle, type PreviewNode } from "../helpers/preview-bundle";
-import { button, openScreenshotsPage, type UploadFile } from "../helpers/screenshot-fixture";
+import {
+  button,
+  card,
+  chooseCardAction,
+  clearUploads,
+  expectDetails,
+  openDetails,
+  openScreenshotsPage,
+  pickFiles,
+  type UploadFile,
+  uploadQueue,
+} from "../helpers/screenshot-fixture";
 import { uiPattern, uiText } from "../helpers/ui-text";
 
 const TEST_TIMEOUT_MS = 300_000;
@@ -72,56 +85,32 @@ async function provision() {
   return { page, owner, project, file };
 }
 
-/** The part of the Screenshots page with HTML previews. */
-function section(page: Page) {
-  return page.getByRole("region", { name: uiText(messages.sectionTitle), exact: true });
+const UPLOADED = uiPattern(fileProgressTextMessages.done);
+
+/** Waits until the list of uploads says this about the file, then closes the list. */
+async function expectOutcome(page: Page, file: UploadFile, outcome: string | RegExp) {
+  const queue = uploadQueue(page);
+  const row = queue.getByRole("listitem").filter({ hasText: file.name });
+  await row.getByText(outcome).first().waitFor({ timeout: UI_TIMEOUT_MS });
+  const said = await row.innerText();
+  await clearUploads(queue);
+  return said;
 }
 
-/** The card of a screen, by its title. */
-function screenCard(page: Page, title: string) {
-  return section(page)
-    .getByRole("article")
-    .filter({ has: page.getByRole("heading", { name: title, exact: true }) });
+async function upload(page: Page, file: UploadFile, outcome: string | RegExp = UPLOADED) {
+  await pickFiles(page, [file]);
+  return expectOutcome(page, file, outcome);
 }
 
-async function expectCard(
-  card: Locator,
-  { revision, strings }: { revision: number; strings: number },
-) {
-  await card
-    .getByText(uiText(messages.revision, { revision }), { exact: true })
-    .waitFor({ timeout: UI_TIMEOUT_MS });
-  await card.getByText(uiText(messages.mappedKeys, { count: strings }), { exact: true }).waitFor();
-}
-
-/** Picks a file, and waits until the list of uploads says this about it. */
-async function pick(page: Page, file: UploadFile, open: () => Promise<void>, outcome: string) {
-  const [chooser] = await Promise.all([page.waitForEvent("filechooser"), open()]);
-  await chooser.setFiles(file);
-  await section(page)
-    .getByRole("listitem")
-    .filter({ hasText: file.name })
-    .last()
-    .getByText(outcome)
-    .waitFor({ timeout: UI_TIMEOUT_MS });
-}
-
-async function upload(page: Page, file: UploadFile, outcome = uiText(messages.uploadDone)) {
-  await pick(page, file, () => button(section(page), messages.uploadButton).click(), outcome);
-}
-
-async function chooseCardAction(page: Page, card: Locator, action: MessageDescriptor) {
-  await button(card, messages.actions).click();
-  await page.getByRole("menuitem", { name: uiText(action), exact: true }).click();
-}
-
-async function replace(
-  page: Page,
-  card: Locator,
-  file: UploadFile,
-  outcome = uiText(messages.uploadDone),
-) {
-  await pick(page, file, () => chooseCardAction(page, card, messages.replace), outcome);
+/** Replaces the open size of the checkout page with this file. */
+async function replace(page: Page, file: UploadFile, outcome: string | RegExp = UPLOADED) {
+  const details = await openDetails(page, CHECKOUT.title);
+  await button(details, pageMessages.panelReplace).click({ timeout: UI_TIMEOUT_MS });
+  const dialog = page.getByRole("dialog", {
+    name: uiText(messages.replaceTitle, { name: CHECKOUT.title }),
+  });
+  await dialog.locator('input[type="file"]').setInputFiles(file);
+  return expectOutcome(page, file, outcome);
 }
 
 /** Every revision of the project's previews, oldest first, and the strings each one shows. */
@@ -185,14 +174,15 @@ describe("HTML previews", () => {
   useE2eBrowser();
 
   // @journey query.screenshot.html
+  // @journey query.screenshot.html.live
   it(
     "shows an uploaded screen next to its strings, with the translation in place",
     async () => {
       const { page, project, file } = await provision();
       await openScreenshotsPage(page, project);
-      await section(page).getByText(uiText(messages.emptyTitle), { exact: true }).waitFor();
+      await page.getByText(uiText(pageMessages.emptyTitle), { exact: true }).waitFor();
       await upload(page, await previewBundle({ ...CHECKOUT, nodes: [CART_NODE, PAY_NODE] }));
-      await expectCard(screenCard(page, CHECKOUT.title), { revision: 1, strings: 2 });
+      await expectDetails(page, CHECKOUT.title, { version: 1, strings: 2 });
       expect(await savedRevisions(project.projectId)).toEqual([
         {
           revision: 1,
@@ -212,7 +202,9 @@ describe("HTML previews", () => {
       // The page follows what a translator types, before it is saved.
       await typeTranslation(page, editorRow(page, PAY.sourceText), "Payer maintenant");
       await expectNodeText(frame, "pay", "Payer maintenant");
-      await button(preview, previewMessages.showSource).click();
+      await preview
+        .getByRole("radio", { name: uiText(previewMessages.showSource), exact: true })
+        .click();
       await expectNodeText(frame, "cart", CART.sourceText);
       await expectNodeText(frame, "pay", PAY.sourceText);
     },
@@ -220,6 +212,7 @@ describe("HTML previews", () => {
   );
 
   // @journey query.screenshot.html.fit
+  // @journey query.screenshot.html.live
   it(
     "says while typing whether the translation still fits where the screen shows it",
     async () => {
@@ -269,14 +262,12 @@ describe("HTML previews", () => {
     async () => {
       const { page, project, file } = await provision();
       await openScreenshotsPage(page, project);
-      const card = screenCard(page, CHECKOUT.title);
       await upload(page, await previewBundle({ ...CHECKOUT, nodes: [CART_NODE] }));
-      await expectCard(card, { revision: 1, strings: 1 });
+      await expectDetails(page, CHECKOUT.title, { version: 1, strings: 1 });
 
       // A capture of another size is another screen, not a new version of this one.
       await replace(
         page,
-        card,
         await previewBundle({
           ...CHECKOUT,
           nodes: [CART_NODE],
@@ -285,8 +276,8 @@ describe("HTML previews", () => {
         uiText(messages.errorMismatch),
       );
       const next = { ...PAY_NODE, text: "Pay for everything now" };
-      await replace(page, card, await previewBundle({ ...CHECKOUT, nodes: [CART_NODE, next] }));
-      await expectCard(card, { revision: 2, strings: 2 });
+      await replace(page, await previewBundle({ ...CHECKOUT, nodes: [CART_NODE, next] }));
+      await expectDetails(page, CHECKOUT.title, { version: 2, strings: 2 });
       const saved = await savedRevisions(project.projectId);
       expect(saved.map(({ revision, status }) => ({ revision, status }))).toEqual([
         { revision: 1, status: "ready" },
@@ -297,11 +288,15 @@ describe("HTML previews", () => {
       await expectNodeText(frame, "cart", CART.text);
 
       await openScreenshotsPage(page, project);
-      await chooseCardAction(page, card, messages.delete);
-      const dialog = page.getByRole("alertdialog", { name: uiPattern(messages.deleteTitle) });
-      await button(dialog, messages.deleteConfirm).click({ timeout: UI_TIMEOUT_MS });
+      await chooseCardAction(page, CHECKOUT.title, pageMessages.deleteOne);
+      const dialog = page.getByRole("alertdialog", {
+        name: uiText(pageMessages.deleteTitle, { count: 1 }),
+      });
+      await button(dialog, pageMessages.deleteConfirm, { count: 1 }).click({
+        timeout: UI_TIMEOUT_MS,
+      });
       await waitForDone(page, doneMarkMessages.deleted);
-      await card.waitFor({ state: "hidden", timeout: UI_TIMEOUT_MS });
+      await card(page, CHECKOUT.title).waitFor({ state: "hidden", timeout: UI_TIMEOUT_MS });
       expect(await savedRevisions(project.projectId)).toEqual([]);
       await openContentEditor(page, project, file.sourcePath);
       await openRow(editorRow(page, PAY.sourceText));
@@ -317,30 +312,29 @@ describe("HTML previews", () => {
     async () => {
       const { page, project, file } = await provision();
       await openScreenshotsPage(page, project);
-      const card = screenCard(page, CHECKOUT.title);
 
       const text = { name: "notes.zip", mimeType: "application/zip", buffer: Buffer.from("hello") };
       await upload(page, text, uiText(messages.errorNotBundle));
       expect(await savedRevisions(project.projectId)).toEqual([]);
 
       await upload(page, await previewBundle({ ...CHECKOUT, nodes: [CART_NODE] }));
-      await expectCard(card, { revision: 1, strings: 1 });
+      await expectDetails(page, CHECKOUT.title, { version: 1, strings: 1 });
       // The manifest names an element that the page does not have.
       const broken = await previewBundle({
         ...CHECKOUT,
         nodes: [CART_NODE, PAY_NODE],
         editHtml: (html) => html.replace(`data-hl-node="${PAY_NODE.id}"`, ""),
       });
-      await replace(page, card, broken, uiText(messages.errorInvalid));
-      await card
+      const said = await replace(page, broken, uiText(messages.errorInvalid));
+      const details = await openDetails(page, CHECKOUT.title);
+      await details
         .getByText(uiText(messages.failureTitle), { exact: true })
         .waitFor({ timeout: UI_TIMEOUT_MS });
-      await card.getByText(uiText(messages.failureKeepsPrevious, { revision: 1 })).waitFor();
-      // Both the card and the list of uploads name the element.
-      expect(await section(page).getByText(PAY_NODE.id, { exact: false }).count()).toBeGreaterThan(
-        1,
-      );
-      await expectCard(card, { revision: 1, strings: 1 });
+      await details.getByText(uiText(messages.failureKeepsPrevious, { revision: 1 })).waitFor();
+      // Both the details and the list of uploads name the element.
+      expect(await details.innerText()).toContain(PAY_NODE.id);
+      expect(said.replaceAll(broken.name, "")).toContain(PAY_NODE.id);
+      await expectDetails(page, CHECKOUT.title, { version: 1, strings: 1 });
       const saved = await savedRevisions(project.projectId);
       expect(saved).toMatchObject([
         { revision: 1, status: "ready", problems: [] },
@@ -352,9 +346,9 @@ describe("HTML previews", () => {
 
       // A repaired bundle clears the warning. The refused one keeps its number.
       await openScreenshotsPage(page, project);
-      await replace(page, card, await previewBundle({ ...CHECKOUT, nodes: [CART_NODE, PAY_NODE] }));
-      await expectCard(card, { revision: 3, strings: 2 });
-      await card.getByText(uiText(messages.failureTitle), { exact: true }).waitFor({
+      await replace(page, await previewBundle({ ...CHECKOUT, nodes: [CART_NODE, PAY_NODE] }));
+      await expectDetails(page, CHECKOUT.title, { version: 3, strings: 2 });
+      await details.getByText(uiText(messages.failureTitle), { exact: true }).waitFor({
         state: "hidden",
         timeout: UI_TIMEOUT_MS,
       });
@@ -372,12 +366,13 @@ describe("HTML previews", () => {
       await upload(
         page,
         await previewBundle({ ...CHECKOUT, nodes: [CART_NODE, old] }),
-        uiText(messages.uploadDoneUnresolved, { count: 1 }),
+        uiText(pageMessages.needStrings, { count: 1 }),
       );
-      const card = screenCard(page, CHECKOUT.title);
-      await expectCard(card, { revision: 1, strings: 1 });
+      await expectDetails(page, CHECKOUT.title, { version: 1, strings: 1 });
 
-      await chooseCardAction(page, card, messages.viewBindings);
+      await button(await openDetails(page, CHECKOUT.title), pageMessages.panelChoose).click({
+        timeout: UI_TIMEOUT_MS,
+      });
       const dialog = page.getByRole("dialog", {
         name: uiText(messages.bindingsTitle, { name: CHECKOUT.title }),
       });
@@ -388,7 +383,7 @@ describe("HTML previews", () => {
       await button(row, messages.bind).click({ timeout: UI_TIMEOUT_MS });
       await button(row, messages.unbind).waitFor({ timeout: UI_TIMEOUT_MS });
       await button(dialog, messages.close).first().click();
-      await expectCard(card, { revision: 1, strings: 2 });
+      await expectDetails(page, CHECKOUT.title, { version: 1, strings: 2 });
 
       await openContentEditor(page, project, file.sourcePath);
       const { frame } = await openPreview(page, PAY.sourceText);
@@ -409,16 +404,19 @@ describe("HTML previews", () => {
 
       await signInMember(page, owner, "member");
       await openScreenshotsPage(page, project);
-      const card = screenCard(page, CHECKOUT.title);
-      await expectCard(card, { revision: 1, strings: 1 });
-      expect(await button(section(page), messages.uploadButton).count()).toBe(0);
-      expect(await section(page).locator('input[type="file"]').count()).toBe(0);
-      await button(card, messages.actions).click();
+      await expectDetails(page, CHECKOUT.title, { version: 1, strings: 1 });
+      const details = await openDetails(page, CHECKOUT.title);
+      expect(await button(page, pageMessages.uploadButton).count()).toBe(0);
+      expect(await page.locator('input[type="file"]').count()).toBe(0);
+      expect(await button(details, pageMessages.panelReplace).count()).toBe(0);
+      expect(await button(details, pageMessages.panelChange).count()).toBe(0);
+      await button(card(page, CHECKOUT.title), pageMessages.actionsFor, {
+        name: CHECKOUT.title,
+      }).click();
       const item = (message: MessageDescriptor) =>
         page.getByRole("menuitem", { name: uiText(message), exact: true });
-      await item(messages.viewBindings).waitFor({ timeout: UI_TIMEOUT_MS });
-      expect(await item(messages.replace).count()).toBe(0);
-      expect(await item(messages.delete).count()).toBe(0);
+      await item(pageMessages.openDetails).waitFor({ timeout: UI_TIMEOUT_MS });
+      expect(await item(pageMessages.deleteOne).count()).toBe(0);
       await page.keyboard.press("Escape");
 
       const { base, headers } = await openContentEditorWithAuth(page, project, file.sourcePath);

@@ -23,8 +23,8 @@ export const contentEditorLayoutOnboardingMessages = defineMessages({
   },
   pickerDescription: {
     defaultMessage:
-      "Pick a starting layout. You can move any panel later, or come back here from Layout.",
-    id: "l4GaBaVjSf",
+      "Choose a starting layout. You can move any panel later, or come back here from Layout.",
+    id: "3Hv9AYTrH/",
     description:
       "Content editor: text under the title of the first-run card that offers starting layouts",
   },

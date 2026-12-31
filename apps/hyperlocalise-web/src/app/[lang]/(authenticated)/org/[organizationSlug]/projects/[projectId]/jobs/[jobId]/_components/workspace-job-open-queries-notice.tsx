@@ -13,7 +13,7 @@
  * Version 2.0 or later.
  */
 
-import Link from "next/link";
+import { OrgNavLink } from "@/components/app-shell/org-nav-link";
 import { useQuery } from "@tanstack/react-query";
 
 import { buildProjectPath } from "@/components/app-shell/navigation-config";
@@ -47,17 +47,13 @@ export function WorkspaceJobOpenQueriesNotice({
     enabled: targetLocales.length > 0,
     retry: false,
     queryFn: async () => {
-      const totals = await Promise.all(
-        targetLocales.map(async (locale) => {
-          const body = await goSvcClient.issueSheet.list(organizationSlug, projectId, {
-            view: "all_open",
-            locale,
-            limit: 1,
-          });
-          return body.total;
-        }),
-      );
-      return totals.reduce((sum, total) => sum + total, 0);
+      // One request, because a query for all languages is in the list of each.
+      const body = await goSvcClient.issueSheet.list(organizationSlug, projectId, {
+        view: "all_open",
+        locale: [...targetLocales],
+        limit: 1,
+      });
+      return body.total;
     },
   });
 
@@ -71,7 +67,10 @@ export function WorkspaceJobOpenQueriesNotice({
       count={count}
       targetLocales={targetLocales}
       renderQueriesLink={(props) => (
-        <Link href={buildProjectPath(organizationSlug, projectId, "issue-sheet")} {...props} />
+        <OrgNavLink
+          href={buildProjectPath(organizationSlug, projectId, "issue-sheet")}
+          {...props}
+        />
       )}
     />
   );

@@ -15,6 +15,11 @@
 import { defineMessages } from "react-intl";
 
 export const settingsAccessTokenTableMessages = defineMessages({
+  tableLabel: {
+    defaultMessage: "API keys",
+    id: "p/rYcm0nvc",
+    description: "Accessible name of the list of API keys",
+  },
   columnName: {
     defaultMessage: "Name",
     id: "2R03YSFY/i",
@@ -39,10 +44,5 @@ export const settingsAccessTokenTableMessages = defineMessages({
     defaultMessage: "Actions",
     id: "Deowby7c3n",
     description: "Column heading for access token actions",
-  },
-  startsWithPrefix: {
-    defaultMessage: "Starts with {prefix}",
-    id: "UIvzDxY9Tn",
-    description: "Access token prefix shown in the tokens table",
   },
 });

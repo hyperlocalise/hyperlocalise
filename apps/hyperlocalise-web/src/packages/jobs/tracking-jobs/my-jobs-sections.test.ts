@@ -15,6 +15,7 @@ import { describe, expect, it } from "vite-plus/test";
 import {
   buildMyJobsSections,
   classifyMyJob,
+  countActiveJobs,
   groupRelatedJobs,
   myJobRowAction,
   pickDefaultMyJobsTab,
@@ -47,6 +48,12 @@ function fileJob(id: string, locale: string, overrides: Partial<SortableJob> = {
 }
 
 describe("classifyMyJob", () => {
+  it("files a failure that is settled under completed work", () => {
+    const settled = job({ id: "f", status: "failed", failureSettled: true });
+    expect(classifyMyJob(settled, "created", NOW)).toBe("completed");
+    expect(countActiveJobs([settled], NOW)).toBe(0);
+  });
+
   it("puts review and failures in attention on both tabs", () => {
     for (const tab of ["assigned", "created"] as const) {
       expect(classifyMyJob(job({ id: "a", status: "waiting_for_review" }), tab, NOW)).toBe(

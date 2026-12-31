@@ -12,17 +12,25 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
-import { useCallback, useRef } from "react";
+import { useCallback, useMemo, useRef, useState } from "react";
 import { EditorContent, useEditor } from "@tiptap/react";
 import { useIntl } from "react-intl";
 
+import { ImageLightbox } from "@/components/ui/image-lightbox/image-lightbox";
 import { cn } from "@/lib/primitives/cn";
 
+import { addingImagesMessages } from "./adding-images/adding-images.messages";
 import { markdownEditorMessages } from "./markdown-editor.messages";
 import type { ParsedMarkdownMention } from "./mention-links";
+import { useMentionReader } from "./mention-reader";
 import { isMentionClick, useMentionClicks } from "./mentioning/open-mention";
-import { markdownBaseExtensions } from "./showing-markdown/markdown-extensions";
-import { markdownTextStyles } from "./showing-markdown/markdown-styles";
+import { createReaderMentionsExtension } from "./mentioning/reader-mentions";
+import {
+  useImageButtonExtensions,
+  useImageButtons,
+  type OpenedImage,
+} from "./showing-markdown/image-buttons";
+import { imageButtonStyles, markdownTextStyles } from "./showing-markdown/markdown-styles";
 import { useMarkdownValue } from "./showing-markdown/use-markdown-value";
 
 /**
@@ -35,12 +43,15 @@ export function MarkdownContent({
   contentClassName,
   ariaLabel,
   onOpenMention,
+  openImages = false,
 }: {
   value: string;
   className?: string;
   contentClassName?: string;
   ariaLabel?: string;
   onOpenMention?: (mention: ParsedMarkdownMention) => void;
+  /** Opens an image at full size when someone clicks it. */
+  openImages?: boolean;
 }) {
   const intl = useIntl();
   const resolvedAriaLabel =
@@ -51,16 +62,38 @@ export function MarkdownContent({
     onOpenMentionRef.current?.(mention);
   }, []);
   const rootRef = useRef<HTMLDivElement>(null);
+  // Kept while the viewer closes, so that it does not empty on its way out.
+  const [openedImage, setOpenedImage] = useState<OpenedImage | null>(null);
+  const [isImageOpen, setIsImageOpen] = useState(false);
+  const openImage = useCallback((image: OpenedImage) => {
+    setOpenedImage(image);
+    setIsImageOpen(true);
+  }, []);
+  const intlRef = useRef(intl);
+  intlRef.current = intl;
+  const getImageLabel = useCallback(
+    (alt: string) =>
+      alt
+        ? intlRef.current.formatMessage(addingImagesMessages.openNamedImage, { name: alt })
+        : intlRef.current.formatMessage(addingImagesMessages.openImage),
+    [],
+  );
+  const readerId = useMentionReader();
+  const baseExtensions = useImageButtonExtensions(openImages, getImageLabel);
+  const extensions = useMemo(
+    () => [...baseExtensions, createReaderMentionsExtension(readerId)],
+    [baseExtensions, readerId],
+  );
 
   const editor = useEditor({
-    extensions: markdownBaseExtensions,
+    extensions,
     content: value,
     contentType: "markdown",
     editable: false,
     immediatelyRender: false,
     editorProps: {
       attributes: {
-        class: cn(markdownTextStyles, contentClassName),
+        class: cn(markdownTextStyles, openImages && imageButtonStyles, contentClassName),
         "aria-label": resolvedAriaLabel,
       },
       handleClick: (_view, _pos, event) => isMentionClick(event),
@@ -69,6 +102,7 @@ export function MarkdownContent({
 
   useMarkdownValue(editor, value);
   useMentionClicks(rootRef, editor, openMention);
+  useImageButtons(rootRef, editor, openImages ? openImage : null);
 
   if (!editor) {
     return (
@@ -84,6 +118,14 @@ export function MarkdownContent({
   return (
     <div ref={rootRef} className={className}>
       <EditorContent editor={editor} />
+      {openedImage ? (
+        <ImageLightbox
+          imageUrl={openedImage.src}
+          alt={openedImage.alt || intl.formatMessage(addingImagesMessages.image)}
+          open={isImageOpen}
+          onOpenChange={setIsImageOpen}
+        />
+      ) : null}
     </div>
   );
 }
@@ -96,6 +138,7 @@ export function MarkdownPreview({
   emptyMessage,
   variant = "default",
   onOpenMention,
+  openImages,
 }: {
   value: string;
   className?: string;
@@ -103,6 +146,8 @@ export function MarkdownPreview({
   emptyMessage?: string;
   variant?: "default" | "minimal";
   onOpenMention?: (mention: ParsedMarkdownMention) => void;
+  /** Opens an image at full size when someone clicks it. */
+  openImages?: boolean;
 }) {
   const intl = useIntl();
   const resolvedEmptyMessage =
@@ -135,6 +180,7 @@ export function MarkdownPreview({
       )}
       ariaLabel={previewAriaLabel}
       onOpenMention={onOpenMention}
+      openImages={openImages}
     />
   );
 }

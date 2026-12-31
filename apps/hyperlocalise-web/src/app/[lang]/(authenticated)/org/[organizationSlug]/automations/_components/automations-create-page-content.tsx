@@ -12,10 +12,12 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
-import Link from "next/link";
+import { useExternalTmsEnabled } from "@/components/app-shell/store/app-shell-store-context";
+import { OrgNavLink } from "@/components/app-shell/org-nav-link";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useIntl } from "react-intl";
 
+import { usePlanLimit } from "@/components/billing/use-plan-limits";
 import { useFailureNotice } from "@/components/ui/failure-notice";
 import { buildAutomationsPath } from "@/components/app-shell/navigation-config";
 import type { WorkspaceAutomationTemplate } from "@/lib/agents/workspace-automation-templates";
@@ -40,9 +42,9 @@ function renderProductionAutomationLink({
   className,
 }: Parameters<AutomationLinkRenderer>[0]) {
   return (
-    <Link href={href} className={className}>
+    <OrgNavLink href={href} className={className}>
       {children}
-    </Link>
+    </OrgNavLink>
   );
 }
 
@@ -71,6 +73,7 @@ export function AutomationsCreatePageContent({
   });
 
   const failure = useFailureNotice();
+  const offersTms = useExternalTmsEnabled();
 
   const createWorkflow = useMutation({
     onMutate: failure.clear,
@@ -97,8 +100,10 @@ export function AutomationsCreatePageContent({
       organizationSlug={organizationSlug}
       projectId={projectId}
       templates={templates}
+      automationLimit={usePlanLimit(organizationSlug, "automations")}
       assistant={assistant}
       workflowAccess={workflowAccess}
+      offersTms={offersTms}
       // Stays busy after success too, while the canvas opens.
       creatingWorkflow={createWorkflow.isPending || createWorkflow.isSuccess}
       creatingTemplateId={createWorkflow.variables ?? null}

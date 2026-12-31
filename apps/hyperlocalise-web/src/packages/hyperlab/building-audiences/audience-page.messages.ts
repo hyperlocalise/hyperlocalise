@@ -104,9 +104,9 @@ export const audiencePageMessages = defineMessages({
     description: "Keeps the unsaved edit of an audience to save over the newer version",
   },
   impactTitle: {
-    defaultMessage: "Changes to this audience apply to every experiment that uses it",
-    id: "d0R0ehfDPb",
-    description: "Title of the notice above a shared audience in use",
+    defaultMessage: "Changes to this audience apply to every experiment that uses it.",
+    id: "dWaLzODbbj",
+    description: "First sentence of the notice above a shared audience in use",
   },
   impactRunning: {
     defaultMessage:

@@ -60,7 +60,7 @@ describe("ContentEditorDetailsVisualSection with a recording", () => {
     );
     const { rerender } = renderWithContentEditorProviders(section("srt.0002", assets("a")));
     const video = await player();
-    fireEvent.click(screen.getByRole("button", { name: "Source" }));
+    fireEvent.click(screen.getByRole("radio", { name: "Source" }));
 
     rerender(section("srt.0003", null, true));
     expect(await player()).toBe(video);
@@ -70,9 +70,7 @@ describe("ContentEditorDetailsVisualSection with a recording", () => {
     rerender(section("srt.0003", assets("b").toReversed()));
     expect(await player()).toBe(video);
     expect(video.currentTime).toBe(3);
-    expect(screen.getByRole("button", { name: "Source" }).getAttribute("aria-pressed")).toBe(
-      "true",
-    );
+    expect(screen.getByRole("radio", { name: "Source" })).toBeChecked();
     expect(loadVideo).toHaveBeenCalledOnce();
 
     // A string that is in no recording takes the player away.

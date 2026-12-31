@@ -20,11 +20,6 @@ export const projectFileTreeContextMenuMessages = defineMessages({
     id: "H39qrqejUz",
     description: "Accessible name of the actions menu for a project file",
   },
-  openEditorHint: {
-    defaultMessage: "Double-click",
-    id: "qu3fWiM0Mg",
-    description: "Hint next to Open Editor saying double-clicking a file does the same",
-  },
   fileSettings: {
     defaultMessage: "File settings",
     id: "ntcexjWV8U",
@@ -43,8 +38,8 @@ export const projectFileTreeContextMenuMessages = defineMessages({
     description: "Context menu action that asks to confirm, then deletes a project file",
   },
   openEditor: {
-    defaultMessage: "Open Editor",
-    id: "q+l1A/4r0n",
+    defaultMessage: "Open editor",
+    id: "5wHXooUgDo",
     description: "Context menu action to open a project file in the Content Editor",
   },
   translateWithAgent: {

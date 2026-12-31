@@ -15,7 +15,7 @@ import { randomUUID } from "node:crypto";
 import { and, eq, gte, inArray } from "drizzle-orm";
 import type { Page } from "playwright";
 import type { MessageDescriptor } from "react-intl";
-import { describe, expect, it } from "vite-plus/test";
+import { describe, expect, it, vi } from "vite-plus/test";
 
 import { dashboardPageContentMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/dashboard/_components/dashboard-page-content.messages";
 import { overviewPageMessages } from "@/packages/workspace/viewing-overview/overview-page.messages";
@@ -24,6 +24,7 @@ import { overviewStateMessages as messages } from "@/packages/workspace/viewing-
 import { projectDialogMessages } from "@/packages/projects/editing-projects/project-dialog.messages";
 import { projectsPageViewMessages } from "@/packages/projects/tracking-projects/projects-page-view.messages";
 import { chatDockMessages } from "@/components/app-shell/chat-dock/chat-dock.messages";
+import { doneMarkMessages } from "@/components/ui/done-mark.messages";
 import { loadErrorMessages } from "@/components/ui/load-error.messages";
 import { db, schema } from "@/lib/database/client";
 import { WORKSPACE_FEATURE_UNAVAILABLE_REASON } from "@/lib/flags/workos-flag-entities";
@@ -38,6 +39,7 @@ import {
   useE2eBrowser,
   waitForSettledPage,
 } from "../fixtures/browser";
+import { openSecondBrowser } from "../helpers/access-fixture";
 import { seedUploadAutomation } from "../helpers/automation-fixture";
 import {
   editorRow,
@@ -47,21 +49,39 @@ import {
   signInMember,
 } from "../helpers/content-editor-fixture";
 import {
+  addSourceFile,
+  readKeyIds,
+  signInToNewWorkspace,
+  startFileJob,
+  waitForFileJob,
+} from "../helpers/file-job-fixture";
+import {
   provisionNativeProjectFixture,
   type NativeProjectFixture,
 } from "../helpers/issue-sheet-fixture";
 import { expectToast, jobPath, seedJobChain } from "../helpers/job-page-fixture";
 import { addTeammate, switchTo, type Teammate } from "../helpers/job-template-fixture";
-import { createTeam, localIds, setProjectTeam } from "../helpers/library-fixture";
+import { createTeam, localIds, seedGlossary, setProjectTeam } from "../helpers/library-fixture";
 import { requestAs, seedPersonTasks } from "../helpers/person-task-fixture";
-import { pickUploadFile, uploadPickedFile } from "../helpers/project-files";
+import {
+  downloadTranslations,
+  gotoFilesPage,
+  openFilesPage,
+  pickUploadFile,
+  uploadPickedFile,
+} from "../helpers/project-files";
 import { languageName } from "../helpers/project-overview";
+import { BACKGROUND_WORK } from "../helpers/public-api";
 import { addQuery } from "../helpers/query-fixture";
 import { seedTranslateTask } from "../helpers/reporting-fixture";
 import { uiPattern, uiText } from "../helpers/ui-text";
 
 const TEST_TIMEOUT_MS = 240_000;
 const UI_TIMEOUT_MS = 30_000;
+/** For tests in which AI translates files. */
+const AI_TEST_TIMEOUT_MS = 600_000;
+/** Time for the overview to say what changed, with the page opened again for each try. */
+const OVERVIEW_RELOADS = { timeout: 60_000, interval: 2_000 };
 const PAGE_TIMEOUT_MS = 60_000;
 const DAY_MS = 86_400_000;
 const FRENCH = "fr-FR";
@@ -325,6 +345,81 @@ describe("workspace overview", () => {
     TEST_TIMEOUT_MS,
   );
 
+  // @journey home.overview.first-delivery
+  it(
+    "leads a new workspace from its first file to its first delivery, step by step",
+    async () => {
+      const { page, identity, slug, organizationId, userId } = await signInWithWorkspace();
+      const project = await provisionNativeProjectFixture(identity, "First delivery E2E");
+      const sourcePath = "checkout.json";
+      await gotoFilesPage(page, project);
+      await pickUploadFile(page, {
+        name: sourcePath,
+        mimeType: "application/json",
+        content: JSON.stringify({ pay: "Pay now" }),
+      });
+      await uploadPickedFile(page, sourcePath);
+      // The strings come in after the file.
+      const keyIds = await vi.waitFor(async () => {
+        const ids = Object.values(await readKeyIds(project.projectId));
+        expect(ids).toHaveLength(1);
+        return ids;
+      }, BACKGROUND_WORK);
+      const expectNextStep = async (next: GetStartedStepId, done: readonly GetStartedStepId[]) => {
+        await openOverview(page, slug);
+        const steps = ["project", "content", "languageAssets", "job", "teammates", "delivery"];
+        await expectSetup(
+          page,
+          done.length,
+          (steps as GetStartedStepId[]).map((step) => [step, done.includes(step)]),
+        );
+        const current = section(page, messages.setupLabel).locator('[aria-current="step"]');
+        expect(await current.getByRole("heading").allTextContents()).toEqual([
+          uiText(messages[`${next}StepTitle`]),
+        ]);
+        await waitForSettledPage(page);
+      };
+
+      await expectNextStep("languageAssets", ["project", "content"]);
+      await seedGlossary(organizationId);
+      await expectNextStep("job", ["project", "content", "languageAssets"]);
+      await seedTranslateTask(project, {
+        ownerUserId: userId,
+        keyIds,
+        title: "First job",
+      });
+      await seedTranslations(project, FRENCH, { pay: { text: "Payer", status: "approved" } });
+      await expectNextStep("teammates", ["project", "content", "languageAssets", "job"]);
+      await provisionWorkspaceMember(identity, "translator");
+      await expectNextStep("delivery", [
+        "project",
+        "content",
+        "languageAssets",
+        "job",
+        "teammates",
+      ]);
+
+      // The last step leads to Sync. Without one, a file that is downloaded is delivered too.
+      await rowAction(
+        page,
+        uiText(messages.deliveryStepTitle),
+        messages.deliveryStepAction,
+      ).click();
+      await page.waitForURL((url) => url.pathname.endsWith(`/projects/${project.projectId}/sync`), {
+        timeout: PAGE_TIMEOUT_MS,
+      });
+      await openFilesPage(page, project, sourcePath);
+      const { content } = await downloadTranslations(page, sourcePath, FRENCH);
+      expect(JSON.parse(content.toString())).toEqual({ pay: "Payer" });
+
+      // With the last step done, the steps have done their work and leave the page.
+      await openOverview(page, slug);
+      await waitForText(page, openWork(1, 1));
+      expect(await section(page, messages.setupLabel).count()).toBe(0);
+    },
+    TEST_TIMEOUT_MS,
+  );
+
   // @journey home.overview.attention
   it(
     "lists late and failed jobs, and opens each one",
@@ -417,6 +512,150 @@ describe("workspace overview", () => {
       }
     },
     TEST_TIMEOUT_MS,
+  );
+
+  // @journey home.overview.attention > home.overview.attention.dismiss
+  it(
+    "dismisses a failed job for the whole workspace, and brings it back with Undo",
+    async () => {
+      const { page, identity, slug, organizationId, userId } = await signInWithWorkspace();
+      const help = await provisionNativeProjectFixture(identity, "Help E2E");
+      const file = await seedCheckoutFile(help);
+      const [failedId] = await seedJobChain(help, {
+        createdByUserId: userId,
+        keyIds: Object.values(file.keyIds),
+        steps: [{ kind: "agent", status: "failed", title: "Help center translation" }],
+      });
+      // A late task that nobody dismisses keeps the section open for both people.
+      const [overdue] = await seedPersonTasks(help, userId, [
+        { title: "Spring sale review", dueAt: daysFromNow(-2) },
+      ]);
+      const colleague = await addTeammate(identity, organizationId, "admin", {
+        firstName: "Cora",
+        lastName: "Colleague",
+      });
+      const failedTitle = `Help center translation · ${languageName(FRENCH)}`;
+      const overdueTitle = `${overdue!.title} · ${languageName(FRENCH)}`;
+      const dismissButton = (of: Page, action: MessageDescriptor) =>
+        row(of, failedTitle).getByRole("button", {
+          name: uiText(messages.actionLabel, { action: uiText(action), title: failedTitle }),
+          exact: true,
+        });
+      const readDismissedAt = async () => {
+        const [job] = await db
+          .select({
+            dismissedAt: schema.jobs.failureDismissedAt,
+            status: schema.jobs.status,
+          })
+          .from(schema.jobs)
+          .where(eq(schema.jobs.id, failedId!));
+        return job!;
+      };
+      /** Opens the overview and waits until these rows, and no others, ask for attention. */
+      const expectAttention = async (of: Page, titles: readonly string[]) => {
+        await openOverview(of, slug);
+        await vi.waitFor(
+          async () => expect(await rowTitles(of, messages.attentionLabel)).toEqual(titles),
+          { timeout: UI_TIMEOUT_MS, interval: 250 },
+        );
+      };
+
+      const second = await openSecondBrowser(page);
+      try {
+        await switchTo(second.page, colleague);
+        await expectAttention(second.page, [overdueTitle, failedTitle]);
+        await expectAttention(page, [overdueTitle, failedTitle]);
+
+        await dismissButton(page, messages.dismiss).click();
+        await row(page, failedTitle)
+          .getByText(uiText(messages.dismissed), { exact: true })
+          .waitFor({ state: "visible", timeout: UI_TIMEOUT_MS });
+        // The job still failed: only its call for attention is gone.
+        const dismissed = await readDismissedAt();
+        expect(dismissed.dismissedAt).not.toBeNull();
+        expect(dismissed.status).toBe("failed");
+        await expectAttention(second.page, [overdueTitle]);
+
+        await dismissButton(page, doneMarkMessages.undo).click();
+        await dismissButton(page, messages.dismiss).waitFor({
+          state: "visible",
+          timeout: UI_TIMEOUT_MS,
+        });
+        expect((await readDismissedAt()).dismissedAt).toBeNull();
+        await expectAttention(second.page, [overdueTitle, failedTitle]);
+      } finally {
+        await second.close();
+      }
+    },
+    TEST_TIMEOUT_MS,
+  );
+
+  // @journey translate.file > home.overview.attention.settled
+  it(
+    "takes a failed job off the list once later jobs have translated its file into every language",
+    async () => {
+      const page = getE2ePage();
+      const workspace = await signInToNewWorkspace();
+      const slug = workspace.identity.organizationSlug;
+      const file = await addSourceFile(workspace, {
+        strings: { "checkout.pay": "Pay now", "checkout.back": "Back to the cart" },
+        targetLocales: [FRENCH, GERMAN],
+      });
+      const { userId } = await localIds(workspace.identity);
+      const uploaded = await db
+        .select({ versionId: schema.repositorySourceFileVersions.id })
+        .from(schema.repositorySourceFileVersions)
+        .where(eq(schema.repositorySourceFileVersions.storedFileId, file.fileId));
+      expect(uploaded).toHaveLength(1);
+      const failedId = `job_${randomUUID()}`;
+      await insertJobs(db, {
+        values: {
+          id: failedId,
+          organizationId: file.organizationId,
+          projectId: file.projectId,
+          createdByUserId: userId,
+          kind: "translation",
+          status: "failed",
+          createdAt: daysFromNow(-1),
+          updatedAt: daysFromNow(-1),
+          inputPayload: {
+            sourceFileId: file.fileId,
+            fileFormat: file.fileFormat,
+            sourceLocale: file.sourceLocale,
+            targetLocales: file.targetLocales,
+            metadata: { title: "First translation" },
+          },
+        },
+      });
+      await db.insert(schema.translationJobDetails).values({
+        jobId: failedId,
+        type: "file",
+        sourceFileVersionId: uploaded[0]!.versionId,
+      });
+      const failedRow = page.getByRole("listitem", { name: /^First translation · / });
+      const openAndCount = async () => {
+        await openOverview(page, slug);
+        await waitForSettledPage(page);
+        return failedRow.count();
+      };
+      await vi.waitFor(async () => expect(await openAndCount()).toBe(1), OVERVIEW_RELOADS);
+
+      // French alone is not enough: the failed job was for German too.
+      const french = await waitForFileJob(await startFileJob({ ...file, targetLocales: [FRENCH] }));
+      expect(french.status).toBe("succeeded");
+      expect(await openAndCount()).toBe(1);
+
+      const german = await waitForFileJob(await startFileJob({ ...file, targetLocales: [GERMAN] }));
+      expect(german.status).toBe("succeeded");
+      await vi.waitFor(async () => expect(await openAndCount()).toBe(0), OVERVIEW_RELOADS);
+      // The job is not rewritten: its page still says that it failed.
+      const [failed] = await db
+        .select({ status: schema.jobs.status, dismissedAt: schema.jobs.failureDismissedAt })
+        .from(schema.jobs)
+        .where(eq(schema.jobs.id, failedId));
+      expect(failed).toEqual({ status: "failed", dismissedAt: null });
+    },
+    AI_TEST_TIMEOUT_MS,
   );
 
   // @journey home.overview.own

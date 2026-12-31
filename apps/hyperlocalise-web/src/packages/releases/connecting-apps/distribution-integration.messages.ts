@@ -20,11 +20,6 @@ export const distributionIntegrationMessages = defineMessages({
     id: "otxmjBpacg",
     description: "Tab on a distribution page with setup steps for apps",
   },
-  title: {
-    defaultMessage: "Connect your app",
-    id: "4UwZAU53Do",
-    description: "Heading of the integration tab",
-  },
   documentation: {
     defaultMessage: "SDK documentation",
     id: "OCktuUta4F",
@@ -203,8 +198,8 @@ export const distributionIntegrationMessages = defineMessages({
     description: "Badge of the release apps get now",
   },
   previewLocale: {
-    defaultMessage: "Preview locale",
-    id: "z1m0Wf0M1m",
+    defaultMessage: "Preview language",
+    id: "PWYyltXA5U",
     description: "Label of the locale choice for the example files",
   },
   files: {
@@ -223,8 +218,8 @@ export const distributionIntegrationMessages = defineMessages({
     description: "Accessible name of the link that opens a published file",
   },
   noFiles: {
-    defaultMessage: "This locale has no files in the live release.",
-    id: "LriI4vhSiP",
+    defaultMessage: "This language has no files in the live release.",
+    id: "hY6WN6vI4b",
     description: "Shown when a locale has no files",
   },
   behaviour: {
@@ -380,5 +375,10 @@ export const distributionIntegrationMessages = defineMessages({
     defaultMessage: "Its URLs answer 404. Connect your app to another distribution.",
     id: "vcuZPLRFTT",
     description: "Text of the integration tab after a revoke",
+  },
+  title: {
+    defaultMessage: "What your app needs",
+    id: "FJDWu0q/QT",
+    description: "Heading above the public addresses of a distribution",
   },
 });

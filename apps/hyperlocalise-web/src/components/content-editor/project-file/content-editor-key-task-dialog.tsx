@@ -26,6 +26,7 @@ import { LocalesMenu } from "@/components/locale-menu/locales-menu";
 import { useJobModel } from "@/components/model-picker/use-job-model";
 import { JobsIcon } from "@/components/ui/app-icons";
 import { DatePickerButton } from "@/components/ui/date-input";
+import { usePassedDueDay } from "@/components/ui/due-date";
 import { useFailureNotice } from "@/components/ui/failure-notice";
 import { useContentEditorResults } from "@/packages/content-editor/showing-results/use-results";
 import { FormDialog, FormDialogName, FormDialogText } from "@/components/ui/form-dialog";
@@ -40,7 +41,9 @@ import { goSvcErrorMessage } from "@/lib/go-svc/go-svc-error";
 import { useGoSvcClient } from "@/lib/go-svc/use-go-svc-client";
 import { taskCreateErrorMessage } from "@/lib/projects/jobs/task-overlap-error";
 import type { ModelChoice } from "@/lib/providers/shared/model-preferences";
-import { calendarDay, displayTimeZone, endOfCalendarDay } from "@/lib/time-zone/calendar-day";
+import { displayTimeZone, endOfCalendarDay } from "@/lib/time-zone/calendar-day";
+import { FIRST_DUE_DAY } from "@/lib/time-zone/due-urgency";
+import { formatDay } from "@/lib/time-zone/format-timestamp";
 
 import { contentEditorKeyTaskDialogMessages as messages } from "./content-editor-key-task-dialog.messages";
 import { invalidateProjectContentEditorData } from "./use-key-translation-job-refresh";
@@ -103,6 +106,7 @@ export function ContentEditorKeyTaskDialog({
   const [title, setTitle] = useState("");
   const [description, setDescription] = useState("");
   const [dueDate, setDueDate] = useState("");
+  const passedDueDay = usePassedDueDay(dueDate);
   const [locales, setLocales] = useState<string[]>(targetLocales);
   const [jobId, setJobId] = useState("");
   const [pending, setPending] = useState(false);
@@ -158,13 +162,6 @@ export function ContentEditorKeyTaskDialog({
     enabled: open && mode === "existing" && Boolean(goSvcClient),
   });
   const openJobs = openJobsQuery.data ?? [];
-
-  const canSubmit =
-    !pending &&
-    stringIds.length > 0 &&
-    (mode === "existing"
-      ? jobId.length > 0
-      : (isAi || title.trim().length > 0) && locales.length > 0);
 
   async function submit() {
     failure.clear();
@@ -299,19 +296,6 @@ export function ContentEditorKeyTaskDialog({
     />
   );
 
-  /** What is still missing, or how much the task holds. */
-  function footerNote() {
-    if (mode === "new" && !title.trim()) return <FormattedMessage {...messages.needTitle} />;
-    if (mode !== "existing" && locales.length === 0)
-      return <FormattedMessage {...messages.needLanguage} />;
-    return (
-      <FormattedMessage
-        {...(isAi ? messages.stringCount : messages.stringCountHidden)}
-        values={{ count: stringIds.length }}
-      />
-    );
-  }
-
   const chosenJob = openJobs.find((job) => job.id === jobId);
 
   return (
@@ -349,6 +333,7 @@ export function ContentEditorKeyTaskDialog({
         </SegmentedControl>
       }
       errors={[jobModel.error]}
+      warning={mode === "new" ? passedDueDay : undefined}
       failure={failure.notice}
       properties={
         mode === "new" ? (
@@ -357,24 +342,26 @@ export function ContentEditorKeyTaskDialog({
             <DatePickerButton
               label={intl.formatMessage(messages.dueDate)}
               value={dueDate}
-              min={calendarDay(new Date(), timeZone)}
+              min={FIRST_DUE_DAY}
               disabled={pending}
               onValueChange={setDueDate}
               trigger={<PropertyPill icon={<CalendarBlankIcon />} empty={!dueDate} />}
             >
               {dueDate
                 ? intl.formatMessage(messages.dueDateValue, {
-                    date: intl.formatDate(endOfCalendarDay(dueDate, timeZone), {
-                      month: "short",
-                      day: "numeric",
-                    }),
+                    date: formatDay(endOfCalendarDay(dueDate, timeZone), intl),
                   })
                 : intl.formatMessage(messages.noDueDate)}
             </DatePickerButton>
           </>
         ) : null
       }
-      note={footerNote()}
+      note={
+        <FormattedMessage
+          {...(isAi ? messages.stringCount : messages.stringCountHidden)}
+          values={{ count: stringIds.length }}
+        />
+      }
       aiCost={jobModel.cost}
       submitLabel={
         <FormattedMessage
@@ -390,7 +377,13 @@ export function ContentEditorKeyTaskDialog({
           <ListPlusIcon data-icon="inline-start" />
         )
       }
-      submitDisabled={!canSubmit && !pending}
+      submitDisabled={stringIds.length === 0}
+      missing={[
+        mode !== "existing" &&
+          locales.length === 0 &&
+          intl.formatMessage(messages.languageRequired),
+        mode === "existing" && !jobId && intl.formatMessage(messages.taskRequired),
+      ]}
       pending={pending}
       onSubmit={() => void submit()}
     >
@@ -400,6 +393,7 @@ export function ContentEditorKeyTaskDialog({
             label={intl.formatMessage(messages.taskTitle)}
             placeholder={intl.formatMessage(messages.titlePlaceholder)}
             value={title}
+            required={intl.formatMessage(messages.titleRequired)}
             maxLength={256}
             disabled={pending}
             onValueChange={setTitle}

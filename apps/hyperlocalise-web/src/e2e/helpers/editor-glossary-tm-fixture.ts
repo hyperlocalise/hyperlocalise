@@ -46,8 +46,13 @@ const SAVE_PATH = "/files/detail/cat/translations";
 
 type ProjectRef = { organizationId: string; projectId: string };
 
-/** A concept to seed: its primary term and its terms, each with its own status. */
-export type EditorConcept = { primaryTerm: string; terms: SeedConceptTerm[] };
+/** A concept to seed: its primary term, its terms, each with its own status, and what it says. */
+export type EditorConcept = {
+  primaryTerm: string;
+  definition?: string;
+  note?: string;
+  terms: SeedConceptTerm[];
+};
 
 // ---------------------------------------------------------------------------------------------
 // Seeding

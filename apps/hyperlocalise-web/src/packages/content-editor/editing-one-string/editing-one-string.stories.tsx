@@ -126,7 +126,7 @@ type Story = StoryObj<typeof meta>;
 export const Default: Story = {
   play: async ({ canvas, args }) => {
     await expect(canvas.getByText("02 / 48")).toBeVisible();
-    await expect(canvas.getByRole("button", { name: "Previous segment" })).toBeDisabled();
+    await expect(canvas.getByRole("button", { name: "Previous string" })).toBeDisabled();
     await userEvent.click(canvas.getByRole("button", { name: /^Clear/ }));
     await expect(canvas.getByRole("button", { name: /^Approve/ })).toBeDisabled();
     await userEvent.click(canvas.getByRole("button", { name: /^Copy source/ }));

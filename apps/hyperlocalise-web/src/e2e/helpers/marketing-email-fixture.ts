@@ -29,6 +29,9 @@ import type { PipesProviderSlug } from "@/lib/pipes/providers";
 import { e2eUrl, organizationPath } from "../constants";
 import { openPage, waitForSettledPage } from "../fixtures/browser";
 import {
+  addTool,
+  changeToolSettings,
+  tickToolContent,
   chooseFormMenuItem,
   formButton,
   readAutomationRuns,
@@ -205,18 +208,18 @@ export async function createServiceAutomation(
   await page
     .getByPlaceholder(uiText(formMessages.instructionsPlaceholder))
     .fill("Import the emails.");
-  await chooseFormMenuItem(page, uiText(formMessages.addTool), tool);
-  if (list) {
-    await page.getByLabel(list).click({ timeout: UI_TIMEOUT_MS });
-    await page.getByRole("option", { name: item, exact: true }).click({ timeout: UI_TIMEOUT_MS });
-    await page.keyboard.press("Escape");
-  } else {
-    // Some lists name the checkbox after the item only.
-    const checkbox = (name: string) => page.getByRole("checkbox", { name, exact: true });
-    await checkbox(uiText(choosingContentMessages.selectItem, { name: item }))
-      .or(checkbox(item))
-      .click({ timeout: UI_TIMEOUT_MS });
-  }
+  await addTool(page, tool);
+  await changeToolSettings(page, tool, async () => {
+    if (list) {
+      await tickToolContent(page, list, item);
+    } else {
+      // Some lists name the checkbox after the item only.
+      const checkbox = (name: string) => page.getByRole("checkbox", { name, exact: true });
+      await checkbox(uiText(choosingContentMessages.selectItem, { name: item }))
+        .or(checkbox(item))
+        .click({ timeout: UI_TIMEOUT_MS });
+    }
+  });
   await formButton(page, uiText(newPageMessages.createAutomation)).click();
   await page.waitForURL(/\/automations\/[0-9a-f-]{36}$/, { timeout: 60_000 });
   return new URL(page.url()).pathname.split("/").at(-1)!;

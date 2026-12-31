@@ -70,7 +70,10 @@ function IssueRows({ issue }: { issue: MemoryImportIssue }) {
     return <FormattedMessage {...messages.unknownRows} values={{ count: issue.units }} />;
   }
   const listed = issue.rows.slice(0, LISTED_ROWS);
-  const rows = listed.map((row) => intl.formatNumber(row, { useGrouping: false })).join(", ");
+  const rows = intl.formatList(
+    listed.map((row) => intl.formatNumber(row, { useGrouping: false })),
+    { type: "unit" },
+  );
   const more = Math.max(issue.units, issue.rows.length) - listed.length;
   return more > 0 ? (
     <FormattedMessage {...messages.moreRows} values={{ rows, count: more }} />

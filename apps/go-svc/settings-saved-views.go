@@ -77,9 +77,7 @@ func scanSavedView(row pgx.Row) (savedViewRecord, error) {
 		&record.Description, &icon, &state, &createdAt, &updatedAt); err != nil {
 		return record, err
 	}
-	if len(icon) > 0 {
-		record.Icon, _ = decodeProjectIcon(icon)
-	}
+	record.Icon = storedProjectIcon(icon)
 	record.State = json.RawMessage(state)
 	record.CreatedAt = formatTeamTime(createdAt)
 	record.UpdatedAt = formatTeamTime(updatedAt)

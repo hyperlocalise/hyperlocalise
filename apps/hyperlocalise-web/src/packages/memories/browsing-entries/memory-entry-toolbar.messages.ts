@@ -26,13 +26,13 @@ export const memoryEntryToolbarMessages = defineMessages({
     description: "Placeholder for the translation memory entry search field",
   },
   sourceLocaleLabel: {
-    defaultMessage: "Source locale",
-    id: "aa15mSwX4W",
+    defaultMessage: "Source language",
+    id: "8CVDiBpzvZ",
     description: "Label for the source locale filter",
   },
   targetLocaleLabel: {
-    defaultMessage: "Target locale",
-    id: "C4Rv6cR7my",
+    defaultMessage: "Target language",
+    id: "nLdBzEtIjT",
     description: "Label for the target locale filter",
   },
   originLabel: {
@@ -80,16 +80,30 @@ export const memoryEntryToolbarMessages = defineMessages({
     id: "8UVXVLYDSf",
     description: "Sort option for translation memory entry modified time",
   },
+  sortSource: {
+    defaultMessage: "Source",
+    id: "BCfYXKMeo1",
+    description: "Sort option for translation memory entry source text",
+  },
+  sortTranslation: {
+    defaultMessage: "Translation",
+    id: "o56huf4DgA",
+    description: "Sort option for translation memory entry translated text",
+  },
+  sortReview: {
+    defaultMessage: "Review",
+    id: "TXF/C1anrD",
+    description: "Sort option for translation memory entry review state, drafts first",
+  },
+  sortUsed: {
+    defaultMessage: "Used",
+    id: "umg8J+RDu8",
+    description: "Sort option for how many times a translation memory entry was suggested",
+  },
   chipSameAsSource: {
     defaultMessage: "Same as source",
     id: "0yPPbm/1Fr",
     description: "Chip label for the same-as-source cleanup filter",
-  },
-  reviewTabsLabel: {
-    defaultMessage: "Review state",
-    id: "Fmk1xIlDfO",
-    description:
-      "Accessible label for the All, Drafts and Rejected tabs above the translation memory entries",
   },
   reviewTabAll: {
     defaultMessage: "All",
@@ -102,14 +116,19 @@ export const memoryEntryToolbarMessages = defineMessages({
     description: "View that shows approved translation memory entries",
   },
   reviewTabDrafts: {
-    defaultMessage: "Drafts · {count}",
-    id: "VQkHrkX7dY",
+    defaultMessage: "Drafts {count}",
+    id: "obNnmKKqIG",
     description: "Tab that shows draft translation memory entries, with how many there are",
   },
   reviewTabRejected: {
-    defaultMessage: "Rejected · {count}",
-    id: "UUVsiR1kfI",
+    defaultMessage: "Rejected {count}",
+    id: "sHKkweDuDR",
     description: "Tab that shows rejected translation memory entries, with how many there are",
+  },
+  reviewTabArchived: {
+    defaultMessage: "Archived",
+    id: "DX1ptHcY0C",
+    description: "Tab that shows archived translation memory entries, which are never suggested",
   },
   usageLabel: {
     defaultMessage: "Usage",

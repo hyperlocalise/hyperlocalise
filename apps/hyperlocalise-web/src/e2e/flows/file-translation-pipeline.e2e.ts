@@ -19,30 +19,38 @@
  */
 import { randomUUID } from "node:crypto";
 
-import { and, asc, eq } from "drizzle-orm";
+import { and, asc, eq, inArray } from "drizzle-orm";
 import { beforeAll, describe, expect, it, vi } from "vite-plus/test";
 import { parse as parseYaml } from "yaml";
 
+import { nativeJobDetailContentMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/projects/[projectId]/jobs/[jobId]/_components/native-job-detail-content.messages";
 import { db, schema } from "@/lib/database/client";
 import { WORKSPACE_FILE_TRANSLATION_PIPELINE_FLAG } from "@/lib/flags/workos-flag-entities";
+import { jobActionsMessages } from "@/packages/jobs/completing-jobs/job-actions.messages";
+import { jobFailureNoticeMessages } from "@/packages/jobs/following-jobs/job-failure-notice.messages";
 
 import { getE2ePage, useE2eBrowser } from "../fixtures/browser";
 import { aiRequestsWithText, openAiEngine } from "../helpers/ai-provider-fixture";
 import { readBilledUsage } from "../helpers/billing";
+import { waitForDone } from "../helpers/done-mark";
 import {
   addGlossaryTerm,
   addProjectMemory,
   addSourceFile,
   downloadJobOutput,
+  FILE_JOB_WORK,
   type JobWorkspace,
   PIPELINE_RUN,
   readFileJob,
   readRun,
   signInToNewWorkspace,
   startFileJob,
+  translateByHand,
+  updateSourceFile,
   waitForFileJob,
   waitForRun,
 } from "../helpers/file-job-fixture";
+import { openJobPage } from "../helpers/job-page-fixture";
 import {
   CLAUDE_AT_GATEWAY,
   CLAUDE_MODEL,
@@ -51,7 +59,9 @@ import {
   modelsAsked,
   removeLanguageModel,
 } from "../helpers/language-model-fixture";
+import { readPlaywrightDownload } from "../helpers/project-files";
 import { publicApiJson } from "../helpers/public-api";
+import { uiText } from "../helpers/ui-text";
 import {
   invokeFunction,
   loseMessages,
@@ -114,6 +124,31 @@ async function readTranslations(projectId: string, targetLocale: string) {
       ),
     );
   return Object.fromEntries(rows.map(({ key, text }) => [key, text]));
+}
+
+/** The saved translations of these strings, with when and by which job they were last saved. */
+async function readSaved(projectId: string, keys: string[]) {
+  return db
+    .select({
+      key: schema.projectTranslationKeys.key,
+      locale: schema.projectTranslations.targetLocale,
+      text: schema.projectTranslations.text,
+      status: schema.projectTranslations.status,
+      jobId: schema.projectTranslations.sourceJobId,
+      updatedAt: schema.projectTranslations.updatedAt,
+    })
+    .from(schema.projectTranslations)
+    .innerJoin(
+      schema.projectTranslationKeys,
+      eq(schema.projectTranslationKeys.id, schema.projectTranslations.translationKeyId),
+    )
+    .where(
+      and(
+        eq(schema.projectTranslations.projectId, projectId),
+        inArray(schema.projectTranslationKeys.key, keys),
+      ),
+    )
+    .orderBy(asc(schema.projectTranslationKeys.key), asc(schema.projectTranslations.targetLocale));
 }
 
 /** What a job was billed, one line for each usage event. */
@@ -222,6 +257,41 @@ describe("file translation pipeline", () => {
       TEST_TIMEOUT,
     );
 
+    // @journey translate.file.early
+    it(
+      "saves finished strings to the project while other strings still wait",
+      async () => {
+        // The first 40 strings are one chunk. The busy string is in the second, which waits for its
+        // next delivery (see the test of a message that comes back).
+        const strings = {
+          ...numberedStrings(40, (index) => `Early bird ${index}`),
+          ...busyStrings(16),
+        };
+        const file = await addSourceFile(workspace, { strings });
+        const jobId = await startFileJob(file);
+        const early = await vi.waitFor(
+          async () => {
+            const translations = await readTranslations(file.projectId, "fr-FR");
+            expect(Object.keys(translations).length).toBeGreaterThan(0);
+            return translations;
+          },
+          { timeout: 120_000, interval: 250 },
+        );
+        const running = await readFileJob(jobId);
+        expect(running.status).toBe("running");
+        expect(running.runId).toMatch(PIPELINE_RUN);
+        expect(early).not.toHaveProperty("busy");
+
+        expect(await waitForFileJob(jobId)).toMatchObject({ status: "succeeded", lastError: null });
+        expect(await readTranslations(file.projectId, "fr-FR")).toEqual(
+          mockTranslations(strings, "fr-FR"),
+        );
+        expect(await countEvents(jobId, "locale_completed")).toBe(1);
+        expect(await readBilling(jobId)).toEqual(BILLED_ONCE);
+      },
+      TEST_TIMEOUT,
+    );
+
     // @journey translate.file.structure
     it(
       "keeps the structure of a YAML file",
@@ -304,8 +374,8 @@ describe("file translation pipeline", () => {
         expect(job).toMatchObject({ status: "succeeded", lastError: null });
         expect(job.runId).toMatch(PIPELINE_RUN);
 
+        // The job plans nothing for the string that was translated already.
         expect(await readSegments(jobId)).toEqual({
-          saved: { status: "prefilled", origin: "project", attempts: 0 },
           remembered: { status: "prefilled", origin: "memory", attempts: 0 },
           fresh: { status: "accepted", origin: "model", attempts: 1 },
         });
@@ -317,6 +387,129 @@ describe("file translation pipeline", () => {
         expect(await readTranslations(file.projectId, "fr-FR")).toEqual(expected);
         const output = await downloadJobOutput(file.secret, job.outcome, "fr-FR");
         expect(JSON.parse(output.text)).toEqual(expected);
+      },
+      TEST_TIMEOUT,
+    );
+
+    // @journey translate.file.memory
+    it(
+      "translates only the strings a new version adds, and leaves the others as they were",
+      async () => {
+        const id = randomUUID().slice(0, 8);
+        const targetLocales = ["fr-FR", "de-DE"];
+        // More than one chunk, if the job took them on again.
+        const plants = numberedStrings(45, (index) => `Water plant number ${index} ${id}`);
+        const before = {
+          ...plants,
+          term: `Open the workspace ${id}`,
+          turnedDown: `Close the greenhouse ${id}`,
+        };
+        const added = { addedOne: `Pick the beans ${id}`, addedTwo: `Plant the roses ${id}` };
+        const first = await addSourceFile(workspace, { strings: before, targetLocales });
+        const firstJobId = await startFileJob(first);
+        expect(await waitForFileJob(firstJobId)).toMatchObject({ status: "succeeded" });
+
+        // The saved French translation misses this term, which is no reason to translate it again.
+        await addGlossaryTerm(first, "workspace", "espace de travail");
+        await translateByHand(first, "item000", "Arroser la plante", { status: "approved" });
+        await translateByHand(first, "turnedDown", "Fermer la serre", { status: "rejected" });
+        const strings = { ...before, ...added };
+        const file = await updateSourceFile(first, strings);
+        const { turnedDown: _, ...left } = before;
+        const savedBefore = await readSaved(file.projectId, Object.keys(left));
+        expect(savedBefore).toHaveLength(2 * Object.keys(left).length);
+
+        const jobId = await startFileJob(file);
+        const job = await waitForFileJob(jobId);
+        expect(job).toMatchObject({ status: "succeeded", lastError: null });
+        expect(job.runId).toMatch(PIPELINE_RUN);
+        expect(await waitForRun(jobId, "done")).toMatchObject({
+          stringCount: Object.keys(strings).length,
+          chunksTotal: 2,
+          chunksFailed: 0,
+        });
+
+        // Each language has only what it needs: the German translation was not turned down.
+        const planned = await db
+          .select({
+            locale: schema.fileTranslationSegments.locale,
+            key: schema.fileTranslationSegments.key,
+          })
+          .from(schema.fileTranslationSegments)
+          .where(eq(schema.fileTranslationSegments.jobId, jobId));
+        expect(planned.map(({ locale, key }) => `${locale} ${key}`).toSorted()).toEqual([
+          "de-DE addedOne",
+          "de-DE addedTwo",
+          "fr-FR addedOne",
+          "fr-FR addedTwo",
+          "fr-FR turnedDown",
+        ]);
+
+        // One answer for each language from the first job, and none since.
+        for (const text of [plants.item001!, plants.item044!, before.term]) {
+          expect(await answersFor(text), text).toEqual([200, 200]);
+        }
+        expect(await answersFor(before.turnedDown)).toEqual([200, 200, 200]);
+        for (const text of Object.values(added)) {
+          expect(await answersFor(text), text).toEqual([200, 200]);
+        }
+
+        // Nothing was saved again, and the files are complete.
+        expect(await readSaved(file.projectId, Object.keys(left))).toEqual(savedBefore);
+        const expected = {
+          "fr-FR": { ...mockTranslations(strings, "fr-FR"), item000: "Arroser la plante" },
+          "de-DE": mockTranslations(strings, "de-DE"),
+        };
+        for (const [locale, translations] of Object.entries(expected)) {
+          expect(await readTranslations(file.projectId, locale)).toEqual(translations);
+          const output = await downloadJobOutput(file.secret, job.outcome, locale);
+          expect(JSON.parse(output.text)).toEqual(translations);
+        }
+      },
+      TEST_TIMEOUT,
+    );
+
+    // @journey translate.people
+    it(
+      "puts what people do to finished translations while the job runs in its file",
+      async () => {
+        const strings = {
+          edited: "Save your changes",
+          turnedDown: "Print the invoice",
+          fresh: "Sign out",
+        };
+        const file = await addSourceFile(workspace, { strings });
+        await translateByHand(file, "edited", "Enregistrer");
+        await translateByHand(file, "turnedDown", "Imprimer");
+
+        const jobId = await withWorkerPaused(CHUNK, async () => {
+          const id = await startFileJob(file);
+          await waitForRun(id, "translating");
+          await waitForWaitingMessages(CHUNK, 1);
+          await translateByHand(file, "edited", "Enregistrez vos modifications");
+          await translateByHand(file, "turnedDown", "Imprimer", { status: "rejected" });
+          return id;
+        });
+        const job = await waitForFileJob(jobId);
+        expect(job).toMatchObject({ status: "succeeded", lastError: null });
+        expect(job.runId).toMatch(PIPELINE_RUN);
+
+        expect(Object.keys(await readSegments(jobId))).toEqual(["fresh"]);
+        const output = await downloadJobOutput(file.secret, job.outcome, "fr-FR");
+        expect(JSON.parse(output.text)).toEqual({
+          edited: "Enregistrez vos modifications",
+          // Nobody has translated it now, so the file has its source text.
+          turnedDown: "Print the invoice",
+          fresh: "[fr-FR] Sign out",
+        });
+        // The job says that it leaves the string to people.
+        const [completed] = await db
+          .select({ payload: schema.jobEvents.payload })
+          .from(schema.jobEvents)
+          .where(
+            and(eq(schema.jobEvents.jobId, jobId), eq(schema.jobEvents.type, "locale_completed")),
+          );
+        expect(completed!.payload).toMatchObject({ heldCount: 1 });
       },
       TEST_TIMEOUT,
     );
@@ -365,9 +558,141 @@ describe("file translation pipeline", () => {
       TEST_TIMEOUT,
     );
 
+    // @journey translate.file.answer
+    it(
+      "asks again for an answer in the wrong writing system, and never saves one",
+      async () => {
+        const id = randomUUID().slice(0, 8);
+        const once = `Good evening MOCK_AI_STRAY_ONCE once-${id}`;
+        const always = `Good morning MOCK_AI_STRAY always-${id}`;
+        // The other strings keep the failed one a small part of the file, so the job makes a file.
+        const others = numberedStrings(23, (index) => `Close the window number ${index}`);
+        const file = await addSourceFile(workspace, { strings: { ...others, once, always } });
+
+        const jobId = await startFileJob(file);
+        const job = await waitForFileJob(jobId);
+        expect(job.runId).toMatch(PIPELINE_RUN);
+
+        // Both came back with Chinese letters. The model was told, and one answer was then right.
+        expect(await answersFor(once)).toEqual([200, 200]);
+        expect(await answersFor(always)).toEqual([200, 200, 200]);
+        const settled = await db
+          .select({
+            key: schema.fileTranslationSegments.key,
+            status: schema.fileTranslationSegments.status,
+            failureCode: schema.fileTranslationSegments.failureCode,
+          })
+          .from(schema.fileTranslationSegments)
+          .where(
+            and(
+              eq(schema.fileTranslationSegments.jobId, jobId),
+              inArray(schema.fileTranslationSegments.key, ["once", "always"]),
+            ),
+          )
+          .orderBy(asc(schema.fileTranslationSegments.key));
+        expect(settled).toEqual([
+          { key: "always", status: "failed", failureCode: "validation_failed" },
+          { key: "once", status: "accepted", failureCode: null },
+        ]);
+        expect(await readTranslations(file.projectId, "fr-FR")).toEqual(
+          mockTranslations({ ...others, once }, "fr-FR"),
+        );
+      },
+      TEST_TIMEOUT,
+    );
+
+    // @journey translate.incomplete
+    it(
+      "makes a file when a few strings fail, and tries only those again",
+      async () => {
+        const id = randomUUID().slice(0, 8);
+        const others = numberedStrings(24, (index) => `Lock the door number ${index} ${id}`);
+        const broken = `MOCK_AI_FAIL ${id}`;
+        const strings = { ...others, broken };
+        const file = await addSourceFile(workspace, { strings });
+
+        const jobId = await startFileJob(file);
+        const job = await waitForFileJob(jobId);
+        expect(job.status).toBe("succeeded");
+        expect(job.runId).toMatch(PIPELINE_RUN);
+        // The language is not done, so nothing delivers its file by itself.
+        expect(job.outcome.failedLocales).toEqual(["fr-FR"]);
+        expect(job.outcome.outputFiles ?? []).toEqual([]);
+        const filename = "messages-fr-FR.json";
+        expect(job.outcome.incompleteFiles).toEqual([
+          { fileId: expect.any(String), locale: "fr-FR", filename, failedCount: 1, totalCount: 25 },
+        ]);
+
+        // The job's page gives the file, with the source text where the translation is missing.
+        const page = getE2ePage();
+        await openJobPage(page, file.project, jobId);
+        await page
+          .getByText(uiText(jobFailureNoticeMessages.incompleteFilesHint))
+          .waitFor({ state: "visible", timeout: 30_000 });
+        const [download] = await Promise.all([
+          page.waitForEvent("download"),
+          page
+            .getByRole("button", {
+              name: uiText(jobFailureNoticeMessages.downloadIncomplete, { name: filename }),
+            })
+            .click(),
+        ]);
+        expect(download.suggestedFilename()).toBe(filename);
+        const translated = mockTranslations(others, "fr-FR");
+        expect(JSON.parse((await readPlaywrightDownload(download)).toString("utf8"))).toEqual({
+          ...translated,
+          broken,
+        });
+
+        // Someone corrects the string in the project, which the next run reads.
+        await db
+          .update(schema.projects)
+          .set({ sourceTextEditable: true })
+          .where(eq(schema.projects.id, file.projectId));
+        const corrected = `Welcome home ${id}`;
+        await db
+          .update(schema.projectTranslationKeys)
+          .set({
+            sourceText: corrected,
+            normalizedSourceText: corrected.toLowerCase(),
+            importedSourceText: broken,
+          })
+          .where(
+            and(
+              eq(schema.projectTranslationKeys.projectId, file.projectId),
+              eq(schema.projectTranslationKeys.key, "broken"),
+            ),
+          );
+        await page
+          .getByRole("button", { name: uiText(jobActionsMessages.retryLanguages, { count: 1 }) })
+          .first()
+          .click();
+        await waitForDone(page, nativeJobDetailContentMessages.jobQueuedForRetry);
+
+        // The same job now has a complete file.
+        const retried = await vi.waitFor(async () => {
+          const again = await readFileJob(jobId);
+          expect(again.status).toBe("succeeded");
+          expect(again.outcome.outputFiles?.map(({ locale }) => locale)).toEqual(["fr-FR"]);
+          return again;
+        }, FILE_JOB_WORK);
+        expect(retried.outcome.failedLocales ?? []).toEqual([]);
+        expect(retried.outcome.incompleteFiles ?? []).toEqual([]);
+        const output = await downloadJobOutput(file.secret, retried.outcome, "fr-FR");
+        expect(JSON.parse(output.text)).toEqual({ ...translated, broken: `[fr-FR] ${corrected}` });
+
+        // The model was asked once for each text: the strings that were done stayed as they were.
+        expect(await answersFor(corrected)).toEqual([200]);
+        for (const text of [others.item000!, others.item012!, others.item023!]) {
+          expect(await answersFor(text)).toEqual([200]);
+        }
+      },
+      TEST_TIMEOUT,
+    );
+
     // @journey translate.language
     it(
-      "finishes the other languages when one fails, and tries that one again once",
+      "finishes the other languages when one fails, and starts no other job",
       async () => {
         const strings = { broken: "MOCK_AI_FAIL_de-DE", fine: "Sign out" };
         const file = await addSourceFile(workspace, {
@@ -384,18 +709,10 @@ describe("file translation pipeline", () => {
           mockTranslations(strings, "fr-FR"),
         );
 
-        const followUpId = job.outcome.followUpJobId;
-        expect(followUpId).toBeTruthy();
-        const followUp = await waitForFileJob(followUpId!);
-        expect(followUp.runId).toMatch(PIPELINE_RUN);
-        expect(followUp).toMatchObject({
-          status: "failed",
-          outcome: { failedLocales: ["de-DE"] },
-        });
-        // It fails the same way, and no third job follows.
-        expect(followUp.outcome.followUpJobId).toBeUndefined();
+        // The job tried the language again itself.
+        expect(job.outcome.followUpJobId).toBeUndefined();
         await waitForIdleWorker(PREPARE);
-        expect(await db.$count(schema.jobs, eq(schema.jobs.projectId, file.projectId))).toBe(2);
+        expect(await db.$count(schema.jobs, eq(schema.jobs.projectId, file.projectId))).toBe(1);
       },
       TEST_TIMEOUT,
     );
@@ -424,9 +741,9 @@ describe("file translation pipeline", () => {
     it(
       "translates only what is missing when its message comes back after a busy time",
       async () => {
-        // A delivery gives up on a string after 9 requests: 3 tries of the worker, and each is up to
-        // 3 requests of its client. The 10th is in the second delivery.
-        const strings = busyStrings(10);
+        // A delivery gives up on a string after 15 requests: 5 tries of the worker, and each is up to
+        // 3 requests of its client. The 16th is in the second delivery.
+        const strings = busyStrings(16);
         const file = await addSourceFile(workspace, { strings });
         const jobId = await startFileJob(file);
         const job = await waitForFileJob(jobId);
@@ -439,7 +756,7 @@ describe("file translation pipeline", () => {
           chunksFailed: 0,
         });
 
-        expect(await answersFor(strings.busy)).toEqual([...Array<number>(10).fill(429), 200]);
+        expect(await answersFor(strings.busy)).toEqual([...Array<number>(16).fill(429), 200]);
         // The job page says what the job waited for.
         const retries = await db
           .select({ locale: schema.jobEvents.locale, payload: schema.jobEvents.payload })
@@ -487,8 +804,7 @@ describe("file translation pipeline", () => {
         });
         expect(await readTranslations(file.projectId, "fr-FR")).toEqual({});
         await waitForRun(jobId, "failed");
-        // Its one automatic retry, so it does not run on into the next test.
-        expect((await waitForFileJob(job.outcome.followUpJobId!)).status).toBe("failed");
+        expect(job.outcome.followUpJobId).toBeUndefined();
       },
       TEST_TIMEOUT,
     );

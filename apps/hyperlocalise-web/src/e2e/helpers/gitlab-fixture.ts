@@ -34,7 +34,7 @@ import type { EmulatorIdentity } from "./emulator-identity";
 import { provisionNativeProjectFixture, type NativeProjectFixture } from "./issue-sheet-fixture";
 import { gatewayRequests } from "./mock-gateway";
 import { openIntegrations, serviceRow } from "./pipes-fixture";
-import { uiText } from "./ui-text";
+import { optionalName, uiText } from "./ui-text";
 
 /** The test controls of docker/gitlab-mock-e2e/server.mjs, published on the host. */
 const GITLAB_MOCK_URL = process.env.E2E_GITLAB_MOCK_URL ?? "http://localhost:4150";
@@ -63,6 +63,8 @@ export type GitLabMergeRequest = {
 export type GitLabProject = {
   id: number;
   branches: Record<string, string>;
+  /** The message of each branch's last commit. */
+  commitMessages: Record<string, string>;
   mergeRequests: GitLabMergeRequest[];
   hooks: { id: number; url: string; push_events: boolean; tag_push_events: boolean }[];
   /** The push events sent so far, with the status the app answered, or 0 without an answer. */
@@ -193,7 +195,7 @@ export async function connectGitLab(page: Page, identity: EmulatorIdentity, gitl
     .click();
   const form = settings.getByRole("form", { name: uiText(connectionMessages.addConnection) });
   await form
-    .getByRole("textbox", { name: uiText(connectionMessages.nameLabel), exact: true })
+    .getByRole("textbox", { name: optionalName(connectionMessages.nameLabel), exact: true })
     .fill("Storefront repositories");
   await chooseOption(
     form.getByRole("combobox", { name: uiText(connectionMessages.hostLabel) }),

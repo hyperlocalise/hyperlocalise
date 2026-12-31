@@ -60,6 +60,16 @@ export const evalStringsMessages = defineMessages({
     id: "jbGcKdDMQl",
     description: "Button that loads more strings",
   },
+  export: {
+    defaultMessage: "Export as CSV",
+    id: "IuwlR7G31G",
+    description: "Button that saves every string of an eval as a file for spreadsheets",
+  },
+  exportFailed: {
+    defaultMessage: "Couldn't export the strings",
+    id: "r3b9SypkZK",
+    description: "Shown when the file with the strings of an eval wasn't made. The reason follows",
+  },
   source: {
     defaultMessage: "Source",
     id: "IEWkhHjHde",
@@ -69,6 +79,12 @@ export const evalStringsMessages = defineMessages({
     defaultMessage: "Approved translation",
     id: "LiUd1QvtAk",
     description: "Label of the translation that people approved",
+  },
+  referenceFromAI: {
+    defaultMessage: "AI draft, approved without changes. The AI judge didn't see it.",
+    id: "SHuKXcET5Y",
+    description:
+      "Under an approved translation that an AI wrote and nobody changed. The judge doesn't see it, because it would favor the model that wrote it",
   },
   current: {
     defaultMessage: "Current version",
@@ -80,6 +96,12 @@ export const evalStringsMessages = defineMessages({
     defaultMessage: "Broken",
     id: "XEv7egBzAj",
     description: "Marks a translation that lost a placeholder, a tag or a glossary term",
+  },
+  verdict: {
+    defaultMessage: "{kind}: {reason}",
+    id: "s0627bB47g",
+    description:
+      "Under the translation that lost: what the AI judge found wrong with it, such as Terminology, and one sentence that says why",
   },
   noTranslation: {
     defaultMessage: "No translation",

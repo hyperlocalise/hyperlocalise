@@ -12,6 +12,7 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { LoadingRows } from "@/components/ui/loading-shapes";
 import { contentLang } from "@/lib/i18n/content-language";
 import { useNearEndPagination } from "@/packages/content-editor/browsing-strings/near-end-pagination";
 import { useCallback, useEffect, useId, useMemo, useRef, useState, type ReactNode } from "react";
@@ -42,16 +43,23 @@ import {
   DropdownMenuContent,
   DropdownMenuGroup,
   DropdownMenuCheckboxItem,
+  createDropdownMenuController,
 } from "@/components/ui/dropdown-menu";
 import { cn } from "@/lib/primitives/cn";
 import type { ContentEditorSegment } from "@/packages/strings/describing-strings/string-types";
 import { useContentEditorLiveLocales } from "@/packages/content-editor/working-together/live-editing";
 import { ContentEditorPresenceMarker } from "@/packages/content-editor/working-together/presence-marker";
+import { HiddenCharacterMarks } from "@/packages/strings/showing-messages/hidden-character-marks";
 import { MessageText } from "@/packages/strings/showing-messages/message-text";
 import {
   ContentEditorSegmentCheckbox,
   type ContentEditorSegmentCheckHandler,
 } from "@/packages/content-editor/changing-strings/string-checkbox";
+import {
+  ContentEditorRowContextMenu,
+  ContentEditorRowMenuArea,
+  useContentEditorRowMenuSelection,
+} from "@/packages/content-editor/editing-side-by-side/row-context-menu";
 import { multilingualMessages as messages } from "./all-languages.messages";
 import { type CellHighlight } from "./showing-cells/cell-status";
 import { ContentEditorKeyPluralSourceForms } from "@/packages/content-editor/translating-plurals/key-plural-forms";
@@ -79,6 +87,8 @@ const ROW_HEIGHTS = {
 } as const;
 const TWO_LINE_MIN_HEIGHT = 48;
 const PLURAL_LINE_HEIGHT = 22;
+/** One line of a source or a translation at 100%. */
+const TEXT_LINE_HEIGHT = 20;
 const KEY_COLUMN_SHADOW_CLASS_NAME =
   "shadow-[6px_0_8px_-6px_rgb(0_0_0/0.15)] rtl:shadow-[-6px_0_8px_-6px_rgb(0_0_0/0.15)]";
 const DENSITY_STORAGE_KEY = "hl:content-editor:multilingual-density";
@@ -98,14 +108,26 @@ function activeRowSegmentIds(item: SideBySideListItem) {
     : sideBySideListItemSegmentIds(item);
 }
 
-/** A row for a plural's forms: a line each, plus the cell's padding. */
-function pluralRowHeight(forms: number, density: RowDensity) {
-  return forms * PLURAL_LINE_HEIGHT + ROW_HEIGHTS[density].short - PLURAL_LINE_HEIGHT + 8;
+/** What larger text (`textSize` in percent) adds to this many lines. */
+function extraTextHeight(lines: number, textSize: number) {
+  return (TEXT_LINE_HEIGHT * lines * (textSize - 100)) / 100;
 }
 
-function rowHeight(sourceText: string, density: RowDensity) {
+/** A row for a plural's forms: a line each, plus the cell's padding. */
+function pluralRowHeight(forms: number, density: RowDensity, textSize: number) {
+  return (
+    forms * PLURAL_LINE_HEIGHT +
+    ROW_HEIGHTS[density].short -
+    PLURAL_LINE_HEIGHT +
+    8 +
+    extraTextHeight(forms, textSize)
+  );
+}
+
+function rowHeight(sourceText: string, density: RowDensity, textSize: number) {
   const tall = sourceText.length > TALL_SOURCE_LENGTH || sourceText.includes("\n");
-  return ROW_HEIGHTS[density][tall ? "tall" : "short"];
+  const height = ROW_HEIGHTS[density][tall ? "tall" : "short"];
+  return height + extraTextHeight(height >= TWO_LINE_MIN_HEIGHT ? 2 : 1, textSize);
 }
 
 function readStoredDensity(): RowDensity | null {
@@ -130,6 +152,7 @@ export const ContentEditorMultilingualTable = observer(function ContentEditorMul
   segments,
   selectedSegmentId,
   isLoading = false,
+  empty,
   hasMore = false,
   isLoadingMore = false,
   onLoadMore,
@@ -137,8 +160,11 @@ export const ContentEditorMultilingualTable = observer(function ContentEditorMul
   onOpenTranslation,
   checkedSegmentIds,
   showSelection = false,
+  textSize = 100,
   onToggleSegmentChecked,
   onSelectCell,
+  onAddToIssueSheet,
+  onOpenInLanguage,
   notice,
   renderCell,
   renderPluralCell,
@@ -147,6 +173,8 @@ export const ContentEditorMultilingualTable = observer(function ContentEditorMul
   segments: ContentEditorSegment[];
   selectedSegmentId: string;
   isLoading?: boolean;
+  /** Stands in for the strings when there are none, or when a search or filters hide them. */
+  empty?: ReactNode;
   hasMore?: boolean;
   isLoadingMore?: boolean;
   onLoadMore?: () => void;
@@ -155,6 +183,8 @@ export const ContentEditorMultilingualTable = observer(function ContentEditorMul
   /** Ticks whole strings (every language) for the toolbar's bulk actions in Select mode. */
   checkedSegmentIds?: ReadonlySet<string>;
   showSelection?: boolean;
+  /** Size of sources and translations, in percent (the workspace root applies it). */
+  textSize?: number;
   onToggleSegmentChecked?: ContentEditorSegmentCheckHandler;
   /** A translation cell opened for editing: its string, its column's language and the cell. */
   onSelectCell?: (
@@ -162,6 +192,10 @@ export const ContentEditorMultilingualTable = observer(function ContentEditorMul
     locale: string,
     cell: ContentEditorMultilingualOpenCell,
   ) => void;
+  /** Asks about a string, from the menu of its row. */
+  onAddToIssueSheet?: (segmentId: string) => void;
+  /** Leaves this table for the string in one language, from the menu of its row. */
+  onOpenInLanguage?: (segment: ContentEditorSegment, locale: string) => void;
   /** Shown above the table, such as that new strings came in. */
   notice?: ReactNode;
   /** One string in one language, which the app loads. See `ContentEditorMultilingualCell`. */
@@ -175,6 +209,10 @@ export const ContentEditorMultilingualTable = observer(function ContentEditorMul
   const scrollRef = useRef<HTMLDivElement>(null);
   const [localDrafts] = useState(() => new MultilingualDrafts());
   const drafts = providedDrafts ?? localDrafts;
+  const menuSelection = useContentEditorRowMenuSelection();
+  const [rowMenu] = useState(() => createDropdownMenuController<string>());
+  /** The language under the pointer when the menu opened. Null on the key and the source. */
+  const [menuLocale, setMenuLocale] = useState<string | null>(null);
   const [activeCell, setActiveCell] = useState<{ id: string; locale: string } | null>(null);
   // Forms of an Android <plurals> (a key per form) share one row, as in Side by side (HL-1410).
   const items = useMemo(() => groupSideBySidePluralForms(segments), [segments]);
@@ -221,10 +259,10 @@ export const ContentEditorMultilingualTable = observer(function ContentEditorMul
     (index: number) => {
       const item = items[index]!;
       return item.pluralForms
-        ? pluralRowHeight(withOtherLocalePluralForms(item.pluralForms).length, density)
-        : rowHeight(item.segment.sourceText, density);
+        ? pluralRowHeight(withOtherLocalePluralForms(item.pluralForms).length, density, textSize)
+        : rowHeight(item.segment.sourceText, density, textSize);
     },
-    [items, density],
+    [items, density, textSize],
   );
   const getColumnKey = useCallback(
     (index: number) => (index === 0 ? "source" : columns[index]),
@@ -357,7 +395,7 @@ export const ContentEditorMultilingualTable = observer(function ContentEditorMul
                     />
                   }
                 >
-                  <Icon className="size-4" aria-hidden />
+                  <Icon aria-hidden />
                 </TooltipTrigger>
                 <TooltipContent>{intl.formatMessage(message)}</TooltipContent>
               </Tooltip>
@@ -471,13 +509,19 @@ export const ContentEditorMultilingualTable = observer(function ContentEditorMul
               : segment.id === selectedSegmentId;
             // The middle track takes the tallest visible text. The two equal tracks centre
             // it, so single-line rows stay centred and wrapped translations start together.
-            const lines = row.size >= TWO_LINE_MIN_HEIGHT ? 2 : 1;
-            return (
+            const lines = row.size >= TWO_LINE_MIN_HEIGHT + extraTextHeight(2, textSize) ? 2 : 1;
+            const tableRow = (
               <div
                 role="row"
                 aria-rowindex={row.index + 2}
                 key={row.key}
+                onContextMenuCapture={(event) => {
+                  const cell = (event.target as Element).closest<HTMLElement>("[data-locale]");
+                  setMenuLocale(cell?.dataset.locale ?? null);
+                }}
                 className={cn(
+                  // Over the cells, whose own backgrounds would hide an outline of the row.
+                  "after:pointer-events-none after:absolute after:inset-0 after:z-20 after:-outline-offset-2 after:outline-primary/50 [[data-open]>&]:after:outline-2",
                   "group/row absolute start-0 grid grid-cols-1 grid-rows-[1fr_auto_1fr] border-b border-border-faint transition-colors",
                   isSelected ? "bg-accent" : "hover:bg-accent-muted",
                 )}
@@ -544,6 +588,7 @@ export const ContentEditorMultilingualTable = observer(function ContentEditorMul
                     role="cell"
                     aria-colindex={column.index + 2}
                     key={column.key}
+                    data-locale={column.index === 0 ? undefined : columns[column.index]}
                     className={cn(
                       "relative col-start-1 row-span-full grid grid-cols-1 grid-rows-subgrid transition-colors",
                       column.index === 0 && "border-e",
@@ -555,7 +600,8 @@ export const ContentEditorMultilingualTable = observer(function ContentEditorMul
                     {column.index === 0 && pluralForms ? (
                       <ContentEditorKeyPluralSourceForms
                         forms={pluralForms}
-                        className="row-span-full space-y-0.5 self-center px-4 py-2"
+                        // As large as the translations beside it.
+                        className="row-span-full space-y-0.5 self-center px-4 py-2 text-[length:calc(0.875rem*var(--editor-text-scale,1))]"
                       />
                     ) : column.index === 0 ? (
                       <Tooltip whenTruncated>
@@ -565,7 +611,7 @@ export const ContentEditorMultilingualTable = observer(function ContentEditorMul
                               dir="auto"
                               lang={contentLang(segment.sourceLocale)}
                               className={cn(
-                                "row-start-2 min-w-0 self-start whitespace-pre-wrap break-words px-4",
+                                "row-start-2 min-w-0 self-start text-sm whitespace-pre-wrap break-words px-4",
                                 lines === 2 ? "line-clamp-2" : "line-clamp-1",
                               )}
                             />
@@ -574,6 +620,13 @@ export const ContentEditorMultilingualTable = observer(function ContentEditorMul
                           <MessageText
                             text={segment.sourceText}
                             placeholderPatterns={segment.placeholderPatterns}
+                            renderText={(text, _key, matches) => (
+                              <HiddenCharacterMarks
+                                text={text}
+                                locale={segment.sourceLocale}
+                                matches={matches}
+                              />
+                            )}
                           />
                         </TooltipTrigger>
                         <TooltipContent>{segment.sourceText}</TooltipContent>
@@ -631,13 +684,47 @@ export const ContentEditorMultilingualTable = observer(function ContentEditorMul
                 ))}
               </div>
             );
+            return menuSelection ? (
+              <ContentEditorRowMenuArea
+                key={row.key}
+                controller={rowMenu}
+                segmentId={segment.id}
+                onOpen={menuSelection.checkForRowMenu}
+                outline={false}
+              >
+                {tableRow}
+              </ContentEditorRowMenuArea>
+            ) : (
+              tableRow
+            );
           })}
         </div>
-        {items.length === 0 ? (
-          <Box tagName="p" role="status" padding="3u" textSize="small" textTone="subtle">
-            {intl.formatMessage(isLoading ? messages.loading : messages.empty)}
-          </Box>
+        {menuSelection ? (
+          <ContentEditorRowContextMenu
+            controller={rowMenu}
+            selection={menuSelection}
+            row={{
+              findSegment: (segmentId) => segments.find(({ id }) => id === segmentId),
+              pluralFormsOf: (segmentId) =>
+                items.find(({ segment }) => segment.id === segmentId)?.pluralForms,
+              focus: (segmentId) => {
+                const locale = menuLocale ?? visibleLocales[0];
+                if (locale) setActiveCell({ id: segmentId, locale });
+              },
+              isOpen: (segmentId) => segmentId === activeCell?.id,
+              addToIssueSheet: onAddToIssueSheet,
+              cell: {
+                locale: menuLocale,
+                openIn: onOpenInLanguage,
+              },
+            }}
+          />
         ) : null}
+        {items.length > 0 ? null : isLoading ? (
+          <LoadingRows label={intl.formatMessage(messages.loading)} rows={6} density="two-lines" />
+        ) : (
+          empty
+        )}
       </div>
       <Box
         display="flex"

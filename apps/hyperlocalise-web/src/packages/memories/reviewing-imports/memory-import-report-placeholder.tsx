@@ -15,6 +15,9 @@
 import { FormattedMessage, useIntl } from "react-intl";
 
 import { Box } from "@/components/ui/layout/box";
+import { Column } from "@/components/ui/layout/column";
+import { Columns } from "@/components/ui/layout/columns";
+import { Rows } from "@/components/ui/layout/rows";
 import { LoadError } from "@/components/ui/load-error";
 import { Skeleton } from "@/components/ui/skeleton";
 
@@ -42,8 +45,18 @@ export function MemoryImportReportPlaceholder({
         aria-label={intl.formatMessage(messages.loading)}
       >
         <Skeleton height={8} width={48} />
-        <Skeleton height={32} width="full" />
-        <Skeleton height={56} width="full" />
+        <Columns spacing="4u" collapseBelow="large">
+          <Column width="fluid">
+            <Rows spacing="3u">
+              <Skeleton height={16} width="full" />
+              <Skeleton height={20} width="full" />
+              <Skeleton height={56} width="full" />
+            </Rows>
+          </Column>
+          <Column width="19rem">
+            <Skeleton height={56} width="full" />
+          </Column>
+        </Columns>
       </Box>
     );
   }

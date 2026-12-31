@@ -18,7 +18,7 @@ import type { BrowsedFile, FileProgress } from "../browsed-file";
 
 import { fileKindOf } from "@/components/ui/file-kind";
 import { fileKindMessages } from "@/components/ui/file-kind.messages";
-import { formatPercentDone, percentDone } from "@/lib/primitives/percent-done";
+import { formatPercentDone, percentDone, percentOf } from "@/lib/primitives/percent-done";
 
 import { projectFileMarkIcon, type ProjectFileMark } from "./project-files-tree-icons";
 import { projectFilesTreeMessages as messages } from "../project-files-tree.messages";
@@ -72,7 +72,7 @@ export function projectFileTranslatedShare({ phrases, translationProgress }: Fil
  * file with one string and one with nine thousand. Returns null when there is nothing to count.
  */
 export function projectFileWorkLeft(
-  file: BrowsedFile,
+  file: Pick<BrowsedFile, "isHidden">,
   progress: FileProgress | null,
   intl: IntlShape,
 ): ProjectFileStatus | null {
@@ -116,13 +116,55 @@ export function projectFileWorkLeft(
   return { mark: "done", text: intl.formatMessage(messages.approved), detail };
 }
 
+/** How much of a file or folder is translated and approved, in whole percent. */
+export type TreeBar = { translated: number; approved: number };
+
+/** A little that is done still shows. */
+const barPercent = (percent: number) => {
+  const whole = percentDone(percent);
+  return typeof whole === "number" ? whole : 1;
+};
+
+/** The bar of a file, or null when there is nothing to count. */
+export function projectFileBar(
+  file: Pick<BrowsedFile, "isHidden">,
+  progress: FileProgress | null,
+): TreeBar | null {
+  if (file.isHidden || !progress || progress.phrases.total === 0) return null;
+  const translated = projectFileTranslatedShare(progress);
+  const approved =
+    progress.phrases.approved < progress.phrases.total
+      ? Math.min(99, progress.approvalProgress)
+      : 100;
+  return {
+    translated: barPercent(translated),
+    approved: barPercent(Math.min(approved, translated)),
+  };
+}
+
 /** The files under a folder and their work, added up. */
 export type ProjectFolderSummary = {
   files: number;
   counted: number;
   left: number;
   toReview: number;
+  /** The size of the files themselves, however many languages are counted. */
+  strings: number;
+  words: number;
+  /** What the shares are counted in: words, or strings where nobody counted the words. */
+  size: { total: number; translated: number; approved: number };
 };
+
+/** The bar of a folder, or null when there is nothing to count. */
+export function projectFolderBar({ counted, left, toReview, size }: ProjectFolderSummary) {
+  if (counted === 0) return null;
+  const translated = percentOf(size.translated, size.total);
+  const approved = Math.min(translated, percentOf(size.approved, size.total));
+  return {
+    translated: left > 0 ? Math.min(99, barPercent(translated)) : 100,
+    approved: left + toReview > 0 ? Math.min(99, barPercent(approved)) : 100,
+  } satisfies TreeBar;
+}
 
 /** The summary of every folder of the tree, by its path in the tree, which ends in a slash. */
 export function summarizeProjectFolders(
@@ -131,15 +173,30 @@ export function summarizeProjectFolders(
 ) {
   const summaries = new Map<string, ProjectFolderSummary>();
   for (const { file, treePath } of rows) {
-    const phrases = file.isHidden ? undefined : findProjectFileProgress(lookup, file)?.phrases;
+    const progress = file.isHidden ? null : findProjectFileProgress(lookup, file);
+    const phrases = progress?.phrases;
     for (let end = treePath.indexOf("/"); end !== -1; end = treePath.indexOf("/", end + 1)) {
       const folder = treePath.slice(0, end + 1);
-      const summary = summaries.get(folder) ?? { files: 0, counted: 0, left: 0, toReview: 0 };
+      const summary = summaries.get(folder) ?? {
+        files: 0,
+        counted: 0,
+        left: 0,
+        toReview: 0,
+        strings: 0,
+        words: 0,
+        size: { total: 0, translated: 0, approved: 0 },
+      };
       summary.files += 1;
       if (phrases) {
         summary.counted += phrases.total;
         summary.left += phrases.total - phrases.translated;
         summary.toReview += Math.max(0, phrases.translated - phrases.approved);
+        summary.strings += progress?.source?.phrases ?? phrases.total;
+        summary.words += progress?.source?.words ?? progress?.words?.total ?? 0;
+        const size = progress?.words ?? phrases;
+        summary.size.total += size.total;
+        summary.size.translated += size.translated;
+        summary.size.approved += size.approved;
       }
       summaries.set(folder, summary);
     }
@@ -248,17 +305,37 @@ export function projectFolderRowDecoration(
   const name = shortFolderPath(names);
   const { files, work } = summary ? describeProjectFolder(summary, intl) : { files: "", work: "" };
   const text = joined([files, work]);
+  const bar = summary ? projectFolderBar(summary) : null;
+  const columns = [
+    files,
+    "",
+    work,
+    bar ? formatPercentDone(intl, bar.translated) : "",
+    bar && summary ? intl.formatNumber(summary.strings) : "",
+    bar && summary?.words ? intl.formatNumber(summary.words) : "",
+    "",
+  ];
   return {
     text: name,
     title: names.length > 2 ? `${names.join("/")}\n${text}` : text,
+    leadingIcon: layout === "columns" && summary ? folderMarkIcon(summary) : undefined,
     parts: [
       { text: name },
       { text: "" },
-      ...(layout === "columns"
-        ? [files, "", work, "", "", "", ""].map((part) => ({ text: part, color: MUTED_COLOR }))
-        : [{ text, color: MUTED_COLOR }]),
+      ...(layout === "columns" ? columns : [text]).map((part) => ({
+        text: part,
+        color: MUTED_COLOR,
+      })),
     ],
   };
+}
+
+/** The circle of a folder says what its count does: strings are left, wait for review, or are done. */
+function folderMarkIcon({ counted, left, toReview }: ProjectFolderSummary) {
+  if (counted === 0) return undefined;
+  return projectFileMarkIcon(
+    left === counted ? "queued" : left > 0 ? "running" : toReview > 0 ? "waiting" : "done",
+  );
 }
 
 export function projectFileKind(file: BrowsedFile) {

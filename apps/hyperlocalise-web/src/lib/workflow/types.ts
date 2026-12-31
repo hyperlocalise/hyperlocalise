@@ -11,6 +11,7 @@
  * Version 2.0 or later.
  */
 import type { UserNotificationEmailFormat } from "@/lib/database/schema/issue-sheet";
+import type { UxAuditEventData } from "@/lib/ux-audit/types";
 
 export type JobEventData<Kind extends string, Type extends string = string> = {
   kind: Kind;
@@ -200,6 +201,8 @@ export type LocalisationAuditQueue = JobQueue<{
 export type LocalisationDeepAuditQueue = JobQueue<{
   runId: string;
 }>;
+
+export type UxAuditQueue = JobQueue<UxAuditEventData>;
 
 export type EngineSetupQueue = JobQueue<{
   runId: string;

@@ -16,22 +16,18 @@ import { notFound } from "next/navigation";
 import { LocalisationAuditResultPage } from "@/components/marketing/localisation-audit/localisation-audit-result-page";
 import { getIntlShape } from "@/lib/app-i18n/intl";
 import { DEFAULT_APP_LOCALE, normalizeAppLocale } from "@/lib/app-i18n/locales";
+import { getLocalisationAuditForPage } from "@/lib/localisation-audit/cached-report";
 import {
   getCachedLocalisationAuditStanding,
-  listCachedLocalisationAuditRelatedScoreEntries,
+  listCachedLocalisationAuditLeaderboard,
 } from "@/lib/localisation-audit/cached-scores";
 import { isValidDomainSlug } from "@/lib/localisation-audit/domain-slug";
 import { pickRelatedLocalisationAuditScores } from "@/lib/localisation-audit/related-scores";
-import { asPublishedLocalisationAudit } from "@/lib/localisation-audit/report-coverage";
-import {
-  findLocalisationAuditBySlug,
-  isLocalisationAuditRetryable,
-  isLocalisationAuditRerunnable,
-  localisationAuditRerunAvailableAt,
-} from "@/lib/localisation-audit/store";
+import { localisationAuditPageView } from "@/lib/localisation-audit/page-view";
 import { getLocalizedAlternates, localizedOpenGraph } from "@/lib/seo/localized-alternates";
 
 import { getLocalisationAuditResultRouteMetadata } from "../localisation-audit-route-metadata";
+import { readLocalisationAuditAction } from "./actions";
 
 type LocalisationAuditResultRouteProps = {
   params: Promise<{ lang: string; domainSlug: string }>;
@@ -46,12 +42,11 @@ export async function generateMetadata({
     return { title: "Localisation audit | Hyperlocalise" };
   }
 
-  const found = await findLocalisationAuditBySlug(domainSlug);
-  if (!found) {
+  const audit = await getLocalisationAuditForPage(domainSlug);
+  if (!audit) {
     return { title: "Localisation audit | Hyperlocalise" };
   }
 
-  const audit = asPublishedLocalisationAudit(found);
   const intl = getIntlShape(locale);
   const metadata = getLocalisationAuditResultRouteMetadata(intl, {
     domainKey: audit.domainKey,
@@ -86,12 +81,11 @@ export default async function LocalisationAuditResultRoutePage({
     notFound();
   }
 
-  const found = await findLocalisationAuditBySlug(domainSlug);
-  if (!found) {
+  const audit = await getLocalisationAuditForPage(domainSlug);
+  if (!audit) {
     notFound();
   }
 
-  const audit = asPublishedLocalisationAudit(found);
   const publicReport = audit.status === "succeeded";
   const standingPromise =
     audit.status === "succeeded" && audit.score != null
@@ -101,7 +95,7 @@ export default async function LocalisationAuditResultRoutePage({
         }).catch(() => null)
       : Promise.resolve(null);
   const leaderboardPromise = publicReport
-    ? listCachedLocalisationAuditRelatedScoreEntries().catch(() => [])
+    ? listCachedLocalisationAuditLeaderboard().catch(() => [])
     : Promise.resolve([]);
   const [standing, leaderboard] = await Promise.all([standingPromise, leaderboardPromise]);
   const relatedScores =
@@ -120,29 +114,8 @@ export default async function LocalisationAuditResultRoutePage({
       domainSlug={domainSlug}
       standing={standing}
       relatedScores={relatedScores}
-      audit={{
-        id: audit.id,
-        domainKey: audit.domainKey,
-        domainSlug: audit.domainSlug,
-        sourceUrl: audit.sourceUrl,
-        status: audit.status,
-        attemptNumber: audit.attemptNumber,
-        progressStage: audit.progressStage,
-        progressSnapshot:
-          audit.status === "queued" || audit.status === "running"
-            ? (audit.progressSnapshot ?? null)
-            : null,
-        score: audit.score,
-        teaser: audit.teaser,
-        report: publicReport ? audit.report : null,
-        unlocked: publicReport,
-        retryable: isLocalisationAuditRetryable(audit),
-        rerunnable: isLocalisationAuditRerunnable(audit),
-        rerunAvailableAt: localisationAuditRerunAvailableAt(audit)?.toISOString() ?? null,
-        errorCode: audit.errorCode,
-        errorMessage: audit.errorMessage,
-        completedAt: audit.completedAt?.toISOString() ?? null,
-      }}
+      audit={localisationAuditPageView(audit)}
+      readAudit={readLocalisationAuditAction}
     />
   );
 }

@@ -18,6 +18,8 @@ import (
 
 	"github.com/google/uuid"
 	"github.com/hyperlocalise/hyperlocalise/internal/activitylog"
+	"github.com/hyperlocalise/hyperlocalise/internal/objectstore"
+	"github.com/hyperlocalise/hyperlocalise/internal/operations"
 	"github.com/workos/workos-go/v11"
 )
 
@@ -33,6 +35,7 @@ var implementedActivityEventTypes = []string{
 	"member_left",
 	"workspace_updated",
 	"workspace_archived",
+	"activity_log_exported",
 	"personal_access_token_created",
 	"personal_access_token_revoked",
 	"organization_api_key_created",
@@ -87,6 +90,7 @@ var implementedActivityEventTypes = []string{
 	"job_released",
 	"job_accepted",
 	"job_declined",
+	"job_reference_file_opened",
 	"automation_created",
 	"automation_deleted",
 	"automation_run_started",
@@ -115,6 +119,7 @@ var implementedActivityEventTypes = []string{
 	"string_segment_locked",
 	"string_segment_unlocked",
 	"string_segment_commented",
+	"string_segment_comments_deleted",
 	"string_segment_qa_finding_ignored",
 	"string_segment_qa_finding_reopened",
 	"string_segment_qa_error_marked",
@@ -124,6 +129,7 @@ var implementedActivityEventTypes = []string{
 	"webhook_endpoint_updated",
 	"webhook_endpoint_deleted",
 	"webhook_endpoint_secret_rotated",
+	"notification_email_updated",
 	"cdn_destination_created",
 	"cdn_destination_updated",
 	"cdn_destination_deleted",
@@ -162,6 +168,7 @@ var implementedActivityEventTypes = []string{
 	"project_branch_deleted",
 	"project_branch_merged",
 	"project_branch_synced",
+	"translations_reverted",
 	"project_template_created",
 	"project_template_updated",
 	"project_template_deleted",
@@ -178,6 +185,13 @@ var activityLogRanges = map[string]struct{}{
 type activityLogAPI struct {
 	pool       dictionaryPool
 	membership func(context.Context, string) (*workos.UserOrganizationMembership, error)
+	// history says how far back the workspace's plan shows. Nil shows everything.
+	history *activityLogHistory
+	// exports needs all three: who may export, the queue of the worker that writes the file, and
+	// where the file is.
+	exportAllowed func(ctx context.Context, organizationID string) (bool, error)
+	operations    operations.Publisher
+	objects       *objectstore.Registry
 }
 
 type activityLogActor struct {
@@ -227,6 +241,10 @@ func formatActivityLogTime(t time.Time) string {
 
 func (api *activityLogAPI) register(mux *http.ServeMux, verifier SessionVerifier) {
 	registerAuthenticated(mux, verifier, "GET "+orgRoutePrefix+"/activity-logs", http.HandlerFunc(api.serveHTTP))
+	exports := orgRoutePrefix + "/activity-logs/exports"
+	registerAuthenticated(mux, verifier, "GET "+exports, api.exportRoute(api.listExports))
+	registerAuthenticated(mux, verifier, "POST "+exports, api.exportRoute(api.startExport))
+	registerAuthenticated(mux, verifier, "GET "+exports+"/{exportId}/download", api.exportRoute(api.downloadExport))
 }
 
 func (api *activityLogAPI) actor(ctx context.Context, claims AuthClaims, slug string) (activityLogActor, error) {
@@ -280,12 +298,19 @@ type activityLogActorFilter struct {
 	userID       string
 }
 
+// activityEventsNeedingNewerClients break the activity log page of a web app from before they
+// existed. The rest of go-svc can be deployed before the web app, so the list leaves them out unless
+// the client says, with newEventTypes=true, that it can show an event type it has no words for.
+var activityEventsNeedingNewerClients = []string{"job_reference_file_opened", "activity_log_exported"}
+
 type activityLogQuery struct {
 	actor      *activityLogActorFilter
 	cursor     string
 	eventTypes []string
 	limit      int
-	rangeKey   string
+	// newEventTypes is set by a client that can show event types it has no words for.
+	newEventTypes bool
+	rangeKey      string
 	// target, when set, keeps events about one resource: those that target it,
 	// and its <kind>_project_* events, which target the project and name the
 	// resource in payload.resourceId.
@@ -325,6 +350,10 @@ type activityLogListResult struct {
 	ActivityLogs []activityLogListItem  `json:"activityLogs"`
 	Actors       []activityLogActorView `json:"actors"`
 	NextCursor   *string                `json:"nextCursor"`
+	// HistoryDays is how many days back the plan shows. Null when it shows everything.
+	HistoryDays *int `json:"historyDays"`
+	// OlderHidden says that older entries match, which the plan doesn't show.
+	OlderHidden bool `json:"olderHidden"`
 }
 
 func parseActivityLogQuery(values url.Values) (activityLogQuery, error) {
@@ -383,6 +412,7 @@ func parseActivityLogQuery(values url.Values) (activityLogQuery, error) {
 		}
 		query.limit = limit
 	}
+	query.newEventTypes = values.Get("newEventTypes") == "true"
 
 	if raw := strings.TrimSpace(values.Get("range")); raw != "" {
 		if _, ok := activityLogRanges[raw]; !ok {
@@ -558,10 +588,10 @@ func activityLogActorViewFromRow(
 	}
 	if credential != nil {
 		if credential.name != "" {
-			view.CredentialName = stringPtr(credential.name)
+			view.CredentialName = new(credential.name)
 		}
 		if credential.keyPrefix != "" {
-			view.KeyPrefix = stringPtr(credential.keyPrefix)
+			view.KeyPrefix = new(credential.keyPrefix)
 		}
 	}
 	return view
@@ -660,7 +690,14 @@ func (api *activityLogAPI) listEvents(ctx context.Context, actor activityLogActo
 	eventTypes := query.eventTypes
 	if len(eventTypes) == 0 {
 		eventTypes = implementedActivityEventTypes
+		if !query.newEventTypes {
+			eventTypes = slices.DeleteFunc(slices.Clone(eventTypes), func(eventType string) bool {
+				return slices.Contains(activityEventsNeedingNewerClients, eventType)
+			})
+		}
 	}
+
+	window := api.history.window(ctx, actor.organizationID)
 
 	args := []any{actor.organizationID, eventTypes}
 	conditions := []string{
@@ -739,6 +776,7 @@ func (api *activityLogAPI) listEvents(ctx context.Context, actor activityLogActo
 		userEmail         *string
 	}
 	events := make([]eventRow, 0)
+	olderHidden := false
 	for rows.Next() {
 		var row eventRow
 		var payloadRaw []byte
@@ -758,6 +796,10 @@ func (api *activityLogAPI) listEvents(ctx context.Context, actor activityLogActo
 		); err != nil {
 			return nil, 0, err
 		}
+		// Newest first, so everything from here on is older than the plan shows.
+		if olderHidden = window.hides(row.createdAt); olderHidden {
+			break
+		}
 		row.payload = map[string]any{}
 		if len(payloadRaw) > 0 && string(payloadRaw) != "null" {
 			_ = json.Unmarshal(payloadRaw, &row.payload)
@@ -767,8 +809,9 @@ func (api *activityLogAPI) listEvents(ctx context.Context, actor activityLogActo
 	if err := rows.Err(); err != nil {
 		return nil, 0, err
 	}
+	rows.Close()
 
-	actors, err := api.listActors(ctx, actor.organizationID)
+	actors, err := api.listActors(ctx, actor.organizationID, window.since)
 	if err != nil {
 		return nil, 0, err
 	}
@@ -833,15 +876,19 @@ func (api *activityLogAPI) listEvents(ctx context.Context, actor activityLogActo
 		ActivityLogs: activityLogs,
 		Actors:       actors,
 		NextCursor:   nextCursor,
+		HistoryDays:  window.days,
+		OlderHidden:  olderHidden,
 	}, 200, nil
 }
 
-func (api *activityLogAPI) listActors(ctx context.Context, organizationID string) ([]activityLogActorView, error) {
+// listActors returns who did something since the given moment, or ever when it is nil.
+func (api *activityLogAPI) listActors(ctx context.Context, organizationID string, since *time.Time) ([]activityLogActorView, error) {
 	userRows, err := api.pool.Query(ctx, `
         select distinct e.actor_user_id, u.first_name, u.last_name, u.email
         from organization_activity_events e
         inner join users u on u.id = e.actor_user_id
-        where e.organization_id = $1 and e.actor_user_id is not null`, organizationID)
+        where e.organization_id = $1 and e.actor_user_id is not null
+            and ($2::timestamptz is null or e.created_at >= $2)`, organizationID, since)
 	if err != nil {
 		return nil, err
 	}
@@ -869,7 +916,8 @@ func (api *activityLogAPI) listActors(ctx context.Context, organizationID string
 	keyRows, err := api.pool.Query(ctx, `
         select distinct e.actor_credential_id
         from organization_activity_events e
-        where e.organization_id = $1 and e.actor_kind = 'api_key' and e.actor_credential_id is not null`, organizationID)
+        where e.organization_id = $1 and e.actor_kind = 'api_key' and e.actor_credential_id is not null
+            and ($2::timestamptz is null or e.created_at >= $2)`, organizationID, since)
 	if err != nil {
 		return nil, err
 	}
@@ -906,10 +954,10 @@ func (api *activityLogAPI) listActors(ctx context.Context, organizationID string
 		if credential, ok := credentials[credentialID]; ok {
 			if credential.name != "" {
 				view.DisplayName = credential.name
-				view.CredentialName = stringPtr(credential.name)
+				view.CredentialName = new(credential.name)
 			}
 			if credential.keyPrefix != "" {
-				view.KeyPrefix = stringPtr(credential.keyPrefix)
+				view.KeyPrefix = new(credential.keyPrefix)
 			}
 		}
 		actors = append(actors, view)

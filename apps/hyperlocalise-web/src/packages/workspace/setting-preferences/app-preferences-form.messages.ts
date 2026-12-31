@@ -66,8 +66,8 @@ export const preferencesFormMessages = defineMessages({
     description: "Section heading for UI language on preferences",
   },
   languageDescription: {
-    defaultMessage: "Hyperlocalise reloads in the language you pick.",
-    id: "dyjW5dGOVQ",
+    defaultMessage: "Hyperlocalise reloads in the language you choose.",
+    id: "OdjEVlEKyH",
     description: "Helper text under language on preferences",
   },
   timezoneTitle: {
@@ -125,6 +125,23 @@ export const preferencesFormMessages = defineMessages({
     id: "V7Cnf89/eC",
     description: "Live preview of the current time in the selected timezone and clock",
   },
+  weekStartLabel: {
+    defaultMessage: "First day of the week",
+    id: "Wj+YfL6oFN",
+    description: "Label for the select of the day that weeks start on",
+  },
+  weekStartHelp: {
+    defaultMessage:
+      "Used in calendars. Weeks in Reports start on the day you choose, or on Monday if you leave this on Automatic.",
+    id: "YrD/Joi4HX",
+    description: "Description of the first day of the week preference",
+  },
+  weekStartAuto: {
+    defaultMessage: "Automatic ({weekday})",
+    id: "Vm3bBib/8c",
+    description:
+      "Option of the first day of the week: the usual day in the app's language, named in brackets",
+  },
   editorTitle: {
     defaultMessage: "Editor",
     id: "SLXaUALk3O",
@@ -156,15 +173,25 @@ export const preferencesFormMessages = defineMessages({
     description: "Editor row size option with tighter rows",
   },
   oneLineLabel: {
-    defaultMessage: "One line per segment",
-    id: "EBxF/UA5Ch",
+    defaultMessage: "One line per string",
+    id: "HHF3rY6KCN",
     description: "Label for the switch that clips editor rows to one line",
   },
   oneLineDescription: {
     defaultMessage:
       "Long text is cut off with an ellipsis. The selected row always shows it in full.",
-    id: "3wFY4iC3df",
-    description: "Helper text under the one line per segment switch",
+    id: "3AEPtv8LF7",
+    description: "Helper text under the one line per string switch",
+  },
+  textSizeLabel: {
+    defaultMessage: "Text size in the editor",
+    id: "oLe6xSKbAu",
+    description: "Label for how large sources and translations are in the translation editor",
+  },
+  textSizeHelp: {
+    defaultMessage: "How large sources, translations and TM matches are.",
+    id: "tVI4fwKz0z",
+    description: "Description of the text size of the translation editor",
   },
   saving: {
     defaultMessage: "Saving…",

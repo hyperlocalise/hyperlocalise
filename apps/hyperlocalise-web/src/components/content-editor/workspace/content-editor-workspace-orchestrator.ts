@@ -48,6 +48,7 @@ import type {
   ContentEditorWorkspaceState,
 } from "@/packages/strings/describing-strings/string-types";
 import { mapSegmentComments } from "@/components/content-editor/project-file/project-file-content-editor-mapper";
+import { OpenReferenceFileStore } from "@/components/content-editor/reference-files/open-reference-file-store";
 import { ContentEditorPageStore } from "@/components/content-editor/page/content-editor-page-store";
 
 import { resolveCatFileViewCapabilities } from "./content-editor-file-view-capabilities";
@@ -63,7 +64,10 @@ import { ContentEditorPanelLocaleController } from "./controllers/content-editor
 import { ContentEditorSegmentQueryController } from "./controllers/content-editor-segment-query-controller";
 import { ContentEditorQueueStore } from "./store/content-editor-queue-store";
 import type { ContentEditorSegmentDraft } from "./store/content-editor-segment-draft";
-import { ContentEditorSegmentStore } from "./store/content-editor-segment-store";
+import {
+  ContentEditorSegmentStore,
+  type ContentEditorServerCommentsSource,
+} from "./store/content-editor-segment-store";
 import {
   ContentEditorSegmentTargetSync,
   type ContentEditorServerTargetSource,
@@ -180,6 +184,8 @@ export class ContentEditorWorkspaceOrchestrator {
   readonly viewInputs = new ContentEditorWorkspaceViewInputsStore();
   /** The dockable workspace's layout; see {@link ContentEditorLayoutStore}. */
   readonly layout: ContentEditorLayoutStore;
+  /** The job's reference file people have open; see {@link OpenReferenceFileStore}. */
+  readonly referenceFile = new OpenReferenceFileStore();
   /** Tips seen, the layout tour and nudges; see {@link ContentEditorGuidanceStore}. */
   readonly guidance: ContentEditorGuidanceStore = createContentEditorGuidanceStore();
   /** A new translator's first steps; the workspace reports each one as it happens. */
@@ -187,7 +193,6 @@ export class ContentEditorWorkspaceOrchestrator {
   readonly targets = new ContentEditorSegmentTargetSync({
     queue: this.queue,
     segments: this.segments,
-    intelligence: this.intelligenceState,
   });
   readonly ui: ContentEditorWorkspaceUiStore;
   /**
@@ -226,7 +231,10 @@ export class ContentEditorWorkspaceOrchestrator {
     this.layout = new ContentEditorLayoutStore(
       options?.layoutPreset ? fixedContentEditorLayoutDeps(options.layoutPreset) : undefined,
     );
-    this.ui = new ContentEditorWorkspaceUiStore({ layout: this.layout });
+    this.ui = new ContentEditorWorkspaceUiStore({
+      layout: this.layout,
+      showCompactSearch: () => this.showCompactSearch(),
+    });
     this.segmentQueries = new ContentEditorSegmentQueryController(this);
     this.queue.filter = options?.initialQueueFilter ?? "all";
     this.queue.sort = options?.initialQueueSort ?? "file_order";
@@ -332,12 +340,29 @@ export class ContentEditorWorkspaceOrchestrator {
       controller.dispose();
     }
     this.segmentQueries.dispose();
+    this.referenceFile.close();
     this.imageGenerationController.dispose();
   }
 
   /** Reads clean targets from a lazy cache. Returns a function that detaches it. */
   attachServerTargetSource(source: ContentEditorServerTargetSource) {
     return this.targets.attachSource(source);
+  }
+
+  /** Reads comments from a cache instead of copying them. Returns a function that detaches it. */
+  attachServerCommentsSource(source: ContentEditorServerCommentsSource) {
+    const detach = this.segments.attachCommentsSource(source);
+    const unsubscribe = source.subscribe((segmentId) => this.noteCommentsChanged(segmentId));
+    return () => {
+      unsubscribe();
+      detach();
+    };
+  }
+
+  private noteCommentsChanged(segmentId: string) {
+    if (!this.queue.segmentMeta.has(segmentId)) return;
+    this.segments.noteCommentsChanged(segmentId);
+    this.flagNeedsReviewWhenIssuesOpen(segmentId);
   }
 
   get isApproving() {
@@ -415,7 +440,7 @@ export class ContentEditorWorkspaceOrchestrator {
       fileContext: this.fileContext,
       meta,
       draft: this.targetState(segmentId),
-      comments: this.segments.comments.get(segmentId),
+      comments: this.segments.commentsOf(segmentId),
       openIssueCount: this.segments.openIssueCounts.get(segmentId),
       intelligence: this.intelligenceState.bySegment[segmentId],
     });
@@ -522,7 +547,7 @@ export class ContentEditorWorkspaceOrchestrator {
         return workspace.targetState(meta.id)?.status ?? "pending";
       },
       get comments() {
-        return workspace.segments.comments.get(meta.id);
+        return workspace.segments.commentsOf(meta.id);
       },
       get tags() {
         return workspace.getSegmentView(meta.id)?.tags;
@@ -565,7 +590,7 @@ export class ContentEditorWorkspaceOrchestrator {
     const view = composeLazySegmentView(meta, {
       fileContext: () => workspace.fileContext,
       draft: () => workspace.targetState(segmentId),
-      comments: () => workspace.segments.comments.get(segmentId),
+      comments: () => workspace.segments.commentsOf(segmentId),
       openIssueCount: () => workspace.segments.openIssueCounts.get(segmentId),
       intelligence: () => workspace.intelligenceState.bySegment[segmentId],
     });
@@ -656,6 +681,22 @@ export class ContentEditorWorkspaceOrchestrator {
     } else {
       this.layout.openView(view);
     }
+  }
+
+  /**
+   * Shows the search box in the narrow workspace: in its AI tab, or in a sheet over a file
+   * preview, which has no tabs. A wide workspace docks the box, so nothing happens there.
+   */
+  private showCompactSearch() {
+    if (!this.viewInputs.isCompact) {
+      return;
+    }
+    if (this.compactShowsFilePane) {
+      this.viewInputs.setCompactTool("tm");
+      return;
+    }
+    this.viewInputs.setCompactTool(null);
+    this.viewInputs.showCompactPanel("ai");
   }
 
   /** The grid of strings is on screen; it only docks, so narrow workspaces never show it. */
@@ -862,7 +903,8 @@ export class ContentEditorWorkspaceOrchestrator {
       return;
     }
 
-    this.segments.setComments(segmentId, mapSegmentComments(comments));
+    if (this.segments.isCommentsSourceAttached()) this.segments.noteCommentsChanged(segmentId);
+    else this.segments.setComments(segmentId, mapSegmentComments(comments));
     this.flagNeedsReviewWhenIssuesOpen(segmentId);
   }
 
@@ -1161,14 +1203,9 @@ export class ContentEditorWorkspaceOrchestrator {
     }
   }
 
-  beginReview(options?: { includeAi?: boolean; showFormatChecksLoading?: boolean }): number {
+  beginReview(): number {
     this.reviewSequence += 1;
-    if (options?.includeAi) {
-      this.intelligenceState.setGeneratingAiRecommendation(true);
-    }
-    if (options?.showFormatChecksLoading) {
-      this.intelligenceState.setRunningFormatChecks(true);
-    }
+    this.intelligenceState.setRunningFormatChecks(true);
     return this.reviewSequence;
   }
 
@@ -1204,18 +1241,9 @@ export class ContentEditorWorkspaceOrchestrator {
     this.intelligenceState.clearFormatCheckLoading();
   }
 
-  setReviewPhaseLoading(sequence: number, phase: "ai" | "formatChecks", loading: boolean): void {
-    if (!this.isReviewCurrent(sequence)) {
-      return;
-    }
-
-    switch (phase) {
-      case "ai":
-        this.intelligenceState.setGeneratingAiRecommendation(loading);
-        break;
-      case "formatChecks":
-        this.intelligenceState.setRunningFormatChecks(loading);
-        break;
+  completeReview(sequence: number): void {
+    if (this.isReviewCurrent(sequence)) {
+      this.intelligenceState.setRunningFormatChecks(false);
     }
   }
 

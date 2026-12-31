@@ -15,12 +15,12 @@
 import { contentLang } from "@/lib/i18n/content-language";
 import { FormattedMessage } from "react-intl";
 
-import { Badge } from "@/components/ui/badge";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Language } from "@/components/ui/language";
-import { Box } from "@/components/ui/layout/box";
-import { Row } from "@/components/ui/layout/row";
-import { List } from "@/components/ui/list";
+import { Column } from "@/components/ui/layout/column";
+import { Columns } from "@/components/ui/layout/columns";
+import { Rows } from "@/components/ui/layout/rows";
+import { List, ListItem } from "@/components/ui/list";
+import { Section } from "@/components/ui/section";
 import { Text } from "@/components/ui/typography";
 import { MessageText } from "@/packages/strings/showing-messages/message-text";
 
@@ -56,59 +56,51 @@ export function memoryImportSamples(attempt: {
 /** A few entries of the file. */
 export function ImportSamples({ samples }: { samples: readonly MemoryImportSample[] }) {
   return (
-    <Card>
-      <CardHeader>
-        <CardTitle typographyRole="section-title">
-          <FormattedMessage {...messages.sampleEntries} />
-        </CardTitle>
-      </CardHeader>
-      <CardContent>
-        <List variant="divided" frame="outline">
-          {samples.map((sample, index) => (
-            <Box
-              tagName="li"
-              key={`${sample.sourceLocale}-${sample.targetLocale}-${index}`}
-              padding="1.5u"
-              display="flex"
-              flexDirection="column"
-              spacing="0.5u"
-            >
-              <Row spacing="1u" alignY="center" wrap="wrap" constrainChildren={false}>
-                {sample.sourceLocale ? (
-                  <Badge variant="secondary">
-                    <Language locale={sample.sourceLocale} show="code" />
-                  </Badge>
-                ) : null}
-                <Text
-                  tagName="span"
-                  size="small"
-                  tone="content"
-                  dir="auto"
-                  lang={contentLang(sample.sourceLocale)}
-                >
-                  <MessageText text={sample.sourceText} />
-                </Text>
-              </Row>
-              <Row spacing="1u" alignY="center" wrap="wrap" constrainChildren={false}>
-                {sample.targetLocale ? (
-                  <Badge variant="secondary">
-                    <Language locale={sample.targetLocale} show="code" />
-                  </Badge>
-                ) : null}
-                <Text
-                  tagName="span"
-                  size="small"
-                  tone="subtle"
-                  dir="auto"
-                  lang={contentLang(sample.targetLocale)}
-                >
-                  <MessageText text={sample.targetText} />
-                </Text>
-              </Row>
-            </Box>
-          ))}
-        </List>
-      </CardContent>
-    </Card>
+    <Section title={<FormattedMessage {...messages.sampleEntries} />}>
+      <List variant="divided" frame="outline">
+        {samples.map((sample, index) => (
+          <ListItem key={`${sample.sourceLocale}-${sample.targetLocale}-${index}`}>
+            <Rows spacing="0.5u">
+              <SampleLine locale={sample.sourceLocale} text={sample.sourceText} />
+              <SampleLine locale={sample.targetLocale} text={sample.targetText} isTranslation />
+            </Rows>
+          </ListItem>
+        ))}
+      </List>
+    </Section>
+  );
+}
+
+function SampleLine({
+  locale,
+  text,
+  isTranslation = false,
+}: {
+  locale: string;
+  text: string;
+  isTranslation?: boolean;
+}) {
+  return (
+    <Columns spacing="1.5u" alignY="baseline">
+      {locale ? (
+        <Column width="7rem">
+          <Text tagName="span" size="small" tone="subtle">
+            <Language locale={locale} show="code" />
+          </Text>
+        </Column>
+      ) : null}
+      <Column width="fluid">
+        <Text
+          tagName="span"
+          size="small"
+          weight={isTranslation ? "regular" : "medium"}
+          dir="auto"
+          lang={contentLang(locale)}
+          breakBehavior="anywhere"
+        >
+          <MessageText text={text} />
+        </Text>
+      </Column>
+    </Columns>
   );
 }

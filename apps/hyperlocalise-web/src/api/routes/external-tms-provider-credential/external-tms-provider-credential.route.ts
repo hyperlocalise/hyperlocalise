@@ -16,6 +16,7 @@ import { and, eq, gt, isNull } from "drizzle-orm";
 import { Hono, type Context } from "hono";
 import { validator } from "hono/validator";
 
+import { externalTmsMiddleware } from "@/api/auth/external-tms";
 import { workosAuthMiddleware, type AuthVariables } from "@/api/auth/workos";
 import { hasCapability } from "@/api/auth/policy";
 import { env } from "@/lib/env";
@@ -48,6 +49,7 @@ import {
   getActiveOrganizationExternalTmsProviderCredential,
   getOrganizationExternalTmsProviderCredentialSummary,
   listOrganizationExternalTmsProviderCredentialDetails,
+  listSavedExternalTmsProviderKinds,
   mapCrowdinOAuthTokenResponse,
   mapLokaliseOAuthTokenResponse,
   mapPhraseOAuthTokenResponse,
@@ -1409,1136 +1411,1136 @@ async function createLokaliseUserOAuthAuthorization(input: {
 }
 
 export function createExternalTmsProviderCredentialRoutes() {
-  return new Hono<{ Variables: AuthVariables }>()
-    .use("*", workosAuthMiddleware)
-    .get("/", async (c) => {
-      if (!hasCapability(c.var.auth.membership.role, "provider_credentials:read")) {
-        return c.json({ error: "forbidden" }, 403);
-      }
-
-      const organizationId = c.var.auth.organization.localOrganizationId;
-      const [providerCredentials, activeExternalTmsProviderCredential] = await Promise.all([
-        listOrganizationExternalTmsProviderCredentialDetails(organizationId),
-        getActiveOrganizationExternalTmsProviderCredential(organizationId),
-      ]);
-
-      return c.json(
-        {
-          externalTmsProviderCredentials: providerCredentials,
-          activeExternalTmsProviderCredential,
-        },
-        200,
-      );
-    })
-    .post("/crowdin/oauth-app", validateCrowdinOAuthStartBody, async (c) => {
-      try {
-        if (!hasCapability(c.var.auth.membership.role, "provider_credentials:write")) {
+  return (
+    new Hono<{ Variables: AuthVariables }>()
+      .use("*", workosAuthMiddleware)
+      // A workspace whose TMS access was turned off can still see which credentials it saved, and
+      // remove them.
+      .get("/saved", async (c) => {
+        if (!hasCapability(c.var.auth.membership.role, "provider_credentials:read")) {
           return c.json({ error: "forbidden" }, 403);
         }
-        const payload = c.req.valid("json");
-        const organizationId = c.var.auth.organization.localOrganizationId;
-        const oauthClient = getOAuthClientFromPayload(payload);
-        const credentialResult = await withNewIntegrationLimit(
-          {
-            organizationId,
-            providerKind: "crowdin",
-          },
-          (database) =>
-            upsertCrowdinOAuthProviderCredential({
-              organizationId,
-              userId: c.var.auth.user.localUserId,
-              role: c.var.auth.membership.role,
-              displayName: payload.displayName,
-              oauthClient,
-              baseUrl: payload.baseUrl ?? null,
-              db: database,
-            }),
-        );
-        if (!credentialResult.ok) {
-          const limitResponse = integrationLimitErrorResponse(credentialResult.error);
-          return c.json(limitResponse.body, limitResponse.status);
-        }
-
-        const { created, value: providerCredential } = credentialResult.value;
-
-        await enqueueIntegrationConnectedIfCreated({
-          actorUserId: c.var.auth.user.localUserId,
-          connectionId: providerCredential.id,
-          created,
-          integrationKind: "crowdin",
-          organizationId,
-        });
-
-        return c.json(
-          {
-            externalTmsProviderCredential: providerCredential,
-            shouldConnectCrowdinUser: Boolean(oauthClient),
-          },
-          200,
-        );
-      } catch (error) {
-        if (error instanceof Error && error.message === "crowdin_oauth_client_required") {
-          return c.json(oauthClientRequiredErrorResponse("crowdin"), 400);
-        }
-        if (error instanceof Error && error.message === "provider_base_url_invalid") {
-          return c.json(
-            {
-              error: "provider_base_url_invalid",
-              message: "Provider base URL is invalid.",
-            },
-            400,
-          );
-        }
-        throw error;
-      }
-    })
-    .post("/crowdin/pat-setup", validateCrowdinPatSetupBody, async (c) => {
-      try {
-        if (!hasCapability(c.var.auth.membership.role, "provider_credentials:write")) {
-          return c.json({ error: "forbidden" }, 403);
-        }
-        const payload = c.req.valid("json");
-        const organizationId = c.var.auth.organization.localOrganizationId;
-        const credentialResult = await withNewIntegrationLimit(
-          {
-            organizationId,
-            providerKind: "crowdin",
-          },
-          (database) =>
-            upsertCrowdinPatProviderCredential({
-              organizationId,
-              userId: c.var.auth.user.localUserId,
-              role: c.var.auth.membership.role,
-              displayName: payload.displayName,
-              baseUrl: payload.baseUrl ?? null,
-              db: database,
-            }),
-        );
-        if (!credentialResult.ok) {
-          const limitResponse = integrationLimitErrorResponse(credentialResult.error);
-          return c.json(limitResponse.body, limitResponse.status);
-        }
-
-        const { created, value: providerCredential } = credentialResult.value;
-
-        await enqueueIntegrationConnectedIfCreated({
-          actorUserId: c.var.auth.user.localUserId,
-          connectionId: providerCredential.id,
-          created,
-          integrationKind: "crowdin",
-          organizationId,
-        });
-
-        return c.json(
-          {
-            externalTmsProviderCredential: providerCredential,
-            shouldConnectCrowdinUser: true,
-          },
-          200,
-        );
-      } catch (error) {
-        if (error instanceof Error && error.message === "provider_base_url_invalid") {
-          return c.json(
-            {
-              error: "provider_base_url_invalid",
-              message: "Provider base URL is invalid.",
-            },
-            400,
-          );
-        }
-        throw error;
-      }
-    })
-    .post("/phrase/oauth-app", validatePhraseOAuthStartBody, async (c) => {
-      try {
-        if (!hasCapability(c.var.auth.membership.role, "provider_credentials:write")) {
-          return c.json({ error: "forbidden" }, 403);
-        }
-        const payload = c.req.valid("json");
-        const organizationId = c.var.auth.organization.localOrganizationId;
-        const oauthClient = getOAuthClientFromPayload(payload);
-        const credentialResult = await withNewIntegrationLimit(
-          {
-            organizationId,
-            providerKind: "phrase",
-          },
-          (database) =>
-            upsertPhraseOAuthProviderCredential({
-              organizationId,
-              userId: c.var.auth.user.localUserId,
-              role: c.var.auth.membership.role,
-              displayName: payload.displayName,
-              oauthClient,
-              baseUrl: payload.baseUrl ?? null,
-              db: database,
-            }),
-        );
-        if (!credentialResult.ok) {
-          const limitResponse = integrationLimitErrorResponse(credentialResult.error);
-          return c.json(limitResponse.body, limitResponse.status);
-        }
-
-        const { created, value: providerCredential } = credentialResult.value;
-
-        await enqueueIntegrationConnectedIfCreated({
-          actorUserId: c.var.auth.user.localUserId,
-          connectionId: providerCredential.id,
-          created,
-          integrationKind: "phrase",
-          organizationId,
-        });
-
-        return c.json(
-          {
-            externalTmsProviderCredential: providerCredential,
-            shouldConnectPhraseUser: Boolean(oauthClient),
-          },
-          200,
-        );
-      } catch (error) {
-        if (error instanceof Error && error.message === "phrase_oauth_client_required") {
-          return c.json(oauthClientRequiredErrorResponse("phrase"), 400);
-        }
-        if (error instanceof Error && error.message === "provider_base_url_invalid") {
-          return c.json(
-            {
-              error: "provider_base_url_invalid",
-              message: "Provider base URL is invalid.",
-            },
-            400,
-          );
-        }
-        throw error;
-      }
-    })
-    .post("/lokalise/oauth-app", validateLokaliseOAuthStartBody, async (c) => {
-      try {
-        if (!hasCapability(c.var.auth.membership.role, "provider_credentials:write")) {
-          return c.json({ error: "forbidden" }, 403);
-        }
-        const payload = c.req.valid("json");
-        const organizationId = c.var.auth.organization.localOrganizationId;
-        const oauthClient = getOAuthClientFromPayload(payload);
-        const credentialResult = await withNewIntegrationLimit(
-          {
-            organizationId,
-            providerKind: "lokalise",
-          },
-          (database) =>
-            upsertLokaliseOAuthProviderCredential({
-              organizationId,
-              userId: c.var.auth.user.localUserId,
-              role: c.var.auth.membership.role,
-              displayName: payload.displayName,
-              oauthClient,
-              baseUrl: payload.baseUrl ?? null,
-              db: database,
-            }),
-        );
-        if (!credentialResult.ok) {
-          const limitResponse = integrationLimitErrorResponse(credentialResult.error);
-          return c.json(limitResponse.body, limitResponse.status);
-        }
-
-        const { created, value: providerCredential } = credentialResult.value;
-
-        await enqueueIntegrationConnectedIfCreated({
-          actorUserId: c.var.auth.user.localUserId,
-          connectionId: providerCredential.id,
-          created,
-          integrationKind: "lokalise",
-          organizationId,
-        });
-
-        return c.json(
-          {
-            externalTmsProviderCredential: providerCredential,
-            shouldConnectLokaliseUser: Boolean(oauthClient),
-          },
-          200,
-        );
-      } catch (error) {
-        if (error instanceof Error && error.message === "lokalise_oauth_client_required") {
-          return c.json(oauthClientRequiredErrorResponse("lokalise"), 400);
-        }
-        if (error instanceof Error && error.message === "provider_base_url_invalid") {
-          return c.json(
-            {
-              error: "provider_base_url_invalid",
-              message: "Provider base URL is invalid.",
-            },
-            400,
-          );
-        }
-        throw error;
-      }
-    })
-    .get("/crowdin/oauth/callback", async (c) => {
-      const stateParam = c.req.query("state");
-      if (!stateParam) {
-        logger.warn("crowdin user oauth callback missing state");
-        return c.redirect("/dashboard?error=missing_crowdin_oauth_state");
-      }
-
-      const organizationSlug = c.var.auth.organization.slug;
-      if (!organizationSlug) {
-        logger.warn(
-          {
-            organizationId: c.var.auth.organization.localOrganizationId,
-            userId: c.var.auth.user.localUserId,
-          },
-          "crowdin user oauth callback missing organization slug",
-        );
-        return c.redirect("/dashboard?error=organization_slug_missing");
-      }
-
-      logger.info(
-        {
-          organizationId: c.var.auth.organization.localOrganizationId,
-          userId: c.var.auth.user.localUserId,
-          organizationSlug,
-          hasCode: Boolean(c.req.query("code")),
-          hasError: Boolean(c.req.query("error")),
-        },
-        "crowdin user oauth callback received",
-      );
-
-      const now = new Date();
-      const userState = await findActiveCrowdinUserOAuthState(c, stateParam, now);
-
-      const errorParam = c.req.query("error");
-      if (errorParam) {
-        logger.warn(
-          {
-            organizationId: c.var.auth.organization.localOrganizationId,
-            userId: c.var.auth.user.localUserId,
-            organizationSlug,
-            stateFound: Boolean(userState),
-            error: errorParam,
-          },
-          "crowdin user oauth callback returned provider error",
-        );
-        if (userState) {
-          return c.redirect(
-            appendRelativeRedirectParam(
-              normalizeUserOAuthReturnTo(userState.returnTo, organizationSlug),
-              "error",
-              errorParam,
-            ),
-          );
-        }
-        return c.redirect(`/dashboard?error=${encodeURIComponent(errorParam)}`);
-      }
-
-      const code = c.req.query("code");
-      if (!code) {
-        logger.warn(
-          {
-            organizationId: c.var.auth.organization.localOrganizationId,
-            userId: c.var.auth.user.localUserId,
-            organizationSlug,
-            stateFound: Boolean(userState),
-          },
-          "crowdin user oauth callback missing code",
-        );
-        if (userState) {
-          return c.redirect(
-            appendRelativeRedirectParam(
-              normalizeUserOAuthReturnTo(userState.returnTo, organizationSlug),
-              "error",
-              "missing_crowdin_user_oauth_code",
-            ),
-          );
-        }
-        return c.redirect("/dashboard?error=missing_crowdin_oauth_code");
-      }
-
-      if (!userState) {
-        logger.warn(
-          {
-            organizationId: c.var.auth.organization.localOrganizationId,
-            userId: c.var.auth.user.localUserId,
-            organizationSlug,
-          },
-          "crowdin user oauth callback rejected: invalid state",
-        );
-        return c.redirect("/dashboard?error=invalid_crowdin_oauth_state");
-      }
-
-      return handleCrowdinUserOAuthCallback(
-        c,
-        userState,
-        code,
-        organizationSlug,
-        getCrowdinOAuthRedirectUri(c, organizationSlug),
-      );
-    })
-    .get("/phrase/oauth/callback", async (c) => {
-      const stateParam = c.req.query("state");
-      if (!stateParam) {
-        logger.warn("phrase user oauth callback missing state");
-        return c.redirect("/dashboard?error=missing_phrase_oauth_state");
-      }
-
-      const organizationSlug = c.var.auth.organization.slug;
-      if (!organizationSlug) {
-        logger.warn(
-          {
-            organizationId: c.var.auth.organization.localOrganizationId,
-            userId: c.var.auth.user.localUserId,
-          },
-          "phrase user oauth callback missing organization slug",
-        );
-        return c.redirect("/dashboard?error=organization_slug_missing");
-      }
-
-      logger.info(
-        {
-          organizationId: c.var.auth.organization.localOrganizationId,
-          userId: c.var.auth.user.localUserId,
-          organizationSlug,
-          hasCode: Boolean(c.req.query("code")),
-          hasError: Boolean(c.req.query("error")),
-        },
-        "phrase user oauth callback received",
-      );
-
-      const now = new Date();
-      const userState = await findActivePhraseUserOAuthState(c, stateParam, now);
-
-      const errorParam = c.req.query("error");
-      if (errorParam) {
-        logger.warn(
-          {
-            organizationId: c.var.auth.organization.localOrganizationId,
-            userId: c.var.auth.user.localUserId,
-            organizationSlug,
-            stateFound: Boolean(userState),
-            error: errorParam,
-          },
-          "phrase user oauth callback returned provider error",
-        );
-        if (userState) {
-          return c.redirect(
-            appendRelativeRedirectParam(
-              normalizeUserOAuthReturnTo(userState.returnTo, organizationSlug),
-              "error",
-              errorParam,
-            ),
-          );
-        }
-        return c.redirect(`/dashboard?error=${encodeURIComponent(errorParam)}`);
-      }
-
-      const code = c.req.query("code");
-      if (!code) {
-        logger.warn(
-          {
-            organizationId: c.var.auth.organization.localOrganizationId,
-            userId: c.var.auth.user.localUserId,
-            organizationSlug,
-            stateFound: Boolean(userState),
-          },
-          "phrase user oauth callback missing code",
-        );
-        if (userState) {
-          return c.redirect(
-            appendRelativeRedirectParam(
-              normalizeUserOAuthReturnTo(userState.returnTo, organizationSlug),
-              "error",
-              "missing_phrase_user_oauth_code",
-            ),
-          );
-        }
-        return c.redirect("/dashboard?error=missing_phrase_oauth_code");
-      }
-
-      if (!userState) {
-        logger.warn(
-          {
-            organizationId: c.var.auth.organization.localOrganizationId,
-            userId: c.var.auth.user.localUserId,
-            organizationSlug,
-          },
-          "phrase user oauth callback rejected: invalid state",
-        );
-        return c.redirect("/dashboard?error=invalid_phrase_oauth_state");
-      }
-
-      return handlePhraseUserOAuthCallback(
-        c,
-        userState,
-        code,
-        organizationSlug,
-        getPhraseOAuthRedirectUri(c, organizationSlug),
-      );
-    })
-    .get("/lokalise/oauth/callback", async (c) => {
-      const stateParam = c.req.query("state");
-      if (!stateParam) {
-        logger.warn("lokalise user oauth callback missing state");
-        return c.redirect("/dashboard?error=missing_lokalise_oauth_state");
-      }
-
-      const organizationSlug = c.var.auth.organization.slug;
-      if (!organizationSlug) {
-        logger.warn(
-          {
-            organizationId: c.var.auth.organization.localOrganizationId,
-            userId: c.var.auth.user.localUserId,
-          },
-          "lokalise user oauth callback missing organization slug",
-        );
-        return c.redirect("/dashboard?error=organization_slug_missing");
-      }
-
-      logger.info(
-        {
-          organizationId: c.var.auth.organization.localOrganizationId,
-          userId: c.var.auth.user.localUserId,
-          organizationSlug,
-          hasCode: Boolean(c.req.query("code")),
-          hasError: Boolean(c.req.query("error")),
-        },
-        "lokalise user oauth callback received",
-      );
-
-      const now = new Date();
-      const userState = await findActiveLokaliseUserOAuthState(c, stateParam, now);
-
-      const errorParam = c.req.query("error");
-      if (errorParam) {
-        logger.warn(
-          {
-            organizationId: c.var.auth.organization.localOrganizationId,
-            userId: c.var.auth.user.localUserId,
-            organizationSlug,
-            stateFound: Boolean(userState),
-            error: errorParam,
-          },
-          "lokalise user oauth callback returned provider error",
-        );
-        if (userState) {
-          return c.redirect(
-            appendRelativeRedirectParam(
-              normalizeUserOAuthReturnTo(userState.returnTo, organizationSlug),
-              "error",
-              errorParam,
-            ),
-          );
-        }
-        return c.redirect(`/dashboard?error=${encodeURIComponent(errorParam)}`);
-      }
-
-      const code = c.req.query("code");
-      if (!code) {
-        logger.warn(
-          {
-            organizationId: c.var.auth.organization.localOrganizationId,
-            userId: c.var.auth.user.localUserId,
-            organizationSlug,
-            stateFound: Boolean(userState),
-          },
-          "lokalise user oauth callback missing code",
-        );
-        if (userState) {
-          return c.redirect(
-            appendRelativeRedirectParam(
-              normalizeUserOAuthReturnTo(userState.returnTo, organizationSlug),
-              "error",
-              "missing_lokalise_user_oauth_code",
-            ),
-          );
-        }
-        return c.redirect("/dashboard?error=missing_lokalise_oauth_code");
-      }
-
-      if (!userState) {
-        logger.warn(
-          {
-            organizationId: c.var.auth.organization.localOrganizationId,
-            userId: c.var.auth.user.localUserId,
-            organizationSlug,
-          },
-          "lokalise user oauth callback rejected: invalid state",
-        );
-        return c.redirect("/dashboard?error=invalid_lokalise_oauth_state");
-      }
-
-      return handleLokaliseUserOAuthCallback(c, userState, code, organizationSlug);
-    })
-    .get("/user-connect-cta", async (c) => {
-      if (!hasCapability(c.var.auth.membership.role, "jobs:read")) {
-        return c.json({ error: "forbidden" }, 403);
-      }
-
-      const cta = await getTmsUserConnectCtaState({
-        organizationId: c.var.auth.organization.localOrganizationId,
-        userId: c.var.auth.user.localUserId,
-      });
-
-      logger.info(
-        {
-          organizationId: c.var.auth.organization.localOrganizationId,
-          userId: c.var.auth.user.localUserId,
-          showConnectCta: cta.showConnectCta,
-        },
-        "tms user connect cta route resolved",
-      );
-
-      return c.json({ connectCta: cta }, 200);
-    })
-    .get("/crowdin/user-connection", async (c) => {
-      if (!hasCapability(c.var.auth.membership.role, "jobs:read")) {
-        return c.json({ error: "forbidden" }, 403);
-      }
-
-      const credential = await getActiveOrganizationExternalTmsProviderCredentialRow(
-        c.var.auth.organization.localOrganizationId,
-      );
-      const hasCrowdinIntegration =
-        credential?.providerKind === "crowdin" && crowdinUsesPerUserAuth(credential.authMode);
-      const connection = hasCrowdinIntegration
-        ? await crowdinAuth.getUserConnectionSummary({
-            organizationId: c.var.auth.organization.localOrganizationId,
-            userId: c.var.auth.user.localUserId,
-          })
-        : null;
-
-      logger.info(
-        {
-          organizationId: c.var.auth.organization.localOrganizationId,
-          userId: c.var.auth.user.localUserId,
-          providerCredentialId: credential?.id ?? null,
-          hasCrowdinIntegration,
-          connectionId: connection?.id ?? null,
-          shouldConnectCrowdinUser: hasCrowdinIntegration && !connection,
-        },
-        "crowdin user connection route resolved",
-      );
-
-      return c.json(
-        {
-          hasCrowdinIntegration,
-          crowdinUserConnection: connection,
-          shouldConnectCrowdinUser: hasCrowdinIntegration && !connection,
-        },
-        200,
-      );
-    })
-    .get("/phrase/user-connection", async (c) => {
-      if (!hasCapability(c.var.auth.membership.role, "jobs:read")) {
-        return c.json({ error: "forbidden" }, 403);
-      }
-
-      const credential = await getActiveOrganizationExternalTmsProviderCredentialRow(
-        c.var.auth.organization.localOrganizationId,
-      );
-      const hasPhraseIntegration =
-        credential?.providerKind === "phrase" && credential.authMode === OAUTH_AUTH_MODE;
-      const connection = hasPhraseIntegration
-        ? await getPhraseUserConnectionSummary({
-            organizationId: c.var.auth.organization.localOrganizationId,
-            userId: c.var.auth.user.localUserId,
-          })
-        : null;
-
-      logger.info(
-        {
-          organizationId: c.var.auth.organization.localOrganizationId,
-          userId: c.var.auth.user.localUserId,
-          providerCredentialId: credential?.id ?? null,
-          hasPhraseIntegration,
-          connectionId: connection?.id ?? null,
-          shouldConnectPhraseUser: hasPhraseIntegration && !connection,
-        },
-        "phrase user connection route resolved",
-      );
-
-      return c.json(
-        {
-          hasPhraseIntegration,
-          phraseUserConnection: connection,
-          shouldConnectPhraseUser: hasPhraseIntegration && !connection,
-        },
-        200,
-      );
-    })
-    .get("/lokalise/user-connection", async (c) => {
-      if (!hasCapability(c.var.auth.membership.role, "jobs:read")) {
-        return c.json({ error: "forbidden" }, 403);
-      }
-
-      const credential = await getActiveOrganizationExternalTmsProviderCredentialRow(
-        c.var.auth.organization.localOrganizationId,
-      );
-      const hasLokaliseIntegration =
-        credential?.providerKind === "lokalise" && credential.authMode === OAUTH_AUTH_MODE;
-      const connection = hasLokaliseIntegration
-        ? await lokaliseAuth.getUserConnectionSummary({
-            organizationId: c.var.auth.organization.localOrganizationId,
-            userId: c.var.auth.user.localUserId,
-          })
-        : null;
-
-      logger.info(
-        {
-          organizationId: c.var.auth.organization.localOrganizationId,
-          userId: c.var.auth.user.localUserId,
-          providerCredentialId: credential?.id ?? null,
-          hasLokaliseIntegration,
-          connectionId: connection?.id ?? null,
-          shouldConnectLokaliseUser: hasLokaliseIntegration && !connection,
-        },
-        "lokalise user connection route resolved",
-      );
-
-      return c.json(
-        {
-          hasLokaliseIntegration,
-          lokaliseUserConnection: connection,
-          shouldConnectLokaliseUser: hasLokaliseIntegration && !connection,
-        },
-        200,
-      );
-    })
-    .post("/crowdin/user/oauth/start", validateCrowdinUserOAuthStartBody, async (c) => {
-      if (!hasCapability(c.var.auth.membership.role, "jobs:read")) {
-        return c.json({ error: "forbidden" }, 403);
-      }
-
-      const organizationSlug = c.var.auth.organization.slug;
-      if (!organizationSlug) {
-        return c.json({ error: "organization_slug_missing" }, 400);
-      }
-
-      const credential = await getActiveOrganizationExternalTmsProviderCredentialRow(
-        c.var.auth.organization.localOrganizationId,
-      );
-      if (credential?.providerKind !== "crowdin" || credential.authMode !== OAUTH_AUTH_MODE) {
-        return c.json(
-          {
-            error: "crowdin_integration_not_connected",
-            message: "Crowdin must be connected before users can link their accounts.",
-          },
-          404,
-        );
-      }
-
-      const payload = c.req.valid("json");
-      logger.info(
-        {
-          organizationId: c.var.auth.organization.localOrganizationId,
-          userId: c.var.auth.user.localUserId,
-          providerCredentialId: credential.id,
-          organizationSlug,
-        },
-        "crowdin user oauth start requested",
-      );
-      return c.json(
-        await createCrowdinUserOAuthAuthorization({
-          c,
-          credential,
-          organizationSlug,
-          returnTo: payload.returnTo,
-        }),
-        200,
-      );
-    })
-    .post("/crowdin/user/pat", validateCrowdinUserPatBody, async (c) => {
-      if (!hasCapability(c.var.auth.membership.role, "jobs:read")) {
-        return c.json({ error: "forbidden" }, 403);
-      }
-
-      const credential = await getActiveOrganizationExternalTmsProviderCredentialRow(
-        c.var.auth.organization.localOrganizationId,
-      );
-      if (!credential || credential.providerKind !== "crowdin") {
-        logger.warn(
-          {
-            organizationId: c.var.auth.organization.localOrganizationId,
-            userId: c.var.auth.user.localUserId,
-            providerKind: credential?.providerKind ?? null,
-            credentialAuthMode: credential?.authMode ?? null,
-            credentialFound: Boolean(credential),
-          },
-          "crowdin user pat link rejected: integration unavailable",
-        );
-        return c.json(
-          {
-            error: "crowdin_integration_not_connected",
-            message: "Crowdin personal access token mode is not enabled for this workspace.",
-          },
-          404,
-        );
-      }
-
-      if (credential.authMode === API_TOKEN_AUTH_MODE) {
-        logger.warn(
-          {
-            organizationId: c.var.auth.organization.localOrganizationId,
-            userId: c.var.auth.user.localUserId,
-            providerCredentialId: credential.id,
-            credentialAuthMode: credential.authMode,
-          },
-          "crowdin user pat link rejected: legacy api_token mode",
-        );
-        return c.json(
-          {
-            error: "crowdin_legacy_api_token_mode",
-            message:
-              "This workspace still uses legacy shared Crowdin API token mode. Re-save Crowdin in Integrations using Personal access token mode, then connect again.",
-          },
-          409,
-        );
-      }
-
-      if (credential.authMode !== PAT_AUTH_MODE) {
-        logger.warn(
-          {
-            organizationId: c.var.auth.organization.localOrganizationId,
-            userId: c.var.auth.user.localUserId,
-            providerCredentialId: credential.id,
-            credentialAuthMode: credential.authMode,
-          },
-          "crowdin user pat link rejected: oauth mode active",
-        );
-        return c.json(
-          {
-            error: "crowdin_oauth_mode_active",
-            message:
-              "This workspace uses Crowdin OAuth. Connect your account with the OAuth flow instead of a personal access token.",
-          },
-          409,
-        );
-      }
-
-      const payload = c.req.valid("json");
-      const personalAccessToken = payload.personalAccessToken.trim();
-      if (!personalAccessToken) {
-        return c.json({ error: "invalid_crowdin_user_pat_payload" }, 400);
-      }
-
-      logger.info(
-        {
-          organizationId: c.var.auth.organization.localOrganizationId,
-          userId: c.var.auth.user.localUserId,
-          providerCredentialId: credential.id,
-          ...buildTmsUserPatLinkLogContext({
-            credentialAuthMode: credential.authMode,
-            credentialBaseUrl: credential.baseUrl,
-            personalAccessTokenLength: personalAccessToken.length,
-          }),
-        },
-        "crowdin user pat link requested",
-      );
-
-      return completeCrowdinUserPatLink(c, {
-        personalAccessToken,
-        credential,
-      });
-    })
-    .post("/phrase/user/oauth/start", validatePhraseUserOAuthStartBody, async (c) => {
-      if (!hasCapability(c.var.auth.membership.role, "jobs:read")) {
-        return c.json({ error: "forbidden" }, 403);
-      }
-
-      const organizationSlug = c.var.auth.organization.slug;
-      if (!organizationSlug) {
-        return c.json({ error: "organization_slug_missing" }, 400);
-      }
-
-      const credential = await getActiveOrganizationExternalTmsProviderCredentialRow(
-        c.var.auth.organization.localOrganizationId,
-      );
-      if (credential?.providerKind !== "phrase" || credential.authMode !== OAUTH_AUTH_MODE) {
-        return c.json(
-          {
-            error: "phrase_integration_not_connected",
-            message: "Phrase must be connected before users can link their accounts.",
-          },
-          404,
-        );
-      }
-
-      const payload = c.req.valid("json");
-      logger.info(
-        {
-          organizationId: c.var.auth.organization.localOrganizationId,
-          userId: c.var.auth.user.localUserId,
-          providerCredentialId: credential.id,
-          organizationSlug,
-        },
-        "phrase user oauth start requested",
-      );
-      return c.json(
-        await createPhraseUserOAuthAuthorization({
-          c,
-          credential,
-          organizationSlug,
-          returnTo: payload.returnTo,
-        }),
-        200,
-      );
-    })
-    .post("/lokalise/user/oauth/start", validateLokaliseUserOAuthStartBody, async (c) => {
-      if (!hasCapability(c.var.auth.membership.role, "jobs:read")) {
-        return c.json({ error: "forbidden" }, 403);
-      }
-
-      const organizationSlug = c.var.auth.organization.slug;
-      if (!organizationSlug) {
-        return c.json({ error: "organization_slug_missing" }, 400);
-      }
-
-      const credential = await getActiveOrganizationExternalTmsProviderCredentialRow(
-        c.var.auth.organization.localOrganizationId,
-      );
-      if (credential?.providerKind !== "lokalise" || credential.authMode !== OAUTH_AUTH_MODE) {
-        return c.json(
-          {
-            error: "lokalise_integration_not_connected",
-            message: "Lokalise must be connected before users can link their accounts.",
-          },
-          404,
-        );
-      }
-
-      const payload = c.req.valid("json");
-      logger.info(
-        {
-          organizationId: c.var.auth.organization.localOrganizationId,
-          userId: c.var.auth.user.localUserId,
-          providerCredentialId: credential.id,
-          organizationSlug,
-        },
-        "lokalise user oauth start requested",
-      );
-      return c.json(
-        await createLokaliseUserOAuthAuthorization({
-          c,
-          credential,
-          organizationSlug,
-          returnTo: payload.returnTo,
-        }),
-        200,
-      );
-    })
-    .put("/", validateUpsertBody, async (c) => {
-      try {
-        const payload = c.req.valid("json");
-        if (payload.providerKind === "crowdin") {
-          return c.json(
-            {
-              error: "crowdin_pat_setup_required",
-              message:
-                "Crowdin must be connected from Integrations using OAuth or personal access token mode.",
-            },
-            400,
-          );
-        }
-        if (payload.providerKind === "phrase") {
-          return c.json(
-            {
-              error: "phrase_api_token_unsupported",
-              message: "Phrase API-token setup is disabled. Use OAuth App connection.",
-            },
-            400,
-          );
-        }
-        if (payload.providerKind === "lokalise") {
-          return c.json(
-            {
-              error: "lokalise_api_token_unsupported",
-              message: "Lokalise API-token setup is disabled. Use OAuth App connection.",
-            },
-            400,
-          );
-        }
-        assertExternalTmsCredentialAdmin(c.var.auth.membership.role);
-        const health = await validateExternalTmsCredential({
-          providerKind: payload.providerKind,
-          secretMaterial: payload.secretMaterial,
-          baseUrl: payload.baseUrl ?? null,
-          region: payload.region ?? null,
-          fetchFn: fetch,
-        });
-        if (health.status !== "connected") {
-          const refusal = smartlingCredentialRefusal(health);
-          return c.json(refusal.body, refusal.status);
-        }
-
-        const organizationId = c.var.auth.organization.localOrganizationId;
-        const credentialResult = await withNewIntegrationLimit(
-          {
-            organizationId,
-            providerKind: payload.providerKind,
-          },
-          (database) =>
-            upsertOrganizationExternalTmsProviderCredential({
-              organizationId,
-              userId: c.var.auth.user.localUserId,
-              role: c.var.auth.membership.role,
-              providerKind: payload.providerKind,
-              displayName: payload.displayName,
-              secretMaterial: payload.secretMaterial,
-              region: payload.region,
-              baseUrl: payload.baseUrl,
-              db: database,
-            }),
-        );
-        if (!credentialResult.ok) {
-          const limitResponse = integrationLimitErrorResponse(credentialResult.error);
-          return c.json(limitResponse.body, limitResponse.status);
-        }
-
-        const { created, value: providerCredential } = credentialResult.value;
-
-        await enqueueIntegrationConnectedIfCreated({
-          actorUserId: c.var.auth.user.localUserId,
-          connectionId: providerCredential.id,
-          created,
-          integrationKind: payload.providerKind,
-          organizationId,
-        });
-
-        return c.json({ externalTmsProviderCredential: providerCredential }, 200);
-      } catch (error) {
-        if (error instanceof Error && error.message === "forbidden") {
-          return c.json({ error: "forbidden" }, 403);
-        }
-        if (error instanceof Error && error.message === "provider_base_url_invalid") {
-          return c.json(
-            {
-              error: "provider_base_url_invalid",
-              message: "Provider base URL is invalid.",
-            },
-            400,
-          );
-        }
-        throw error;
-      }
-    })
-    .post("/reveal", validateRevealBody, async (c) => {
-      try {
-        const payload = c.req.valid("json");
-        const providerCredential = await revealOrganizationExternalTmsProviderCredential({
-          organizationId: c.var.auth.organization.localOrganizationId,
-          role: c.var.auth.membership.role,
-          providerKind: payload.providerKind,
-        });
-
-        if (!providerCredential) return c.json({ error: "provider_credential_not_found" }, 404);
-        await enqueueIntegrationCredentialRevealedActivity({
-          ...sessionActivityActor(c.var.auth.user.localUserId),
-          connectionId: providerCredential.summary.id,
-          integrationKind: payload.providerKind,
-          organizationId: c.var.auth.organization.localOrganizationId,
-        });
-        return c.json({ externalTmsProviderCredential: providerCredential }, 200);
-      } catch (error) {
-        if (error instanceof Error && error.message === "forbidden") {
-          return c.json({ error: "forbidden" }, 403);
-        }
-        if (error instanceof Error && error.message === "crowdin_oauth_secret_unavailable") {
-          return c.json(
-            {
-              error: "crowdin_oauth_secret_unavailable",
-              message: "Crowdin OAuth secrets cannot be revealed.",
-            },
-            400,
-          );
-        }
-        if (error instanceof Error && error.message === "phrase_oauth_secret_unavailable") {
-          return c.json(
-            {
-              error: "phrase_oauth_secret_unavailable",
-              message: "Phrase OAuth secrets cannot be revealed.",
-            },
-            400,
-          );
-        }
-        if (error instanceof Error && error.message === "lokalise_oauth_secret_unavailable") {
-          return c.json(
-            {
-              error: "lokalise_oauth_secret_unavailable",
-              message: "Lokalise OAuth secrets cannot be revealed.",
-            },
-            400,
-          );
-        }
-        throw error;
-      }
-    })
-    .post("/:providerKind/health-check", async (c) => {
-      try {
-        assertExternalTmsCredentialAdmin(c.var.auth.membership.role);
-
-        const providerKind = externalTmsProviderKindSchema.safeParse(c.req.param("providerKind"));
-        if (!providerKind.success) {
-          return c.json({ error: "invalid_external_tms_provider_kind" }, 400);
-        }
-
-        const providerCredentialSummary = await getOrganizationExternalTmsProviderCredentialSummary(
+        const providerKinds = await listSavedExternalTmsProviderKinds(
           c.var.auth.organization.localOrganizationId,
-          providerKind.data,
         );
-        if (!providerCredentialSummary) {
-          return c.json({ error: "provider_credential_not_found" }, 404);
-        }
-
-        const { credential, health } = await checkExternalTmsProviderHealth({
-          organizationId: c.var.auth.organization.localOrganizationId,
-          providerKind: providerKind.data,
-        });
-
-        if (!credential || !health) throw new Error("provider_credential_not_found");
-
-        await persistExternalTmsProviderHealth({ credentialId: credential.id, health });
-
-        const result = {
-          providerKind: providerKind.data,
-          ...health,
-          checkedAt: new Date().toISOString(),
-        };
-
-        return c.json({ externalTmsProviderHealth: result }, 200);
-      } catch (error) {
-        if (error instanceof Error && error.message === "forbidden") {
+        return c.json({ providerKinds }, 200);
+      })
+      .use("*", (c, next) => (c.req.method === "DELETE" ? next() : externalTmsMiddleware(c, next)))
+      .get("/", async (c) => {
+        if (!hasCapability(c.var.auth.membership.role, "provider_credentials:read")) {
           return c.json({ error: "forbidden" }, 403);
         }
-        if (error instanceof Error && error.message === "provider_credential_not_found") {
-          return c.json({ error: "provider_credential_not_found" }, 404);
+
+        const organizationId = c.var.auth.organization.localOrganizationId;
+        const [providerCredentials, activeExternalTmsProviderCredential] = await Promise.all([
+          listOrganizationExternalTmsProviderCredentialDetails(organizationId),
+          getActiveOrganizationExternalTmsProviderCredential(organizationId),
+        ]);
+
+        return c.json(
+          {
+            externalTmsProviderCredentials: providerCredentials,
+            activeExternalTmsProviderCredential,
+          },
+          200,
+        );
+      })
+      .post("/crowdin/oauth-app", validateCrowdinOAuthStartBody, async (c) => {
+        try {
+          if (!hasCapability(c.var.auth.membership.role, "provider_credentials:write")) {
+            return c.json({ error: "forbidden" }, 403);
+          }
+          const payload = c.req.valid("json");
+          const organizationId = c.var.auth.organization.localOrganizationId;
+          const oauthClient = getOAuthClientFromPayload(payload);
+          const credentialResult = await withNewIntegrationLimit(
+            {
+              organizationId,
+              providerKind: "crowdin",
+            },
+            (database) =>
+              upsertCrowdinOAuthProviderCredential({
+                organizationId,
+                userId: c.var.auth.user.localUserId,
+                role: c.var.auth.membership.role,
+                displayName: payload.displayName,
+                oauthClient,
+                baseUrl: payload.baseUrl ?? null,
+                db: database,
+              }),
+          );
+          if (!credentialResult.ok) {
+            const limitResponse = integrationLimitErrorResponse(credentialResult.error);
+            return c.json(limitResponse.body, limitResponse.status);
+          }
+
+          const { created, value: providerCredential } = credentialResult.value;
+
+          await enqueueIntegrationConnectedIfCreated({
+            actorUserId: c.var.auth.user.localUserId,
+            connectionId: providerCredential.id,
+            created,
+            integrationKind: "crowdin",
+            organizationId,
+          });
+
+          return c.json(
+            {
+              externalTmsProviderCredential: providerCredential,
+              shouldConnectCrowdinUser: Boolean(oauthClient),
+            },
+            200,
+          );
+        } catch (error) {
+          if (error instanceof Error && error.message === "crowdin_oauth_client_required") {
+            return c.json(oauthClientRequiredErrorResponse("crowdin"), 400);
+          }
+          if (error instanceof Error && error.message === "provider_base_url_invalid") {
+            return c.json(
+              {
+                error: "provider_base_url_invalid",
+                message: "Provider base URL is invalid.",
+              },
+              400,
+            );
+          }
+          throw error;
         }
-        throw error;
-      }
-    })
-    .delete("/:providerKind", async (c) => {
-      try {
-        const providerKind = externalTmsProviderKindSchema.safeParse(c.req.param("providerKind"));
-        if (!providerKind.success) {
-          return c.json({ error: "invalid_external_tms_provider_kind" }, 400);
+      })
+      .post("/crowdin/pat-setup", validateCrowdinPatSetupBody, async (c) => {
+        try {
+          if (!hasCapability(c.var.auth.membership.role, "provider_credentials:write")) {
+            return c.json({ error: "forbidden" }, 403);
+          }
+          const payload = c.req.valid("json");
+          const organizationId = c.var.auth.organization.localOrganizationId;
+          const credentialResult = await withNewIntegrationLimit(
+            {
+              organizationId,
+              providerKind: "crowdin",
+            },
+            (database) =>
+              upsertCrowdinPatProviderCredential({
+                organizationId,
+                userId: c.var.auth.user.localUserId,
+                role: c.var.auth.membership.role,
+                displayName: payload.displayName,
+                baseUrl: payload.baseUrl ?? null,
+                db: database,
+              }),
+          );
+          if (!credentialResult.ok) {
+            const limitResponse = integrationLimitErrorResponse(credentialResult.error);
+            return c.json(limitResponse.body, limitResponse.status);
+          }
+
+          const { created, value: providerCredential } = credentialResult.value;
+
+          await enqueueIntegrationConnectedIfCreated({
+            actorUserId: c.var.auth.user.localUserId,
+            connectionId: providerCredential.id,
+            created,
+            integrationKind: "crowdin",
+            organizationId,
+          });
+
+          return c.json(
+            {
+              externalTmsProviderCredential: providerCredential,
+              shouldConnectCrowdinUser: true,
+            },
+            200,
+          );
+        } catch (error) {
+          if (error instanceof Error && error.message === "provider_base_url_invalid") {
+            return c.json(
+              {
+                error: "provider_base_url_invalid",
+                message: "Provider base URL is invalid.",
+              },
+              400,
+            );
+          }
+          throw error;
+        }
+      })
+      .post("/phrase/oauth-app", validatePhraseOAuthStartBody, async (c) => {
+        try {
+          if (!hasCapability(c.var.auth.membership.role, "provider_credentials:write")) {
+            return c.json({ error: "forbidden" }, 403);
+          }
+          const payload = c.req.valid("json");
+          const organizationId = c.var.auth.organization.localOrganizationId;
+          const oauthClient = getOAuthClientFromPayload(payload);
+          const credentialResult = await withNewIntegrationLimit(
+            {
+              organizationId,
+              providerKind: "phrase",
+            },
+            (database) =>
+              upsertPhraseOAuthProviderCredential({
+                organizationId,
+                userId: c.var.auth.user.localUserId,
+                role: c.var.auth.membership.role,
+                displayName: payload.displayName,
+                oauthClient,
+                baseUrl: payload.baseUrl ?? null,
+                db: database,
+              }),
+          );
+          if (!credentialResult.ok) {
+            const limitResponse = integrationLimitErrorResponse(credentialResult.error);
+            return c.json(limitResponse.body, limitResponse.status);
+          }
+
+          const { created, value: providerCredential } = credentialResult.value;
+
+          await enqueueIntegrationConnectedIfCreated({
+            actorUserId: c.var.auth.user.localUserId,
+            connectionId: providerCredential.id,
+            created,
+            integrationKind: "phrase",
+            organizationId,
+          });
+
+          return c.json(
+            {
+              externalTmsProviderCredential: providerCredential,
+              shouldConnectPhraseUser: Boolean(oauthClient),
+            },
+            200,
+          );
+        } catch (error) {
+          if (error instanceof Error && error.message === "phrase_oauth_client_required") {
+            return c.json(oauthClientRequiredErrorResponse("phrase"), 400);
+          }
+          if (error instanceof Error && error.message === "provider_base_url_invalid") {
+            return c.json(
+              {
+                error: "provider_base_url_invalid",
+                message: "Provider base URL is invalid.",
+              },
+              400,
+            );
+          }
+          throw error;
+        }
+      })
+      .post("/lokalise/oauth-app", validateLokaliseOAuthStartBody, async (c) => {
+        try {
+          if (!hasCapability(c.var.auth.membership.role, "provider_credentials:write")) {
+            return c.json({ error: "forbidden" }, 403);
+          }
+          const payload = c.req.valid("json");
+          const organizationId = c.var.auth.organization.localOrganizationId;
+          const oauthClient = getOAuthClientFromPayload(payload);
+          const credentialResult = await withNewIntegrationLimit(
+            {
+              organizationId,
+              providerKind: "lokalise",
+            },
+            (database) =>
+              upsertLokaliseOAuthProviderCredential({
+                organizationId,
+                userId: c.var.auth.user.localUserId,
+                role: c.var.auth.membership.role,
+                displayName: payload.displayName,
+                oauthClient,
+                baseUrl: payload.baseUrl ?? null,
+                db: database,
+              }),
+          );
+          if (!credentialResult.ok) {
+            const limitResponse = integrationLimitErrorResponse(credentialResult.error);
+            return c.json(limitResponse.body, limitResponse.status);
+          }
+
+          const { created, value: providerCredential } = credentialResult.value;
+
+          await enqueueIntegrationConnectedIfCreated({
+            actorUserId: c.var.auth.user.localUserId,
+            connectionId: providerCredential.id,
+            created,
+            integrationKind: "lokalise",
+            organizationId,
+          });
+
+          return c.json(
+            {
+              externalTmsProviderCredential: providerCredential,
+              shouldConnectLokaliseUser: Boolean(oauthClient),
+            },
+            200,
+          );
+        } catch (error) {
+          if (error instanceof Error && error.message === "lokalise_oauth_client_required") {
+            return c.json(oauthClientRequiredErrorResponse("lokalise"), 400);
+          }
+          if (error instanceof Error && error.message === "provider_base_url_invalid") {
+            return c.json(
+              {
+                error: "provider_base_url_invalid",
+                message: "Provider base URL is invalid.",
+              },
+              400,
+            );
+          }
+          throw error;
+        }
+      })
+      .get("/crowdin/oauth/callback", async (c) => {
+        const stateParam = c.req.query("state");
+        if (!stateParam) {
+          logger.warn("crowdin user oauth callback missing state");
+          return c.redirect("/dashboard?error=missing_crowdin_oauth_state");
         }
 
-        const deletedCredentialId = await deleteOrganizationExternalTmsProviderCredential({
-          organizationId: c.var.auth.organization.localOrganizationId,
-          role: c.var.auth.membership.role,
-          providerKind: providerKind.data,
-        });
+        const organizationSlug = c.var.auth.organization.slug;
+        if (!organizationSlug) {
+          logger.warn(
+            {
+              organizationId: c.var.auth.organization.localOrganizationId,
+              userId: c.var.auth.user.localUserId,
+            },
+            "crowdin user oauth callback missing organization slug",
+          );
+          return c.redirect("/dashboard?error=organization_slug_missing");
+        }
 
-        if (!deletedCredentialId) return c.json({ error: "provider_credential_not_found" }, 404);
-        await enqueueIntegrationDisconnectedActivity({
-          ...sessionActivityActor(c.var.auth.user.localUserId),
-          connectionId: deletedCredentialId,
-          integrationKind: providerKind.data,
-          organizationId: c.var.auth.organization.localOrganizationId,
-        });
-        return c.body(null, 204);
-      } catch (error) {
-        if (error instanceof Error && error.message === "forbidden") {
+        logger.info(
+          {
+            organizationId: c.var.auth.organization.localOrganizationId,
+            userId: c.var.auth.user.localUserId,
+            hasCode: Boolean(c.req.query("code")),
+            hasError: Boolean(c.req.query("error")),
+          },
+          "crowdin user oauth callback received",
+        );
+
+        const now = new Date();
+        const userState = await findActiveCrowdinUserOAuthState(c, stateParam, now);
+
+        const errorParam = c.req.query("error");
+        if (errorParam) {
+          logger.warn(
+            {
+              organizationId: c.var.auth.organization.localOrganizationId,
+              userId: c.var.auth.user.localUserId,
+              stateFound: Boolean(userState),
+              error: errorParam,
+            },
+            "crowdin user oauth callback returned provider error",
+          );
+          if (userState) {
+            return c.redirect(
+              appendRelativeRedirectParam(
+                normalizeUserOAuthReturnTo(userState.returnTo, organizationSlug),
+                "error",
+                errorParam,
+              ),
+            );
+          }
+          return c.redirect(`/dashboard?error=${encodeURIComponent(errorParam)}`);
+        }
+
+        const code = c.req.query("code");
+        if (!code) {
+          logger.warn(
+            {
+              organizationId: c.var.auth.organization.localOrganizationId,
+              userId: c.var.auth.user.localUserId,
+              stateFound: Boolean(userState),
+            },
+            "crowdin user oauth callback missing code",
+          );
+          if (userState) {
+            return c.redirect(
+              appendRelativeRedirectParam(
+                normalizeUserOAuthReturnTo(userState.returnTo, organizationSlug),
+                "error",
+                "missing_crowdin_user_oauth_code",
+              ),
+            );
+          }
+          return c.redirect("/dashboard?error=missing_crowdin_oauth_code");
+        }
+
+        if (!userState) {
+          logger.warn(
+            {
+              organizationId: c.var.auth.organization.localOrganizationId,
+              userId: c.var.auth.user.localUserId,
+            },
+            "crowdin user oauth callback rejected: invalid state",
+          );
+          return c.redirect("/dashboard?error=invalid_crowdin_oauth_state");
+        }
+
+        return handleCrowdinUserOAuthCallback(
+          c,
+          userState,
+          code,
+          organizationSlug,
+          getCrowdinOAuthRedirectUri(c, organizationSlug),
+        );
+      })
+      .get("/phrase/oauth/callback", async (c) => {
+        const stateParam = c.req.query("state");
+        if (!stateParam) {
+          logger.warn("phrase user oauth callback missing state");
+          return c.redirect("/dashboard?error=missing_phrase_oauth_state");
+        }
+
+        const organizationSlug = c.var.auth.organization.slug;
+        if (!organizationSlug) {
+          logger.warn(
+            {
+              organizationId: c.var.auth.organization.localOrganizationId,
+              userId: c.var.auth.user.localUserId,
+            },
+            "phrase user oauth callback missing organization slug",
+          );
+          return c.redirect("/dashboard?error=organization_slug_missing");
+        }
+
+        logger.info(
+          {
+            organizationId: c.var.auth.organization.localOrganizationId,
+            userId: c.var.auth.user.localUserId,
+            hasCode: Boolean(c.req.query("code")),
+            hasError: Boolean(c.req.query("error")),
+          },
+          "phrase user oauth callback received",
+        );
+
+        const now = new Date();
+        const userState = await findActivePhraseUserOAuthState(c, stateParam, now);
+
+        const errorParam = c.req.query("error");
+        if (errorParam) {
+          logger.warn(
+            {
+              organizationId: c.var.auth.organization.localOrganizationId,
+              userId: c.var.auth.user.localUserId,
+              stateFound: Boolean(userState),
+              error: errorParam,
+            },
+            "phrase user oauth callback returned provider error",
+          );
+          if (userState) {
+            return c.redirect(
+              appendRelativeRedirectParam(
+                normalizeUserOAuthReturnTo(userState.returnTo, organizationSlug),
+                "error",
+                errorParam,
+              ),
+            );
+          }
+          return c.redirect(`/dashboard?error=${encodeURIComponent(errorParam)}`);
+        }
+
+        const code = c.req.query("code");
+        if (!code) {
+          logger.warn(
+            {
+              organizationId: c.var.auth.organization.localOrganizationId,
+              userId: c.var.auth.user.localUserId,
+              stateFound: Boolean(userState),
+            },
+            "phrase user oauth callback missing code",
+          );
+          if (userState) {
+            return c.redirect(
+              appendRelativeRedirectParam(
+                normalizeUserOAuthReturnTo(userState.returnTo, organizationSlug),
+                "error",
+                "missing_phrase_user_oauth_code",
+              ),
+            );
+          }
+          return c.redirect("/dashboard?error=missing_phrase_oauth_code");
+        }
+
+        if (!userState) {
+          logger.warn(
+            {
+              organizationId: c.var.auth.organization.localOrganizationId,
+              userId: c.var.auth.user.localUserId,
+            },
+            "phrase user oauth callback rejected: invalid state",
+          );
+          return c.redirect("/dashboard?error=invalid_phrase_oauth_state");
+        }
+
+        return handlePhraseUserOAuthCallback(
+          c,
+          userState,
+          code,
+          organizationSlug,
+          getPhraseOAuthRedirectUri(c, organizationSlug),
+        );
+      })
+      .get("/lokalise/oauth/callback", async (c) => {
+        const stateParam = c.req.query("state");
+        if (!stateParam) {
+          logger.warn("lokalise user oauth callback missing state");
+          return c.redirect("/dashboard?error=missing_lokalise_oauth_state");
+        }
+
+        const organizationSlug = c.var.auth.organization.slug;
+        if (!organizationSlug) {
+          logger.warn(
+            {
+              organizationId: c.var.auth.organization.localOrganizationId,
+              userId: c.var.auth.user.localUserId,
+            },
+            "lokalise user oauth callback missing organization slug",
+          );
+          return c.redirect("/dashboard?error=organization_slug_missing");
+        }
+
+        logger.info(
+          {
+            organizationId: c.var.auth.organization.localOrganizationId,
+            userId: c.var.auth.user.localUserId,
+            hasCode: Boolean(c.req.query("code")),
+            hasError: Boolean(c.req.query("error")),
+          },
+          "lokalise user oauth callback received",
+        );
+
+        const now = new Date();
+        const userState = await findActiveLokaliseUserOAuthState(c, stateParam, now);
+
+        const errorParam = c.req.query("error");
+        if (errorParam) {
+          logger.warn(
+            {
+              organizationId: c.var.auth.organization.localOrganizationId,
+              userId: c.var.auth.user.localUserId,
+              stateFound: Boolean(userState),
+              error: errorParam,
+            },
+            "lokalise user oauth callback returned provider error",
+          );
+          if (userState) {
+            return c.redirect(
+              appendRelativeRedirectParam(
+                normalizeUserOAuthReturnTo(userState.returnTo, organizationSlug),
+                "error",
+                errorParam,
+              ),
+            );
+          }
+          return c.redirect(`/dashboard?error=${encodeURIComponent(errorParam)}`);
+        }
+
+        const code = c.req.query("code");
+        if (!code) {
+          logger.warn(
+            {
+              organizationId: c.var.auth.organization.localOrganizationId,
+              userId: c.var.auth.user.localUserId,
+              stateFound: Boolean(userState),
+            },
+            "lokalise user oauth callback missing code",
+          );
+          if (userState) {
+            return c.redirect(
+              appendRelativeRedirectParam(
+                normalizeUserOAuthReturnTo(userState.returnTo, organizationSlug),
+                "error",
+                "missing_lokalise_user_oauth_code",
+              ),
+            );
+          }
+          return c.redirect("/dashboard?error=missing_lokalise_oauth_code");
+        }
+
+        if (!userState) {
+          logger.warn(
+            {
+              organizationId: c.var.auth.organization.localOrganizationId,
+              userId: c.var.auth.user.localUserId,
+            },
+            "lokalise user oauth callback rejected: invalid state",
+          );
+          return c.redirect("/dashboard?error=invalid_lokalise_oauth_state");
+        }
+
+        return handleLokaliseUserOAuthCallback(c, userState, code, organizationSlug);
+      })
+      .get("/user-connect-cta", async (c) => {
+        if (!hasCapability(c.var.auth.membership.role, "jobs:read")) {
           return c.json({ error: "forbidden" }, 403);
         }
-        throw error;
-      }
-    });
+
+        const cta = await getTmsUserConnectCtaState({
+          organizationId: c.var.auth.organization.localOrganizationId,
+          userId: c.var.auth.user.localUserId,
+        });
+
+        logger.info(
+          {
+            organizationId: c.var.auth.organization.localOrganizationId,
+            userId: c.var.auth.user.localUserId,
+            showConnectCta: cta.showConnectCta,
+          },
+          "tms user connect cta route resolved",
+        );
+
+        return c.json({ connectCta: cta }, 200);
+      })
+      .get("/crowdin/user-connection", async (c) => {
+        if (!hasCapability(c.var.auth.membership.role, "jobs:read")) {
+          return c.json({ error: "forbidden" }, 403);
+        }
+
+        const credential = await getActiveOrganizationExternalTmsProviderCredentialRow(
+          c.var.auth.organization.localOrganizationId,
+        );
+        const hasCrowdinIntegration =
+          credential?.providerKind === "crowdin" && crowdinUsesPerUserAuth(credential.authMode);
+        const connection = hasCrowdinIntegration
+          ? await crowdinAuth.getUserConnectionSummary({
+              organizationId: c.var.auth.organization.localOrganizationId,
+              userId: c.var.auth.user.localUserId,
+            })
+          : null;
+
+        logger.info(
+          {
+            organizationId: c.var.auth.organization.localOrganizationId,
+            userId: c.var.auth.user.localUserId,
+            providerCredentialId: credential?.id ?? null,
+            hasCrowdinIntegration,
+            connectionId: connection?.id ?? null,
+            shouldConnectCrowdinUser: hasCrowdinIntegration && !connection,
+          },
+          "crowdin user connection route resolved",
+        );
+
+        return c.json(
+          {
+            hasCrowdinIntegration,
+            crowdinUserConnection: connection,
+            shouldConnectCrowdinUser: hasCrowdinIntegration && !connection,
+          },
+          200,
+        );
+      })
+      .get("/phrase/user-connection", async (c) => {
+        if (!hasCapability(c.var.auth.membership.role, "jobs:read")) {
+          return c.json({ error: "forbidden" }, 403);
+        }
+
+        const credential = await getActiveOrganizationExternalTmsProviderCredentialRow(
+          c.var.auth.organization.localOrganizationId,
+        );
+        const hasPhraseIntegration =
+          credential?.providerKind === "phrase" && credential.authMode === OAUTH_AUTH_MODE;
+        const connection = hasPhraseIntegration
+          ? await getPhraseUserConnectionSummary({
+              organizationId: c.var.auth.organization.localOrganizationId,
+              userId: c.var.auth.user.localUserId,
+            })
+          : null;
+
+        logger.info(
+          {
+            organizationId: c.var.auth.organization.localOrganizationId,
+            userId: c.var.auth.user.localUserId,
+            providerCredentialId: credential?.id ?? null,
+            hasPhraseIntegration,
+            connectionId: connection?.id ?? null,
+            shouldConnectPhraseUser: hasPhraseIntegration && !connection,
+          },
+          "phrase user connection route resolved",
+        );
+
+        return c.json(
+          {
+            hasPhraseIntegration,
+            phraseUserConnection: connection,
+            shouldConnectPhraseUser: hasPhraseIntegration && !connection,
+          },
+          200,
+        );
+      })
+      .get("/lokalise/user-connection", async (c) => {
+        if (!hasCapability(c.var.auth.membership.role, "jobs:read")) {
+          return c.json({ error: "forbidden" }, 403);
+        }
+
+        const credential = await getActiveOrganizationExternalTmsProviderCredentialRow(
+          c.var.auth.organization.localOrganizationId,
+        );
+        const hasLokaliseIntegration =
+          credential?.providerKind === "lokalise" && credential.authMode === OAUTH_AUTH_MODE;
+        const connection = hasLokaliseIntegration
+          ? await lokaliseAuth.getUserConnectionSummary({
+              organizationId: c.var.auth.organization.localOrganizationId,
+              userId: c.var.auth.user.localUserId,
+            })
+          : null;
+
+        logger.info(
+          {
+            organizationId: c.var.auth.organization.localOrganizationId,
+            userId: c.var.auth.user.localUserId,
+            providerCredentialId: credential?.id ?? null,
+            hasLokaliseIntegration,
+            connectionId: connection?.id ?? null,
+            shouldConnectLokaliseUser: hasLokaliseIntegration && !connection,
+          },
+          "lokalise user connection route resolved",
+        );
+
+        return c.json(
+          {
+            hasLokaliseIntegration,
+            lokaliseUserConnection: connection,
+            shouldConnectLokaliseUser: hasLokaliseIntegration && !connection,
+          },
+          200,
+        );
+      })
+      .post("/crowdin/user/oauth/start", validateCrowdinUserOAuthStartBody, async (c) => {
+        if (!hasCapability(c.var.auth.membership.role, "jobs:read")) {
+          return c.json({ error: "forbidden" }, 403);
+        }
+
+        const organizationSlug = c.var.auth.organization.slug;
+        if (!organizationSlug) {
+          return c.json({ error: "organization_slug_missing" }, 400);
+        }
+
+        const credential = await getActiveOrganizationExternalTmsProviderCredentialRow(
+          c.var.auth.organization.localOrganizationId,
+        );
+        if (credential?.providerKind !== "crowdin" || credential.authMode !== OAUTH_AUTH_MODE) {
+          return c.json(
+            {
+              error: "crowdin_integration_not_connected",
+              message: "Crowdin must be connected before users can link their accounts.",
+            },
+            404,
+          );
+        }
+
+        const payload = c.req.valid("json");
+        logger.info(
+          {
+            organizationId: c.var.auth.organization.localOrganizationId,
+            userId: c.var.auth.user.localUserId,
+            providerCredentialId: credential.id,
+          },
+          "crowdin user oauth start requested",
+        );
+        return c.json(
+          await createCrowdinUserOAuthAuthorization({
+            c,
+            credential,
+            organizationSlug,
+            returnTo: payload.returnTo,
+          }),
+          200,
+        );
+      })
+      .post("/crowdin/user/pat", validateCrowdinUserPatBody, async (c) => {
+        if (!hasCapability(c.var.auth.membership.role, "jobs:read")) {
+          return c.json({ error: "forbidden" }, 403);
+        }
+
+        const credential = await getActiveOrganizationExternalTmsProviderCredentialRow(
+          c.var.auth.organization.localOrganizationId,
+        );
+        if (!credential || credential.providerKind !== "crowdin") {
+          logger.warn(
+            {
+              organizationId: c.var.auth.organization.localOrganizationId,
+              userId: c.var.auth.user.localUserId,
+              providerKind: credential?.providerKind ?? null,
+              credentialAuthMode: credential?.authMode ?? null,
+              credentialFound: Boolean(credential),
+            },
+            "crowdin user pat link rejected: integration unavailable",
+          );
+          return c.json(
+            {
+              error: "crowdin_integration_not_connected",
+              message: "Crowdin personal access token mode is not enabled for this workspace.",
+            },
+            404,
+          );
+        }
+
+        if (credential.authMode === API_TOKEN_AUTH_MODE) {
+          logger.warn(
+            {
+              organizationId: c.var.auth.organization.localOrganizationId,
+              userId: c.var.auth.user.localUserId,
+              providerCredentialId: credential.id,
+              credentialAuthMode: credential.authMode,
+            },
+            "crowdin user pat link rejected: legacy api_token mode",
+          );
+          return c.json(
+            {
+              error: "crowdin_legacy_api_token_mode",
+              message:
+                "This workspace still uses legacy shared Crowdin API token mode. Re-save Crowdin in Integrations using Personal access token mode, then connect again.",
+            },
+            409,
+          );
+        }
+
+        if (credential.authMode !== PAT_AUTH_MODE) {
+          logger.warn(
+            {
+              organizationId: c.var.auth.organization.localOrganizationId,
+              userId: c.var.auth.user.localUserId,
+              providerCredentialId: credential.id,
+              credentialAuthMode: credential.authMode,
+            },
+            "crowdin user pat link rejected: oauth mode active",
+          );
+          return c.json(
+            {
+              error: "crowdin_oauth_mode_active",
+              message:
+                "This workspace uses Crowdin OAuth. Connect your account with the OAuth flow instead of a personal access token.",
+            },
+            409,
+          );
+        }
+
+        const payload = c.req.valid("json");
+        const personalAccessToken = payload.personalAccessToken.trim();
+        if (!personalAccessToken) {
+          return c.json({ error: "invalid_crowdin_user_pat_payload" }, 400);
+        }
+
+        logger.info(
+          {
+            organizationId: c.var.auth.organization.localOrganizationId,
+            userId: c.var.auth.user.localUserId,
+            providerCredentialId: credential.id,
+            ...buildTmsUserPatLinkLogContext({
+              credentialAuthMode: credential.authMode,
+              credentialBaseUrl: credential.baseUrl,
+              personalAccessTokenLength: personalAccessToken.length,
+            }),
+          },
+          "crowdin user pat link requested",
+        );
+
+        return completeCrowdinUserPatLink(c, {
+          personalAccessToken,
+          credential,
+        });
+      })
+      .post("/phrase/user/oauth/start", validatePhraseUserOAuthStartBody, async (c) => {
+        if (!hasCapability(c.var.auth.membership.role, "jobs:read")) {
+          return c.json({ error: "forbidden" }, 403);
+        }
+
+        const organizationSlug = c.var.auth.organization.slug;
+        if (!organizationSlug) {
+          return c.json({ error: "organization_slug_missing" }, 400);
+        }
+
+        const credential = await getActiveOrganizationExternalTmsProviderCredentialRow(
+          c.var.auth.organization.localOrganizationId,
+        );
+        if (credential?.providerKind !== "phrase" || credential.authMode !== OAUTH_AUTH_MODE) {
+          return c.json(
+            {
+              error: "phrase_integration_not_connected",
+              message: "Phrase must be connected before users can link their accounts.",
+            },
+            404,
+          );
+        }
+
+        const payload = c.req.valid("json");
+        logger.info(
+          {
+            organizationId: c.var.auth.organization.localOrganizationId,
+            userId: c.var.auth.user.localUserId,
+            providerCredentialId: credential.id,
+          },
+          "phrase user oauth start requested",
+        );
+        return c.json(
+          await createPhraseUserOAuthAuthorization({
+            c,
+            credential,
+            organizationSlug,
+            returnTo: payload.returnTo,
+          }),
+          200,
+        );
+      })
+      .post("/lokalise/user/oauth/start", validateLokaliseUserOAuthStartBody, async (c) => {
+        if (!hasCapability(c.var.auth.membership.role, "jobs:read")) {
+          return c.json({ error: "forbidden" }, 403);
+        }
+
+        const organizationSlug = c.var.auth.organization.slug;
+        if (!organizationSlug) {
+          return c.json({ error: "organization_slug_missing" }, 400);
+        }
+
+        const credential = await getActiveOrganizationExternalTmsProviderCredentialRow(
+          c.var.auth.organization.localOrganizationId,
+        );
+        if (credential?.providerKind !== "lokalise" || credential.authMode !== OAUTH_AUTH_MODE) {
+          return c.json(
+            {
+              error: "lokalise_integration_not_connected",
+              message: "Lokalise must be connected before users can link their accounts.",
+            },
+            404,
+          );
+        }
+
+        const payload = c.req.valid("json");
+        logger.info(
+          {
+            organizationId: c.var.auth.organization.localOrganizationId,
+            userId: c.var.auth.user.localUserId,
+            providerCredentialId: credential.id,
+          },
+          "lokalise user oauth start requested",
+        );
+        return c.json(
+          await createLokaliseUserOAuthAuthorization({
+            c,
+            credential,
+            organizationSlug,
+            returnTo: payload.returnTo,
+          }),
+          200,
+        );
+      })
+      .put("/", validateUpsertBody, async (c) => {
+        try {
+          const payload = c.req.valid("json");
+          if (payload.providerKind === "crowdin") {
+            return c.json(
+              {
+                error: "crowdin_pat_setup_required",
+                message:
+                  "Crowdin must be connected from Integrations using OAuth or personal access token mode.",
+              },
+              400,
+            );
+          }
+          if (payload.providerKind === "phrase") {
+            return c.json(
+              {
+                error: "phrase_api_token_unsupported",
+                message: "Phrase API-token setup is disabled. Use OAuth App connection.",
+              },
+              400,
+            );
+          }
+          if (payload.providerKind === "lokalise") {
+            return c.json(
+              {
+                error: "lokalise_api_token_unsupported",
+                message: "Lokalise API-token setup is disabled. Use OAuth App connection.",
+              },
+              400,
+            );
+          }
+          assertExternalTmsCredentialAdmin(c.var.auth.membership.role);
+          const health = await validateExternalTmsCredential({
+            providerKind: payload.providerKind,
+            secretMaterial: payload.secretMaterial,
+            baseUrl: payload.baseUrl ?? null,
+            region: payload.region ?? null,
+            fetchFn: fetch,
+          });
+          if (health.status !== "connected") {
+            const refusal = smartlingCredentialRefusal(health);
+            return c.json(refusal.body, refusal.status);
+          }
+
+          const organizationId = c.var.auth.organization.localOrganizationId;
+          const credentialResult = await withNewIntegrationLimit(
+            {
+              organizationId,
+              providerKind: payload.providerKind,
+            },
+            (database) =>
+              upsertOrganizationExternalTmsProviderCredential({
+                organizationId,
+                userId: c.var.auth.user.localUserId,
+                role: c.var.auth.membership.role,
+                providerKind: payload.providerKind,
+                displayName: payload.displayName,
+                secretMaterial: payload.secretMaterial,
+                region: payload.region,
+                baseUrl: payload.baseUrl,
+                db: database,
+              }),
+          );
+          if (!credentialResult.ok) {
+            const limitResponse = integrationLimitErrorResponse(credentialResult.error);
+            return c.json(limitResponse.body, limitResponse.status);
+          }
+
+          const { created, value: providerCredential } = credentialResult.value;
+
+          await enqueueIntegrationConnectedIfCreated({
+            actorUserId: c.var.auth.user.localUserId,
+            connectionId: providerCredential.id,
+            created,
+            integrationKind: payload.providerKind,
+            organizationId,
+          });
+
+          return c.json({ externalTmsProviderCredential: providerCredential }, 200);
+        } catch (error) {
+          if (error instanceof Error && error.message === "forbidden") {
+            return c.json({ error: "forbidden" }, 403);
+          }
+          if (error instanceof Error && error.message === "provider_base_url_invalid") {
+            return c.json(
+              {
+                error: "provider_base_url_invalid",
+                message: "Provider base URL is invalid.",
+              },
+              400,
+            );
+          }
+          throw error;
+        }
+      })
+      .post("/reveal", validateRevealBody, async (c) => {
+        try {
+          const payload = c.req.valid("json");
+          const providerCredential = await revealOrganizationExternalTmsProviderCredential({
+            organizationId: c.var.auth.organization.localOrganizationId,
+            role: c.var.auth.membership.role,
+            providerKind: payload.providerKind,
+          });
+
+          if (!providerCredential) return c.json({ error: "provider_credential_not_found" }, 404);
+          await enqueueIntegrationCredentialRevealedActivity({
+            ...sessionActivityActor(c.var.auth.user.localUserId),
+            connectionId: providerCredential.summary.id,
+            integrationKind: payload.providerKind,
+            organizationId: c.var.auth.organization.localOrganizationId,
+          });
+          return c.json({ externalTmsProviderCredential: providerCredential }, 200);
+        } catch (error) {
+          if (error instanceof Error && error.message === "forbidden") {
+            return c.json({ error: "forbidden" }, 403);
+          }
+          if (error instanceof Error && error.message === "crowdin_oauth_secret_unavailable") {
+            return c.json(
+              {
+                error: "crowdin_oauth_secret_unavailable",
+                message: "Crowdin OAuth secrets cannot be revealed.",
+              },
+              400,
+            );
+          }
+          if (error instanceof Error && error.message === "phrase_oauth_secret_unavailable") {
+            return c.json(
+              {
+                error: "phrase_oauth_secret_unavailable",
+                message: "Phrase OAuth secrets cannot be revealed.",
+              },
+              400,
+            );
+          }
+          if (error instanceof Error && error.message === "lokalise_oauth_secret_unavailable") {
+            return c.json(
+              {
+                error: "lokalise_oauth_secret_unavailable",
+                message: "Lokalise OAuth secrets cannot be revealed.",
+              },
+              400,
+            );
+          }
+          throw error;
+        }
+      })
+      .post("/:providerKind/health-check", async (c) => {
+        try {
+          assertExternalTmsCredentialAdmin(c.var.auth.membership.role);
+
+          const providerKind = externalTmsProviderKindSchema.safeParse(c.req.param("providerKind"));
+          if (!providerKind.success) {
+            return c.json({ error: "invalid_external_tms_provider_kind" }, 400);
+          }
+
+          const providerCredentialSummary =
+            await getOrganizationExternalTmsProviderCredentialSummary(
+              c.var.auth.organization.localOrganizationId,
+              providerKind.data,
+            );
+          if (!providerCredentialSummary) {
+            return c.json({ error: "provider_credential_not_found" }, 404);
+          }
+
+          const { credential, health } = await checkExternalTmsProviderHealth({
+            organizationId: c.var.auth.organization.localOrganizationId,
+            providerKind: providerKind.data,
+          });
+
+          if (!credential || !health) throw new Error("provider_credential_not_found");
+
+          await persistExternalTmsProviderHealth({ credentialId: credential.id, health });
+
+          const result = {
+            providerKind: providerKind.data,
+            ...health,
+            checkedAt: new Date().toISOString(),
+          };
+
+          return c.json({ externalTmsProviderHealth: result }, 200);
+        } catch (error) {
+          if (error instanceof Error && error.message === "forbidden") {
+            return c.json({ error: "forbidden" }, 403);
+          }
+          if (error instanceof Error && error.message === "provider_credential_not_found") {
+            return c.json({ error: "provider_credential_not_found" }, 404);
+          }
+          throw error;
+        }
+      })
+      .delete("/:providerKind", async (c) => {
+        try {
+          const providerKind = externalTmsProviderKindSchema.safeParse(c.req.param("providerKind"));
+          if (!providerKind.success) {
+            return c.json({ error: "invalid_external_tms_provider_kind" }, 400);
+          }
+
+          const deletedCredentialId = await deleteOrganizationExternalTmsProviderCredential({
+            organizationId: c.var.auth.organization.localOrganizationId,
+            role: c.var.auth.membership.role,
+            providerKind: providerKind.data,
+          });
+
+          if (!deletedCredentialId) return c.json({ error: "provider_credential_not_found" }, 404);
+          await enqueueIntegrationDisconnectedActivity({
+            ...sessionActivityActor(c.var.auth.user.localUserId),
+            connectionId: deletedCredentialId,
+            integrationKind: providerKind.data,
+            organizationId: c.var.auth.organization.localOrganizationId,
+          });
+          return c.body(null, 204);
+        } catch (error) {
+          if (error instanceof Error && error.message === "forbidden") {
+            return c.json({ error: "forbidden" }, 403);
+          }
+          throw error;
+        }
+      })
+  );
 }

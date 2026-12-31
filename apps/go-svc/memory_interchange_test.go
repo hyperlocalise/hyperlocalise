@@ -16,7 +16,7 @@ import (
 func sampleMemoryCSV(n int) string {
 	var b strings.Builder
 	b.WriteString("source_locale,target_locale,source_text,target_text,match_score\n")
-	for i := 0; i < n; i++ {
+	for i := range n {
 		fmt.Fprintf(&b, "en-US,fr-FR,Hello %d,Bonjour %d,100\n", i, i)
 	}
 	return b.String()
@@ -25,7 +25,7 @@ func sampleMemoryCSV(n int) string {
 func sampleMemoryTMX(n int) string {
 	var b strings.Builder
 	b.WriteString(`<?xml version="1.0" encoding="UTF-8"?><tmx version="1.4"><header srclang="en-US"/><body>`)
-	for i := 0; i < n; i++ {
+	for i := range n {
 		fmt.Fprintf(&b, `<tu tuid="tu-%d"><tuv xml:lang="en-US"><seg>Hello %d</seg></tuv><tuv xml:lang="fr-FR"><seg>Bonjour %d</seg></tuv></tu>`, i, i, i)
 	}
 	b.WriteString(`</body></tmx>`)

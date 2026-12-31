@@ -12,7 +12,7 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
-import Link from "next/link";
+import { OrgNavLink } from "@/components/app-shell/org-nav-link";
 
 import { buildPlanUsageHref } from "@/lib/billing/plan-usage";
 import { VISUAL_NODE_DESCRIPTIONS } from "@/lib/visual-workflows/catalog/node-descriptions";
@@ -22,6 +22,9 @@ import { ActivityTab } from "@/packages/reports/reading-reports/activity-tab";
 import { AiUsageTab } from "@/packages/reports/reading-reports/ai-usage-tab";
 import { BudgetsTab } from "@/packages/reports/reading-reports/budgets-tab";
 import { ContributorsTab } from "@/packages/reports/reading-reports/contributors-tab";
+import { useOptionalAppShellSession } from "@/components/app-shell/store/app-shell-session-context";
+import { EMAIL_IMAGES_PATH } from "@/lib/brand/brand-assets";
+import { flagRegion } from "@/lib/i18n/flag-region";
 import { CostEstimateTab } from "@/packages/reports/reading-reports/cost-estimate-tab";
 import { CostsTab } from "@/packages/reports/reading-reports/costs-tab";
 import { TimeTab } from "@/packages/reports/reading-reports/time-tab";
@@ -146,12 +149,12 @@ export function WorkspaceAiUsageTab({ input, onChange }: TabProps) {
       usage={toReportRead(useAiUsage(input))}
       modelName={aiModelName}
       renderPlanLink={(label) => (
-        <Link
+        <OrgNavLink
           className="underline underline-offset-4"
           href={buildPlanUsageHref(input.organizationSlug)}
         >
           {label}
-        </Link>
+        </OrgNavLink>
       )}
       onDownload={() => csv.section("ai-usage", aiUsageQuery(input))}
       onChange={onChange}
@@ -178,10 +181,19 @@ export function WorkspaceCostEstimateTab({
   rateCardName: string | null;
 }) {
   const csv = useReportCsv(input.organizationSlug);
+  // The page can draw before the shell knows the name, but a quote is opened long after.
+  const workspaceName = useOptionalAppShellSession()?.workspaceName ?? "";
   const estimated = { ...input, state: { ...input.state, rateCard: rateCardName } };
   const query = costEstimateQuery(estimated);
   return (
     <CostEstimateTab
+      quoteSender={{
+        name: workspaceName,
+        flagUrl: (locale) => {
+          const region = flagRegion(locale);
+          return region && `${window.location.origin}${EMAIL_IMAGES_PATH}/flags/${region}.png`;
+        },
+      }}
       view={input}
       estimate={toReportRead(useCostEstimate(estimated))}
       onDownload={() => csv.section("cost-estimate", query)}

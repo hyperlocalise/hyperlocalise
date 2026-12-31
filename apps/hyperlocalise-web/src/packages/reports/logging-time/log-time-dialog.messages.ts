@@ -21,14 +21,14 @@ export const logTimeDialogMessages = defineMessages({
     description: "Placeholder of the language field in the log time dialog",
   },
   chooseTask: {
-    id: "b8a5Sr5a3d",
-    defaultMessage: "Choose a task",
-    description: "Placeholder of the task field in the log time dialog",
+    id: "5muQgIw5tE",
+    defaultMessage: "Choose a job",
+    description: "Placeholder of the job field in the log time dialog",
   },
   dialogDescription: {
-    id: "hniRYSMwhV",
+    id: "R5HEod3mv0",
     defaultMessage:
-      "Record time spent on a task. You can change or remove your entries from the task's report.",
+      "Record time spent on a job. You can change or remove your entries from the job's report.",
     description: "Description in the log time dialog",
   },
   dialogTitle: {
@@ -47,9 +47,9 @@ export const logTimeDialogMessages = defineMessages({
     description: "Error when no language is chosen",
   },
   nativeTaskRequired: {
-    id: "FdGIEFoVOm",
-    defaultMessage: "Time can only be logged on tasks created in Hyperlocalise.",
-    description: "Error when time is logged on a task from a connected TMS",
+    id: "yMLmRPyV8w",
+    defaultMessage: "Time can only be logged on jobs created in Hyperlocalise.",
+    description: "Error when time is logged on a job from a connected TMS",
   },
   save: {
     id: "XgEDOt4cQC",
@@ -67,14 +67,14 @@ export const logTimeDialogMessages = defineMessages({
     description: "Column heading: the step",
   },
   taskColumn: {
-    id: "lr+kB76/+I",
-    defaultMessage: "Task",
-    description: "Column heading: the task",
+    id: "Bpj2PrY4mV",
+    defaultMessage: "Job",
+    description: "Column heading: the job",
   },
   taskRequired: {
-    id: "b3IZauSeGB",
-    defaultMessage: "Choose a task.",
-    description: "Error when no task is chosen",
+    id: "ptgIgnGdn9",
+    defaultMessage: "Choose a job.",
+    description: "Error when no job is chosen",
   },
   timeInvalid: {
     defaultMessage: "Enter a time up to 24 hours, such as 1h 30m or 45m.",

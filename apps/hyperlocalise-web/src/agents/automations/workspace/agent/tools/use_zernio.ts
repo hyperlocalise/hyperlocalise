@@ -99,6 +99,7 @@ export function createUseZernioTool(session: WorkspaceOrchestratorSession) {
           agent_surface: "zernio",
           connection_id: connectionResult.value.connection.id,
         },
+        meter: { lineItemId: "ai.agent.tokens" },
         extractTokenUsage: extractGenerateResultTokenUsage,
         aiCreditModelId: resolveWorkspaceAutomationModel(session.automation.model),
         run: () =>

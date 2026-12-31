@@ -135,6 +135,7 @@ function AvatarBadge({
   ...props
 }: WithoutStyling<React.ComponentProps<"span">> & { intent?: SemanticIntent }) {
   return (
+    // oxlint-disable-next-line hyperlocalise/icon-size -- a mark inside a circle
     <span
       {...withoutLayoutOverrides(props)}
       data-slot="avatar-badge"
@@ -166,6 +167,7 @@ function AvatarGroup(props: WithoutStyling<React.ComponentProps<"div">>) {
 /** How many more there are. It takes the size of the avatars in its group. */
 function AvatarGroupCount(props: WithoutStyling<React.ComponentProps<"div">>) {
   return (
+    // oxlint-disable-next-line hyperlocalise/icon-size -- fits the avatars beside it
     <div
       {...withoutLayoutOverrides(props)}
       data-slot="avatar-group-count"

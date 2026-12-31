@@ -41,6 +41,7 @@ export function DeliveryNeeds({ requirement }: { requirement: ProjectDeliveryReq
           <FormattedMessage {...messages.nothing} />
         </Badge>
       ) : (
+        // oxlint-disable-next-line hyperlocalise/status-badge -- What a translation needs, not how far it is.
         <Badge intent="success" appearance="muted" multiline>
           <CheckCircleIcon aria-hidden weight="fill" />
           <FormattedMessage {...messages.approved} />

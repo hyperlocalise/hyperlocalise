@@ -85,6 +85,74 @@ describe("cancelNativeJob", () => {
     });
   });
 
+  it("keeps the files a job had when a retry of its languages left is cancelled", async () => {
+    const { organization, project, user } = await projectFixture.createStoredProjectFixture();
+    const jobId = `job_${randomUUID()}`;
+    const fileId = `file_${randomUUID()}`;
+    await db.insert(schema.jobs).values({
+      id: jobId,
+      organizationId: organization.id,
+      projectId: project.id,
+      createdByUserId: user.id,
+      kind: "translation",
+      status: "running",
+      inputPayload: { targetLocales: ["fr-FR", "de-DE"] },
+    });
+    await db.insert(schema.translationJobDetails).values({ jobId, type: "file" });
+    await db.insert(schema.storedFiles).values({
+      id: fileId,
+      organizationId: organization.id,
+      projectId: project.id,
+      role: "output",
+      sourceKind: "job_output",
+      storageProvider: "vercel_blob",
+      storageKey: fileId,
+      storageUrl: fileId,
+      filename: "fr.json",
+      contentType: "application/json",
+      byteSize: 2,
+      sha256: "x",
+    });
+    const event = { jobId, organizationId: organization.id };
+    await db.insert(schema.jobEvents).values([
+      { ...event, type: "locale_completed", locale: "fr-FR", payload: { fileId } },
+      {
+        ...event,
+        type: "job_retried",
+        payload: { targetLocales: ["de-DE"], previousStatus: "succeeded" },
+      },
+    ]);
+
+    await cancelNativeJob({
+      organizationId: organization.id,
+      jobId,
+      actorUserId: user.id,
+      accessWhere: eq(schema.jobs.organizationId, organization.id),
+    });
+
+    const [cancelled] = await db
+      .select({
+        status: schema.jobs.status,
+        outcome: schema.jobs.outcomePayload,
+        kind: schema.translationJobDetails.outcomeKind,
+      })
+      .from(schema.jobs)
+      .innerJoin(
+        schema.translationJobDetails,
+        eq(schema.translationJobDetails.jobId, schema.jobs.id),
+      )
+      .where(eq(schema.jobs.id, jobId));
+    expect(cancelled).toEqual({
+      status: "cancelled",
+      kind: "file_result",
+      outcome: {
+        code: "cancelled_by_user",
+        message: "Cancelled by user",
+        outputFiles: [{ fileId, locale: "fr-FR", filename: "fr.json" }],
+      },
+    });
+  });
+
   async function chain() {
     const { organization, project, user } = await projectFixture.createStoredProjectFixture();
     const insert = async (values: Partial<typeof schema.jobs.$inferInsert>) => {

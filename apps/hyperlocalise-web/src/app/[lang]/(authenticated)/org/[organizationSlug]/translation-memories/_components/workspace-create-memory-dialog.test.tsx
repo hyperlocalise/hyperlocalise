@@ -49,9 +49,9 @@ const button = (name: string | RegExp) => screen.getByRole("button", { name });
 
 async function fillIn(user: ReturnType<typeof userEvent.setup>) {
   await user.type(await screen.findByRole("textbox", { name: /^Name/ }), " Onboarding emails ");
-  await user.click(button(/^Source locale:/));
+  await user.click(button(/^Source language:/));
   await user.click(await screen.findByRole("option", { name: /en-US$/ }));
-  await user.click(button(/^Target locales:/));
+  await user.click(button(/^Target languages:/));
   // The list stays open for more.
   await user.click(await screen.findByRole("option", { name: /fr-FR$/ }));
   await user.click(await screen.findByRole("option", { name: /de-DE$/ }));
@@ -72,12 +72,12 @@ describe("WorkspaceCreateMemoryDialog", () => {
   it("creates the memory with its languages and projects in one request", async () => {
     const { onClose, onCreated, user } = renderDialog();
     await fillIn(user);
-    expect(screen.getByText(/can't change once the memory has entries/)).toBeInTheDocument();
+    expect(screen.getByText(/can't change once the TM has entries/)).toBeInTheDocument();
     await user.click(button(/^Use in projects:/));
     await user.click(await screen.findByRole("option", { name: /Help center/ }));
     await user.keyboard("{Escape}");
     expect(screen.getByText(/Projects use it as Reference, read-only/)).toBeInTheDocument();
-    await user.click(button("Create memory"));
+    await user.click(button("Create translation memory"));
 
     await waitFor(() => expect(onCreated).toHaveBeenCalledWith("memory-1"));
     expect(onClose).toHaveBeenCalled();
@@ -93,11 +93,11 @@ describe("WorkspaceCreateMemoryDialog", () => {
   it("asks for a name and both languages before it creates anything", async () => {
     const { user } = renderDialog();
     await screen.findByRole("dialog");
-    await user.click(button("Create memory"));
+    await user.click(button("Create translation memory"));
     for (const error of [
       "Enter a name.",
-      "Choose a source locale.",
-      "Choose at least one target locale.",
+      "Choose a source language.",
+      "Choose at least one target language.",
     ]) {
       expect(screen.getByText(error)).toBeInTheDocument();
     }
@@ -108,7 +108,7 @@ describe("WorkspaceCreateMemoryDialog", () => {
     createMock.mockRejectedValue(new Error("offline"));
     const { onClose, user } = renderDialog();
     await fillIn(user);
-    await user.click(button("Create memory"));
+    await user.click(button("Create translation memory"));
     expect(await screen.findByRole("alert")).toBeInTheDocument();
     expect(screen.getByRole("textbox", { name: /^Name/ })).toHaveValue(" Onboarding emails ");
     expect(onClose).not.toHaveBeenCalled();
@@ -117,11 +117,11 @@ describe("WorkspaceCreateMemoryDialog", () => {
   it("doesn't offer the source locale as a target, and takes it out", async () => {
     const { user } = renderDialog();
     await fillIn(user);
-    expect(button(/^Target locales:/)).toHaveAccessibleName(/French.*German/);
-    await user.click(button(/^Source locale:/));
+    expect(button(/^Target languages:/)).toHaveAccessibleName(/French.*German/);
+    await user.click(button(/^Source language:/));
     await user.click(await screen.findByRole("option", { name: /fr-FR$/ }));
-    expect(button(/^Target locales:/)).toHaveAccessibleName("Target locales: German (Germany)");
-    await user.click(button(/^Target locales:/));
+    expect(button(/^Target languages:/)).toHaveAccessibleName("Target languages: German (Germany)");
+    await user.click(button(/^Target languages:/));
     await screen.findByRole("option", { name: /de-DE$/ });
     expect(screen.queryByRole("option", { name: /fr-FR$/ })).not.toBeInTheDocument();
   });

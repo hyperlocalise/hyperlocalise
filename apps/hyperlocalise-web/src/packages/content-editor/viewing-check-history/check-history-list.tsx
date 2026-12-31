@@ -12,6 +12,7 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { LoadingRows } from "@/components/ui/loading-shapes";
 import { StatusBadge } from "@/components/ui/status-badge";
 import { StatusDot, type StatusDotTone } from "@/components/ui/status-dot";
 import { useMemo, useState } from "react";
@@ -24,8 +25,10 @@ import { Row } from "@/components/ui/layout/row";
 import { Rows } from "@/components/ui/layout/rows";
 import { LoadError } from "@/components/ui/load-error";
 import { Button } from "@/components/ui/button";
-import { Spinner } from "@/components/ui/spinner";
 import { Text } from "@/components/ui/typography";
+import { EmptyDescription } from "@/components/ui/empty";
+import { NothingFound } from "@/components/ui/nothing-found";
+import { formatTimestamp } from "@/lib/time-zone/format-timestamp";
 import type { QaSegmentHistoryRun } from "./check-history-page";
 import type { QaRunSource } from "./check-history-page";
 
@@ -64,7 +67,7 @@ const DOT_TONES: Record<Tone, StatusDotTone> = {
 };
 
 function formatAt(intl: IntlShape, at: string) {
-  return intl.formatDate(at, { dateStyle: "medium", timeStyle: "short" });
+  return formatTimestamp(at, intl);
 }
 
 function runTone(run: QaSegmentHistoryRun): Tone {
@@ -195,6 +198,7 @@ function SaveCheckEntry({
   entry: Extract<QaHistoryEntry, { kind: "save_check" }>;
   checkLabel: CheckLabel;
 }) {
+  const intl = useIntl();
   const { check } = entry;
   if (!check) {
     return (
@@ -235,7 +239,7 @@ function SaveCheckEntry({
     <TimelineItem tone={tone} title={title} at={entry.at}>
       {labels.length > 0 ? (
         <Text size="xsmall" tone="subtle">
-          {labels.join(", ")}
+          {intl.formatList(labels, { type: "unit" })}
         </Text>
       ) : null}
     </TimelineItem>
@@ -277,10 +281,13 @@ function ReviewEntry({
 function VersionGroup({
   version,
   isCurrent,
+  olderHidden,
   checkLabel,
 }: {
   version: QaHistoryVersion;
   isCurrent: boolean;
+  /** The plan doesn't show every version, so scans without one may belong to those. */
+  olderHidden: boolean;
   checkLabel: CheckLabel;
 }) {
   const intl = useIntl();
@@ -301,7 +308,9 @@ function VersionGroup({
               {...(isCurrent ? messages.currentVersion : messages.earlierVersion)}
             />
           ) : (
-            <FormattedMessage {...messages.beforeVersions} />
+            <FormattedMessage
+              {...(olderHidden ? messages.olderVersions : messages.beforeVersions)}
+            />
           )}
         </Text>
         {revision ? (
@@ -358,9 +367,12 @@ export interface CheckHistoryState {
  */
 export function CheckHistory({
   history,
+  olderNotice,
   checkLabel,
 }: {
   history: CheckHistoryState;
+  /** Why older versions don't show, at the end of the list. Left out when all of them do. */
+  olderNotice?: React.ReactNode;
   /** The name of a check, such as "Placeholders". */
   checkLabel: (checkType: string) => string;
 }) {
@@ -372,17 +384,13 @@ export function CheckHistory({
     [history.pages],
   );
   const visible = useMemo(() => filterQaHistory(versions, filter), [versions, filter]);
+  const olderHidden = history.pages?.some((page) => page.olderHidden) ?? false;
   const currentRevisionId = versions.find((version) => version.revision)?.revision?.id;
 
   let body: React.ReactNode;
   if (history.isPending) {
     body = (
-      <Box display="flex" alignY="center" spacing="1u" paddingY="1u" role="status">
-        <Spinner />
-        <Text size="small" tone="subtle">
-          <FormattedMessage {...messages.loading} />
-        </Text>
-      </Box>
+      <LoadingRows label={<FormattedMessage {...messages.loading} />} density="two-lines" flush />
     );
   } else if (history.isError) {
     body = (
@@ -402,15 +410,26 @@ export function CheckHistory({
     body = (
       <Rows spacing="2u">
         {visible.length === 0 ? (
-          <Text size="small" tone="subtle">
-            <FormattedMessage {...messages.emptyFiltered} />
-          </Text>
+          <NothingFound
+            things="checks"
+            size="compact"
+            isFiltered
+            onClearFilters={() => setFilter("all")}
+            details={
+              history.hasMore ? (
+                <EmptyDescription>
+                  <FormattedMessage {...messages.olderNotLoaded} />
+                </EmptyDescription>
+              ) : null
+            }
+          />
         ) : (
           visible.map((version) => (
             <VersionGroup
               key={version.revision?.id ?? "before"}
               version={version}
               checkLabel={checkLabel}
+              olderHidden={olderHidden}
               isCurrent={Boolean(version.revision && version.revision.id === currentRevisionId)}
             />
           ))
@@ -426,7 +445,9 @@ export function CheckHistory({
           >
             <FormattedMessage {...messages.loadMore} />
           </Button>
-        ) : null}
+        ) : (
+          olderNotice
+        )}
       </Rows>
     );
   }

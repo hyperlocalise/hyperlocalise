@@ -21,8 +21,8 @@ const meta = {
   component: DomainResearchEmpty,
   tags: ["autodocs"],
   args: {
-    title: "No research locales yet",
-    description: "This domain has no research locales.",
+    title: "No research languages yet",
+    description: "This domain has no research languages.",
   },
 } satisfies Meta<typeof DomainResearchEmpty>;
 

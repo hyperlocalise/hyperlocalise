@@ -1,0 +1,89 @@
+{
+  "entries": [
+    {
+      "key": "ppt/slides/slide2.xml#0",
+      "text": "Welcome",
+      "context": "Slide 1, Title 1"
+    },
+    {
+      "key": "ppt/slides/slide1.xml#0",
+      "text": "Our year",
+      "context": "Slide 2, Title 1"
+    },
+    {
+      "key": "ppt/slides/slide1.xml#alt:2",
+      "text": "The team at the lake",
+      "context": "Slide 2, Picture 3, alternative text\nRead aloud to people who cannot see it."
+    },
+    {
+      "key": "ppt/slides/slide1.xml#alt:3",
+      "text": "Sales \u0026 costs by month",
+      "context": "Slide 2, Chart 4, alternative text\nRead aloud to people who cannot see it."
+    },
+    {
+      "key": "ppt/slides/slide1.xml#alt:4",
+      "text": "A signature",
+      "context": "Slide 2, Ink 5, alternative text\nRead aloud to people who cannot see it."
+    },
+    {
+      "key": "ppt/slides/slide1.xml#alt:6",
+      "text": "A star with a price",
+      "context": "Slide 2, Star 6, alternative text\nRead aloud to people who cannot see it."
+    },
+    {
+      "key": "ppt/slides/slide1.xml#1",
+      "text": "Only 5 dollars",
+      "context": "Slide 2, Star 6"
+    },
+    {
+      "key": "ppt/slides/slide1.xml#alt:7",
+      "text": "The team at the lake",
+      "context": "Slide 2, Picture 7, alternative text\nRead aloud to people who cannot see it."
+    }
+  ],
+  "translatedEntries": [
+    {
+      "key": "ppt/slides/slide2.xml#0",
+      "text": "Welcome",
+      "context": "Slide 1, Title 1"
+    },
+    {
+      "key": "ppt/slides/slide1.xml#0",
+      "text": "Notre année",
+      "context": "Slide 2, Title 1"
+    },
+    {
+      "key": "ppt/slides/slide1.xml#alt:2",
+      "text": "L'équipe au lac",
+      "context": "Slide 2, Picture 3, alternative text\nRead aloud to people who cannot see it."
+    },
+    {
+      "key": "ppt/slides/slide1.xml#alt:3",
+      "text": "Ventes \u0026 coûts par mois",
+      "context": "Slide 2, Chart 4, alternative text\nRead aloud to people who cannot see it."
+    },
+    {
+      "key": "ppt/slides/slide1.xml#alt:4",
+      "text": "Une signature",
+      "context": "Slide 2, Ink 5, alternative text\nRead aloud to people who cannot see it."
+    },
+    {
+      "key": "ppt/slides/slide1.xml#alt:6",
+      "text": "Une étoile avec un prix",
+      "context": "Slide 2, Star 6, alternative text\nRead aloud to people who cannot see it."
+    },
+    {
+      "key": "ppt/slides/slide1.xml#1",
+      "text": "Seulement 5 dollars",
+      "context": "Slide 2, Star 6"
+    },
+    {
+      "key": "ppt/slides/slide1.xml#alt:7",
+      "text": "The team at the lake",
+      "context": "Slide 2, Picture 7, alternative text\nRead aloud to people who cannot see it."
+    }
+  ],
+  "translatedParts": {
+    "ppt/slides/slide1.xml": "\u003c?xml version=\"1.0\" encoding=\"UTF-8\" standalone=\"yes\"?\u003e\n\u003cp:sld xmlns:a=\"http://schemas.openxmlformats.org/drawingml/2006/main\" xmlns:r=\"http://schemas.openxmlformats.org/officeDocument/2006/relationships\" xmlns:p=\"http://schemas.openxmlformats.org/presentationml/2006/main\" xmlns:mc=\"http://schemas.openxmlformats.org/markup-compatibility/2006\"\u003e\u003cp:cSld\u003e\u003cp:spTree\u003e\u003cp:nvGrpSpPr\u003e\u003cp:cNvPr id=\"1\" name=\"\"/\u003e\u003cp:cNvGrpSpPr/\u003e\u003cp:nvPr/\u003e\u003c/p:nvGrpSpPr\u003e\u003cp:grpSpPr/\u003e\u003cp:sp\u003e\u003cp:nvSpPr\u003e\u003cp:cNvPr id=\"2\" name=\"Title 1\"/\u003e\u003cp:cNvSpPr/\u003e\u003cp:nvPr/\u003e\u003c/p:nvSpPr\u003e\u003cp:spPr/\u003e\u003cp:txBody\u003e\u003ca:bodyPr/\u003e\u003ca:p\u003e\u003ca:r\u003e\u003ca:rPr lang=\"en-US\"/\u003e\u003ca:t\u003eNotre année\u003c/a:t\u003e\u003c/a:r\u003e\u003c/a:p\u003e\u003c/p:txBody\u003e\u003c/p:sp\u003e\n\u003cp:pic\u003e\u003cp:nvPicPr\u003e\u003cp:cNvPr id=\"4\" name=\"Picture 3\" descr=\"L'équipe au lac\"\u003e\u003ca:hlinkClick r:id=\"rId2\"/\u003e\u003c/p:cNvPr\u003e\u003cp:cNvPicPr/\u003e\u003cp:nvPr/\u003e\u003c/p:nvPicPr\u003e\u003cp:blipFill/\u003e\u003cp:spPr/\u003e\u003c/p:pic\u003e\n\u003cp:graphicFrame\u003e\u003cp:nvGraphicFramePr\u003e\u003cp:cNvPr id=\"5\" name=\"Chart 4\" descr=\"Ventes \u0026amp; coûts par mois\"/\u003e\u003cp:cNvGraphicFramePr/\u003e\u003cp:nvPr/\u003e\u003c/p:nvGraphicFramePr\u003e\u003c/p:graphicFrame\u003e\n\u003cmc:AlternateContent\u003e\u003cmc:Choice Requires=\"p14\"\u003e\u003cp:pic\u003e\u003cp:nvPicPr\u003e\u003cp:cNvPr id=\"6\" name=\"Ink 5\" descr=\"Une signature\"/\u003e\u003c/p:nvPicPr\u003e\u003c/p:pic\u003e\u003c/mc:Choice\u003e\u003cmc:Fallback\u003e\u003cp:pic\u003e\u003cp:nvPicPr\u003e\u003cp:cNvPr id=\"6\" name=\"Ink 5\" descr=\"Une signature\"/\u003e\u003c/p:nvPicPr\u003e\u003c/p:pic\u003e\u003c/mc:Fallback\u003e\u003c/mc:AlternateContent\u003e\n\u003cp:sp\u003e\u003cp:nvSpPr\u003e\u003cp:cNvPr id=\"7\" name=\"Star 6\" descr=\"Une étoile avec un prix\"/\u003e\u003cp:cNvSpPr/\u003e\u003cp:nvPr/\u003e\u003c/p:nvSpPr\u003e\u003cp:spPr/\u003e\u003cp:txBody\u003e\u003ca:bodyPr/\u003e\u003ca:p\u003e\u003ca:r\u003e\u003ca:rPr lang=\"en-US\"/\u003e\u003ca:t\u003eSeulement 5 dollars\u003c/a:t\u003e\u003c/a:r\u003e\u003c/a:p\u003e\u003c/p:txBody\u003e\u003c/p:sp\u003e\n\u003cp:pic\u003e\u003cp:nvPicPr\u003e\u003cp:cNvPr id=\"8\" name=\"Picture 7\" descr=\"The team at the lake\"/\u003e\u003c/p:nvPicPr\u003e\u003c/p:pic\u003e\u003c/p:spTree\u003e\u003c/p:cSld\u003e\u003c/p:sld\u003e\n"
+  }
+}

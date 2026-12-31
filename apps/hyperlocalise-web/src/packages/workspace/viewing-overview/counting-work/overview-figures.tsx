@@ -30,6 +30,8 @@ import { countDueAssignments } from "../overview-format";
 import type { OverviewAdaptiveState, OverviewMode } from "../overview-mode";
 import { overviewPageMessages as messages } from "../overview-page.messages";
 import { overviewStateMessages as stateMessages } from "../overview-state.messages";
+import { calendarDay } from "@/lib/time-zone/calendar-day";
+import { formatDay } from "@/lib/time-zone/format-timestamp";
 
 type OverviewMetric = {
   key: string;
@@ -42,7 +44,7 @@ type OverviewMetric = {
 function DailySparkline({ label, series }: { label: string; series: readonly number[] }) {
   const intl = useIntl();
   const days = dailySeriesDays(undefined, series.length).map((day) =>
-    intl.formatDate(day, { day: "numeric", month: "short", timeZone: "UTC" }),
+    formatDay(calendarDay(day, "UTC"), intl),
   );
   return (
     <Sparkline
@@ -51,7 +53,10 @@ function DailySparkline({ label, series }: { label: string; series: readonly num
       ends={[days[0] ?? "", days.at(-1) ?? ""]}
       label={intl.formatMessage(messages.sparklineChartAriaLabel, {
         metric: label,
-        values: series.map((value) => intl.formatNumber(value)).join(", "),
+        values: intl.formatList(
+          series.map((value) => intl.formatNumber(value)),
+          { type: "unit" },
+        ),
       })}
       pointLabels={series.map((value, index) =>
         intl.formatMessage(messages.sparklineBarTooltip, {
@@ -231,7 +236,7 @@ export function OverviewFigures({
       {background}
       <Box position="relative">
         {isLoading ? (
-          <StatGroupSkeleton variant="cards" charts count={Math.max(metrics.length, 1)} />
+          <StatGroupSkeleton variant="cards" charts details count={Math.max(metrics.length, 1)} />
         ) : isError || metrics.length === 0 ? (
           <Card size="sm">
             <CardContent>

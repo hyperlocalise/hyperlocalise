@@ -10,20 +10,17 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
-import { NoValue } from "@/components/ui/no-value";
+import { ListToolbar } from "@/components/ui/list-toolbar";
 import type { MouseEvent, ReactNode } from "react";
-import { FormattedMessage } from "react-intl";
+import { useIntl } from "react-intl";
 
+import { CellText } from "@/components/ui/cell-text";
+import { ListTable, type GroupedTableColumn } from "@/components/ui/grouped-table";
 import { Language } from "@/components/ui/language";
-import {
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-  TableRowHeader,
-} from "@/components/ui/table";
+import { Rows } from "@/components/ui/layout/rows";
+import { RowName } from "@/components/ui/row-name";
+import { TableColumnsMenu } from "@/components/ui/table-columns-menu";
+import { useTableLayout } from "@/components/ui/use-table-layout";
 
 import { glossaryConceptListMessages as messages } from "./glossary-concept-list.messages";
 
@@ -54,38 +51,56 @@ export function ProviderConceptTable({
   renderConceptLink: (conceptId: string, props: ConceptLinkProps) => ReactNode;
   onOpen: (conceptId: string) => void;
 }) {
+  const intl = useIntl();
+  const table = useTableLayout("provider-concepts");
+  const columns: GroupedTableColumn<ProviderConcept>[] = [
+    {
+      id: "term",
+      label: <Language locale={sourceLocale} show="name" />,
+      name: intl.formatMessage(messages.sourceTermColumn, { locale: sourceLocale }),
+      primary: true,
+      sortValue: ({ primaryTerm }) => primaryTerm,
+      cell: ({ id, primaryTerm }) => (
+        <RowName
+          name={renderConceptLink(id, {
+            className: "hover:underline",
+            onClick: (event) => event.stopPropagation(),
+            children: primaryTerm,
+          })}
+          fullName={primaryTerm}
+        />
+      ),
+    },
+    {
+      id: "subject",
+      label: intl.formatMessage(messages.subjectLabel),
+      width: "medium",
+      minRem: 8,
+      sortValue: ({ subject }) => subject,
+      cell: ({ subject }) => subject && <CellText tone="subtle">{subject}</CellText>,
+    },
+    {
+      id: "definition",
+      label: intl.formatMessage(messages.definitionLabel),
+      width: "text",
+      minRem: 12,
+      maxRem: 60,
+      sortValue: ({ definition }) => definition,
+      cell: ({ definition }) => definition && <CellText lang="">{definition}</CellText>,
+    },
+  ];
   return (
-    <Table minWidth="large" frame="outline" rowHover>
-      <TableHeader background="muted">
-        <TableRow>
-          <TableHead>
-            <Language locale={sourceLocale} show="name" />
-          </TableHead>
-          <TableHead>
-            <FormattedMessage {...messages.definitionLabel} />
-          </TableHead>
-          <TableHead>
-            <FormattedMessage {...messages.subjectLabel} />
-          </TableHead>
-        </TableRow>
-      </TableHeader>
-      <TableBody>
-        {concepts.map((concept) => (
-          <TableRow key={concept.id} onClick={() => onOpen(concept.id)}>
-            <TableRowHeader>
-              {renderConceptLink(concept.id, {
-                className: "hover:underline",
-                onClick: (event) => event.stopPropagation(),
-                children: concept.primaryTerm,
-              })}
-            </TableRowHeader>
-            <TableCell tone="subtle" overflow="truncate" maxWidth="large">
-              {concept.definition || <NoValue />}
-            </TableCell>
-            <TableCell tone="subtle">{concept.subject || <NoValue />}</TableCell>
-          </TableRow>
-        ))}
-      </TableBody>
-    </Table>
+    <Rows spacing="1u">
+      <ListToolbar controls={<TableColumnsMenu columns={columns} table={table} />} />
+      <ListTable
+        ariaLabel={intl.formatMessage(messages.conceptsTitle)}
+        columns={columns}
+        table={table}
+        rows={concepts}
+        things="concepts"
+        getRowId={({ id }) => id}
+        onRowClick={({ id }) => onOpen(id)}
+      />
+    </Rows>
   );
 }

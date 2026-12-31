@@ -30,7 +30,8 @@ import { customerIoPushUiMessages as pushMessages } from "@/lib/customer-io/cust
 
 import { getE2ePage, loginAsAdmin, useE2eBrowser, waitForSettledPage } from "../fixtures/browser";
 import {
-  chooseFormMenuItem,
+  addTool,
+  changeToolSettings,
   createAutomation,
   formButton,
   startNewAutomation,
@@ -176,21 +177,19 @@ describe("Customer.io messages", () => {
       });
 
       await startNewAutomation(page, project, "Translate messages");
-      await chooseFormMenuItem(
-        page,
-        uiText(formMessages.addTool),
-        uiText(formMessages.syncCustomerIoTitle),
-      );
+      await addTool(page, uiText(formMessages.syncCustomerIoTitle));
       const expand = (name: string) =>
         formButton(page, uiText(choosingContentMessages.expandItem, { name })).click({
           timeout: UI_TIMEOUT_MS,
         });
       const box = (name: string) =>
         page.getByRole("checkbox", { name: uiText(choosingContentMessages.selectItem, { name }) });
-      await expand(uiText(choosingContentMessages.groupNewsletters));
-      await box("News 6").waitFor({ timeout: UI_TIMEOUT_MS });
-      await expand(uiText(choosingContentMessages.groupCampaigns));
-      await box("Ferry welcome").click({ timeout: UI_TIMEOUT_MS });
+      await changeToolSettings(page, uiText(formMessages.syncCustomerIoTitle), async () => {
+        await expand(uiText(choosingContentMessages.groupNewsletters));
+        await box("News 6").waitFor({ timeout: UI_TIMEOUT_MS });
+        await expand(uiText(choosingContentMessages.groupCampaigns));
+        await box("Ferry welcome").click({ timeout: UI_TIMEOUT_MS });
+      });
       const automationId = await createAutomation(page);
       await formButton(page, uiText(detailMessages.runNow)).click();
       // Only what was chosen.

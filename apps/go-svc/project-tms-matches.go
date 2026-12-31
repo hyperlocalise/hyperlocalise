@@ -6,7 +6,7 @@ import (
 	"slices"
 	"strings"
 
-	"github.com/hyperlocalise/hyperlocalise/apps/go-svc/internal/tmscatalog"
+	"github.com/hyperlocalise/hyperlocalise/internal/tmscatalog"
 )
 
 // maxTMSMatches caps a memory search, and the texts one search looks up.
@@ -78,11 +78,11 @@ func (api *projectAPI) searchTMSMatches(r *http.Request) (any, error) {
 	ctx, cancel := context.WithTimeout(r.Context(), tmsStringsTimeout)
 	defer cancel()
 	conn := tmsConnection{CredentialID: payload.CredentialID, ProviderKind: strings.ToLower(payload.ProviderKind), DisplayName: tmsProviderName(payload.ProviderKind)}
-	credentials, err := api.tms.credentials(ctx, api.pool, conn, payload.OrganizationID, payload.ActorUserID)
+	credentials, err := api.tms.Credentials(ctx, api.pool, conn, payload.OrganizationID, payload.ActorUserID)
 	if err != nil {
 		return nil, asProjectFailure(err)
 	}
-	searcher, err := tmscatalog.NewMatchSearcher(conn.ProviderKind, credentials, api.tms.http)
+	searcher, err := tmscatalog.NewMatchSearcher(conn.ProviderKind, credentials, api.tms.HTTP)
 	if err != nil {
 		return nil, tmsStringFailure(conn, err)
 	}

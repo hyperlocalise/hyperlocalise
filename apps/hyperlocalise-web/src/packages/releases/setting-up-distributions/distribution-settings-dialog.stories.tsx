@@ -84,7 +84,7 @@ export const Default: Story = {};
 export const Changed: Story = {
   args: { distribution: { ...distribution, unreleasedChanges: ["format", "locales"] } },
   play: async () => {
-    await userEvent.click(await screen.findByRole("button", { name: /^Locales/ }));
+    await userEvent.click(await screen.findByRole("button", { name: /^Languages/ }));
     await userEvent.click(await screen.findByRole("option", { name: /German/ }));
     await userEvent.keyboard("{Escape}");
     await waitFor(() => expect(screen.queryByRole("option")).toBeNull());

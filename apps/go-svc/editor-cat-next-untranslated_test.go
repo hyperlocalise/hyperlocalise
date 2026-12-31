@@ -63,7 +63,7 @@ func TestEditorCatNextUntranslatedPositionMatchesTheQueue(t *testing.T) {
 	}
 
 	for _, scopeQuery := range []string{"sourcePath=a.json", "sourcePath=*", "sourcePath=*&sourcePaths=b.json", "sourcePath=*&search=Text", "sourcePath=*&queueFilter=untranslated"} {
-		for _, sort := range []string{"file_order", "file_order_desc", "untranslated_first", "key_desc", "source_length_asc", "updated_desc", "created_asc", "qa_issues_desc"} {
+		for _, sort := range []string{"file_order", "file_order_desc", "untranslated_first", "key_desc", "source_length_asc", "source_text_desc", "target_text_asc", "target_length_desc", "updated_desc", "created_asc", "qa_issues_desc"} {
 			for _, grouped := range []string{"", "&grouped=true"} {
 				query := scopeQuery + "&queueSort=" + sort + grouped
 				rec := editorCatRequestScope(api, scope, http.MethodGet, editorCatPathFor(scope, "/files/detail/cat/queue?targetLocale=fr&"+query), "")

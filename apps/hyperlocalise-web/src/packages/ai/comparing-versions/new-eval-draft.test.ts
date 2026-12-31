@@ -17,20 +17,24 @@ import {
   EMPTY_PROMPT,
   expectedCalls,
   isSameVersion,
+  languagesOf,
+  modelsOf,
   newEvalFrom,
   promptFrom,
   promptProblems,
+  sharedModelInUse,
   type EvalDraft,
 } from "./new-eval-draft";
 import { baselineVersion, candidateVersion, testSet } from "./comparing-versions.fixture";
 
 const LUNA = "openai/gpt-6-luna";
 const ASTRA = "openai/gpt-6-astra";
+const SONNET = "anthropic/claude-sonnet-4.6";
 const threeExamples = { ...EMPTY_PROMPT, exampleCount: "3" as const };
 const models: EvalDraft = {
   projectId: "project_1",
   testSetId: null,
-  targetLocale: "de-DE",
+  targetLocales: ["de-DE"],
   size: "100",
   subject: "models",
   models: { baseline: LUNA, candidate: ASTRA },
@@ -38,17 +42,59 @@ const models: EvalDraft = {
 };
 const prompts: EvalDraft = { ...models, subject: "prompts" };
 const names = {
-  testSet: "Set",
+  testSet: (locale: string) => `Set ${locale}`,
   version: ({ model }: { model: string }) => model,
   second: (name: string) => `${name}, new`,
 };
 
 describe("a new eval", () => {
+  it("starts from the model that translates the language today", () => {
+    const start = { baseline: LUNA, candidate: ASTRA };
+    expect(modelsOf({}, start, undefined)).toEqual(start);
+    expect(modelsOf({}, start, SONNET)).toEqual({ baseline: SONNET, candidate: ASTRA });
+    expect(modelsOf({}, start, ASTRA)).toEqual({ baseline: ASTRA, candidate: LUNA });
+    // What people picked stays, whatever loads or changes later.
+    expect(modelsOf({ baseline: LUNA, candidate: SONNET }, start, ASTRA)).toEqual({
+      baseline: LUNA,
+      candidate: SONNET,
+    });
+  });
+
+  it("takes its language from a test set", () => {
+    const french = ["fr-FR"];
+    expect(languagesOf({ testSetId: testSet.id, targetLocales: french }, [testSet])).toEqual([
+      "de-DE",
+    ]);
+    expect(languagesOf({ testSetId: null, targetLocales: french }, [testSet])).toEqual(french);
+    expect(languagesOf({ testSetId: "gone", targetLocales: french }, [testSet])).toEqual([]);
+  });
+
+  it("starts from the model in use only when all languages share it", () => {
+    const inUse = (locale: string) => (locale === "ja-JP" ? SONNET : LUNA);
+    expect(sharedModelInUse(["de-DE", "fr-FR"], inUse)).toBe(LUNA);
+    expect(sharedModelInUse(["de-DE", "ja-JP"], inUse)).toBeUndefined();
+    expect(sharedModelInUse([], inUse)).toBeUndefined();
+  });
+
+  it("has a test set for each language", () => {
+    expect(
+      newEvalFrom({ ...models, targetLocales: ["de-DE", "fr-FR"] }, names, [])?.testSet,
+    ).toEqual({
+      id: null,
+      projectId: "project_1",
+      languages: [
+        { targetLocale: "de-DE", name: "Set de-DE" },
+        { targetLocale: "fr-FR", name: "Set fr-FR" },
+      ],
+      size: 100,
+    });
+  });
+
   it("is missing something without a project or a language", () => {
     expect(newEvalFrom({ ...models, projectId: null }, names, [])).toBeNull();
-    expect(newEvalFrom({ ...models, targetLocale: null }, names, [])).toBeNull();
+    expect(newEvalFrom({ ...models, targetLocales: [] }, names, [])).toBeNull();
     expect(
-      newEvalFrom({ ...models, targetLocale: null, testSetId: "set_1" }, names, [])?.testSet,
+      newEvalFrom({ ...models, targetLocales: [], testSetId: "set_1" }, names, [])?.testSet,
     ).toEqual({ id: "set_1" });
   });
 
@@ -57,6 +103,14 @@ describe("a new eval", () => {
     expect(newEvalFrom(models, names, [])).toMatchObject({
       baseline: { id: null, name: LUNA, model: LUNA, ...shared },
       candidate: { id: null, name: ASTRA, model: ASTRA, ...shared },
+    });
+  });
+
+  it("sends a translation engine no prompt", () => {
+    const engine = { ...models, models: { baseline: LUNA, candidate: "deepl/deepl" } };
+    expect(newEvalFrom(engine, names, [])).toMatchObject({
+      baseline: { exampleCount: 3 },
+      candidate: { model: "deepl/deepl", instructions: "", exampleCount: 0 },
     });
   });
 
@@ -69,16 +123,13 @@ describe("a new eval", () => {
     expect(long?.candidate).toMatchObject({ name: `${"x".repeat(115)}, new` });
   });
 
-  it("uses typed names only for prompts, and a prompt only while people write their own", () => {
-    const mine = { ...EMPTY_PROMPT, name: " Mine ", basePrompt: " Be brief. " };
+  it("uses typed names only for prompts, and never replaces our prompt", () => {
+    const mine = { ...EMPTY_PROMPT, name: " Mine " };
     const withPrompt = (draft: EvalDraft, prompt: typeof mine) =>
       newEvalFrom({ ...draft, prompts: { ...draft.prompts, baseline: prompt } }, names, [])
         ?.baseline;
     expect(withPrompt(prompts, mine)).toMatchObject({ name: "Mine", basePrompt: null });
     expect(withPrompt(models, mine)).toMatchObject({ name: LUNA });
-    expect(withPrompt(prompts, { ...mine, hasOwnPrompt: true })).toMatchObject({
-      basePrompt: "Be brief.",
-    });
   });
 
   it("uses a version again that exists already", () => {
@@ -93,6 +144,7 @@ describe("a new eval", () => {
 
   it("knows how many calls to expect", () => {
     expect(expectedCalls(models, [testSet])).toBe(400);
+    expect(expectedCalls({ ...models, targetLocales: ["de-DE", "fr-FR"] }, [])).toBe(800);
     expect(expectedCalls({ ...models, testSetId: testSet.id }, [testSet])).toBe(1200);
   });
 
@@ -108,8 +160,7 @@ describe("a new eval", () => {
 });
 
 describe("prompts", () => {
-  it("need a text when people write their own, and short texts", () => {
-    expect([...promptProblems({ ...EMPTY_PROMPT, hasOwnPrompt: true })]).toEqual(["noPrompt"]);
+  it("need short texts", () => {
     expect([...promptProblems({ ...EMPTY_PROMPT, name: "x".repeat(121) })]).toEqual([
       "nameTooLong",
     ]);
@@ -117,12 +168,13 @@ describe("prompts", () => {
 
   it("of earlier evals are listed once, without the plain one", () => {
     const again = { ...candidateVersion, id: "again", model: LUNA };
-    expect(earlierPrompts([baselineVersion, candidateVersion, again])).toEqual([candidateVersion]);
+    const replaced = { ...candidateVersion, basePrompt: "Translate." };
+    expect(earlierPrompts([baselineVersion, replaced, candidateVersion, again])).toEqual([
+      candidateVersion,
+    ]);
     expect(promptFrom(candidateVersion)).toEqual({
       exampleCount: "3",
       instructions: "Address the reader informally.",
-      hasOwnPrompt: false,
-      basePrompt: "",
     });
   });
 });

@@ -11,7 +11,7 @@
  * Version 2.0 or later.
  */
 import type { Meta, StoryObj } from "@storybook/nextjs-vite";
-import { expect, fn } from "storybook/test";
+import { expect, fn, screen } from "storybook/test";
 
 import { DomainList } from "./domain-list";
 import type { TrackedDomain } from "./tracked-domain";
@@ -22,8 +22,8 @@ const domains: TrackedDomain[] = [
     domainKey: "acme.com",
     status: "verified",
     locales: [
-      { id: "france-fr", label: "French (France)" },
-      { id: "germany-de", label: "German (Germany)" },
+      { id: "france-fr", label: "French (France)", locale: "fr-FR" },
+      { id: "germany-de", label: "German (Germany)", locale: "de-DE" },
     ],
     score: 84,
   },
@@ -59,7 +59,8 @@ type Story = StoryObj<typeof meta>;
 /** Locales can be edited once the domain is verified. */
 export const Default: Story = {
   play: async ({ args, canvas, userEvent }) => {
-    await userEvent.click(canvas.getByRole("button", { name: "Edit locales" }));
+    await userEvent.click(canvas.getByRole("button", { name: "Actions for acme.com" }));
+    await userEvent.click(await screen.findByRole("menuitem", { name: "Edit languages" }));
     await expect(args.onEditLocales).toHaveBeenCalledWith("acme");
   },
 };

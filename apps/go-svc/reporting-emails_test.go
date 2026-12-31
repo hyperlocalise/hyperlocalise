@@ -281,6 +281,22 @@ func TestReportEmailNamesItsProjectWhileItExists(t *testing.T) {
 	require.Nil(t, view("proj_gone"))
 }
 
+func TestReportEmailCarriesThePersonsWeekStart(t *testing.T) {
+	cron, id := seedReportEmailCron(t, "")
+	claimed := func() any {
+		_, err := cron.scope.Pool.Exec(t.Context(), `update reporting_emails set try_after = next_run_at where id = $1`, id)
+		require.NoError(t, err)
+		return cron.at("2026-06-22T07:05:00Z").claim()[0]["weekStart"]
+	}
+	require.Equal(t, "auto", claimed(), "a person who has saved no preferences")
+
+	_, err := cron.scope.Pool.Exec(t.Context(), `
+        insert into user_preferences (user_id, theme, locale, timezone, hour_cycle, week_start)
+        select user_id, 'light', 'en', 'UTC', 'h12', 'sunday' from reporting_emails where id = $1`, id)
+	require.NoError(t, err)
+	require.Equal(t, "sunday", claimed())
+}
+
 func TestReportEmailStopsForPeopleWhoLeftAndArchivedWorkspaces(t *testing.T) {
 	cron, _ := seedReportEmailCron(t, "")
 	_, err := cron.scope.Pool.Exec(t.Context(), `delete from organization_memberships where organization_id = $1`, cron.scope.OrganizationID)

@@ -23,6 +23,8 @@ import {
   impactFixture,
 } from "@/packages/releases/changing-distributions/distribution-impact.fixture";
 
+import { nextReleaseFixture } from "@/packages/releases/reviewing-releases/release-review.fixture";
+
 import { DeliveryLoadState, DistributionDelivery } from "./distribution-delivery";
 import { deliveryFixture } from "./distribution-delivery.fixture";
 import type { LocaleChangeResult } from "./language-delivery";
@@ -35,10 +37,12 @@ const meta = {
   args: {
     distributionName: "Website production",
     delivery: deliveryFixture,
+    next: loaded(nextReleaseFixture),
     canEdit: true,
     renderWithImpact: (render) => render(loaded(impactFixture)),
     renderExperimentLink: experimentLinkFixture,
-    onOpenMapping: fn(),
+    renderEditorLink: (locale) => <a href={`#editor-${locale}`} />,
+    mappingLink: <a href="#mapping" />,
     onChangeLocale: fn(async () => applied),
   },
 } satisfies Meta<typeof DistributionDelivery>;
@@ -63,7 +67,34 @@ export const TurnOff: Story = {
   },
 };
 
+export const EditDisplayName: Story = {
+  play: async ({ canvas }) => {
+    await userEvent.click(canvas.getByRole("button", { name: /^Actions for French/ }));
+    await userEvent.click(await screen.findByRole("menuitem", { name: "Edit display name" }));
+    const dialog = within(await screen.findByRole("dialog"));
+    await expect(dialog.getByRole("textbox")).toHaveValue("Français");
+  },
+};
+
 export const ReadOnly: Story = { args: { canEdit: false } };
+
+/** The counts of the next release come after the languages. */
+export const CountsArriveLater: Story = { args: { next: loading } };
+
+/** Nothing is live, so every approved string waits. */
+export const BeforeTheFirstRelease: Story = {
+  args: {
+    delivery: {
+      ...deliveryFixture,
+      live: null,
+      locales: deliveryFixture.locales.map((locale) => ({
+        ...locale,
+        isInLiveRelease: false,
+        publishedStrings: null,
+      })),
+    },
+  },
+};
 
 export const Loading: Story = { render: () => <DeliveryLoadState delivery={loading} /> };
 

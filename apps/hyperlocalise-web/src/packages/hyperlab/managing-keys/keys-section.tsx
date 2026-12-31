@@ -16,21 +16,20 @@ import { ArrowSquareOutIcon, PlusIcon } from "@phosphor-icons/react";
 import { useState, type ReactNode } from "react";
 import { FormattedMessage, useIntl } from "react-intl";
 
+import { TIME_COLUMN_SIZE } from "@/components/ui/table-column-layout";
 import { Button } from "@/components/ui/button";
+import { CellText } from "@/components/ui/cell-text";
+import { ListTable, type GroupedTableColumn } from "@/components/ui/grouped-table";
+import { RowName } from "@/components/ui/row-name";
+import { useTableLayout } from "@/components/ui/use-table-layout";
 import { useDoneMark } from "@/components/ui/done-mark";
 import { Row } from "@/components/ui/layout/row";
 import { Rows } from "@/components/ui/layout/rows";
-import { Text, TypographyP } from "@/components/ui/typography";
-import { VisuallyHidden } from "@/components/ui/visually-hidden";
+import { TypographyP } from "@/components/ui/typography";
 import { HyperlabEmptyState } from "@/packages/hyperlab/showing-pages/empty-state";
 import { HyperlabLoadError } from "@/packages/hyperlab/showing-pages/load-error";
 import type { Loaded } from "@/packages/hyperlab/showing-pages/loaded";
 import { HyperlabLoadingRows } from "@/packages/hyperlab/showing-pages/loading-rows";
-import {
-  HyperlabTable,
-  HyperlabTableCell,
-  HyperlabTableRow,
-} from "@/packages/hyperlab/showing-pages/table";
 import { HYPERLOCALISE_DOCS_ORIGIN } from "@/packages/workspace/connecting-agents/developer-resource-urls";
 
 import type { HyperlabClientKey } from "./key";
@@ -61,6 +60,76 @@ export function HyperlabKeysSection({
   const done = useDoneMark();
   const [revoking, setRevoking] = useState<HyperlabClientKey | null>(null);
   const keys = loaded.data;
+  const table = useTableLayout("hyperlab-keys");
+  const columns: GroupedTableColumn<HyperlabClientKey>[] = [
+    {
+      id: "name",
+      label: intl.formatMessage(messages.columnName),
+      primary: true,
+      sortValue: (key) => key.name,
+      cell: (key) => <RowName name={key.name} fullName={key.name} />,
+    },
+    {
+      id: "status",
+      label: intl.formatMessage(messages.columnStatus),
+      kind: "status",
+      width: "compact",
+      sortValue: (key) => (key.revokedAt ? 1 : 0),
+      cell: (key) => <ApiKeyStatusBadge revoked={key.revokedAt !== null} />,
+    },
+    {
+      id: "prefix",
+      label: intl.formatMessage(messages.columnPrefix),
+      width: "medium",
+      minRem: 9,
+      cell: (key) => (
+        <CellText tone="subtle" font="mono">
+          {key.keyPrefix}…
+        </CellText>
+      ),
+    },
+    {
+      id: "created",
+      label: intl.formatMessage(messages.columnCreated),
+      kind: "date",
+      ...TIME_COLUMN_SIZE,
+      sortValue: (key) => Date.parse(key.createdAt),
+      cell: (key) => <KeyDate value={key.createdAt} />,
+    },
+    {
+      id: "last-used",
+      label: intl.formatMessage(messages.columnLastUsed),
+      kind: "date",
+      ...TIME_COLUMN_SIZE,
+      sortValue: (key) => (key.lastUsedAt ? Date.parse(key.lastUsedAt) : null),
+      cell: (key) => <KeyDate value={key.lastUsedAt} />,
+    },
+  ];
+  if (canWrite) {
+    columns.push({
+      id: "actions",
+      label: intl.formatMessage(messages.columnActions),
+      hideLabel: true,
+      actions: true,
+      align: "end",
+      width: "narrow",
+      cell: (key) =>
+        key.revokedAt ? (
+          <></>
+        ) : (
+          <Button
+            type="button"
+            size="xs"
+            variant="ghost"
+            tone="critical"
+            aria-label={intl.formatMessage(messages.revokeLabel, { name: key.name })}
+            onClick={() => setRevoking(key)}
+          >
+            <FormattedMessage {...messages.revoke} />
+          </Button>
+        ),
+    });
+  }
 
   let body;
   if (loaded.isPending) {
@@ -87,56 +156,14 @@ export function HyperlabKeysSection({
     );
   } else {
     body = (
-      <HyperlabTable
-        headers={[
-          <FormattedMessage key="name" {...messages.columnName} />,
-          <FormattedMessage key="prefix" {...messages.columnPrefix} />,
-          <FormattedMessage key="created" {...messages.columnCreated} />,
-          <FormattedMessage key="used" {...messages.columnLastUsed} />,
-          <FormattedMessage key="status" {...messages.columnStatus} />,
-          <span key="actions" className="relative">
-            <VisuallyHidden>
-              <FormattedMessage {...messages.columnActions} />
-            </VisuallyHidden>
-          </span>,
-        ]}
-      >
-        {keys.map((key) => (
-          <HyperlabTableRow key={key.id} flash={done.labelAt(key.id) !== null}>
-            <HyperlabTableCell>
-              <Text tagName="span" weight="medium" breakBehavior="word" size="inherit">
-                {key.name}
-              </Text>
-            </HyperlabTableCell>
-            <HyperlabTableCell>
-              <code className="font-mono text-xs text-muted-foreground">{key.keyPrefix}…</code>
-            </HyperlabTableCell>
-            <HyperlabTableCell>
-              <KeyDate value={key.createdAt} />
-            </HyperlabTableCell>
-            <HyperlabTableCell>
-              <KeyDate value={key.lastUsedAt} />
-            </HyperlabTableCell>
-            <HyperlabTableCell>
-              <ApiKeyStatusBadge revoked={key.revokedAt !== null} />
-            </HyperlabTableCell>
-            <HyperlabTableCell align="end">
-              {canWrite && !key.revokedAt ? (
-                <Button
-                  type="button"
-                  size="sm"
-                  variant="ghost"
-                  tone="critical"
-                  aria-label={intl.formatMessage(messages.revokeLabel, { name: key.name })}
-                  onClick={() => setRevoking(key)}
-                >
-                  <FormattedMessage {...messages.revoke} />
-                </Button>
-              ) : null}
-            </HyperlabTableCell>
-          </HyperlabTableRow>
-        ))}
-      </HyperlabTable>
+      <ListTable
+        ariaLabel={intl.formatMessage(messages.tableLabel)}
+        columns={columns}
+        table={table}
+        rows={keys}
+        getRowId={(key) => key.id}
+        isNewRow={(key) => done.labelAt(key.id) !== null}
+      />
     );
   }
 

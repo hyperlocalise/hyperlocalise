@@ -20,6 +20,11 @@ export const issueCommentMessages = defineMessages({
     id: "ZjehoJyiuS",
     description: "Under the AI agent's name in the @ mention list of a query comment",
   },
+  agentPickedUp: {
+    defaultMessage: "Hyperlocalise is on it",
+    id: "dFhRErhVsY",
+    description: "What the eyes emoji means that the AI agent puts on a query comment it works on",
+  },
   sectionTitle: {
     defaultMessage: "Comments",
     id: "kbpV8xkMoq",
@@ -46,8 +51,8 @@ export const issueCommentMessages = defineMessages({
     description: "Activity line when an issue assignee is cleared",
   },
   issueCreated: {
-    defaultMessage: "{actor} created the issue",
-    id: "Y2hMRmZ+Nf",
+    defaultMessage: "{actor} created the query",
+    id: "vH4/BjEQhK",
     description: "Activity line when an issue is created",
   },
   statusChanged: {
@@ -76,8 +81,8 @@ export const issueCommentMessages = defineMessages({
     description: "Fallback actor name for issue activity when author is missing",
   },
   unknownIssue: {
-    defaultMessage: "another issue",
-    id: "kBB5urcgnt",
+    defaultMessage: "another query",
+    id: "nGsxsoRcuD",
     description: "Fallback name for a related issue when its title isn't available (cross-project)",
   },
   relationshipAddedRelated: {
@@ -121,8 +126,8 @@ export const issueCommentMessages = defineMessages({
     description: "Activity line when a duplicate_of relationship is removed",
   },
   relationshipRemovedDuplicate: {
-    defaultMessage: "{actor} unmarked {relatedIssue} as a duplicate of this issue",
-    id: "B9k45Fzigm",
+    defaultMessage: "{actor} unmarked {relatedIssue} as a duplicate of this query",
+    id: "O2XeQSXRbh",
     description: "Activity line when the inverse duplicate relationship is removed",
   },
   loadError: {
@@ -141,9 +146,9 @@ export const issueCommentMessages = defineMessages({
     description: "Button label while more issue comments are loading",
   },
   reply: {
-    defaultMessage: "Reply",
-    id: "a6vexhfCS6",
-    description: "Button to reply to an issue comment",
+    defaultMessage: "Reply…",
+    id: "kdC2NeT/dn",
+    description: "Button at the end of a thread on a query that opens a box to write a reply",
   },
   edit: {
     defaultMessage: "Edit",
@@ -181,35 +186,20 @@ export const issueCommentMessages = defineMessages({
     id: "WGdyHUxjsB",
     description: "Button to save an edited issue comment",
   },
-  cancel: {
-    defaultMessage: "Cancel",
-    id: "kjHMR6KKp4",
-    description: "Button to cancel editing or replying to a comment",
-  },
   send: {
-    defaultMessage: "Send",
-    id: "0OYYyD2LOl",
-    description: "Button to submit a new issue comment",
-  },
-  replyPlaceholder: {
-    defaultMessage: "Reply to {name}…",
-    id: "NfaH4ei+PF",
-    description: "Placeholder when replying to a specific comment author",
+    defaultMessage: "Comment",
+    id: "DHmuAvVCgl",
+    description: "Button that posts a new comment on a query",
   },
   leaveCommentPlaceholder: {
-    defaultMessage: "Leave a comment…",
-    id: "8xIDpcJg4F",
-    description: "Placeholder for the top-level issue comment composer",
+    defaultMessage: "Add a comment…",
+    id: "yy1XVlnxW1",
+    description: "Placeholder of the box to write a comment on a query",
   },
   leaveReplyPlaceholder: {
-    defaultMessage: "Leave a reply…",
-    id: "D31YyOoRzS",
-    description: "Placeholder for the inline reply row on a root comment card",
-  },
-  editPlaceholder: {
-    defaultMessage: "Edit comment…",
-    id: "nRQFI6PW+w",
-    description: "Placeholder while editing an existing issue comment",
+    defaultMessage: "Write a reply…",
+    id: "3N0rvgNlst",
+    description: "Placeholder of the box to answer a comment on a query",
   },
   deleted: {
     defaultMessage: "Comment deleted",
@@ -225,6 +215,21 @@ export const issueCommentMessages = defineMessages({
     defaultMessage: "Agent",
     id: "+BIG9LZ8QO",
     description: "Badge beside an AI agent in the @ mention popover",
+  },
+  sendReply: {
+    defaultMessage: "Reply",
+    id: "NznBEedAkV",
+    description: "Button that posts a reply to a comment on a query",
+  },
+  more: {
+    defaultMessage: "More actions",
+    id: "4oxL7eDFBF",
+    description: "Button on a comment on a query that opens a menu with Edit and Delete",
+  },
+  sendFailed: {
+    defaultMessage: "Couldn't post the comment",
+    id: "mkGMN33KoM",
+    description: "Shown under the box when a comment or a reply on a query could not be posted",
   },
   unknownAuthor: {
     defaultMessage: "Unknown",

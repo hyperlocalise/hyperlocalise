@@ -109,8 +109,8 @@ export const glossaryFindTermsMessages = defineMessages({
   },
   truncatedDescription: {
     defaultMessage:
-      "These projects hold more text than one search can read. Pick a project or a file to search the rest.",
-    id: "9o6ktaA6Z8",
+      "These projects hold more text than one search can read. Choose a project or a file to search the rest.",
+    id: "K229qVvbVZ",
     description: "Text of the notice shown when the projects hold too much text for one search",
   },
   columnTerm: {
@@ -137,16 +137,6 @@ export const glossaryFindTermsMessages = defineMessages({
     defaultMessage: "{project} · {file}",
     id: "UxGF7FfgaV",
     description: "Where an example sentence is from: project name and file path",
-  },
-  moreExamples: {
-    defaultMessage: "{count, plural, one {# more example} other {# more examples}}",
-    id: "Ts5o5jqk56",
-    description: "Button that shows the other example sentences of a term",
-  },
-  fewerExamples: {
-    defaultMessage: "Show fewer examples",
-    id: "OWVeYtNQtP",
-    description: "Button that hides the other example sentences of a term",
   },
   moreExamplesFor: {
     defaultMessage: "{count, plural, one {# more example} other {# more examples}} for {term}",
@@ -349,5 +339,10 @@ export const glossaryFindTermsMessages = defineMessages({
     id: "x6eIh0rsY1",
     description:
       "Accessible label of the Undo button in the row of a term that was just ignored, which brings it back",
+  },
+  columnPlace: {
+    defaultMessage: "Found in",
+    id: "KBewJVJbuv",
+    description: "Column of the found terms: the project and the file of the example",
   },
 });

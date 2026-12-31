@@ -85,7 +85,23 @@ function renderPage() {
 
 async function endpointRow() {
   const url = await screen.findByText(endpoint!.url);
-  return within(url.closest("li")!);
+  return within(url.closest("tr")!);
+}
+
+type User = ReturnType<typeof userEvent.setup>;
+
+/** Picks something from the menu of the first endpoint. */
+async function pickFromMenu(user: User, name: string) {
+  await user.click(
+    (await endpointRow()).getByRole("button", { name: `Actions for ${endpoint!.url}` }),
+  );
+  await user.click(await screen.findByRole("menuitem", { name }));
+}
+
+/** Answers the question that comes before a change that can't be taken back. */
+async function confirmChange(user: User, title: string, confirm: string) {
+  const question = within(await screen.findByRole("alertdialog", { name: title }));
+  await user.click(question.getByRole("button", { name: confirm }));
 }
 
 describe("WebhooksSettingsPageContent", () => {
@@ -117,10 +133,10 @@ describe("WebhooksSettingsPageContent", () => {
   it("lists endpoints with their status, project and events", async () => {
     renderPage();
     const row = await endpointRow();
-    expect(row.getByText("Enabled")).toBeInTheDocument();
+    expect(row.getByText("On")).toBeInTheDocument();
     expect(await row.findByText("Website")).toBeInTheDocument();
     expect(row.getByText("Job created")).toBeInTheDocument();
-    expect(screen.getByText("Disabled after repeated failures")).toBeInTheDocument();
+    expect(screen.getByText("Too many failures")).toBeInTheDocument();
     expect(screen.getByText("All job changes")).toBeInTheDocument();
   });
 
@@ -183,7 +199,9 @@ describe("WebhooksSettingsPageContent", () => {
   it("turns an endpoint off", async () => {
     const user = userEvent.setup();
     renderPage();
-    await user.click((await endpointRow()).getByRole("button", { name: "Disable endpoint" }));
+    await pickFromMenu(user, "Turn off endpoint");
+    expect(mocks.update).not.toHaveBeenCalled();
+    await confirmChange(user, "Turn off this endpoint?", "Turn off endpoint");
     await waitFor(() =>
       expect(mocks.update).toHaveBeenCalledWith("acme", endpointId, { enabled: false }),
     );
@@ -196,7 +214,9 @@ describe("WebhooksSettingsPageContent", () => {
     );
     const user = userEvent.setup();
     renderPage();
-    await user.click((await endpointRow()).getByRole("button", { name: "Disable endpoint" }));
+    await pickFromMenu(user, "Turn off endpoint");
+    expect(mocks.update).not.toHaveBeenCalled();
+    await confirmChange(user, "Turn off this endpoint?", "Turn off endpoint");
     await waitFor(() =>
       expect(screen.getByRole("alert")).toHaveTextContent("Something went wrong. Try again."),
     );
@@ -205,7 +225,9 @@ describe("WebhooksSettingsPageContent", () => {
   it("rotates a secret and says how long the old one works", async () => {
     const user = userEvent.setup();
     renderPage();
-    await user.click((await endpointRow()).getByRole("button", { name: "Rotate signing secret" }));
+    await pickFromMenu(user, "Rotate signing secret");
+    expect(mocks.rotate).not.toHaveBeenCalled();
+    await confirmChange(user, "Rotate the signing secret?", "Rotate signing secret");
     expect(await screen.findByText("rotated-secret")).toBeInTheDocument();
     expect(screen.getByText(/also signed with the old secret/)).toBeInTheDocument();
     expect(mocks.rotate).toHaveBeenCalledWith("acme", endpointId);
@@ -214,7 +236,7 @@ describe("WebhooksSettingsPageContent", () => {
   it("deletes an endpoint after a confirmation", async () => {
     const user = userEvent.setup();
     renderPage();
-    await user.click((await endpointRow()).getByRole("button", { name: "Delete endpoint" }));
+    await pickFromMenu(user, "Delete endpoint");
     expect(mocks.remove).not.toHaveBeenCalled();
     const dialog = within(
       await screen.findByRole("alertdialog", { name: "Delete this endpoint?" }),
@@ -234,7 +256,7 @@ describe("WebhooksSettingsPageContent", () => {
     );
     const user = userEvent.setup();
     renderPage();
-    await user.click((await endpointRow()).getByRole("button", { name: "Send test" }));
+    await pickFromMenu(user, "Send test");
     await waitFor(() =>
       expect(mocks.sendTest).toHaveBeenCalledWith({
         param: { organizationSlug: "acme", endpointId },
@@ -251,7 +273,7 @@ describe("WebhooksSettingsPageContent", () => {
     );
     const user = userEvent.setup();
     renderPage();
-    await user.click((await endpointRow()).getByRole("button", { name: "Send test" }));
+    await pickFromMenu(user, "Send test");
     await waitFor(() =>
       expect(screen.getByRole("alert")).toHaveTextContent(
         "Couldn't deliver the test eventReason: http_500",
@@ -262,7 +284,7 @@ describe("WebhooksSettingsPageContent", () => {
   it("shows deliveries and resends one, but never a test event", async () => {
     const user = userEvent.setup();
     renderPage();
-    await user.click((await endpointRow()).getByRole("button", { name: "Recent deliveries" }));
+    await user.click((await endpointRow()).getByRole("button", { name: /^Recent deliveries to / }));
     expect(await screen.findByText("webhook.test")).toBeInTheDocument();
     const resend = screen.getAllByRole("button", { name: "Send again" });
     expect(resend).toHaveLength(1);
@@ -281,11 +303,11 @@ describe("WebhooksSettingsPageContent", () => {
     mocks.deliveries.mockResolvedValueOnce([]).mockRejectedValueOnce(new Error("boom"));
     const user = userEvent.setup();
     renderPage();
-    await user.click((await endpointRow()).getByRole("button", { name: "Recent deliveries" }));
+    await user.click((await endpointRow()).getByRole("button", { name: /^Recent deliveries to / }));
     expect(await screen.findByText("Nothing sent yet.")).toBeInTheDocument();
 
-    const other = within(screen.getByText(webhookEndpointsFixture[1]!.url).closest("li")!);
-    await user.click(other.getByRole("button", { name: "Recent deliveries" }));
+    const other = within(screen.getByText(webhookEndpointsFixture[1]!.url).closest("tr")!);
+    await user.click(other.getByRole("button", { name: /^Recent deliveries to / }));
     expect(await screen.findByText("Something went wrong. Try again.")).toBeInTheDocument();
     expect(screen.queryByText("Nothing sent yet.")).not.toBeInTheDocument();
   });

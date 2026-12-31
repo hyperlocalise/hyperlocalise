@@ -13,6 +13,8 @@
 import type {
   BlindChoice,
   BlindPair,
+  EvalBatch,
+  EvalCosts,
   EvalJudgeCheck,
   EvalRun,
   EvalStringFilter,
@@ -70,10 +72,10 @@ export class GoSvcEvalsApi {
   }
 
   listRuns(organizationSlug: string, options: GoSvcRequestOptions = {}) {
-    return this.request.json<{ runs: EvalRun[] } & EvalRunParts>(
-      orgPath(organizationSlug, "evals", "runs"),
-      options,
-    );
+    return this.request.json<
+      // By the ID of the run.
+      { runs: EvalRun[]; judgeChecks?: Record<string, EvalJudgeCheck> } & EvalRunParts
+    >(orgPath(organizationSlug, "evals", "runs"), options);
   }
 
   startRun(
@@ -88,11 +90,46 @@ export class GoSvcEvalsApi {
     });
   }
 
+  /** Starts an eval for each language. Those over the limit wait for their turn. */
+  startBatch(
+    organizationSlug: string,
+    body: {
+      projectId: string;
+      size: number;
+      languages: { targetLocale: string; name: string }[];
+      baselineVersionId: string;
+      candidateVersionId: string;
+    },
+    options: GoSvcRequestOptions = {},
+  ) {
+    return this.request.json<{ batch: EvalBatch }>(orgPath(organizationSlug, "evals", "batches"), {
+      method: "POST",
+      body,
+      ...options,
+    });
+  }
+
+  getBatch(organizationSlug: string, batchId: string, options: GoSvcRequestOptions = {}) {
+    return this.request.json<
+      {
+        batch: EvalBatch;
+        runs: EvalRun[];
+        judgeChecks: Record<string, EvalJudgeCheck>;
+      } & EvalRunParts
+    >(orgPath(organizationSlug, "evals", "batches", batchId), options);
+  }
+
+  cancelBatch(organizationSlug: string, batchId: string, options: GoSvcRequestOptions = {}) {
+    return this.request.empty(orgPath(organizationSlug, "evals", "batches", batchId, "cancel"), {
+      method: "POST",
+      ...options,
+    });
+  }
+
   getRun(organizationSlug: string, runId: string, options: GoSvcRequestOptions = {}) {
-    return this.request.json<{ run: EvalRun; judgeCheck: EvalJudgeCheck } & EvalRunParts>(
-      orgPath(organizationSlug, "evals", "runs", runId),
-      options,
-    );
+    return this.request.json<
+      { run: EvalRun; judgeCheck: EvalJudgeCheck; costs?: EvalCosts | null } & EvalRunParts
+    >(orgPath(organizationSlug, "evals", "runs", runId), options);
   }
 
   cancelRun(organizationSlug: string, runId: string, options: GoSvcRequestOptions = {}) {
@@ -115,9 +152,17 @@ export class GoSvcEvalsApi {
     );
   }
 
-  /** Up to 20 strings that this person hasn't compared yet. */
+  /** A CSV file with every string. */
+  exportRun(organizationSlug: string, runId: string, options: GoSvcRequestOptions = {}) {
+    return this.request.download(
+      orgPath(organizationSlug, "evals", "runs", runId, "export"),
+      options,
+    );
+  }
+
+  /** For everyone who can approve these translations. Up to 20 strings that this person hasn't compared yet. */
   listBlindPairs(organizationSlug: string, runId: string, options: GoSvcRequestOptions = {}) {
-    return this.request.json<{ pairs: BlindPair[] }>(
+    return this.request.json<{ pairs: BlindPair[]; sourceLocale: string; targetLocale: string }>(
       orgPath(organizationSlug, "evals", "runs", runId, "blind-pairs"),
       options,
     );

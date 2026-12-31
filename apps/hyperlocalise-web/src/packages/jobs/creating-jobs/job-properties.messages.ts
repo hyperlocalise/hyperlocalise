@@ -16,19 +16,19 @@ import { defineMessages } from "react-intl";
 
 export const jobPropertiesMessages = defineMessages({
   taskTypeLabel: {
-    defaultMessage: "Task type",
-    id: "AIsMxGkzgi",
-    description: "Label for the job task type select",
+    defaultMessage: "Job type",
+    id: "xly0Svi5W0",
+    description: "Label for the job job type select",
   },
   taskTypeTranslation: {
     defaultMessage: "Translation",
-    id: "EYRqZtZx0G",
-    description: "Job task type option for translation",
+    id: "6FGFkm5uIM",
+    description: "Job job type option for translation",
   },
   taskTypeProofread: {
     defaultMessage: "Proofread",
-    id: "kV6HE87ScC",
-    description: "Job task type option for proofread",
+    id: "BdhX6PqDLR",
+    description: "Job job type option for proofread",
   },
   scopeLabel: {
     defaultMessage: "Strings",
@@ -62,13 +62,13 @@ export const jobPropertiesMessages = defineMessages({
   },
   reviewStepLabel: {
     defaultMessage: "Then proofread",
-    id: "SXBUHRjqVN",
-    description: "Create job dialog toggle that adds a proofread task after the AI translation",
+    id: "U1WlVZNszJ",
+    description: "Create job dialog toggle that adds a proofread job after the AI translation",
   },
   reviewStepHint: {
     defaultMessage: "Opens once translation is done",
-    id: "2aMkeJ/l4y",
-    description: "Hint explaining when the follow-up proofread task opens",
+    id: "W0dqnOTGeh",
+    description: "Hint explaining when the follow-up proofread job opens",
   },
   reviewerLabel: {
     defaultMessage: "Proofreader",
@@ -82,19 +82,19 @@ export const jobPropertiesMessages = defineMessages({
       "Create job dialog toggle that gives each picked person a part of the files' strings with about as many words, instead of whole files",
   },
   searchTaskTypes: {
-    defaultMessage: "Change task type…",
-    id: "zGP7W5zJR+",
-    description: "Search field above the task types in the New job dialog",
+    defaultMessage: "Change job type…",
+    id: "erSf5q9oOy",
+    description: "Search field above the job types in the New job dialog",
   },
   taskTypeTranslationHint: {
     defaultMessage: "Write the text in other languages",
-    id: "wXdUVVJFLz",
-    description: "Under the task type Translation in the New job dialog",
+    id: "ocr8pYMyjd",
+    description: "Under the job type Translation in the New job dialog",
   },
   taskTypeProofreadHint: {
     defaultMessage: "Check and approve translations",
-    id: "Eq9tYzHfIz",
-    description: "Under the task type Proofread in the New job dialog",
+    id: "WxTss+cUTs",
+    description: "Under the job type Proofread in the New job dialog",
   },
   searchScopes: {
     defaultMessage: "Change strings…",

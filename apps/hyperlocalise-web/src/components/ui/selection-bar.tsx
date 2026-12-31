@@ -27,6 +27,12 @@ import { cn } from "@/lib/primitives/cn";
 
 import { selectionBarMessages as messages } from "./selection-bar.messages";
 
+/**
+ * For what lies straight on the slate of the bar. The buttons and a failure have a background of
+ * their own, so they keep the colors of the page.
+ */
+const ON_BAR = "dark on-tooltip";
+
 const SelectionBarBusyContext = createContext(false);
 
 const selectAllMessages = {
@@ -53,7 +59,10 @@ export type SelectionBarProps = {
   busy?: boolean;
   /** A line about the selection, such as a limit that is reached. */
   note?: ReactNode;
-  /** The `notice` of `useFailureNotice`, for an action that did not work. */
+  /**
+   * The `notice` of `useFailureNotice`, for an action that did not work. It brings the bar with it,
+   * because the menu of a row changes rows that aren't selected.
+   */
   failure?: ReactNode;
   /** From `useSelectionResult`: what the last action did. It keeps the bar when it left no row. */
   result?: SelectionResultState;
@@ -132,7 +141,7 @@ export function SelectionBar({
       <VisuallyHidden aria-live="polite">
         {count > 0 ? <FormattedMessage {...messages.announcement} values={{ count }} /> : null}
       </VisuallyHidden>
-      {count > 0 || progress || shownResult ? (
+      {count > 0 || progress || shownResult || failure ? (
         <div
           ref={barRef}
           role="toolbar"
@@ -145,16 +154,16 @@ export function SelectionBar({
               cameFromRef.current = from;
             }
           }}
-          className="sticky bottom-4 z-20 flex animate-in flex-wrap items-center gap-x-3 gap-y-2 rounded-xl border border-border bg-popover px-3 py-2 text-popover-foreground shadow-floating duration-150 ease-out fade-in-0 motion-safe:slide-in-from-bottom-2"
+          className="sticky bottom-4 z-20 flex animate-in flex-wrap items-center gap-x-3 gap-y-2 rounded-xl bg-tooltip px-3 py-2 text-tooltip-foreground shadow-floating duration-150 ease-out fade-in-0 motion-safe:slide-in-from-bottom-2"
         >
           {failure ? <div className="min-w-0 basis-full">{failure}</div> : null}
           {shownResult ? (
-            <div className={cn("min-w-0", count > 0 ? "basis-full" : "flex-1")}>
+            <div className={cn(ON_BAR, "min-w-0", count > 0 ? "basis-full" : "flex-1")}>
               <SelectionResultNotice result={shownResult} onDismiss={dismissResult} />
             </div>
           ) : null}
           {count > 0 ? (
-            <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
+            <div className={cn(ON_BAR, "flex flex-wrap items-center gap-x-3 gap-y-1")}>
               <Checkbox
                 checked={allSelected ? true : "indeterminate"}
                 disabled={locked}
@@ -194,14 +203,18 @@ export function SelectionBar({
               ) : null}
             </div>
           ) : null}
-          {progress ? <OperationProgress {...progress} layout="inline" /> : null}
+          {progress ? (
+            <div className={ON_BAR}>
+              <OperationProgress {...progress} layout="inline" />
+            </div>
+          ) : null}
           <SelectionBarBusyContext value={locked}>
             {/* On a phone the actions scroll sideways: wrapped, they would cover the list. */}
             <div
               data-slot="selection-bar-actions"
               // Hidden, not taken away, when only a result is left: a menu in it may still close.
               hidden={count === 0 && !progress}
-              className="ms-auto flex max-w-full items-center gap-2 max-sm:-mx-1 max-sm:-my-2 max-sm:overflow-x-auto max-sm:px-1 max-sm:py-2 sm:flex-wrap sm:justify-end"
+              className="ms-auto flex max-w-full items-center gap-2 [--ring:var(--tooltip-accent)] [&_button]:focus-visible:ring-ring max-sm:-mx-1 max-sm:-my-2 max-sm:overflow-x-auto max-sm:px-1 max-sm:py-2 sm:flex-wrap sm:justify-end"
             >
               {children}
             </div>
@@ -249,7 +262,7 @@ export function SelectionBarAction({
       {...props}
       type="button"
       size="sm"
-      variant={destructive ? "destructive" : "outline"}
+      variant={destructive ? "destructive" : "floating"}
       disabled={disabled || locked}
     >
       <span aria-hidden className={cn("contents", !destructive && iconToneClassNames[tone])}>

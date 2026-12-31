@@ -18,8 +18,8 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Language } from "@/components/ui/language";
 import { Box } from "@/components/ui/layout/box";
+import { Row } from "@/components/ui/layout/row";
 import { Table, TableBody } from "@/components/ui/table";
-import { Text } from "@/components/ui/typography";
 
 import { glossaryConceptEditorMessages as messages } from "../glossary-concept-editor.messages";
 import { TermTableHeader } from "./term-row";
@@ -57,15 +57,14 @@ export function LanguageTerms({
         textWeight="medium"
         background="faint"
       >
-        <Text tagName="span" size="inherit">
+        <Row tagName="span" spacing="1u" alignY="center" constrainChildren={false} minWidth="0">
           <Language locale={locale} />
-          {isSource ? " " : null}
           {isSource ? (
-            <Badge intent="success" appearance="outline">
+            <Badge variant="secondary">
               <FormattedMessage {...messages.sourceBadge} />
             </Badge>
           ) : null}
-        </Text>
+        </Row>
         {onAddTerm ? (
           <Button type="button" size="xs" variant="ghost" onClick={onAddTerm}>
             <PlusIcon />
@@ -74,7 +73,7 @@ export function LanguageTerms({
         ) : null}
       </Box>
 
-      <Table density="compact" minWidth="large">
+      <Table density="compact" minWidth="large" stackBelow="small">
         <TermTableHeader />
         <TableBody>{children}</TableBody>
       </Table>

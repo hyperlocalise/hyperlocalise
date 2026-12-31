@@ -30,6 +30,7 @@ import { Row } from "@/components/ui/layout/row";
 import { Rows } from "@/components/ui/layout/rows";
 import { List, ListItem } from "@/components/ui/list";
 import { LoadError } from "@/components/ui/load-error";
+import { LoadingRows } from "@/components/ui/loading-shapes";
 import { PageHeader } from "@/components/ui/page-header";
 import { Section } from "@/components/ui/section";
 import { StatusBadge, type StatusKind } from "@/components/ui/status-badge";
@@ -128,9 +129,13 @@ export function SignInPageView({
         ) : isError ? (
           <LoadError title={<FormattedMessage {...messages.loadFailed} />} onRetry={onRetry} />
         ) : (
-          <Text size="small" tone="subtle">
-            <FormattedMessage {...messages.loading} />
-          </Text>
+          <LoadingRows
+            label={<FormattedMessage {...messages.loading} />}
+            rows={3}
+            density="two-lines"
+            value
+            flush
+          />
         )}
       </Rows>
     </SettingsPageBody>

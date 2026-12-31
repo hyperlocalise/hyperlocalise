@@ -21,7 +21,9 @@ import {
   advancedQueueTimeZoneParam,
   advancedQueueFilterSupportsScreenshots,
   advancedQueueFilterSupportsUnreviewedScreenshots,
+  besideChosenQuickFilter,
   withIncludedTag,
+  advancedQueueFilterScope,
   withoutShownScope,
   compactAdvancedQueueFilter,
   countAdvancedQueueFilterFields,
@@ -194,6 +196,18 @@ describe("tag filter helpers", () => {
     expect(withIncludedTag(withTag, "release-7")).toEqual(withTag);
   });
 
+  it("drops the statuses and any-match for a quick filter that is chosen on its own", () => {
+    expect(
+      besideChosenQuickFilter({
+        statuses: ["needs_review", "reviewed"],
+        match: "any",
+        stringType: "plain",
+        jobId: "job_1",
+      }),
+    ).toEqual({ stringType: "plain", jobId: "job_1" });
+    expect(besideChosenQuickFilter({ statuses: ["reviewed"] })).toBeUndefined();
+  });
+
   it("leaves out the task scope and, where shown as chips, the searched tags", () => {
     const filter = { jobId: "job_1", includeLabelIds: ["a"], stringType: "plain" as const };
     expect(withoutShownScope(filter, true)).toEqual({ stringType: "plain" });
@@ -222,6 +236,16 @@ describe("countAdvancedQueueFilterFields", () => {
     ).toBe(6);
   });
 
+  it("counts the two scores of a memory match once, and drops ones no match can have", () => {
+    const filter = parseAdvancedQueueFilter('{"memoryMatchFrom":85,"memoryMatchTo":94}');
+    expect(filter).toEqual({ memoryMatchFrom: 85, memoryMatchTo: 94 });
+    expect(countAdvancedQueueFilterFields(filter)).toBe(1);
+    expect(countAdvancedQueueFilterFields({ memoryMatchTo: 84 })).toBe(1);
+    expect(
+      parseAdvancedQueueFilter('{"memoryMatchFrom":85.5,"memoryMatchTo":102,"stringType":"icu"}'),
+    ).toEqual({ stringType: "icu" });
+  });
+
   it("leaves out an empty label list", () => {
     expect(countAdvancedQueueFilterFields({ includeLabelIds: [], visibility: "hidden" })).toBe(1);
   });
@@ -247,6 +271,32 @@ describe("quick filters held beside a status", () => {
         }),
       ),
     ).toEqual({ comments: "with" });
+  });
+});
+
+describe("how filters are matched", () => {
+  it("keeps the statuses it knows, and a match only beside a filter", () => {
+    expect(
+      parseAdvancedQueueFilter(
+        JSON.stringify({ statuses: ["reviewed", "skipped", "untranslated"], match: "any" }),
+      ),
+    ).toEqual({ statuses: ["untranslated", "reviewed"], match: "any" });
+    expect(parseAdvancedQueueFilter(JSON.stringify({ match: "any" }))).toBeUndefined();
+    expect(parseAdvancedQueueFilter(JSON.stringify({ match: "none", comments: "with" }))).toEqual({
+      comments: "with",
+    });
+    expect(countAdvancedQueueFilterFields({ statuses: ["reviewed"], match: "any" })).toBe(1);
+  });
+
+  it("keeps how the search matches in a link without counting it", () => {
+    const filter = parseAdvancedQueueFilter(
+      JSON.stringify({ wholeWord: true, regex: true, jobId: "job_1" }),
+    );
+    expect(filter).toEqual({ wholeWord: true, regex: true, jobId: "job_1" });
+    expect(countAdvancedQueueFilterFields(filter)).toBe(0);
+    expect(withoutShownScope(filter, false)).toEqual({});
+    expect(advancedQueueFilterScope({ ...filter, comments: "with" })).toEqual(filter);
+    expect(advancedQueueFilterScope({ comments: "with" })).toBeUndefined();
   });
 });
 

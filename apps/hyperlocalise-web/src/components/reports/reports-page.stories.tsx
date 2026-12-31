@@ -44,7 +44,13 @@ type Story = StoryObj<typeof meta>;
 export const Activity: Story = {
   play: async ({ canvas }) => {
     await expect(await canvas.findByText("48,210")).toBeInTheDocument();
-    await waitFor(async () => expect(await canvas.findAllByRole("tab")).toHaveLength(4));
+    await expect(canvas.getAllByRole("tab").map((tab) => tab.textContent)).toEqual([
+      "Overview",
+      "Output",
+      "People",
+      "Money",
+    ]);
+    await expect(canvas.getByRole("tab", { name: "Overview", selected: true })).toBeInTheDocument();
   },
 };
 
@@ -109,7 +115,7 @@ export const FilteredContributors: Story = {
     ).toBeInTheDocument();
     const page = within(document.body);
     await userEvent.click(canvas.getByRole("button", { name: "Filter 3" }));
-    await userEvent.click(await page.findByRole("menuitem", { name: /^Task/ }));
+    await userEvent.click(await page.findByRole("menuitem", { name: /^Job/ }));
     await expect(
       await page.findByRole("menuitemradio", { name: /Release 4.2 strings/ }),
     ).toBeInTheDocument();
@@ -171,7 +177,7 @@ export const WordCountsByTask: Story = {
   play: async ({ canvas }) => {
     const table = await canvas.findByRole("table", { name: "Word counts" });
     await expect(within(table).getByText("Help centre: billing articles")).toBeInTheDocument();
-    await expect(within(table).getByText("No task (content editor)")).toBeInTheDocument();
+    await expect(within(table).getByText("No job (content editor)")).toBeInTheDocument();
   },
 };
 
@@ -214,6 +220,12 @@ export const CostEstimate: Story = {
   play: async ({ canvas }) => {
     const table = await canvas.findByRole("table", { name: "Cost estimate" });
     await expect(within(table).getByText("No rate")).toBeInTheDocument();
+    // The estimate covers the tasks chosen above it.
+    await expect(
+      await canvas.findAllByRole("button", { name: /^Remove (?!.*filter)/ }),
+    ).toHaveLength(2);
+    await expect(canvas.getByText(/^2 jobs, 2 languages/)).toBeInTheDocument();
+    await expect(canvas.getByText("Default rate card: Standard 2026")).toBeInTheDocument();
   },
 };
 
@@ -225,18 +237,18 @@ export const TaskSearchFailed: Story = {
   },
   play: async ({ canvas }) => {
     // Searching and looking up the chosen tasks are two requests: wait for both to fail.
-    await expect(
-      await canvas.findAllByRole("button", { name: "Remove Unknown task" }),
-    ).toHaveLength(2);
-    await expect(await canvas.findByText("Couldn't load tasks.")).toBeInTheDocument();
+    await expect(await canvas.findAllByRole("button", { name: "Remove Unknown job" })).toHaveLength(
+      2,
+    );
+    await expect(await canvas.findByText("Couldn't load jobs.")).toBeInTheDocument();
     // The button can be reached from the box, and gives focus back to it.
-    const box = canvas.getByRole("combobox", { name: "Tasks" });
+    const box = canvas.getByRole("combobox", { name: "Jobs" });
     await userEvent.click(box);
     await userEvent.tab();
     await expect(canvas.getByRole("button", { name: "Try again" })).toHaveFocus();
     await userEvent.keyboard("{Enter}");
     await expect(box).toHaveFocus();
-    await expect(await canvas.findByText("Couldn't load tasks.")).toBeInTheDocument();
+    await expect(await canvas.findByText("Couldn't load jobs.")).toBeInTheDocument();
   },
 };
 
@@ -279,7 +291,7 @@ export const Quote: Story = {
   parameters: {
     nextjs: {
       appDirectory: true,
-      navigation: { pathname, query: { tab: "estimate", tasks: "job_release" } },
+      navigation: { pathname, query: { tab: "estimate", tasks: "job_release,job_billing" } },
     },
   },
   play: async ({ canvas, canvasElement }) => {
@@ -291,6 +303,9 @@ export const Quote: Story = {
       await body.findByRole("textbox", { name: "Client" }),
       "Northwind Industries Holdings (Asia Pacific) Pty Ltd",
     );
+    await expect(
+      body.getByText("8,270 units have no rate and are not in the total."),
+    ).toBeInTheDocument();
     await expect(body.getByRole("button", { name: "Print or save as PDF" })).toBeEnabled();
   },
 };
@@ -321,8 +336,12 @@ export const EmailSchedule: Story = {
 export const Member: Story = {
   parameters: { msw: { handlers: reportsMemberMswHandlers } },
   play: async ({ canvas }) => {
-    await expect(await canvas.findByRole("radio", { name: "Time" })).toBeInTheDocument();
-    // Members get one report, so there is nothing to switch between.
+    await expect(await canvas.findByRole("radio", { name: "Time" })).toBeChecked();
+    await expect(canvas.getAllByRole("radio").map((radio) => radio.textContent)).toEqual([
+      "Time",
+      "Contributors",
+    ]);
+    // Members get one group of reports, so no groups to switch between and nothing about money.
     await expect(canvas.queryAllByRole("tab")).toHaveLength(0);
   },
 };

@@ -2,6 +2,7 @@ package translationfileparser
 
 import (
 	"regexp"
+	"slices"
 	"strings"
 )
 
@@ -271,10 +272,5 @@ func (c xlsxHeaderColumns) localeColumn(locale string, exclude ...int) int {
 }
 
 func containsInt(values []int, needle int) bool {
-	for _, value := range values {
-		if value == needle {
-			return true
-		}
-	}
-	return false
+	return slices.Contains(values, needle)
 }

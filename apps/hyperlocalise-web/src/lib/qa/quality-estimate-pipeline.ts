@@ -96,7 +96,8 @@ export async function estimateQualityClassifyThenExplain(input: {
   domain: QaDomain;
   threshold: number;
   segments: readonly QePipelineSegment[];
-  decide?: QeDecide;
+  /** Null skips the classifier: the language model scores every segment. */
+  decide?: QeDecide | null;
   generate?: QeGenerate;
   signal?: AbortSignal;
 }): Promise<QePipelineResult> {
@@ -105,7 +106,12 @@ export async function estimateQualityClassifyThenExplain(input: {
   const decisionUsage = new Map<string, AiTokenUsage>();
   let generateUsage: AiTokenUsage | null = null;
   let incomplete = false;
-  const stats: QePipelineStats = { classified: 0, explained: 0, fellBack: 0, withVisualContext: 0 };
+  const stats: QePipelineStats = {
+    classified: 0,
+    explained: 0,
+    fellBack: input.decide === null ? input.segments.length : 0,
+    withVisualContext: 0,
+  };
 
   const byLocale = new Map<string, QePipelineSegment[]>();
   for (const segment of input.segments) {
@@ -113,13 +119,15 @@ export async function estimateQualityClassifyThenExplain(input: {
     list.push(segment);
     byLocale.set(segment.targetLocale, list);
   }
-  const decisionBatches = [...byLocale.values()].flatMap((list) =>
-    planQualityDecisionBatches(list),
-  );
+  const { decide } = input;
+  const decisionBatches =
+    decide === null
+      ? []
+      : [...byLocale.values()].flatMap((list) => planQualityDecisionBatches(list));
 
   const classifications = new Map<string, QeClassification>();
   /** Segments the language model sees: flagged ones to explain, and fallbacks. */
-  const toGenerate: QePipelineSegment[] = [];
+  const toGenerate: QePipelineSegment[] = decide === null ? [...input.segments] : [];
   await mapWithConcurrency(decisionBatches, QE_CONCURRENCY, async (batch) => {
     const result = await classifyQualityBatch(
       {
@@ -128,7 +136,7 @@ export async function estimateQualityClassifyThenExplain(input: {
         domain: input.domain,
         segments: batch,
       },
-      { decide: input.decide, signal: input.signal },
+      { decide: decide ?? undefined, signal: input.signal },
     );
     if (isErr(result)) {
       toGenerate.push(...batch);

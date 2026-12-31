@@ -13,7 +13,7 @@
 import type { Meta, StoryObj } from "@storybook/nextjs-vite";
 import { expect, fn } from "storybook/test";
 
-import { betterSummary, namedRun } from "./comparing-versions.fixture";
+import { betterSummary, namedRun, unchecked } from "./comparing-versions.fixture";
 import { EvalList } from "./eval-list";
 
 const meta = {
@@ -25,6 +25,7 @@ const meta = {
     evals: [
       namedRun({ id: "1", status: "running", summary: null }),
       namedRun({ id: "2" }),
+      { ...namedRun({ id: "5" }), judgeCheck: { ...unchecked, status: "not_trusted" } },
       namedRun({ id: "3", summary: { ...betterSummary, outcome: "no_clear_difference" } }),
       namedRun({ id: "4", status: "failed", summary: null }),
     ],
@@ -41,6 +42,7 @@ type Story = StoryObj<typeof meta>;
 export const Default: Story = {
   play: async ({ canvas, userEvent, args }) => {
     await expect(canvas.getByText("New version is better")).toBeInTheDocument();
+    await expect(canvas.getByText("Result not reliable")).toBeInTheDocument();
     await userEvent.click(canvas.getByRole("button", { name: "New eval" }));
     await expect(args.onNew).toHaveBeenCalledOnce();
   },

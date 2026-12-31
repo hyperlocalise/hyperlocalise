@@ -45,7 +45,20 @@ import {
   listAutomationTimeZones,
 } from "@/lib/agents/automation-time-zones";
 
+import {
+  languageWeekStart,
+  WEEK_DAYS,
+  weekDayName,
+  type WeekDay,
+} from "@/lib/primitives/week-start/week-start";
+import {
+  CONTENT_EDITOR_TEXT_SIZES,
+  isContentEditorTextSize,
+  type ContentEditorTextSize,
+} from "@/packages/content-editor/choosing-row-size/text-size";
+
 import { preferencesFormMessages as messages } from "./app-preferences-form.messages";
+import { formatTimestamp } from "@/lib/time-zone/format-timestamp";
 
 type TimezoneOption = {
   id: string;
@@ -71,10 +84,14 @@ export type AppPreferences = {
   theme: "system" | "light" | "dark";
   timezone: string;
   hourCycle: "h12" | "h23";
+  /** The first day of the week in calendars and Reports; "auto" is the language's own. */
+  weekStart: "auto" | WeekDay;
   /** Row size of the content editor grid and tool lists. */
   editorDensity: "comfortable" | "compact";
   /** Clip editor rows to one line, except the active row. */
   editorOneLine: boolean;
+  /** Size of sources and translations in the content editor, in percent. */
+  editorTextSize: ContentEditorTextSize;
 };
 
 /** How the app looks and behaves for one person. Each change saves at once. */
@@ -118,11 +135,14 @@ export function AppPreferencesForm({
   }, [intl.locale, preferences.timezone]);
   const selectedTimezone =
     timezoneItems.find((item) => item.id === preferences.timezone) ?? timezoneItems[0];
-  const preview = intl.formatDate(new Date(), {
-    dateStyle: "medium",
-    timeStyle: "short",
-    timeZone: preferences.timezone,
-    hourCycle: preferences.hourCycle,
+  const preview = formatTimestamp(new Date(), {
+    formatDate: (at, options) =>
+      // oxlint-disable-next-line hyperlocalise/one-date-look -- The shared function gives the options.
+      intl.formatDate(at, {
+        ...options,
+        timeZone: preferences.timezone,
+        hourCycle: preferences.hourCycle,
+      }),
   });
 
   if (isLoading) {
@@ -149,6 +169,21 @@ export function AppPreferencesForm({
     { value: "light", label: intl.formatMessage(themeToggleMessages.light) },
     { value: "dark", label: intl.formatMessage(themeToggleMessages.dark) },
   ];
+
+  const weekStarts: { value: AppPreferences["weekStart"]; label: string }[] = [
+    {
+      value: "auto",
+      label: intl.formatMessage(messages.weekStartAuto, {
+        weekday: weekDayName(intl, languageWeekStart(intl.locale)),
+      }),
+    },
+    ...WEEK_DAYS.map((day) => ({ value: day, label: weekDayName(intl, day) })),
+  ];
+
+  const textSizes = CONTENT_EDITOR_TEXT_SIZES.map((size) => ({
+    value: String(size),
+    label: intl.formatNumber(size / 100, { style: "percent" }),
+  }));
 
   return (
     <Rows spacing="4u">
@@ -221,6 +256,37 @@ export function AppPreferencesForm({
           </Select>
         </SettingsItem>
         <SettingsItem
+          label={intl.formatMessage(messages.textSizeLabel)}
+          description={intl.formatMessage(messages.textSizeHelp)}
+        >
+          <Select
+            value={String(preferences.editorTextSize)}
+            items={textSizes}
+            disabled={isSaving}
+            onValueChange={(value) => {
+              const size = Number(value);
+              if (isContentEditorTextSize(size)) {
+                update({ editorTextSize: size });
+              }
+            }}
+          >
+            <SelectTrigger
+              variant="ghost"
+              tone="subtle"
+              aria-label={intl.formatMessage(messages.textSizeLabel)}
+            >
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent>
+              {textSizes.map(({ value, label }) => (
+                <SelectItem key={value} value={value} label={label}>
+                  {label}
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+        </SettingsItem>
+        <SettingsItem
           label={intl.formatMessage(messages.oneLineLabel)}
           description={intl.formatMessage(messages.oneLineDescription)}
           htmlFor="preferences-editor-one-line"
@@ -251,7 +317,7 @@ export function AppPreferencesForm({
           >
             <VisuallyHidden>{intl.formatMessage(messages.languageTitle)} </VisuallyHidden>
             {languageName}
-            <CaretDownIcon className="size-4" aria-hidden="true" />
+            <CaretDownIcon aria-hidden="true" />
           </Button>
           {renderLanguageDialog({ open: languageOpen, onOpenChange: setLanguageOpen })}
         </SettingsItem>
@@ -324,6 +390,34 @@ export function AppPreferencesForm({
               <SelectItem value="h23" label={intl.formatMessage(messages.clock24)}>
                 <FormattedMessage {...messages.clock24} />
               </SelectItem>
+            </SelectContent>
+          </Select>
+        </SettingsItem>
+        <SettingsItem
+          label={intl.formatMessage(messages.weekStartLabel)}
+          description={intl.formatMessage(messages.weekStartHelp)}
+        >
+          <Select
+            value={preferences.weekStart}
+            items={weekStarts}
+            disabled={isSaving}
+            onValueChange={(value) => {
+              if (value) update({ weekStart: value });
+            }}
+          >
+            <SelectTrigger
+              variant="ghost"
+              tone="subtle"
+              aria-label={intl.formatMessage(messages.weekStartLabel)}
+            >
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent>
+              {weekStarts.map(({ value, label }) => (
+                <SelectItem key={value} value={value} label={label}>
+                  {label}
+                </SelectItem>
+              ))}
             </SelectContent>
           </Select>
         </SettingsItem>

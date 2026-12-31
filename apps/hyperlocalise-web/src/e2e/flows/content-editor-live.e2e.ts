@@ -26,7 +26,6 @@ import { describe, expect, it, vi } from "vite-plus/test";
 
 import { projectFilesTreeMessages } from "@/packages/files/browsing-files/project-files-tree.messages";
 import { navUserMessages } from "@/components/app-shell/nav-user.messages";
-import { contentEditorSegmentRevisionsMessages } from "@/packages/content-editor/viewing-activity/string-versions.messages";
 import { contentEditorConflictNoticeMessages as conflictMessages } from "@/packages/content-editor/working-together/conflict-notice.messages";
 import { occurrenceBadgeMessages } from "../../packages/strings/describing-strings/occurrence-badge.messages";
 import { contentEditorNewStringsMessages as newStringsMessages } from "@/packages/content-editor/browsing-strings/new-strings-notice.messages";
@@ -68,7 +67,13 @@ import {
   type SeededString,
 } from "../helpers/content-editor-fixture";
 import { applyLayoutPreset } from "../helpers/document-fixture";
-import { commentThread, openPanel, postComment, replyAndResolve } from "../helpers/editor-actions";
+import {
+  commentThread,
+  openPanel,
+  postComment,
+  replyAndResolve,
+  undoChangeEverywhere,
+} from "../helpers/editor-actions";
 import { controlConnection } from "../helpers/harmonia-connection";
 import { createApiKey, publicApiJson } from "../helpers/public-api";
 import { uiPattern, uiText } from "../helpers/ui-text";
@@ -122,6 +127,11 @@ const savedCopies = (page: Page) =>
     const count = (database: string, store: string) =>
       new Promise<number>((resolve, reject) => {
         const opening = indexedDB.open(database);
+        // Signing out deletes the copies' database. Do not make an empty one in its place.
+        opening.onupgradeneeded = () => {
+          opening.transaction?.abort();
+          resolve(0);
+        };
         opening.onerror = () => reject(opening.error);
         opening.onsuccess = () => {
           if (!opening.result.objectStoreNames.contains(store)) {
@@ -138,7 +148,7 @@ const savedCopies = (page: Page) =>
         };
       });
     return {
-      files: await count("harmonia", "scopes"),
+      files: await count("harmonia-rows", "scopes"),
       lists: await count("content-editor", "queues"),
     };
   });
@@ -365,14 +375,7 @@ describe("two people in one file, live", () => {
         await stored("footer.save", "Enregistrer");
         await visible(tess.getByText("Enregistrer"));
         await chooseStringAction(page, merged, contentEditorSegmentActionsMessages.activity);
-        await page
-          .getByRole("button", { name: uiText(contentEditorSegmentRevisionsMessages.undo) })
-          .first()
-          .click();
-        await page
-          .getByRole("alertdialog")
-          .getByRole("button", { name: uiText(contentEditorSegmentRevisionsMessages.undoConfirm) })
-          .click();
+        await undoChangeEverywhere(page);
         await stored("header.save", "Sauver", "needs_review");
         await stored("footer.save", "Sauver", "needs_review");
         await visible(tess.getByText("Sauver"));

@@ -15,17 +15,9 @@
 import { useCallback, useMemo } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { FormattedMessage, useIntl } from "react-intl";
+import { FolderIcon, FileTextIcon } from "@phosphor-icons/react";
 
-import { Checkbox } from "@/components/ui/checkbox";
-import { Label } from "@/components/ui/label";
 import { Rows } from "@/components/ui/layout/rows";
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select";
 import { Skeleton } from "@/components/ui/skeleton";
 import { TypographyP } from "@/components/ui/typography";
 import { WorkspaceGoogleDriveFolderTree } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/integrations/_components/workspace-google-drive-folder-tree";
@@ -36,11 +28,12 @@ import type {
 import { useGoSvcClient } from "@/lib/go-svc/use-go-svc-client";
 import {
   GOOGLE_DRIVE_TRANSLATION_OUTPUTS,
-  resolveGoogleDriveTranslationOutput,
   type GoogleDriveTranslationOutput,
 } from "@/lib/google-drive/translation-filename";
+import { OptionCheckbox, OptionRow, OptionSection, OptionSelect } from "@/components/ui/option-row";
 import { googleDriveFolderManagementMessages } from "@/packages/integrations/connecting-google-drive/google-drive-folder-management.messages";
 import type { GoogleDriveTreeToggleChange } from "@/packages/integrations/connecting-google-drive/google-drive-folder-tree";
+import { choosingContentMessages } from "@/packages/automations/choosing-content/choosing-content.messages";
 
 import { workspaceAutomationGoogleDriveSettingsMessages as messages } from "./workspace-automation-google-drive-settings.messages";
 
@@ -130,80 +123,61 @@ export function WorkspaceAutomationGoogleDriveSettings({
       <TypographyP size="small" tone="subtle">
         <FormattedMessage {...messages.helper} />
       </TypographyP>
-      {fieldErrors.googleDrive ? (
-        <TypographyP size="small" tone="critical">
-          {fieldErrors.googleDrive}
-        </TypographyP>
-      ) : null}
-      {foldersQuery.isPending ? (
-        <Skeleton shape="control" height={40} />
-      ) : foldersQuery.isError ? (
-        <TypographyP size="small" tone="critical">
-          <FormattedMessage {...googleDriveFolderManagementMessages.browseFailed} />
-        </TypographyP>
-      ) : folders.length === 0 ? (
-        <TypographyP size="small" tone="subtle">
-          <FormattedMessage {...googleDriveFolderManagementMessages.emptyFolders} />
-        </TypographyP>
-      ) : (
-        <WorkspaceGoogleDriveFolderTree
-          organizationSlug={organizationSlug}
-          selectedDriveIds={selectedDriveIds}
-          connectedItems={folders}
-          onToggle={toggleSelection}
-        />
-      )}
-      <Rows spacing="1u">
-        <Label htmlFor="google-drive-translation-output">
-          <FormattedMessage {...messages.translationOutputLabel} />
-        </Label>
-        <Select
-          value={form.googleDriveTranslationOutput}
-          onValueChange={(value) => {
-            if (typeof value !== "string") {
-              return;
+      <OptionSection title={<FormattedMessage {...choosingContentMessages.whatComesIn} />}>
+        {fieldErrors.googleDrive ? (
+          <TypographyP size="small" tone="critical">
+            {fieldErrors.googleDrive}
+          </TypographyP>
+        ) : null}
+        {foldersQuery.isPending ? (
+          <Skeleton shape="control" height={40} />
+        ) : foldersQuery.isError ? (
+          <TypographyP size="small" tone="critical">
+            <FormattedMessage {...googleDriveFolderManagementMessages.browseFailed} />
+          </TypographyP>
+        ) : folders.length === 0 ? (
+          <TypographyP size="small" tone="subtle">
+            <FormattedMessage {...googleDriveFolderManagementMessages.emptyFolders} />
+          </TypographyP>
+        ) : (
+          <WorkspaceGoogleDriveFolderTree
+            organizationSlug={organizationSlug}
+            selectedDriveIds={selectedDriveIds}
+            connectedItems={folders}
+            onToggle={toggleSelection}
+          />
+        )}
+        <OptionRow label={<FormattedMessage {...messages.earlierTranslations} />}>
+          <OptionCheckbox
+            checked={form.googleDriveIncludeTranslatedFiles}
+            onCheckedChange={(googleDriveIncludeTranslatedFiles) =>
+              setForm({ ...form, googleDriveIncludeTranslatedFiles })
             }
-            setForm({
-              ...form,
-              googleDriveTranslationOutput: resolveGoogleDriveTranslationOutput(value),
-            });
-          }}
-        >
-          <SelectTrigger id="google-drive-translation-output" width="full">
-            <SelectValue>
-              <FormattedMessage
-                {...TRANSLATION_OUTPUT_MESSAGE[form.googleDriveTranslationOutput]}
-              />
-            </SelectValue>
-          </SelectTrigger>
-          <SelectContent>
-            {GOOGLE_DRIVE_TRANSLATION_OUTPUTS.map((output) => (
-              <SelectItem
-                key={output}
-                value={output}
-                label={intl.formatMessage(TRANSLATION_OUTPUT_MESSAGE[output])}
-              >
-                <FormattedMessage {...TRANSLATION_OUTPUT_MESSAGE[output]} />
-              </SelectItem>
-            ))}
-          </SelectContent>
-        </Select>
-      </Rows>
-      <Label weight="regular">
-        <Checkbox
-          checked={form.googleDriveIncludeTranslatedFiles}
-          onCheckedChange={(value) =>
-            setForm({
-              ...form,
-              googleDriveIncludeTranslatedFiles: value === true,
-            })
-          }
-        />
-        <FormattedMessage
-          {...messages.includeTranslatedFiles}
-          values={{ example: TRANSLATION_OUTPUT_EXAMPLE[form.googleDriveTranslationOutput] }}
-        />
-      </Label>
+          >
+            <FormattedMessage
+              {...messages.includeTranslatedFiles}
+              values={{ example: TRANSLATION_OUTPUT_EXAMPLE[form.googleDriveTranslationOutput] }}
+            />
+          </OptionCheckbox>
+        </OptionRow>
+      </OptionSection>
+      <OptionSection title={<FormattedMessage {...choosingContentMessages.sendingBack} />}>
+        <OptionRow label={<FormattedMessage {...messages.translationOutputLabel} />}>
+          <OptionSelect
+            label={intl.formatMessage(messages.translationOutputLabel)}
+            value={form.googleDriveTranslationOutput}
+            options={GOOGLE_DRIVE_TRANSLATION_OUTPUTS.map((output) => ({
+              value: output,
+              label: intl.formatMessage(TRANSLATION_OUTPUT_MESSAGE[output]),
+              description: TRANSLATION_OUTPUT_EXAMPLE[output],
+              icon: output === "folder" ? <FolderIcon /> : <FileTextIcon />,
+            }))}
+            onValueChange={(googleDriveTranslationOutput) =>
+              setForm({ ...form, googleDriveTranslationOutput })
+            }
+          />
+        </OptionRow>
+      </OptionSection>
     </Rows>
   );
 }

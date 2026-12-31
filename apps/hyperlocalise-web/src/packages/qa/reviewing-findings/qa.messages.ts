@@ -15,9 +15,9 @@
 import { defineMessages } from "react-intl";
 export const qaMessages = defineMessages({
   findings: {
-    defaultMessage: "Findings",
+    defaultMessage: "Issues",
+    id: "AKmzbkcYVX",
     description: "QA review: findings",
-    id: "meBWKk/KIT",
   },
   settings: {
     defaultMessage: "Check settings",
@@ -78,8 +78,8 @@ export const qaMessages = defineMessages({
     id: "u3BZBQaICF",
   },
   searchFindings: {
-    defaultMessage: "Search findings",
-    id: "u1qekB+Ja8",
+    defaultMessage: "Search QA issues",
+    id: "SD9pWU1S0a",
     description: "QA review: accessible label of the search field above the findings",
   },
   searchFindingsPlaceholder: {
@@ -87,18 +87,13 @@ export const qaMessages = defineMessages({
     id: "YkPEk8fC7N",
     description: "QA review: placeholder of the search field above the findings",
   },
-  noMatches: {
-    defaultMessage: "No findings match these filters.",
-    description: "QA review: noMatches",
-    id: "zf1lo4S0vz",
-  },
   review: {
     defaultMessage: "Fix in editor",
     description: "QA review: open the translation in the editor to fix the finding",
     id: "q04Mtm8DKj",
   },
   ignore: { defaultMessage: "Ignore", description: "QA review: ignore", id: "H1kAb9fqeL" },
-  undo: { defaultMessage: "Reopen finding", description: "QA review: undo", id: "JmcxiTldDn" },
+  undo: { defaultMessage: "Reopen issue", description: "QA review: undo", id: "jIraPn5KsN" },
   reason: {
     defaultMessage: "Reason for ignoring",
     description: "QA review: reason",
@@ -111,15 +106,15 @@ export const qaMessages = defineMessages({
     id: "7bsA3fdcWa",
   },
   saveIgnore: {
-    defaultMessage: "Ignore finding",
+    defaultMessage: "Ignore issue",
+    id: "IFJTkSSmtW",
     description: "QA review: saveIgnore",
-    id: "w+R782P14M",
   },
   cancel: { defaultMessage: "Cancel", description: "QA review: cancel", id: "HiDbEs7qe/" },
   reviewError: {
-    defaultMessage: "Couldn't update this finding. Try again.",
+    defaultMessage: "Couldn't update this issue. Try again.",
+    id: "QNQwqt67Gx",
     description: "QA review: reviewError",
-    id: "9CQje+0A6h",
   },
   snapshot: {
     defaultMessage:
@@ -184,9 +179,9 @@ export const qaMessages = defineMessages({
     id: "9S+GXjvIOY",
   },
   createIssue: {
-    defaultMessage: "Create issue",
+    defaultMessage: "Create query",
+    id: "blPXdaR63Q",
     description: "QA review: createIssue",
-    id: "zYh5CWtAcg",
   },
   select: {
     defaultMessage: "Select {key}, {locale}, {check}",
@@ -194,15 +189,15 @@ export const qaMessages = defineMessages({
     id: "xqyGtroaKn",
   },
   createSelected: {
-    defaultMessage: "Create issues ({count})",
+    defaultMessage: "Create queries ({count})",
+    id: "lTHPhGClBU",
     description: "QA review: createSelected",
-    id: "Ssa7/hGE3u",
   },
   more: { defaultMessage: "Load more", description: "QA review: more", id: "2jbudFIi5U" },
   shown: {
-    defaultMessage: "Showing {shown} of {total} findings",
+    defaultMessage: "Showing {shown} of {total} issues",
+    id: "2SWV6RpkQL",
     description: "QA review: shown",
-    id: "ng0CwrjdqN",
   },
   scheduleError: {
     defaultMessage: "Couldn't update the schedule. Try again.",
@@ -211,20 +206,20 @@ export const qaMessages = defineMessages({
   },
   guidelineCheckHelp: {
     defaultMessage:
-      "Checked in the editor while you translate and in project QA scans when enabled. Warnings do not block saving. An error asks the translator to confirm before saving when the editor has already reported it. Each check counts toward your weekly guideline allowance; a cache hit is not billed. A flagged row stays a short warning until you choose Explain, which spends AI credit. If a scan hits the allowance, skips a translation that is too long to check, or the checker stops, it keeps findings it already saved, leaves older guideline findings open, and notes that guideline checks were incomplete.",
+      "Checked in the editor while you translate and in project QA scans when turned on. Warnings do not block saving. An error asks the translator to confirm before saving when the editor has already reported it. Each check counts toward your weekly guideline allowance; a cache hit is not billed. A flagged row stays a short warning until you choose Explain, which spends AI credit. If a scan hits the allowance, skips a translation that is too long to check, or the checker stops, it keeps issues it already saved, leaves older guideline issues open, and notes that guideline checks were incomplete.",
+    id: "mbKRBbGZcG",
     description: "Help for the guideline QA check in the editor and scans",
-    id: "qkcs2YRJiN",
   },
   qualityEstimateHelp: {
     defaultMessage:
-      "In project QA scans, AI reviews every translated segment the way an MQM reviewer would: it marks each error's words with a dimension and severity, and scores the segment from 0 to 100. Each marked error becomes a finding that counts toward the quality score. A segment scored below the project's estimation threshold with no marked error gets one finding for the whole segment. Unchanged segments reuse their earlier review. If the estimator stops part-way, older estimate findings stay open and the scan notes that estimates were incomplete.",
+      "In project QA scans, AI reviews every translated string the way an MQM reviewer would: it marks each error's words with a dimension and severity, and scores the string from 0 to 100. Each marked error becomes an issue that counts toward the quality score. A string scored below the project's estimation threshold with no marked error gets one issue for the whole string. Unchanged strings reuse their earlier review. If the estimator stops part-way, older estimate issues stay open and the scan notes that estimates were incomplete.",
+    id: "7tceAdLX4X",
     description: "Help for the quality estimate QA check in project settings",
-    id: "VzFNnzTsHg",
   },
   explainError: {
-    defaultMessage: "Couldn't explain this finding. Try again.",
+    defaultMessage: "Couldn't explain this issue. Try again.",
+    id: "rMI7BPt4O8",
     description: "QA finding card error when on-demand guideline reasoning fails",
-    id: "t9ddyEv5NV",
   },
   warningBehavior: {
     defaultMessage: "Warning: show the issue and allow saving.",
@@ -237,9 +232,9 @@ export const qaMessages = defineMessages({
     id: "4N+2slujci",
   },
   linkedIssue: {
-    defaultMessage: "Issue {identifier}",
+    defaultMessage: "Query {identifier}",
+    id: "pR4NcRh7Bt",
     description: "QA review: linkedIssue",
-    id: "8FIj+RZsTt",
   },
   errorsFilter: {
     defaultMessage: "Errors",
@@ -252,19 +247,14 @@ export const qaMessages = defineMessages({
     id: "/HrhRXll0S",
   },
   filterFindings: {
-    defaultMessage: "Filter findings",
+    defaultMessage: "Filter QA issues",
+    id: "VJaQZlXPjD",
     description: "Tooltip and accessible label for the QA findings filter menu button",
-    id: "whTYSGbklR",
-  },
-  clearAll: {
-    defaultMessage: "Clear all",
-    description: "QA action to reset every findings filter",
-    id: "TSE/OdVs3y",
   },
   resultCount: {
-    defaultMessage: "{count, plural, one {# finding} other {# findings}}",
+    defaultMessage: "{count, plural, one {# issue} other {# issues}}",
+    id: "ZvXQZTJ8im",
     description: "QA count of findings that match the current filters",
-    id: "O3JiAXCVWc",
   },
   selectAllOpen: {
     defaultMessage: "Select all open ({count})",
@@ -307,55 +297,55 @@ export const qaMessages = defineMessages({
     id: "c0ch1EgIn0",
   },
   bulkIgnoring: {
-    defaultMessage: "Ignoring findings",
-    id: "D7FvkSzFd5",
+    defaultMessage: "Ignoring QA issues",
+    id: "KKHMFRlBhJ",
     description: "QA label beside the count while several findings are being ignored",
   },
   bulkIgnoredPartial: {
     defaultMessage:
-      "{succeeded, number} of {total, plural, one {# finding} other {# findings}} ignored. The rest are still selected.",
-    id: "U0rbeIIy4l",
+      "{succeeded, number} of {total, plural, one {# issue} other {# issues}} ignored. The rest are still selected.",
+    id: "OjN3EWdcQ0",
     description: "QA toast when only some of the selected findings could be ignored",
   },
   bulkIgnoreStopped: {
     defaultMessage:
-      "Stopped. {succeeded, number} of {total, plural, one {# finding} other {# findings}} ignored.",
-    id: "EC3OLrjml9",
+      "Stopped. {succeeded, number} of {total, plural, one {# issue} other {# issues}} ignored.",
+    id: "AqTRa2hmre",
     description: "QA toast after the person stops ignoring findings part way",
   },
   bulkIgnoreFailed: {
     defaultMessage:
-      "{count, plural, one {Couldn't ignore # finding} other {Couldn't ignore # findings}}",
-    id: "eriTSFRKl6",
+      "{count, plural, one {Couldn't ignore # issue} other {Couldn't ignore # issues}}",
+    id: "JePBYMj5lb",
     description: "QA toast when none of the selected findings could be ignored",
   },
   bulkPromoting: {
-    defaultMessage: "Creating issues",
-    id: "xNFLCZCHTK",
+    defaultMessage: "Creating queries",
+    id: "8dFBjp8B+0",
     description: "QA label beside the count while issues are created from several findings",
   },
   bulkPromoted: {
     defaultMessage:
-      "{count, plural, one {Created an issue from # finding} other {Created issues from # findings}}",
-    id: "YPk0QLbMZY",
+      "{count, plural, one {Created a query from # issue} other {Created queries from # issues}}",
+    id: "HdmFq1uoAr",
     description: "QA toast after creating issues from several findings at once",
   },
   bulkPromotedPartial: {
     defaultMessage:
-      "Issues created from {succeeded, number} of {total, plural, one {# finding} other {# findings}}. The rest are still selected.",
-    id: "ZOQveRgES8",
+      "Queries created from {succeeded, number} of {total, plural, one {# issue} other {# issues}}. The rest are still selected.",
+    id: "guaZxAi5Qy",
     description: "QA toast when issues could be created from only some of the selected findings",
   },
   bulkPromoteStopped: {
     defaultMessage:
-      "Stopped. Issues created from {succeeded, number} of {total, plural, one {# finding} other {# findings}}.",
-    id: "UQp7NKUSNX",
+      "Stopped. Queries created from {succeeded, number} of {total, plural, one {# issue} other {# issues}}.",
+    id: "w4+oqzbASs",
     description: "QA toast after the person stops creating issues from findings part way",
   },
   bulkIgnored: {
-    defaultMessage: "{count, plural, one {Ignored # finding} other {Ignored # findings}}",
+    defaultMessage: "{count, plural, one {Ignored # issue} other {Ignored # issues}}",
+    id: "sO6xemyzpF",
     description: "QA toast after ignoring several findings at once",
-    id: "bISSBVAr7c",
   },
   ignoreSelected: {
     defaultMessage: "Ignore ({count})",

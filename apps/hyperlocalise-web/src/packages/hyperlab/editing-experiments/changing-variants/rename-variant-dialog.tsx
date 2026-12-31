@@ -64,7 +64,7 @@ export function RenameVariantDialog({
         showDescription
         failure={failure.notice}
         submitLabel={<FormattedMessage {...trafficTabMessages.save} />}
-        submitDisabled={!key.trim() || key.trim() === variant.key}
+        submitDisabled={key.trim() === variant.key}
         pending={isPending}
         // When it fails, the dialog stays open to correct the name.
         onSubmit={() => onRename(key.trim(), () => setOpen(false))}
@@ -73,6 +73,7 @@ export function RenameVariantDialog({
           label={intl.formatMessage(experimentWordsMessages.variantKeyLabel)}
           placeholder={intl.formatMessage(addVariantDialogMessages.variantKeyPlaceholder)}
           value={key}
+          required={intl.formatMessage(addVariantDialogMessages.variantKeyRequired)}
           disabled={isPending}
           onValueChange={setKey}
         />

@@ -17,7 +17,9 @@ import (
 	"github.com/hyperlocalise/hyperlocalise/internal/activitylog"
 	"github.com/hyperlocalise/hyperlocalise/internal/csvsafe"
 	"github.com/hyperlocalise/hyperlocalise/internal/glossaryimport"
+	"github.com/hyperlocalise/hyperlocalise/internal/glossarypicture"
 	"github.com/hyperlocalise/hyperlocalise/internal/i18n/glossaryexport"
+	"github.com/hyperlocalise/hyperlocalise/internal/interchangeruns"
 	"github.com/hyperlocalise/hyperlocalise/internal/languagelog"
 	"github.com/hyperlocalise/hyperlocalise/internal/objectstore"
 	"github.com/hyperlocalise/hyperlocalise/internal/servicelog"
@@ -39,6 +41,8 @@ type interchangeConcept struct {
 	// TermsOnly marks a row of the wide layout, which has one column per language: an existing
 	// concept keeps every field the row leaves blank, and existing terms keep theirs.
 	TermsOnly bool
+	// Picture is the picture the file itself holds for the concept, until resolvePictures.
+	Picture *documentPicture
 }
 
 func (p conceptFieldPresence) any() bool {
@@ -183,7 +187,7 @@ func processRun(ctx context.Context, pool *pgxpool.Pool, objects *objectstore.Re
 	var operation, format, mode, sourceLocation, sourceKey string
 	var organizationID, glossaryID, userID string
 	var options []byte
-	err := pool.QueryRow(ctx, `update glossary_import_runs set status='running', processing_started_at=now() where id=$1 and operation=$2 and (status='queued' or (status='running' and (processing_started_at is null or processing_started_at < now() - interval '15 minutes'))) returning operation, format, mode, coalesce(source_object_location,''), coalesce(source_object_key,''), options, organization_id::text, glossary_id::text, coalesce(created_by_user_id::text,'')`, message.RunID, message.Operation).Scan(&operation, &format, &mode, &sourceLocation, &sourceKey, &options, &organizationID, &glossaryID, &userID)
+	err := pool.QueryRow(ctx, `update glossary_import_runs set `+interchangeruns.SetClaimed+` where id=$1 and operation=$2 and (status='queued' or (status='running' and (processing_started_at is null or processing_started_at < now() - interval '15 minutes'))) returning operation, format, mode, coalesce(source_object_location,''), coalesce(source_object_key,''), options, organization_id::text, glossary_id::text, coalesce(created_by_user_id::text,'')`, message.RunID, message.Operation).Scan(&operation, &format, &mode, &sourceLocation, &sourceKey, &options, &organizationID, &glossaryID, &userID)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return unclaimedOutcome(ctx, pool, message.RunID)
 	}
@@ -216,11 +220,30 @@ func processRun(ctx context.Context, pool *pgxpool.Pool, objects *objectstore.Re
 		status = "failed"
 		errorCode = "glossary_interchange_failed"
 	}
-	_, err = pool.Exec(failureCtx, `update glossary_import_runs set status=$2, processing_started_at=null, error_code=$3, error_message=$4, completed_at=case when $2='failed' then now() else null end where id=$1 and status='running'`, message.RunID, status, errorCode, safeFailureMessage(runErr))
+	_, err = pool.Exec(failureCtx, `update glossary_import_runs set status=$2, processing_started_at=null, error_code=$3, error_message=$4, completed_at=case when $2='failed' then now() else null end, `+interchangeruns.SetRetry+` where id=$1 and status='running'`, message.RunID, status, errorCode, safeFailureMessage(runErr))
 	if err != nil {
 		slog.WarnContext(ctx, "glossary_interchange_run_status_not_saved", append([]any{"run_status", status}, servicelog.ErrorAttrs(err)...)...)
 	}
 	return runDone, runErr
+}
+
+// interruptedMessage is the failure of a run that never got to finish, in place of the text of a
+// context error.
+const interruptedMessage = "The file took too long to process. Try again, or split it into smaller files."
+
+// giveUpRun marks a run as failed after its last delivery. Without this it would stay queued or
+// running for ever. A run that ended after all, because only the reply to its commit was lost, is
+// left alone.
+func giveUpRun(ctx context.Context, pool *pgxpool.Pool, runID string, runErr error) {
+	message := safeFailureMessage(runErr)
+	if errors.Is(runErr, context.DeadlineExceeded) || errors.Is(runErr, context.Canceled) {
+		message = interruptedMessage
+	}
+	saveCtx, cancel := context.WithTimeout(context.WithoutCancel(ctx), 5*time.Second)
+	defer cancel()
+	if _, err := pool.Exec(saveCtx, `update glossary_import_runs set status='failed', processing_started_at=null, error_code='glossary_interchange_failed', error_message=$2, completed_at=now() where id=$1 and status in ('queued','running')`, runID, message); err != nil {
+		slog.WarnContext(ctx, "glossary_interchange_run_status_not_saved", append([]any{"run_status", "failed"}, servicelog.ErrorAttrs(err)...)...)
+	}
 }
 
 // unclaimedOutcome tells a run that has ended from one that is still marked as running.
@@ -264,7 +287,26 @@ func runExport(ctx context.Context, pool *pgxpool.Pool, objects *objectstore.Reg
 		}
 	}
 	concepts = filterExportConcepts(concepts, exportOptions)
-	body, contentType, ext, err := encodeDocument(format, glossary, concepts)
+	counts := map[string]int{"concepts": len(concepts), "terms": countTerms(concepts)}
+	var body []byte
+	var contentType, ext string
+	if format == "tbx" {
+		var leftOut int
+		if body, leftOut, err = encodeTBXWithPictures(ctx, pool, objects, organizationID, glossaryID, glossary, concepts); err != nil {
+			return err
+		}
+		contentType, ext = tbxContentType, "tbx"
+		if leftOut > 0 {
+			counts["picturesLeftOut"] = leftOut
+			if err := persistImportDiagnostics(ctx, pool, runID, []interchangeImportDiagnostic{picturesLeftOutDiagnostic(leftOut)}); err != nil {
+				return err
+			}
+			servicelog.NoteContext(ctx, "pictures_left_out", leftOut)
+		}
+	} else if body, contentType, ext, err = encodeDocument(format, glossary, concepts); err != nil {
+		return err
+	}
+	countsJSON, err := json.Marshal(counts)
 	if err != nil {
 		return err
 	}
@@ -275,7 +317,7 @@ func runExport(ctx context.Context, pool *pgxpool.Pool, objects *objectstore.Reg
 	}
 	servicelog.NoteContext(ctx, "concepts", len(concepts), "terms", countTerms(concepts), "file_bytes", len(body))
 	filename := fmt.Sprintf("glossary-%s.%s", glossaryID, ext)
-	_, err = pool.Exec(ctx, `update glossary_import_runs set status='completed', processing_started_at=null, result_object_location=$2, result_object_key=$3, result_filename=$4, result_content_type=$5, counts=$6::jsonb, completed_at=now() where id=$1`, runID, objects.DefaultLocationID(), key, filename, contentType, json.RawMessage(fmt.Sprintf(`{"concepts":%d,"terms":%d}`, len(concepts), countTerms(concepts))))
+	_, err = pool.Exec(ctx, `update glossary_import_runs set status='completed', processing_started_at=null, result_object_location=$2, result_object_key=$3, result_filename=$4, result_content_type=$5, counts=$6::jsonb, completed_at=now() where id=$1`, runID, objects.DefaultLocationID(), key, filename, contentType, countsJSON)
 	return err
 }
 
@@ -308,9 +350,9 @@ func runImport(ctx context.Context, pool *pgxpool.Pool, objects *objectstore.Reg
 	if err := json.Unmarshal(options, &importOptions); err != nil {
 		return permanentGlossaryInterchangeFailure("invalid_options", fmt.Errorf("decode import options: %w", err))
 	}
-	var sourceLocale string
+	var organizationID, glossaryID, sourceLocale string
 	var localeCoverage []string
-	if err := pool.QueryRow(ctx, `select source_locale, locale_coverage from glossaries where id=(select glossary_id from glossary_import_runs where id=$1)`, runID).Scan(&sourceLocale, &localeCoverage); err != nil {
+	if err := pool.QueryRow(ctx, `select organization_id::text, id::text, source_locale, locale_coverage from glossaries where id=(select glossary_id from glossary_import_runs where id=$1)`, runID).Scan(&organizationID, &glossaryID, &sourceLocale, &localeCoverage); err != nil {
 		return err
 	}
 	var concepts []interchangeConcept
@@ -424,6 +466,11 @@ func runImport(ctx context.Context, pool *pgxpool.Pool, objects *objectstore.Reg
 		filteredConcepts = append(filteredConcepts, concept)
 	}
 	concepts = filteredConcepts
+	newPictures, pictureDiagnostics, err := resolvePictures(ctx, pool, organizationID, glossaryID, concepts)
+	if err != nil {
+		return err
+	}
+	importDiagnostics = append(importDiagnostics, pictureDiagnostics...)
 	servicelog.NoteContext(ctx, "concepts", len(concepts), "terms", countTerms(concepts), "diagnostics", len(importDiagnostics))
 	if err := persistImportDiagnostics(ctx, pool, runID, importDiagnostics); err != nil {
 		return err
@@ -439,14 +486,18 @@ func runImport(ctx context.Context, pool *pgxpool.Pool, objects *objectstore.Reg
 		}
 		return errReplaceRefused
 	}
-	glossaryID, createdByUserID := "", ""
+	createdByUserID := ""
 	save := saveConceptOptions{sourceLocale: sourceLocale, deduplicate: importOptions.deduplicateEnabled(), contributor: importOptions.Contributor}
-	if err := pool.QueryRow(ctx, `select g.id::text, coalesce(r.created_by_user_id::text,''), g.default_include_word_forms, g.default_case_sensitive from glossary_import_runs r join glossaries g on g.id=r.glossary_id where r.id=$1`, runID).Scan(&glossaryID, &createdByUserID, &save.defaultIncludeWordForms, &save.defaultCaseSensitive); err != nil {
+	if err := pool.QueryRow(ctx, `select coalesce(r.created_by_user_id::text,''), g.default_include_word_forms, g.default_case_sensitive from glossary_import_runs r join glossaries g on g.id=r.glossary_id where r.id=$1`, runID).Scan(&createdByUserID, &save.defaultIncludeWordForms, &save.defaultCaseSensitive); err != nil {
 		return err
 	}
 	save.createdByUserID = createdByUserID
 	if mode == "preview" {
 		return previewImport(ctx, pool, runID, glossaryID, importOptions.PreviewForMode, concepts, importDiagnostics, save)
+	}
+	owner := glossarypicture.Owner{OrganizationID: organizationID, GlossaryID: glossaryID, UserID: createdByUserID}
+	if err := storePictures(ctx, pool, objects, owner, concepts, newPictures); err != nil {
+		return err
 	}
 	if mode == "replace" {
 		currentConcepts, err := loadConcepts(ctx, pool, glossaryID)
@@ -918,9 +969,11 @@ func encodeDocument(format string, glossary exportGlossary, concepts []interchan
 
 // encodeTBX writes the async export with the same TBX-Basic writer as the synchronous export
 // (glossaryexport.SerializeTBX), so both downloads are the same valid TBX-Basic document.
+const tbxContentType = "application/xml; charset=utf-8"
+
 func encodeTBX(glossary exportGlossary, concepts []interchangeConcept) ([]byte, string, string, error) {
 	body, err := glossaryexport.SerializeTBX(glossary.SourceLocale, glossary.Name, toGlossaryExportConcepts(concepts))
-	return body, "application/xml; charset=utf-8", "tbx", err
+	return body, tbxContentType, "tbx", err
 }
 
 // toGlossaryExportConcepts converts loaded concepts for the shared writer. Terms keep their

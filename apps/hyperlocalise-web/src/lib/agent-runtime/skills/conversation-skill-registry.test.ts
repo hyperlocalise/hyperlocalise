@@ -53,6 +53,22 @@ describe("conversation skill registry", () => {
     expect(plan()).not.toContain("raise_query");
   });
 
+  it("lets the agent react, and change the words of a picture, only in the web chat", () => {
+    const plan = (surface: "web" | "slack") =>
+      buildConversationSkillPlan({
+        surface,
+        hasFileAttachments: false,
+        hasTmsIntegration: false,
+        hasVisualMockSkill: false,
+        toolContext: { projectId: null } as never,
+      }).toolNames;
+
+    for (const tool of ["react", "suggest_picture_words"]) {
+      expect(plan("web")).toContain(tool);
+      expect(plan("slack")).not.toContain(tool);
+    }
+  });
+
   it("loads the capability skills from frontmatter", () => {
     const skills = listConversationSkills();
     expect(skills.map((skill) => skill.id).sort()).toEqual(

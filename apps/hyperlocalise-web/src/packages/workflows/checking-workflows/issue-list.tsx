@@ -10,8 +10,9 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { NextIcon, PreviousIcon } from "@/components/ui/app-icons";
 import { StatusDot } from "@/components/ui/status-dot";
-import { CaretLeftIcon, CaretRightIcon, CrosshairSimpleIcon } from "@phosphor-icons/react";
+import { CrosshairSimpleIcon } from "@phosphor-icons/react";
 import { useState } from "react";
 import { FormattedMessage, useIntl, type IntlShape } from "react-intl";
 
@@ -195,7 +196,7 @@ export function WorkflowIssueList({
               aria-label={intl.formatMessage(messages.previousIssue)}
               onClick={() => go(-1)}
             >
-              <CaretLeftIcon />
+              <PreviousIcon />
             </Button>
             <Button
               type="button"
@@ -204,7 +205,7 @@ export function WorkflowIssueList({
               aria-label={intl.formatMessage(messages.nextIssue)}
               onClick={() => go(1)}
             >
-              <CaretRightIcon />
+              <NextIcon />
             </Button>
           </Row>
         </Box>

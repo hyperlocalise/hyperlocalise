@@ -275,3 +275,18 @@ func TestGuidelineEventsWhenOff(t *testing.T) {
 	require.Equal(t, map[string]any{"step": "flag", "enabled": false}, events[0].Payload)
 	require.Equal(t, "skipped", events[1].Payload.(map[string]any)["status"])
 }
+
+func TestJobContext(t *testing.T) {
+	for name, tt := range map[string]struct {
+		metadata map[string]string
+		want     string
+	}{
+		"nothing":                      {map[string]string{"title": "Launch", "description": "  "}, ""},
+		"description from New job":     {map[string]string{"description": "Checkout."}, "Checkout."},
+		"context from the API":         {map[string]string{"context": "Formal."}, "Formal."},
+		"both":                         {map[string]string{"description": "Checkout.", "context": "Formal."}, "Checkout.\n\nFormal."},
+		"the same text in both places": {map[string]string{"description": "Checkout.", "context": " Checkout. "}, "Checkout."},
+	} {
+		t.Run(name, func(t *testing.T) { require.Equal(t, tt.want, jobContext(tt.metadata)) })
+	}
+}

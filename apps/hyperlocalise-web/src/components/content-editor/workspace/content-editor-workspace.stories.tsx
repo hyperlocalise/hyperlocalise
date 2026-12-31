@@ -11,6 +11,7 @@
  * Version 2.0 or later.
  */
 import type { Meta, StoryObj } from "@storybook/nextjs-vite";
+import { useMemo, useState } from "react";
 import { fn } from "storybook/test";
 import { http, HttpResponse } from "msw";
 import { expect, screen, userEvent, waitFor, within } from "storybook/test";
@@ -27,6 +28,7 @@ import {
 } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/projects/[projectId]/issue-sheet/_components/issue-sheet-msw-handlers";
 
 import { ContentEditorWorkspaceContainer } from "./content-editor-workspace-container";
+import { writeLastString } from "./last-string-storage";
 import { markContentEditorFirstRunSeen } from "./store/content-editor-guidance-store.fixture";
 import {
   contentEditorIntelligenceFixture,
@@ -114,6 +116,74 @@ export const Default: Story = {
   },
 };
 
+const reviewOfManager = {
+  onApprove: fn(),
+  onBulkApprove: fn(),
+  onBulkHide: fn(),
+  onBulkUnhide: fn(),
+  onBulkLock: fn(),
+  onBulkUnlock: fn(),
+  onSetLocked: fn(),
+  onEditKeyTags: fn(),
+  onEditKeyLimits: fn(),
+  onDeleteComments: fn(),
+  onCreateKeyTask: fn(),
+};
+
+/** A right-click on a string opens what the person can do with it, and says its status. */
+export const RightClickOnString: Story = {
+  args: {
+    layoutPreset: "sidebars",
+    initialState: createContentEditorWorkspaceState(),
+    services: { validateFormat: mockValidateFormat },
+    review: reviewOfManager,
+  },
+  play: async ({ canvas, userEvent: user }) => {
+    await user.pointer({
+      keys: "[MouseRight]",
+      target: await canvas.findByText(/ready for localization/),
+    });
+    const menu = await screen.findByRole("menu", { name: "String actions" });
+    await waitFor(() =>
+      expect(within(menu).getByRole("menuitem", { name: /^Approve Needs review/ })).toBeVisible(),
+    );
+    await user.click(within(menu).getByRole("menuitem", { name: "Hide string" }));
+    await waitFor(() =>
+      expect(reviewOfManager.onBulkHide).toHaveBeenCalledWith(["seg-06"], expect.anything()),
+    );
+  },
+};
+
+/** The button of the open string offers the same to people who manage strings. */
+export const ManageFromTheButton: Story = {
+  args: RightClickOnString.args,
+  play: async ({ canvas, userEvent: user }) => {
+    await user.click(await canvas.findByRole("button", { name: "String actions" }));
+    await user.click(await screen.findByRole("menuitem", { name: "Labels…" }));
+    await expect(reviewOfManager.onEditKeyTags).toHaveBeenCalledWith(
+      ["seg-02"],
+      expect.any(Function),
+    );
+  },
+};
+
+/** Right-clicking a ticked string sets one character limit on all of them. */
+export const LimitForSeveralStrings: Story = {
+  args: RightClickOnString.args,
+  play: async ({ canvas, userEvent: user }) => {
+    await user.click(await canvas.findByRole("button", { name: "Select" }));
+    await user.click(await canvas.findByRole("button", { name: /^Select all loaded/ }));
+    await user.pointer({
+      keys: "[MouseRight]",
+      target: await canvas.findByText(/ready for localization/),
+    });
+    await user.click(await screen.findByRole("menuitem", { name: /^Character limit…/ }));
+    await waitFor(() => expect(reviewOfManager.onEditKeyLimits).toHaveBeenCalled());
+    const [ids] = reviewOfManager.onEditKeyLimits.mock.lastCall!;
+    await expect(ids.length).toBeGreaterThan(1);
+  },
+};
+
 export const EmptyQueue: Story = {
   args: {
     initialState: createContentEditorWorkspaceState({ segments: [], selectedSegmentId: "" }),
@@ -180,7 +250,7 @@ export const MobileEmptyQueue: Story = {
 
     const canvas = within(canvasElement);
 
-    await expect(canvas.getByText("No segments in queue.")).toBeInTheDocument();
+    await expect(canvas.getByText("No strings in queue.")).toBeInTheDocument();
   },
 };
 
@@ -429,5 +499,94 @@ export const VendorQueriesInKeyDetails: Story = {
     await expect(await canvas.findByText("Waiting for an answer")).toBeInTheDocument();
     await expect(canvas.getByText("Answered")).toBeInTheDocument();
     await expect(canvas.getByRole("button", { name: "New query" })).toBeEnabled();
+  },
+};
+
+const LONG_FILE_ROWS = 200;
+const LONG_FILE_PAGE = 50;
+const LAST_STRING_ROW = 119;
+const LAST_STRING_STORY_KEY = "content-editor-last-string:story";
+
+/** The first rows of a long file, as the queue holds them after some pages. */
+function longFileState(rows: number) {
+  return createContentEditorWorkspaceState({
+    selectedSegmentId: "long-0",
+    segments: Array.from({ length: rows }, (_, index) => ({
+      ...contentEditorSegmentsFixture[0],
+      id: `long-${index}`,
+      index: index + 1,
+      key: `settings.row.${index + 1}`,
+      sourceText: `Setting number ${index + 1}`,
+    })),
+  });
+}
+
+function LongFileEditor() {
+  const [rows, setRows] = useState(LONG_FILE_PAGE);
+  const [isReading, setIsReading] = useState(false);
+  const state = useMemo(() => longFileState(rows), [rows]);
+  const loadMoreRows = () => {
+    if (isReading || rows >= LONG_FILE_ROWS) return false;
+    setIsReading(true);
+    setTimeout(() => {
+      setRows((current) => current + LONG_FILE_PAGE);
+      setIsReading(false);
+    }, 50);
+    return true;
+  };
+  return (
+    <ContentEditorWorkspaceContainer
+      layoutPreset="sidebars"
+      initialState={state}
+      queueSnapshot={state}
+      hasMoreQueue={rows < LONG_FILE_ROWS}
+      isQueueFetchingPage={isReading}
+      onLoadMoreQueue={loadMoreRows}
+      lastString={{
+        storageKey: LAST_STRING_STORY_KEY,
+        place: "settings.json",
+        list: "all",
+        opensLink: false,
+        isOpeningLink: false,
+        isListReady: !isReading,
+        hasMoreRows: rows < LONG_FILE_ROWS,
+        loadMoreRows,
+      }}
+    />
+  );
+}
+
+/** A file opens on the string that was open last in it, also when it is some pages down. */
+export const OpensOnTheLastString: Story = {
+  parameters: {
+    a11y: {
+      // Translations of later pages never arrive here, and a row still loading has no text to name it.
+      config: { rules: [{ id: "button-name", enabled: false }] },
+    },
+  },
+  args: { initialState: createContentEditorWorkspaceState() },
+  beforeEach: () => {
+    writeLastString(LAST_STRING_STORY_KEY, {
+      place: "settings.json",
+      segmentId: `long-${LAST_STRING_ROW}`,
+      list: "all",
+      row: LAST_STRING_ROW,
+    });
+    return () => window.localStorage.removeItem(LAST_STRING_STORY_KEY);
+  },
+  render: () => <LongFileEditor />,
+  play: async ({ canvasElement }) => {
+    const openRow = () =>
+      canvasElement.querySelector<HTMLElement>("[data-segment-row][data-focused]");
+    await waitFor(
+      () => expect(openRow()).toHaveTextContent(`Setting number ${LAST_STRING_ROW + 1}`),
+      { timeout: 5_000 },
+    );
+    // In the list's view, not only among the rows drawn just outside it.
+    await waitFor(() => {
+      const row = openRow()!;
+      const { left, top, height } = row.getBoundingClientRect();
+      void expect(row.contains(document.elementFromPoint(left + 40, top + height / 2))).toBe(true);
+    });
   },
 };

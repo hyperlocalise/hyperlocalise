@@ -18,9 +18,8 @@ import (
 	"testing"
 	"time"
 
-	"github.com/hyperlocalise/hyperlocalise/internal/background"
-
 	"github.com/hyperlocalise/hyperlocalise/internal/autumn"
+	"github.com/hyperlocalise/hyperlocalise/internal/background"
 	"github.com/hyperlocalise/hyperlocalise/internal/objectstore"
 	"github.com/hyperlocalise/hyperlocalise/internal/objectstore/memory"
 	"github.com/hyperlocalise/hyperlocalise/internal/publicauth"
@@ -46,9 +45,15 @@ type stubIrisMeter struct {
 	checkErr    error
 	tracks      []autumn.TrackRequest
 	tokenTracks []autumn.TrackTokensRequest
+	// overage makes the credit one that is invoiced for usage over it.
+	overage bool
 	// charged is what each token track reports Autumn charged.
 	charged  float64
 	trackErr error
+}
+
+func (s *stubIrisMeter) CheckAICredit(ctx context.Context, organizationID string, requiredUSD float64) (autumn.CheckResponse, error) {
+	return s.Check(ctx, autumn.CheckRequest{CustomerID: organizationID, FeatureID: autumn.AITokens, RequiredBalance: &requiredUSD})
 }
 
 func (s *stubIrisMeter) Check(_ context.Context, req autumn.CheckRequest) (autumn.CheckResponse, error) {
@@ -60,7 +65,7 @@ func (s *stubIrisMeter) Check(_ context.Context, req autumn.CheckRequest) (autum
 		return autumn.CheckResponse{Allowed: s.features}, nil
 	case autumn.AITokens:
 		remaining := 4.2
-		return autumn.CheckResponse{Allowed: s.tokens, Balance: &autumn.Balance{Remaining: &remaining}}, nil
+		return autumn.CheckResponse{Allowed: s.tokens, Balance: &autumn.Balance{Remaining: &remaining, OverageAllowed: s.overage}}, nil
 	default:
 		return autumn.CheckResponse{Allowed: true}, nil
 	}
@@ -368,7 +373,7 @@ func TestIrisGenerationReviewFixes(t *testing.T) {
 		provider := &stubIrisProvider{outputs: []irisProviderOutput{{
 			Bytes: []byte("png-bytes"), Filename: "image.png", ContentType: "image/png",
 		}}}
-		store := failingPrefixStore{presigningMemory: presigningMemory{Store: memory.New()}, failPrefix: "/idempotency/"}
+		store := failingPrefixStore{Store: memory.New(), failPrefix: "/idempotency/"}
 		reg, err := objectstore.NewRegistry("s3-files", map[string]objectstore.Store{"s3-files": store})
 		require.NoError(t, err)
 		api := &irisGenerationAPI{
@@ -405,7 +410,7 @@ func TestIrisGenerationReviewFixes(t *testing.T) {
 		require.NoError(t, json.Unmarshal(got.Body.Bytes(), &job))
 		require.Equal(t, "failed", job.Status)
 
-		api.recoverPending(t.Context())
+		_, _ = api.recoverPending(t.Context())
 		require.Equal(t, 1, provider.calls)
 	})
 
@@ -425,7 +430,7 @@ func TestIrisGenerationReviewFixes(t *testing.T) {
 
 		ctx, interrupt := context.WithCancelCause(t.Context())
 		provider.during = func() { interrupt(background.ErrInterrupted) }
-		api.runJob(ctx, job)
+		api.runJob(ctx, job.OrgID, job.ID)
 		job, err = api.loadJob(t.Context(), "org_local", job.ID)
 		require.NoError(t, err)
 		require.Equal(t, "queued", job.Status)
@@ -436,7 +441,7 @@ func TestIrisGenerationReviewFixes(t *testing.T) {
 		provider.during, provider.blockUntilDone = nil, false
 		provider.outputs = []irisProviderOutput{{Bytes: []byte("png-bytes"), Filename: "image.png", ContentType: "image/png"}}
 		api.run = func(fn func()) { fn() }
-		api.recoverPending(t.Context())
+		_, _ = api.recoverPending(t.Context())
 		job, err = api.loadJob(t.Context(), "org_local", job.ID)
 		require.NoError(t, err)
 		require.Equal(t, "succeeded", job.Status)
@@ -457,7 +462,7 @@ func TestIrisGenerationReviewFixes(t *testing.T) {
 		require.Equal(t, 0, provider.calls)
 
 		api.run = func(fn func()) { fn() }
-		api.recoverPending(t.Context())
+		_, _ = api.recoverPending(t.Context())
 		require.Equal(t, 1, provider.calls)
 		var queued irisJobRecord
 		require.NoError(t, json.Unmarshal(rec.Body.Bytes(), &queued))
@@ -519,6 +524,17 @@ func TestIrisGenerationAutumnGate(t *testing.T) {
 		})
 		require.Equal(t, http.StatusPaymentRequired, rec.Code)
 		require.Contains(t, rec.Body.String(), "ai_credit_exhausted")
+	})
+
+	t.Run("estimates without a limit when usage over the credit is invoiced", func(t *testing.T) {
+		for _, overage := range []bool{false, true} {
+			api.meter = &stubIrisMeter{features: true, tokens: true, overage: overage}
+			rec := irisRequest(api, http.MethodPost, irisTestPath+"/estimate", map[string]any{"model": "flux-2-klein", "prompt": "a cat"})
+			var body irisEstimate
+			require.NoError(t, json.Unmarshal(rec.Body.Bytes(), &body))
+			require.True(t, body.Allowed)
+			require.Equal(t, overage, body.Unlimited)
+		}
 	})
 
 	t.Run("tracks agent_runs and synthetic image credit after a successful job", func(t *testing.T) {
@@ -882,7 +898,7 @@ func TestIrisPendingRecoveryReadsPerJobObjects(t *testing.T) {
 	require.NoError(t, api.putJSON(t.Context(), irisPendingIndexKey(), irisPendingIndex{}))
 
 	api.run = func(fn func()) { fn() }
-	api.recoverPending(t.Context())
+	_, _ = api.recoverPending(t.Context())
 	require.Equal(t, 1, provider.calls)
 	got := irisRequest(api, http.MethodGet, irisTestPath+"/jobs/"+jsonJobID(t, rec), nil)
 	var job irisJobRecord
@@ -914,7 +930,7 @@ func TestIrisGenerationPersistsProviderTimeout(t *testing.T) {
 	require.ErrorIs(t, api.getJSON(t.Context(), irisRunLockKey(job.ID), &lock), objectstore.ErrNotFound)
 
 	calls := provider.calls
-	api.recoverPending(t.Context())
+	_, _ = api.recoverPending(t.Context())
 	require.Equal(t, calls, provider.calls)
 }
 
@@ -1746,4 +1762,68 @@ func TestIrisChatContentText(t *testing.T) {
 	require.Equal(t, "hello", irisChatContentText(json.RawMessage(`"hello"`)))
 	require.Equal(t, "hello there", irisChatContentText(json.RawMessage(`[{"type":"text","text":"hello "},{"type":"text","text":"there"}]`)))
 	require.Equal(t, "", irisChatContentText(json.RawMessage(`null`)))
+}
+
+// unreliableStore answers like the store it holds until a failure is set.
+type unreliableStore struct {
+	presigningMemory
+	putErr, getErr error
+}
+
+func (s *unreliableStore) Put(ctx context.Context, input objectstore.PutInput) (objectstore.Info, error) {
+	if s.putErr != nil {
+		return objectstore.Info{}, s.putErr
+	}
+	return s.presigningMemory.Put(ctx, input)
+}
+
+func (s *unreliableStore) Get(ctx context.Context, key string) (io.ReadCloser, objectstore.Info, error) {
+	if s.getErr != nil {
+		return nil, objectstore.Info{}, s.getErr
+	}
+	return s.presigningMemory.Get(ctx, key)
+}
+
+func TestIrisGenerationLogsWhyAJobCouldNotBeCanceled(t *testing.T) {
+	api := newIrisGenerationFixture(t, &stubIrisProvider{})
+	api.run = func(func()) {}
+	store := &unreliableStore{presigningMemory: presigningMemory{Store: memory.New()}}
+	registry, err := objectstore.NewRegistry("s3-files", map[string]objectstore.Store{"s3-files": store})
+	require.NoError(t, err)
+	api.objects = registry
+
+	created := irisRequest(api, http.MethodPost, irisTestPath+"/generate", map[string]any{
+		"idempotencyKey": "44444444-4444-4444-4444-444444444444",
+		"request":        map[string]any{"model": "flux-2-klein", "prompt": "a dog"},
+	})
+	require.Equal(t, http.StatusOK, created.Code)
+	var job irisJobRecord
+	require.NoError(t, json.Unmarshal(created.Body.Bytes(), &job))
+	cancelPath := irisTestPath + "/jobs/" + job.ID + "/cancel"
+
+	store.putErr = errors.New("storage refused the write")
+	buf := captureAccessLog(t)
+	rec := irisRequestWithMiddleware(api, requestLogMiddleware, http.MethodPost, cancelPath, nil)
+	require.Equal(t, http.StatusInternalServerError, rec.Code)
+	line := findLogEntryPrefix(t, buf, "POST ")
+	require.Equal(t, "internal_error", line["code"])
+	require.Contains(t, line["error"], "storage refused the write")
+	require.Contains(t, line["msg"], "iris_generation_cancel_failed")
+
+	// Storage that does not answer looks like a missing job to the caller, but not in the log.
+	store.putErr, store.getErr = nil, errors.New("storage timed out")
+	buf.Reset()
+	rec = irisRequestWithMiddleware(api, requestLogMiddleware, http.MethodPost, cancelPath, nil)
+	require.Equal(t, http.StatusNotFound, rec.Code)
+	line = findLogEntryPrefix(t, buf, "POST ")
+	require.Equal(t, "job_not_found", line["code"])
+	require.Contains(t, line["error"], "storage timed out")
+
+	store.getErr = nil
+	buf.Reset()
+	rec = irisRequestWithMiddleware(api, requestLogMiddleware, http.MethodGet, irisTestPath+"/jobs/unknown", nil)
+	require.Equal(t, http.StatusNotFound, rec.Code)
+	line = findLogEntryPrefix(t, buf, "GET ")
+	require.Equal(t, "job_not_found", line["code"])
+	require.NotContains(t, line, "error")
 }

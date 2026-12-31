@@ -154,51 +154,51 @@ export const activityTabMessages = defineMessages({
     description: "A step whose time people logged",
   },
   taskRuns: {
-    id: "ZRW72rNvup",
-    defaultMessage: "Translation task runs",
-    description: "Automated time: translation tasks from start to finish",
+    id: "WwRU5WuNzb",
+    defaultMessage: "Translation job runs",
+    description: "Automated time: translation jobs from start to finish",
   },
   taskRunStage: {
-    id: "SaUIWMakVt",
-    defaultMessage: "Task runs: {stage}",
-    description: "Automated time: one stage of translation task runs, such as Translating",
+    id: "FJnll5TCNz",
+    defaultMessage: "Job runs: {stage}",
+    description: "Automated time: one stage of translation job runs, such as Translating",
   },
   stage_preparing: {
-    id: "P+kQwSEjlX",
+    id: "/z2yjRvUJL",
     defaultMessage: "Preparing",
     description:
-      "Task run stage: setting up, reading the file's strings, the glossary, guidelines and memory",
+      "Job run stage: setting up, reading the file's strings, the glossary, guidelines and memory",
   },
   stage_reusing_memory: {
-    id: "Nh0Fmco1Vb",
-    defaultMessage: "Reusing memory",
-    description: "Task run stage: filling strings from the translation memory",
+    id: "bl6paZs1a7",
+    defaultMessage: "Reusing TM",
+    description: "Job run stage: filling strings from the translation memory",
   },
   stage_translating: {
-    id: "Lx93ycVSAl",
     defaultMessage: "Translating",
-    description: "Task run stage: the AI translating each language",
+    id: "v/+tKJ1T+/",
+    description: "Job run stage: the AI translating each language",
   },
   stage_finishing: {
-    id: "Zr+JVX5HFw",
+    id: "wbYMxTlYC/",
     defaultMessage: "Finishing",
-    description: "Task run stage: writing and storing the translated files",
+    description: "Job run stage: writing and storing the translated files",
   },
   stage_other: {
-    id: "klJCqIQ+RC",
+    id: "1Evruq0R+j",
     defaultMessage: "Other",
     description:
-      "Task run stage: time outside every stage, for runs without stage events, such as image and video runs",
+      "Job run stage: time outside every stage, for runs without stage events, such as image and video runs",
   },
   stepTimesFiltersNote: {
-    id: "v0Xqg0bjFB",
+    id: "mQzQkQ6D6H",
     defaultMessage:
-      "Automated run time follows the dates and project, not the task or step chosen. With a language chosen, only task runs that reached it count: Reusing memory and Translating show that language's own time, while Preparing, Finishing and the total cover the whole run.",
-    description: "Note on the time on each step table while a task, language or step filter is set",
+      "Automated run time follows the dates and project, not the job or step chosen. With a language chosen, only job runs that reached it count: Reusing TM and Translating show that language's own time, while Preparing, Finishing and the total cover the whole run.",
+    description: "Note on the time on each step table while a job, language or step filter is set",
   },
   workflowStep: {
-    id: "LMZ8bk3MgG",
     defaultMessage: "Workflow: {step}",
+    id: "LMZ8bk3MgG",
     description: "Automated time: a step of a visual workflow",
   },
   peopleCount: {

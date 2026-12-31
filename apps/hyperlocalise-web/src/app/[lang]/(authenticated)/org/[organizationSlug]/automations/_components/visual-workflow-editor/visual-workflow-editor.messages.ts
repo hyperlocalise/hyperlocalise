@@ -63,8 +63,8 @@ export const visualWorkflowEditorMessages = defineMessages({
   },
   statusInvalidTrigger: {
     defaultMessage:
-      "Use a schedule, GitHub, source upload, job changed, or webhook trigger before activating.",
-    id: "ZQ3jq911qr",
+      "Use a schedule, GitHub, source upload, job changed, or webhook trigger before you turn it on.",
+    id: "umwGneOtu4",
     description:
       "Toast when activating a visual workflow fails because its trigger only runs manually",
   },
@@ -72,11 +72,6 @@ export const visualWorkflowEditorMessages = defineMessages({
     defaultMessage: "GitHub repository ID",
     id: "a1/Cklodwn",
     description: "Label for GitHub installation repository id on trigger node",
-  },
-  sourceUploadProjectId: {
-    defaultMessage: "Project ID (optional)",
-    id: "ImtoSoLxJY",
-    description: "Optional project filter for source upload trigger",
   },
   publishFailed: {
     defaultMessage: "Couldn't publish the workflow",

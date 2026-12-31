@@ -96,20 +96,14 @@ func ResolveDateRange(input PerformanceInput, today time.Time) (startDate, endDa
 	floor := formatDate(subtractUTCMonths(today, 16))
 
 	if input.StartDate != "" && input.EndDate != "" {
-		start := input.StartDate
-		if start < floor {
-			start = floor
-		}
+		start := max(input.StartDate, floor)
 		return start, input.EndDate
 	}
 
 	end := today.UTC()
 	end = end.AddDate(0, 0, -DataLagDays)
 	start := subtractRange(end, input.DateRange)
-	startStr := formatDate(start)
-	if startStr < floor {
-		startStr = floor
-	}
+	startStr := max(formatDate(start), floor)
 	return startStr, formatDate(end)
 }
 

@@ -41,6 +41,7 @@ import { createEngineSetupRoutes } from "./routes/engine-setup/engine-setup.rout
 import { createGithubInstallationRoutes } from "./routes/github-installation/github-installation.route";
 import { createGitlabRoutes } from "./routes/gitlab/gitlab.route";
 import { createWorkspaceJobRoutes } from "./routes/project/job.route";
+import { createNotificationEmailRoutes } from "./routes/notification-email/notification-email.route";
 import { createProjectRoutes } from "./routes/project/project.route";
 import { createProviderCredentialRoutes } from "./routes/provider-credential/provider-credential.route";
 import { createPublicFileRoutes } from "./routes/public-files/public-files.route";
@@ -173,6 +174,7 @@ export function createOrgWorkspaceRoutes(
   options: Pick<OrgScopedRouteOptions, "fileStorageAdapter"> = {},
 ) {
   return new Hono()
+    .route("/notification-emails", createNotificationEmailRoutes())
     .route("/webhook-endpoints", createWebhookEndpointRoutes())
     .route(
       "/sample-workspace",

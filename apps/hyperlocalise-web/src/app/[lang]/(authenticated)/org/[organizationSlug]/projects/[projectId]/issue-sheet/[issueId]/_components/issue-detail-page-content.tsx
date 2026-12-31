@@ -84,6 +84,7 @@ export function IssueDetailPageContent({
     id: "issue-detail",
     label: issueTitle ? truncateIssueTitleForBreadcrumb(issueTitle) : undefined,
     title: issueTitle,
+    isLoading: isLoading && !issueTitle,
   });
 
   if (isMissing) {

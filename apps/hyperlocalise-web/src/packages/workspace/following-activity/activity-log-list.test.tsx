@@ -64,6 +64,38 @@ const links: ActivityLogLinks = {
 };
 
 describe("ActivityLogList", () => {
+  it("shows an event of a newer server, which it has no words for", () => {
+    const eventType = "job_moved_to_the_moon" as ActivityLogItem["eventType"];
+    renderWithIntl(
+      <ActivityLogList
+        activityLogs={[{ ...apiKeyActivity(), eventType }]}
+        now={new Date("2026-09-04T10:00:00.000Z").getTime()}
+        links={links}
+      />,
+    );
+
+    expect(screen.getByText(/Ada Lovelace/)).toBeTruthy();
+    expect(screen.getByText(/made a change/)).toBeTruthy();
+  });
+
+  it("shows a job whose translations were undone", () => {
+    renderWithIntl(
+      <ActivityLogList
+        activityLogs={[
+          {
+            ...apiKeyActivity(),
+            eventType: "translations_reverted",
+            payload: { projectId: "project-1", jobId: "job-1", restoredCount: 3 },
+          },
+        ]}
+        now={new Date("2026-09-04T10:00:00.000Z").getTime()}
+        links={links}
+      />,
+    );
+
+    expect(screen.getByRole("listitem")).toHaveTextContent("Ada Lovelace");
+  });
+
   it("shows the user, API key, and expandable audit details", async () => {
     const onActorFilter = vi.fn();
     const user = userEvent.setup();
@@ -144,8 +176,10 @@ describe("ActivityLogList", () => {
       </IntlProvider>,
     );
 
-    await userEvent.hover(screen.getByText("hace 1 hora"));
-    expect(await screen.findByRole("tooltip")).toHaveTextContent("3 sept 2026, 22:00");
+    await userEvent.hover(screen.getByText("22:00"));
+    expect(await screen.findByRole("tooltip")).toHaveTextContent(
+      "jueves, 3 de sept de 2026, 22:00Pago Pago (GMT-11)",
+    );
   });
 
   it("filters user-kind actors by user id", async () => {

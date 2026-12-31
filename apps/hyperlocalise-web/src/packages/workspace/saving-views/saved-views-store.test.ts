@@ -189,3 +189,113 @@ describe("a draft", () => {
     expect(store.draft).not.toBeNull();
   });
 });
+
+describe("columns", () => {
+  const usual = { order: [], widths: {}, hidden: ["due"] };
+  const planning = { order: ["due"], widths: { due: 200 }, hidden: [] };
+  const wide = { order: ["due"], widths: { due: 300 }, hidden: [] };
+
+  /** A list whose views keep columns: "Urgent" has its own, and "Done" was saved without. */
+  function setupColumns() {
+    const source = {
+      views: [
+        { ...saved[0]!, state: { ...saved[0]!.state, columns: planning } },
+        saved[1]!,
+      ] as SavedView[],
+      create: vi.fn((view: Omit<SavedView, "id">) => {
+        source.views = [...source.views, { ...view, id: "3" }];
+        return Promise.resolve(true);
+      }),
+      update: vi.fn((id: string, change: Partial<SavedView>) => {
+        source.views = source.views.map((view) => (view.id === id ? { ...view, ...change } : view));
+        return Promise.resolve(true);
+      }),
+      remove: vi.fn(),
+    };
+    let state: State = { view: "all" };
+    const input = () => ({ source, format, state, onOpen: show, usualColumns: usual });
+    const store = new SavedViewsStore<State>(input());
+    function show(next: State) {
+      state = next;
+      store.sync(input());
+    }
+    const changed = () => store.items.find((view) => view.changed)?.id;
+    return { store, source, show, changed, sync: () => store.sync(input()) };
+  }
+
+  it("shows a view's own columns, and the usual ones once it closes", () => {
+    const { store, show } = setupColumns();
+    expect(store.columns).toBeNull();
+    store.open("1");
+    expect(store.columns).toEqual(planning);
+    store.open("2");
+    expect(store.columns).toEqual(usual);
+    show({ view: "all" });
+    expect(store.columns).toBeNull();
+  });
+
+  it("marks the view as changed when a column changes, and saves it back", () => {
+    const { store, source, changed, sync } = setupColumns();
+    store.open("1");
+    store.setColumns(wide);
+    expect(store.columns).toEqual(wide);
+    expect(store.selectedViewId).toBeNull();
+    expect(changed()).toBe("1");
+    expect(store.hasUnsavedState).toBe(true);
+    // A render of the list keeps the change.
+    sync();
+    expect(store.columns).toEqual(wide);
+
+    store.update("1");
+    sync();
+    expect(source.update).toHaveBeenCalledExactlyOnceWith("1", {
+      state: { view: "mine", status: "urgent", columns: wide },
+    });
+    expect(store.selectedViewId).toBe("1");
+  });
+
+  it("drops the change when another view or none is opened", () => {
+    const { store } = setupColumns();
+    store.open("1");
+    store.setColumns(wide);
+    store.open("2");
+    expect(store.columns).toEqual(usual);
+    store.open("1");
+    expect(store.columns).toEqual(planning);
+    store.setColumns(wide);
+    store.leave();
+    store.open("1");
+    expect(store.columns).toEqual(planning);
+  });
+
+  it("saves a new view with the columns that show, and opens it", async () => {
+    const { store, source, show, sync } = setupColumns();
+    // The same filters as "Done", with other columns.
+    show({ view: "all", status: "done" });
+    store.startView();
+    store.setColumns(wide);
+    store.setDetails({ name: "Done, wide" });
+    await saveViewDraft(store);
+    expect(store.columns).toEqual(wide);
+    sync();
+    expect(source.create.mock.calls[0]![0].state).toEqual({ status: "done", columns: wide });
+    expect(store.selectedViewId).toBe("3");
+    expect(store.columns).toEqual(wide);
+  });
+
+  it("puts the columns back when a draft is cancelled", () => {
+    const { store, show } = setupColumns();
+    show({ view: "all", status: "new" });
+    store.startView();
+    expect(store.columns).toEqual(usual);
+    store.setColumns(wide);
+    store.cancelDraft();
+    expect(store.columns).toBeNull();
+
+    store.open("1");
+    store.editView("1");
+    store.setColumns(wide);
+    store.cancelDraft();
+    expect(store.columns).toEqual(planning);
+  });
+});

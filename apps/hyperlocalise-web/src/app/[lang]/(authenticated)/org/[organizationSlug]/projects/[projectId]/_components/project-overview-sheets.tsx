@@ -12,7 +12,7 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
-import Link from "next/link";
+import { OrgNavLink } from "@/components/app-shell/org-nav-link";
 import type { ReactNode } from "react";
 import { WarningCircleIcon } from "@phosphor-icons/react";
 import { FormattedMessage, useIntl } from "react-intl";
@@ -22,6 +22,7 @@ import { DueDate } from "@/components/ui/due-date";
 import { useFailureNotice } from "@/components/ui/failure-notice";
 import type { ProjectLocaleProgressRow } from "@/api/routes/project/project.schema";
 import { buildProjectPath } from "@/components/app-shell/navigation-config";
+import { NextIcon } from "@/components/ui/app-icons";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
@@ -37,6 +38,7 @@ import {
   SheetTitle,
 } from "@/components/ui/sheet";
 import { Skeleton } from "@/components/ui/skeleton";
+import { StatusBadge } from "@/components/ui/status-badge";
 import { Text } from "@/components/ui/typography";
 import { useIsMobile } from "@/hooks/use-mobile";
 import { formatLocaleDisplayName } from "@/lib/i18n/locale-display-names.messages";
@@ -46,9 +48,11 @@ import { DescriptionItem, DescriptionList } from "@/components/ui/description-li
 import { RelativeTime } from "@/components/ui/relative-time";
 import { LanguageList } from "@/components/ui/language";
 import { percentDone } from "@/lib/primitives/percent-done";
+import { FilesToFinish } from "@/packages/files/browsing-files/files-to-finish";
 
 import { getJobTargetLocaleIds, type ApiJob } from "../../../jobs/_components/job-row";
 
+import { buildFileWorkHref, withBranchParam } from "./project-locale-progress-list-model";
 import { jobTitle } from "./project-overview-focus";
 import { remainingJobLocales, summarizeJobProgress } from "./project-overview-focus-model";
 import {
@@ -167,7 +171,6 @@ export function FailedJobSheet({
   const progress = summarizeJobProgress([events]);
   const remaining = Math.max(0, progress.total - progress.translated);
   const localeIds = getJobTargetLocaleIds(job);
-  const locales = localeIds.map((locale) => formatLocaleDisplayName(intl, locale));
   const localesLeft = remainingJobLocales(localeIds, events);
   // With nothing finished, or nothing left, only the whole job can be retried.
   const canRetryLeft = localesLeft.length > 0 && localesLeft.length < localeIds.length;
@@ -201,17 +204,17 @@ export function FailedJobSheet({
         file ? (
           <FormattedMessage
             {...messages.failedSheetDescription}
-            values={{ file, locales: intl.formatList(locales) }}
+            values={{ file, locales: <LanguageList locales={localeIds} show="name" /> }}
           />
         ) : (
-          intl.formatList(locales)
+          <LanguageList locales={localeIds} show="name" />
         )
       }
       footer={
         <Rows spacing="1.5u">
           {retryFailure.notice}
           <Row spacing="1u" align="end" wrap="wrap">
-            <Button render={<Link href={jobHref} />} variant="outline">
+            <Button render={<OrgNavLink href={jobHref} />} variant="outline">
               <FormattedMessage {...messages.viewFullJob} />
             </Button>
             {viewOnly ? null : (
@@ -364,11 +367,11 @@ export function ReviewSheet({
       }
       footer={
         <Row spacing="1u" align="end" wrap="wrap">
-          <Button render={<Link href={jobHref} />} variant="outline">
+          <Button render={<OrgNavLink href={jobHref} />} variant="outline">
             <FormattedMessage {...messages.viewJob} />
           </Button>
           {reviewHref ? (
-            <Button render={<Link href={reviewHref} />}>
+            <Button render={<OrgNavLink href={reviewHref} />}>
               <FormattedMessage {...messages.reviewInEditor} />
             </Button>
           ) : null}
@@ -404,6 +407,10 @@ export function ReviewSheet({
 export function LanguageSheet({
   open,
   onOpenChange,
+  organizationSlug,
+  projectId,
+  branch,
+  linkBranch,
   row,
   jobs,
   mode,
@@ -413,6 +420,11 @@ export function LanguageSheet({
 }: {
   open: boolean;
   onOpenChange: (open: boolean) => void;
+  organizationSlug: string;
+  projectId: string;
+  branch: string | null;
+  /** The branch for links, or null on the default one. */
+  linkBranch: string | null;
   jobsHref: string;
   row: ProjectLocaleProgressRow | null;
   jobs: readonly ApiJob[];
@@ -489,7 +501,7 @@ export function LanguageSheet({
             ) : null}
             {statusJob && mode !== "view-only" ? (
               <Button
-                render={<Link href={`${jobsHref}/${encodeURIComponent(statusJob.id)}`} />}
+                render={<OrgNavLink href={`${jobsHref}/${encodeURIComponent(statusJob.id)}`} />}
                 variant="outline"
               >
                 <FormattedMessage {...messages.reviewPricing} />
@@ -497,7 +509,7 @@ export function LanguageSheet({
             ) : null}
             {stringsHref ? (
               <Button
-                render={<Link href={stringsHref} />}
+                render={<OrgNavLink href={stringsHref} />}
                 variant={action.kind === "translate" ? "outline" : "default"}
               >
                 <FormattedMessage {...messages.openLocaleStrings} values={{ language }} />
@@ -505,8 +517,118 @@ export function LanguageSheet({
             ) : null}
           </Rows>
         </Box>
+        <LanguageFiles
+          organizationSlug={organizationSlug}
+          projectId={projectId}
+          row={row}
+          branch={branch}
+          linkBranch={linkBranch}
+          opensFiles={stringsHref !== null}
+          layout="stacked"
+        />
       </Rows>
     </OverviewSheet>
+  );
+}
+
+/** The files that still have work in one language. A click opens the editor on that work. */
+function LanguageFiles({
+  organizationSlug,
+  projectId,
+  row,
+  branch,
+  linkBranch,
+  opensFiles,
+  layout,
+}: {
+  organizationSlug: string;
+  projectId: string;
+  row: ProjectLocaleProgressRow;
+  branch: string | null;
+  /** The branch for links, or null on the default one. */
+  linkBranch: string | null;
+  /** False for a TMS whose files don't open in the editor. */
+  opensFiles: boolean;
+  layout: "columns" | "stacked";
+}) {
+  const filesQuery = useLocaleFileProgress(organizationSlug, projectId, row.locale, {
+    enabled: true,
+    branch,
+  });
+  const files = (filesQuery.data ?? []).map((file) => ({
+    ...file,
+    sourcePath: file.sourcePath ?? file.externalResourceId ?? "",
+  }));
+  return (
+    <FilesToFinish
+      files={files}
+      isLoading={filesQuery.isLoading}
+      isError={filesQuery.isLoadingError}
+      isRetrying={filesQuery.isFetching}
+      onRetry={() => void filesQuery.refetch()}
+      layout={layout}
+      // The side panel lists the words above the files.
+      summary={layout === "columns" ? <LanguageWork row={row} /> : null}
+      renderLink={
+        opensFiles
+          ? (file, queueFilter) => (
+              <OrgNavLink
+                href={buildFileWorkHref({
+                  organizationSlug,
+                  projectId,
+                  file,
+                  locale: row.locale,
+                  branch: linkBranch,
+                  queueFilter,
+                })}
+              />
+            )
+          : undefined
+      }
+      renderFilesPageLink={(label) => (
+        <Button
+          render={
+            <OrgNavLink
+              href={withBranchParam(
+                `${buildProjectPath(organizationSlug, projectId, "files")}?${new URLSearchParams({ locale: row.locale })}`,
+                linkBranch,
+              )}
+            />
+          }
+          size="sm"
+          variant="ghost"
+          width="content"
+        >
+          {label}
+          <NextIcon data-icon="inline-end" />
+        </Button>
+      )}
+    />
+  );
+}
+
+/** The words of a language, by what is left to do with them. */
+function LanguageWork({ row }: { row: ProjectLocaleProgressRow }) {
+  const untranslated = untranslatedWords(row);
+  const awaiting = awaitingReviewWords(row);
+  return (
+    <Row spacing="1.5u" spacingY="0.5u" alignY="center" width="auto" wrap="wrap">
+      {untranslated > 0 ? (
+        <StatusBadge status={untranslated === row.words.total ? "queued" : "running"}>
+          <FormattedMessage {...messages.wordsLeft} values={{ count: untranslated }} />
+        </StatusBadge>
+      ) : null}
+      {awaiting > 0 ? (
+        <StatusBadge status="waiting">
+          <FormattedMessage {...messages.wordsToReview} values={{ count: awaiting }} />
+        </StatusBadge>
+      ) : null}
+      {row.words.approved > 0 ? (
+        <StatusBadge status="done">
+          <FormattedMessage {...messages.wordsApproved} values={{ count: row.words.approved }} />
+        </StatusBadge>
+      ) : null}
+    </Row>
   );
 }
 
@@ -516,6 +638,7 @@ export function LanguageRowDetails({
   projectId,
   row,
   branch,
+  linkBranch,
   mode,
   action,
   onAction,
@@ -528,6 +651,8 @@ export function LanguageRowDetails({
   projectId: string;
   row: ProjectLocaleProgressRow;
   branch: string | null;
+  /** The branch for links, or null on the default one. */
+  linkBranch: string | null;
   mode: LanguagesMode;
   action: LanguageRowAction;
   onAction: (action: LanguageRowAction) => void;
@@ -537,100 +662,50 @@ export function LanguageRowDetails({
   onCollapse: () => void;
 }) {
   const intl = useIntl();
-  const filesQuery = useLocaleFileProgress(organizationSlug, projectId, row.locale, {
-    enabled: true,
-    branch,
-  });
-  const files = (filesQuery.data ?? []).filter(
-    (file) => file.phrases.total > 0 && file.phrases.approved < file.phrases.total,
-  );
 
   return (
-    <Box padding="2u" background="muted" borderRadius="standard">
-      <Rows spacing="1.5u">
-        <SectionLabel>
-          <FormattedMessage {...messages.filesWithWork} />
-        </SectionLabel>
-        {filesQuery.isLoading ? (
-          <Text size="small" tone="subtle">
-            <FormattedMessage {...messages.loadingFiles} />
-          </Text>
-        ) : files.length === 0 ? (
-          <Text size="small" tone="subtle">
-            <FormattedMessage {...messages.noFilesWithWork} />
-          </Text>
-        ) : (
-          <List variant="divided" density="compact">
-            {files.map((file) => (
-              <ListItem key={file.sourcePath ?? file.externalResourceId}>
-                <Row spacing="2u" align="spaceBetween" alignY="center">
-                  <Text tagName="span" size="small" lineClamp={1} font="mono">
-                    {file.sourcePath ?? file.externalResourceId}
-                  </Text>
-                  <Text
-                    tagName="span"
-                    size="xsmall"
-                    tone="subtle"
-                    numeric="tabular"
-                    flexSize="fixed"
-                  >
-                    <FormattedMessage
-                      {...messages.fileStrings}
-                      values={{ translated: file.phrases.translated, total: file.phrases.total }}
-                    />
-                  </Text>
-                </Row>
-              </ListItem>
-            ))}
-          </List>
-        )}
-        <Text size="small" tone="subtle">
-          <FormattedMessage
-            {...messages.languageSummary}
-            values={{
-              approved: intl.formatMessage(messages.wordsValue, { count: row.words.approved }),
-              awaiting: intl.formatMessage(messages.wordsValue, {
-                count: awaitingReviewWords(row),
-              }),
-              untranslated: intl.formatMessage(messages.wordsValue, {
-                count: untranslatedWords(row),
-              }),
-            }}
-          />
-        </Text>
-        <Row spacing="1u" wrap="wrap" alignY="center">
-          {action.kind === "review" && mode !== "view-only" ? (
-            <Button type="button" size="sm" onClick={() => onAction(action)}>
-              <FormattedMessage {...messages.reviewInEditor} />
-            </Button>
-          ) : null}
-          {action.kind === "translate" ? (
-            <Button type="button" size="sm" onClick={() => onAction(action)}>
-              <FormattedMessage
-                {...messages.translateLanguage}
-                values={{ language: formatLocaleDisplayName(intl, row.locale) }}
-              />
-            </Button>
-          ) : null}
-          {statusJob && mode !== "view-only" ? (
-            <Button
-              render={<Link href={`${jobsHref}/${encodeURIComponent(statusJob.id)}`} />}
-              size="sm"
-              variant="outline"
-            >
-              <FormattedMessage {...messages.reviewPricing} />
-            </Button>
-          ) : null}
-          {stringsHref ? (
-            <Button render={<Link href={stringsHref} />} size="sm" variant="outline">
-              <FormattedMessage {...messages.openEditor} />
-            </Button>
-          ) : null}
-          <Button type="button" size="sm" variant="ghost" onClick={onCollapse}>
-            <FormattedMessage {...messages.collapse} />
+    <Rows spacing="1.5u">
+      <LanguageFiles
+        organizationSlug={organizationSlug}
+        projectId={projectId}
+        row={row}
+        branch={branch}
+        linkBranch={linkBranch}
+        opensFiles={stringsHref !== null}
+        layout="columns"
+      />
+      <Row spacing="1u" wrap="wrap" alignY="center">
+        {action.kind === "review" && mode !== "view-only" ? (
+          <Button type="button" size="sm" variant="outline" onClick={() => onAction(action)}>
+            <FormattedMessage {...messages.reviewInEditor} />
           </Button>
-        </Row>
-      </Rows>
-    </Box>
+        ) : null}
+        {action.kind === "translate" ? (
+          <Button type="button" size="sm" variant="outline" onClick={() => onAction(action)}>
+            <FormattedMessage
+              {...messages.translateLanguage}
+              values={{ language: formatLocaleDisplayName(intl, row.locale) }}
+            />
+          </Button>
+        ) : null}
+        {statusJob && mode !== "view-only" ? (
+          <Button
+            render={<OrgNavLink href={`${jobsHref}/${encodeURIComponent(statusJob.id)}`} />}
+            size="sm"
+            variant="outline"
+          >
+            <FormattedMessage {...messages.reviewPricing} />
+          </Button>
+        ) : null}
+        {stringsHref ? (
+          <Button render={<OrgNavLink href={stringsHref} />} size="sm" variant="outline">
+            <FormattedMessage {...messages.openEditor} />
+          </Button>
+        ) : null}
+        <Button type="button" size="sm" variant="ghost" onClick={onCollapse}>
+          <FormattedMessage {...messages.collapse} />
+        </Button>
+      </Row>
+    </Rows>
   );
 }

@@ -42,8 +42,8 @@ export const dictionaryHeaderMessages = defineMessages({
     description: "More menu: copy the dictionary with its words",
   },
   exportAll: {
-    defaultMessage: "Export all locales (.csv)",
-    id: "MC94D5YsJr",
+    defaultMessage: "Export all languages (.csv)",
+    id: "bnj6+kf6rn",
     description: "More menu: download every locale's words",
   },
   activity: {
@@ -72,8 +72,8 @@ export const dictionaryHeaderMessages = defineMessages({
     description: "Total words in a dictionary, under its name",
   },
   headerLocaleCount: {
-    defaultMessage: "{count, plural, one {# locale} other {# locales}}",
-    id: "kJWLcuYqX6",
+    defaultMessage: "{count, plural, one {# language} other {# languages}}",
+    id: "VFVG4lt0sN",
     description: "Number of locales with words, under the dictionary name",
   },
   moreLocales: {

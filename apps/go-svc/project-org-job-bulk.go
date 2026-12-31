@@ -225,8 +225,7 @@ func (api *projectAPI) bulkUpdateJobs(ctx context.Context, actor projectActor, j
 	fields := changes.changedFields()
 	for _, jobID := range jobIDs {
 		updated, err := api.updateNativeJob(ctx, actor, jobID, changes)
-		var failure jobUpdateFailure
-		if errors.As(err, &failure) {
+		if failure, ok := errors.AsType[jobUpdateFailure](err); ok {
 			results = append(results, bulkJobResult{ID: jobID, Outcome: "failed", Error: failure.code})
 			continue
 		}
@@ -253,8 +252,11 @@ func (api *projectAPI) updateNativeJob(ctx context.Context, actor projectActor, 
 	var projectID, currentOwner *string
 	var kind, assignmentMode, status string
 	var fileTask, external bool
+	var before jobDetailsBefore
 	err = tx.QueryRow(ctx, `
-        select j.project_id, j.kind::text, j.owner_user_id::text, j.assignment_mode::text, j.status::text,
+        select coalesce(j.input_payload->'metadata'->>'title', ''),
+            coalesce(j.input_payload->'metadata'->>'description', ''), j.due_at,
+            j.project_id, j.kind::text, j.owner_user_id::text, j.assignment_mode::text, j.status::text,
             e.job_id is not null,
             (`+taskaudience.FileTaskStepSQL(true)+` and coalesce(j.input_payload->>'sourceFileId', '') <> '')
         from jobs j
@@ -262,7 +264,8 @@ func (api *projectAPI) updateNativeJob(ctx context.Context, actor projectActor, 
         where j.id = $4 and `+accessibleJobSQL()+`
         for update of j`,
 		actor.organizationID, actor.canReadAllTeams(), actor.userID, jobID,
-	).Scan(&projectID, &kind, &currentOwner, &assignmentMode, &status, &external, &fileTask)
+	).Scan(&before.title, &before.description, &before.dueAt,
+		&projectID, &kind, &currentOwner, &assignmentMode, &status, &external, &fileTask)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return trackedJobRow{}, jobUpdateFailure{"job_not_found"}
 	}
@@ -306,9 +309,6 @@ func (api *projectAPI) updateNativeJob(ctx context.Context, actor projectActor, 
 	}
 
 	if changes.changesText() {
-		if err := recordJobTextChange(ctx, tx, actor, jobID, changes); err != nil {
-			return trackedJobRow{}, err
-		}
 		metadata := "coalesce(j.input_payload->'metadata', '{}'::jsonb)"
 		if changes.title != nil {
 			metadata += " || jsonb_build_object('title', " + arg(*changes.title) + "::text)"
@@ -321,6 +321,13 @@ func (api *projectAPI) updateNativeJob(ctx context.Context, actor projectActor, 
 		set = append(set, "input_payload = jsonb_set(coalesce(j.input_payload, '{}'::jsonb), '{metadata}', "+metadata+")")
 	}
 
+	var assigneeBefore *jobAssignee
+	assigneeChanging := changes.ownerSet || changes.ownerTeamID != nil
+	if assigneeChanging {
+		if assigneeBefore, err = readJobAssignee(ctx, tx, jobID); err != nil {
+			return trackedJobRow{}, err
+		}
+	}
 	var teamAudience *string
 	switch {
 	case changes.ownerTeamID != nil:
@@ -368,36 +375,18 @@ func (api *projectAPI) updateNativeJob(ctx context.Context, actor projectActor, 
 			return trackedJobRow{}, err
 		}
 	}
+	if err := recordJobFieldChanges(ctx, tx, actor, jobID, before, changes); err != nil {
+		return trackedJobRow{}, err
+	}
+	if assigneeChanging {
+		if err := recordJobAssigneeChange(ctx, tx, actor, jobID, assigneeBefore); err != nil {
+			return trackedJobRow{}, err
+		}
+	}
 	if err := tx.Commit(ctx); err != nil {
 		return trackedJobRow{}, fmt.Errorf("commit job update: %w", err)
 	}
 	return updated[0], nil
-}
-
-// recordJobTextChange lists a new title or description in the job's Activity, unless it is the
-// same as before. It must run before the job is updated.
-func recordJobTextChange(ctx context.Context, tx pgx.Tx, actor projectActor, jobID string, changes bulkJobChanges) error {
-	for _, change := range []struct {
-		field string
-		value *string
-	}{{"title", changes.title}, {"description", changes.description}} {
-		if change.value == nil {
-			continue
-		}
-		var same bool
-		if err := tx.QueryRow(ctx, `select coalesce(j.input_payload->'metadata'->>$2, '') = $3 from jobs j where j.id = $1`,
-			jobID, change.field, *change.value).Scan(&same); err != nil {
-			return fmt.Errorf("read job %s: %w", change.field, err)
-		}
-		if same {
-			continue
-		}
-		if err := insertJobEventWithPayload(ctx, tx, actor, jobID, jobDetailsChangedEvent,
-			map[string]any{"field": change.field}); err != nil {
-			return err
-		}
-	}
-	return nil
 }
 
 // assignableJobOwnerByWorkosID resolves who a job is given to and checks they may hold it: a

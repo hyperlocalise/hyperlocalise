@@ -292,7 +292,9 @@ describe("WorkspaceGitLabServerConnectionPanel", () => {
     await openRow();
 
     const website = await screen.findByRole("listitem", { name: "Website" });
-    expect(await within(website).findByText(/It can pull and send merge requests/)).toBeTruthy();
+    expect(
+      await within(website).findByText(/It can import files and send merge requests/),
+    ).toBeTruthy();
     expect(within(website).getByText(/Expires on Nov 5, 2027/)).toBeTruthy();
     const code = screen.getByRole("listitem", { name: "Code" });
     expect(await within(code).findByText(/read-only \(no api scope\)/)).toBeTruthy();

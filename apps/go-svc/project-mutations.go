@@ -11,6 +11,7 @@ import (
 
 	"github.com/google/uuid"
 	"github.com/hyperlocalise/hyperlocalise/internal/autumn"
+	"github.com/hyperlocalise/hyperlocalise/internal/customfield"
 	"github.com/hyperlocalise/hyperlocalise/internal/languagelog"
 	"github.com/hyperlocalise/hyperlocalise/internal/nativeproject"
 	"github.com/hyperlocalise/hyperlocalise/internal/projecttemplate"
@@ -23,6 +24,9 @@ const (
 
 	// Matches hyperlocalise-web maxProjectFileUploadBytes for decoded source file bytes.
 	projectFileUploadMaxBytes = 25 << 20
+	// largeStringFileMaxBytes is the limit for the file types of largeStringFileExtensions, when the
+	// browser sends the file straight to storage.
+	largeStringFileMaxBytes = 50 << 20
 	// Base64 JSON for a max-size file, plus metadata fields.
 	projectFileUploadBodyLimit = projectFileUploadMaxBytes*4/3 + 64<<10
 
@@ -87,6 +91,9 @@ type createProjectRequest struct {
 	CopyAccess bool `json:"copyAccess"`
 	// DueAt is when the whole project is due. Templates and copied projects never supply it.
 	DueAt *string `json:"dueAt"`
+	// CustomFields are values of the workspace's own fields, by field id or key. They win over
+	// the ones a copied project has.
+	CustomFields map[string]json.RawMessage `json:"customFields"`
 }
 
 type projectCreateInput struct {
@@ -219,6 +226,7 @@ var projectResponseColumns = `
 		'createdAt', p.created_at,
 		'updatedAt', p.updated_at,
 		'openJobCount', coalesce(open_jobs.count, 0),
+		'customFieldValues', ` + customfield.ProjectValuesSQL("p.id") + `,
 		'sourceLocaleLocked', ` + projectHasContentSQL("p.id") + `
 	)`
 
@@ -323,6 +331,13 @@ func (api *projectAPI) createHandler(r *http.Request, actor projectActor) (any, 
 			if copiedGrants, err = nativeproject.CopyAccessGrants(ctx, tx, creator, copiedFromID, createdID); err != nil {
 				return nil, 0, err
 			}
+		}
+	}
+
+	if len(req.CustomFields) > 0 {
+		if err := customfield.SetValues(ctx, tx, customfield.Projects, actor.organizationID, actor.userID,
+			[]string{createdID}, req.CustomFields); err != nil {
+			return nil, 0, projectCustomFieldError(err)
 		}
 	}
 
@@ -995,11 +1010,11 @@ func (api *projectAPI) deleteHandler(r *http.Request, actor projectActor) (any, 
 	if tag.RowsAffected() == 0 {
 		return nil, 0, projectNotFound()
 	}
-	if err := tx.Commit(ctx); err != nil {
-		return nil, 0, err
+	if _, err := tx.Exec(ctx, `delete from project_pins where organization_id = $1 and project_id = $2`,
+		actor.organizationID, projectID); err != nil {
+		return nil, 0, fmt.Errorf("delete project pins: %w", err)
 	}
-
-	api.publishActivity(ctx, activityLogEventInput{
+	if err := recordActivityEvent(ctx, api.activityLog, "project", tx, activityLogEventInput{
 		ActorUserID:    actor.userID,
 		EventType:      "project_deleted",
 		OrganizationID: actor.organizationID,
@@ -1010,7 +1025,12 @@ func (api *projectAPI) deleteHandler(r *http.Request, actor projectActor) (any, 
 		},
 		TargetID:   projectID,
 		TargetKind: "project",
-	})
+	}); err != nil {
+		return nil, 0, err
+	}
+	if err := tx.Commit(ctx); err != nil {
+		return nil, 0, err
+	}
 
 	return nil, http.StatusNoContent, nil
 }

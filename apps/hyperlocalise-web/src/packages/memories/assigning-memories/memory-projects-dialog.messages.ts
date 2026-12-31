@@ -21,9 +21,8 @@ export const memoryProjectsDialogMessages = defineMessages({
     description: "Heading of the dialog that sets which projects use a translation memory",
   },
   description: {
-    defaultMessage:
-      "Choose which projects get matches from this memory and whether they add to it.",
-    id: "7QWJoEbdx3",
+    defaultMessage: "Choose which projects get matches from this TM and whether they add to it.",
+    id: "tmt84y5LnS",
     description: "Description of the dialog that sets which projects use a translation memory",
   },
   search: {
@@ -37,9 +36,8 @@ export const memoryProjectsDialogMessages = defineMessages({
     description: "Accessible label of the button that adds a project to a translation memory",
   },
   otherMemories: {
-    defaultMessage:
-      "{count, plural, =0 {No memories yet} one {Uses # memory} other {Uses # memories}}",
-    id: "I8vPyplxVr",
+    defaultMessage: "{count, plural, =0 {No TMs yet} one {Uses # TM} other {Uses # TMs}}",
+    id: "ZQRhr9OEqi",
     description: "Project to add: how many translation memories the project uses",
   },
   noLanguages: {
@@ -53,8 +51,8 @@ export const memoryProjectsDialogMessages = defineMessages({
     description: "Shown when the project search of a translation memory finds nothing",
   },
   noAvailable: {
-    defaultMessage: "Every project already uses this memory.",
-    id: "8iOs28B/PA",
+    defaultMessage: "Every project already uses this TM.",
+    id: "0nbTrYNzmP",
     description: "Shown when there is no project left to add to a translation memory",
   },
   moreResults: {
@@ -69,8 +67,8 @@ export const memoryProjectsDialogMessages = defineMessages({
     description: "Error when the projects that can use a translation memory fail to load",
   },
   loadFailed: {
-    defaultMessage: "Couldn't load the projects using this memory",
-    id: "+/sO6ij7+N",
+    defaultMessage: "Couldn't load the projects using this TM",
+    id: "y5O7/6NfdR",
     description: "Error when the projects of a translation memory fail to load",
   },
   assigned: {
@@ -79,8 +77,8 @@ export const memoryProjectsDialogMessages = defineMessages({
     description: "Heading over the projects that use the translation memory",
   },
   empty: {
-    defaultMessage: "No project uses this memory yet.",
-    id: "9BMFvXTif0",
+    defaultMessage: "No project uses this TM yet.",
+    id: "Gu76cekyum",
     description: "Shown when a translation memory has no projects",
   },
   priority: {
@@ -89,45 +87,30 @@ export const memoryProjectsDialogMessages = defineMessages({
     description: "Place of this translation memory among the memories of a project",
   },
   onlyMemory: {
-    defaultMessage: "Only memory",
-    id: "Fye4P7qGq0",
+    defaultMessage: "Only TM",
+    id: "bharNgrnv2",
     description: "The project uses no other translation memory",
   },
   showOrder: {
-    defaultMessage: "Show memory order for {name}",
-    id: "gVLvnlTOWg",
+    defaultMessage: "Show TM order for {name}",
+    id: "mSIjNDZRDN",
     description: "Accessible label of the button that opens a project's memory order",
   },
   orderHelp: {
-    defaultMessage: "The order in which this project uses its memories. Drag to change it.",
-    id: "0dp5P94Ee5",
+    defaultMessage: "The order in which this project uses its TMs. Drag to change it.",
+    id: "sVO5DnbMjr",
     description: "Help over the translation memory order of a project",
   },
   orderHelpReadOnly: {
-    defaultMessage: "The order in which this project uses its memories.",
-    id: "dmrqT6ORhp",
+    defaultMessage: "The order in which this project uses its TMs.",
+    id: "S+D/DE95Z4",
     description:
       "Help over the translation memory order of a project that the person cannot change",
   },
   thisMemory: {
-    defaultMessage: "This memory",
-    id: "mZ2cEaJQim",
+    defaultMessage: "This TM",
+    id: "PIFHVkjV9m",
     description: "Marks the translation memory being edited in the order",
-  },
-  drag: {
-    defaultMessage: "Drag {name} to a new place",
-    id: "g5VwXXvWi/",
-    description: "Tooltip of the drag handle of a translation memory",
-  },
-  moveUp: {
-    defaultMessage: "Move {name} up",
-    id: "nzWYo+m+GC",
-    description: "Accessible label of the button that raises a translation memory's priority",
-  },
-  moveDown: {
-    defaultMessage: "Move {name} down",
-    id: "CYTlhU1DY/",
-    description: "Accessible label of the button that lowers a translation memory's priority",
   },
   newProject: {
     defaultMessage: "Added when you save",
@@ -145,8 +128,8 @@ export const memoryProjectsDialogMessages = defineMessages({
     description: "Accessible label of the button that takes the translation memory off a project",
   },
   priorityTitle: {
-    defaultMessage: "When memories have an equally good match, the higher one wins",
-    id: "aZ9fuuWu5a",
+    defaultMessage: "When TMs have an equally good match, the higher one wins",
+    id: "JtgSTGZ1FT",
     description: "Heading of the note on how a project picks between translation memories",
   },
   priorityDescription: {
@@ -184,9 +167,8 @@ export const memoryProjectsDialogMessages = defineMessages({
       "Warning when the projects of a translation memory changed while the person was editing them",
   },
   viewOnly: {
-    defaultMessage:
-      "Ask an admin or localization manager to change which projects use this memory.",
-    id: "NkrEMiixDa",
+    defaultMessage: "Ask an admin or localization manager to change which projects use this TM.",
+    id: "wfBHh6pTE1",
     description:
       "Follows 'View only.' in the dialog that lists the projects of a translation memory, for people who can't change them",
   },

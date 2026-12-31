@@ -12,35 +12,33 @@
  */
 "use client";
 
-import { NoValue } from "@/components/ui/no-value";
-import { type ReactNode, useState } from "react";
+import { type ReactElement, type ReactNode, useState } from "react";
 import { ArrowsLeftRightIcon, PencilSimpleIcon, WarningIcon } from "@phosphor-icons/react";
 import { FormattedMessage, useIntl, type MessageDescriptor } from "react-intl";
 
 import { Alert, AlertAction, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import { ListTable, type GroupedTableColumn } from "@/components/ui/grouped-table";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { useDoneMark } from "@/components/ui/done-mark";
 import { doneMarkMessages } from "@/components/ui/done-mark.messages";
 import { FailureNotice, useFailureNotice } from "@/components/ui/failure-notice";
 import { FormDialog, FormDialogName } from "@/components/ui/form-dialog";
-import { Language, LanguageFlag } from "@/components/ui/language";
+import { DropdownMenuItem } from "@/components/ui/dropdown-menu";
+import { RowMenuButton } from "@/components/ui/row-menu";
+import { RowName } from "@/components/ui/row-name";
+import { Language, LanguageFlag, LanguageList } from "@/components/ui/language";
 import { Box } from "@/components/ui/layout/box";
 import { Row } from "@/components/ui/layout/row";
+import { Rows } from "@/components/ui/layout/rows";
 import { List, ListItem } from "@/components/ui/list";
 import { LoadError } from "@/components/ui/load-error";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Switch, SwitchValue } from "@/components/ui/switch";
-import {
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-  TableRowHeader,
-} from "@/components/ui/table";
+import { TableColumnsMenu } from "@/components/ui/table-columns-menu";
+import { useTableLayout } from "@/components/ui/use-table-layout";
+import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { Text, Title, TypographyP } from "@/components/ui/typography";
 import { useAction } from "@/hooks/use-action";
 import { getLocaleLabel } from "@/lib/i18n/locales";
@@ -52,6 +50,10 @@ import {
   type DistributionImpact,
   type ExperimentLink,
 } from "@/packages/releases/changing-distributions/distribution-change";
+import {
+  leftOutCount,
+  type ReleaseReview,
+} from "@/packages/releases/reviewing-releases/release-review";
 
 import { distributionDeliveryMessages as messages } from "./distribution-delivery.messages";
 import {
@@ -62,6 +64,7 @@ import {
 } from "./language-delivery";
 
 type DeliveryLocale = LanguageDelivery["locales"][number];
+type NextLocale = ReleaseReview["locales"][number];
 type AvailabilityChange = { locale: string; enabled: boolean };
 
 /** Loading and failure of the delivery settings, in place of either view of them. */
@@ -89,26 +92,33 @@ const namePlace = (locale: string) => `name:${locale}`;
 export function DistributionDelivery({
   distributionName,
   delivery,
+  next,
   canEdit,
+  renderEditorLink,
   renderWithImpact,
   renderExperimentLink,
-  onOpenMapping,
+  mappingLink,
   onChangeLocale,
 }: {
   distributionName: string;
   delivery: LanguageDelivery;
+  /** What the next release brings to each language. Null when there can be none. */
+  next: ReleaseLoad<Pick<ReleaseReview, "locales">> | null;
   canEdit: boolean;
+  /** Opens the files in a language. Leave it out while the distribution has no files. */
+  renderEditorLink?: (locale: string) => ReactElement;
   /** Loads which experiments read the distribution, when a language is about to go off. */
   renderWithImpact: (render: (impact: ReleaseLoad<DistributionImpact>) => ReactNode) => ReactNode;
   renderExperimentLink: (link: ExperimentLink) => ReactNode;
-  onOpenMapping: () => void;
+  /** The link to the page with the rules, without children. */
+  mappingLink: ReactElement;
   /** Rejects with a `DistributionRefusal` when nothing changed. */
   onChangeLocale: (locale: string, change: LocaleChange) => Promise<LocaleChangeResult>;
 }) {
   const intl = useIntl();
   const purgeFailure = useFailureNotice();
   const done = useDoneMark();
-  /** What the last change means for apps, under the switch until the next change. */
+  /** What the last change means for apps, under the languages until the next change. */
   const [effect, setEffect] = useState<{ locale: string; text: MessageDescriptor } | null>(null);
   const [turningOff, setTurningOff] = useState<string | null>(null);
   const [renaming, setRenaming] = useState<DeliveryLocale | null>(null);
@@ -167,11 +177,168 @@ export function DistributionDelivery({
     enabledLive.length === 1 &&
     !delivery.locales.some((locale) => locale.isInLiveRelease && !isEnabled(locale));
 
+  const table = useTableLayout("distribution-languages");
+  const nextOf = (locale: DeliveryLocale) =>
+    next?.data?.locales.find((item) => item.locale === locale.locale);
+  /** A count of the next release, which arrives after the languages. */
+  const nextCount = (locale: DeliveryLocale, count: (item: NextLocale) => ReactNode) => {
+    const item = nextOf(locale);
+    if (item) return count(item);
+    return next?.isPending ? <Skeleton height={4} width={8} align="end" /> : null;
+  };
+  const waitingCount = (item: NextLocale) =>
+    delivery.live ? item.added + item.updated + item.removed : item.publishedEntries;
+
+  const columns: GroupedTableColumn<DeliveryLocale>[] = [
+    {
+      id: "language",
+      label: intl.formatMessage(messages.columnLanguage),
+      primary: true,
+      sortValue: (locale) => getLocaleLabel(locale.locale),
+      cell: (locale) => (
+        <RowName
+          name={<Language locale={locale.locale} />}
+          fullName={getLocaleLabel(locale.locale)}
+          detail={locale.displayName}
+          mark={
+            done.markAt(namePlace(locale.locale)) ??
+            (!locale.isInNextRelease ? (
+              <Badge intent="warning" appearance="muted">
+                <FormattedMessage {...messages.dropped} />
+              </Badge>
+            ) : delivery.live && !locale.isInLiveRelease ? (
+              <Badge intent="info" appearance="muted">
+                <FormattedMessage {...messages.nextRelease} />
+              </Badge>
+            ) : null)
+          }
+        />
+      ),
+    },
+    {
+      id: "also-used-for",
+      label: intl.formatMessage(messages.columnAlsoUsedFor),
+      width: "compact",
+      minRem: 7.5,
+      cell: ({ locale }) => {
+        const aliases = delivery.mappings
+          .filter(({ target }) => target === locale)
+          .map(({ alias }) => alias);
+        return aliases.length > 0 ? <LanguageList collapses locales={aliases} /> : null;
+      },
+    },
+    {
+      id: "live-strings",
+      label: intl.formatMessage(messages.columnStrings),
+      numeric: true,
+      width: "narrow",
+      sortValue: ({ publishedStrings }) => publishedStrings,
+      cell: ({ publishedStrings }) =>
+        publishedStrings === null ? null : intl.formatNumber(publishedStrings),
+    },
+    ...(next === null
+      ? []
+      : ([
+          {
+            id: "waiting",
+            label: intl.formatMessage(messages.columnWaiting),
+            help: intl.formatMessage(
+              delivery.live ? messages.waitingHelp : messages.waitingFirstHelp,
+            ),
+            numeric: true,
+            width: "narrow",
+            minRem: 6,
+            cell: (locale) =>
+              nextCount(locale, (item) => {
+                const count = waitingCount(item);
+                return (
+                  <Text
+                    tagName="span"
+                    size="inherit"
+                    weight={count > 0 ? "medium" : undefined}
+                    tone={count > 0 ? "primary" : "subtle"}
+                  >
+                    {intl.formatNumber(count)}
+                  </Text>
+                );
+              }),
+          },
+          {
+            id: "not-approved",
+            label: intl.formatMessage(messages.columnNotApproved),
+            help: intl.formatMessage(messages.notApprovedHelp),
+            numeric: true,
+            width: "narrow",
+            minRem: 7,
+            cell: (locale) =>
+              nextCount(locale, (item) => (
+                <LeftOutCount item={item} editorLink={renderEditorLink?.(item.locale)} />
+              )),
+          },
+        ] satisfies GroupedTableColumn<DeliveryLocale>[])),
+    {
+      id: "apps-can-load",
+      label: intl.formatMessage(messages.columnAvailability),
+      help: intl.formatMessage(messages.availabilityHelp),
+      width: "medium",
+      minRem: 9,
+      cell: (locale) => {
+        const language = getLocaleLabel(locale.locale);
+        const isOn = isEnabled(locale);
+        const isChanging = changing?.locale === locale.locale;
+        return (
+          <Row tagName="span" spacing="1u" alignY="center" constrainChildren={false} width="auto">
+            {canEdit ? (
+              <>
+                <Switch
+                  checked={isOn}
+                  disabled={required.includes(locale) || availability.isPending}
+                  aria-label={intl.formatMessage(messages.switchLabel, { language })}
+                  aria-busy={isChanging}
+                  onCheckedChange={(nextOn) =>
+                    nextOn
+                      ? availability.start({ locale: locale.locale, enabled: true })
+                      : setTurningOff(locale.locale)
+                  }
+                />
+                <Text tagName="span" size="inherit" aria-live="polite">
+                  <FormattedMessage
+                    {...(isChanging ? messages.updating : isOn ? messages.on : messages.off)}
+                  />
+                </Text>
+                {required.includes(locale) ? (
+                  <Text tagName="span" size="xsmall" tone="subtle">
+                    <FormattedMessage {...messages.required} />
+                  </Text>
+                ) : null}
+              </>
+            ) : (
+              <SwitchValue checked={isOn} />
+            )}
+            {done.markAt(locale.locale)}
+          </Row>
+        );
+      },
+    },
+    ...(canEdit
+      ? ([
+          {
+            id: "actions",
+            label: intl.formatMessage(messages.columnActions),
+            hideLabel: true,
+            actions: true,
+            width: "icon",
+            align: "end",
+            cell: () => <RowMenuButton />,
+          },
+        ] satisfies GroupedTableColumn<DeliveryLocale>[])
+      : []),
+  ];
+
   return (
-    <Box
+    <Rows
       tagName="section"
-      display="grid"
-      spacing="2u"
+      spacing="1.5u"
       aria-label={intl.formatMessage(messages.availabilityTitle)}
     >
       <Row
@@ -183,7 +350,7 @@ export function DistributionDelivery({
         width="auto"
       >
         <Row spacing="1u" alignY="center" wrap="wrap" constrainChildren={false} width="auto">
-          <Title tagName="h3" typographyRole="group-title">
+          <Title tagName="h2" typographyRole="section-title">
             <FormattedMessage {...messages.availabilityTitle} />
           </Title>
           <Badge intent="info" appearance="muted">
@@ -193,21 +360,14 @@ export function DistributionDelivery({
             />
           </Badge>
         </Row>
-        <Button type="button" size="sm" variant="outline" onClick={onOpenMapping}>
-          <ArrowsLeftRightIcon data-icon="inline-start" />
-          <FormattedMessage {...messages.openMapping} />
-        </Button>
+        <Row spacing="0.5u" alignY="center" constrainChildren={false} width="auto">
+          <TableColumnsMenu columns={columns} table={table} />
+          <Button size="sm" variant="outline" render={mappingLink}>
+            <ArrowsLeftRightIcon data-icon="inline-start" />
+            <FormattedMessage {...messages.openMapping} />
+          </Button>
+        </Row>
       </Row>
-      <Box display="grid" spacing="0.5u">
-        <TypographyP size="small" tone="subtle">
-          <FormattedMessage
-            {...(delivery.live ? messages.availabilityHelp : messages.unreleasedHelp)}
-          />
-        </TypographyP>
-        <TypographyP size="small" tone="subtle">
-          <FormattedMessage {...messages.displayNameHelp} />
-        </TypographyP>
-      </Box>
 
       {purgeFailure.notice}
       {failed ? (
@@ -217,154 +377,48 @@ export function DistributionDelivery({
           onRetry={() => availability.start(failed.change)}
         />
       ) : last && canEdit ? (
-        <Alert announce="static" intent="warning">
-          <WarningIcon />
-          <AlertTitle>
-            <FormattedMessage
-              {...messages.lastTitle}
-              values={{ language: getLocaleLabel(last.locale) }}
-            />
-          </AlertTitle>
-          <AlertDescription>
-            <FormattedMessage
-              {...(needsRelease ? messages.lastLiveDescription : messages.lastDescription)}
-              values={{ language: getLocaleLabel(last.locale) }}
-            />
-          </AlertDescription>
-        </Alert>
+        <Row spacing="1u" alignY="start" constrainChildren={false}>
+          <WarningIcon className="mt-0.5 size-4 shrink-0 text-warning" aria-hidden />
+          <Rows spacing="0">
+            <Text size="small" weight="medium">
+              <FormattedMessage
+                {...messages.lastTitle}
+                values={{ language: getLocaleLabel(last.locale) }}
+              />
+            </Text>
+            <Text size="small">
+              <FormattedMessage
+                {...(needsRelease ? messages.lastLiveDescription : messages.lastDescription)}
+                values={{ language: getLocaleLabel(last.locale) }}
+              />
+            </Text>
+          </Rows>
+        </Row>
       ) : null}
 
-      <Table minWidth="large" frame="outline">
-        <TableHeader background="muted">
-          <TableRow>
-            <TableHead>
-              <FormattedMessage {...messages.columnLanguage} />
-            </TableHead>
-            <TableHead>
-              <FormattedMessage {...messages.columnDisplayName} />
-            </TableHead>
-            <TableHead numeric>
-              <FormattedMessage {...messages.columnStrings} />
-            </TableHead>
-            <TableHead>
-              <FormattedMessage {...messages.columnAvailability} />
-            </TableHead>
-          </TableRow>
-        </TableHeader>
-        <TableBody>
-          {delivery.locales.map((locale) => {
-            const language = getLocaleLabel(locale.locale);
-            const isOn = isEnabled(locale);
-            const isChanging = changing?.locale === locale.locale;
-            const isLast = required.includes(locale);
-            return (
-              <TableRow key={locale.locale}>
-                <TableRowHeader>
-                  <Row
-                    tagName="span"
-                    spacing="1u"
-                    alignY="center"
-                    wrap="wrap"
-                    constrainChildren={false}
-                    width="auto"
-                  >
-                    <Language locale={locale.locale} />
-                    {!locale.isInNextRelease ? (
-                      <Badge intent="warning" appearance="muted">
-                        <FormattedMessage {...messages.dropped} />
-                      </Badge>
-                    ) : delivery.live && !locale.isInLiveRelease ? (
-                      <Badge intent="info" appearance="muted">
-                        <FormattedMessage {...messages.nextRelease} />
-                      </Badge>
-                    ) : null}
-                  </Row>
-                </TableRowHeader>
-                <TableCell>
-                  <Row tagName="span" spacing="0.5u" alignY="center" width="auto">
-                    <Text
-                      tagName="span"
-                      size="inherit"
-                      minWidth="0"
-                      breakBehavior="word"
-                      tone={locale.displayName ? "inherit" : "subtle"}
-                    >
-                      {locale.displayName ?? intl.formatMessage(messages.noDisplayName)}
-                    </Text>
-                    {canEdit && locale.isInNextRelease ? (
-                      <Button
-                        type="button"
-                        size="icon-sm"
-                        variant="ghost"
-                        aria-label={intl.formatMessage(messages.editDisplayName, { language })}
-                        onClick={() => setRenaming(locale)}
-                      >
-                        <PencilSimpleIcon />
-                      </Button>
-                    ) : null}
-                    {done.markAt(namePlace(locale.locale))}
-                  </Row>
-                </TableCell>
-                <TableCell numeric>
-                  {locale.publishedStrings === null ? (
-                    <NoValue />
-                  ) : (
-                    intl.formatNumber(locale.publishedStrings)
-                  )}
-                </TableCell>
-                <TableCell>
-                  <Row
-                    tagName="span"
-                    spacing="1u"
-                    alignY="center"
-                    wrap="wrap"
-                    constrainChildren={false}
-                    width="auto"
-                  >
-                    {canEdit ? (
-                      <>
-                        <Switch
-                          checked={isOn}
-                          disabled={isLast || availability.isPending}
-                          aria-label={intl.formatMessage(messages.switchLabel, { language })}
-                          aria-busy={isChanging}
-                          onCheckedChange={(next) =>
-                            next
-                              ? availability.start({ locale: locale.locale, enabled: true })
-                              : setTurningOff(locale.locale)
-                          }
-                        />
-                        <Text tagName="span" size="inherit" aria-live="polite">
-                          <FormattedMessage
-                            {...(isChanging
-                              ? messages.updating
-                              : isOn
-                                ? messages.on
-                                : messages.off)}
-                          />
-                        </Text>
-                      </>
-                    ) : (
-                      <SwitchValue checked={isOn} />
-                    )}
-                    {canEdit && isLast ? (
-                      <Badge intent="warning" appearance="muted">
-                        <FormattedMessage {...messages.required} />
-                      </Badge>
-                    ) : null}
-                    {done.markAt(locale.locale)}
-                  </Row>
-                  {effect?.locale === locale.locale ? (
-                    <TypographyP size="small" tone="subtle">
-                      <FormattedMessage {...effect.text} />
-                    </TypographyP>
-                  ) : null}
-                </TableCell>
-              </TableRow>
-            );
-          })}
-        </TableBody>
-      </Table>
+      <ListTable
+        ariaLabel={intl.formatMessage(messages.availabilityTitle)}
+        columns={columns}
+        table={table}
+        rows={delivery.locales}
+        getRowId={({ locale }) => locale}
+        rowMenu={(locale) => ({
+          label: intl.formatMessage(messages.rowMenu, { language: getLocaleLabel(locale.locale) }),
+          // A language on its way out keeps its name.
+          items:
+            canEdit && locale.isInNextRelease ? (
+              <DropdownMenuItem onClick={() => setRenaming(locale)}>
+                <PencilSimpleIcon />
+                <FormattedMessage {...messages.nameTitle} />
+              </DropdownMenuItem>
+            ) : null,
+        })}
+      />
+      {effect ? (
+        <TypographyP size="small" role="status">
+          <FormattedMessage {...effect.text} values={{ language: getLocaleLabel(effect.locale) }} />
+        </TypographyP>
+      ) : null}
 
       {turningOff !== null
         ? renderWithImpact((impact) => (
@@ -394,7 +448,60 @@ export function DistributionDelivery({
           }}
         />
       ) : null}
-    </Box>
+    </Rows>
+  );
+}
+
+/** Strings the next release leaves out of a language, with why. It opens them in the editor. */
+function LeftOutCount({ item, editorLink }: { item: NextLocale; editorLink?: ReactElement }) {
+  const intl = useIntl();
+  const count = leftOutCount(item);
+  if (count === 0) {
+    return (
+      <Text tagName="span" size="inherit" tone="subtle">
+        {intl.formatNumber(0)}
+      </Text>
+    );
+  }
+  const missing = item.excluded.untranslated;
+  const reasons = intl.formatList(
+    [
+      ...(count > missing
+        ? [intl.formatMessage(messages.leftOutToApprove, { count: count - missing })]
+        : []),
+      ...(missing > 0 ? [intl.formatMessage(messages.leftOutToTranslate, { count: missing })] : []),
+    ],
+    { type: "unit" },
+  );
+  return (
+    <Tooltip>
+      <TooltipTrigger
+        render={
+          editorLink ? (
+            <Button
+              variant="link"
+              size="xs"
+              render={editorLink}
+              aria-label={intl.formatMessage(messages.openLeftOut, {
+                count,
+                language: getLocaleLabel(item.locale),
+              })}
+            />
+          ) : (
+            <Text tagName="span" size="inherit" weight="medium" tone="warn" />
+          )
+        }
+      >
+        {editorLink ? (
+          <Text tagName="span" size="small" weight="medium" tone="warn">
+            {intl.formatNumber(count)}
+          </Text>
+        ) : (
+          intl.formatNumber(count)
+        )}
+      </TooltipTrigger>
+      <TooltipContent>{reasons}</TooltipContent>
+    </Tooltip>
   );
 }
 

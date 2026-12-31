@@ -13,57 +13,62 @@
  * Version 2.0 or later.
  */
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { keepPreviousData, useQueries, useQuery, useQueryClient } from "@tanstack/react-query";
-import { useIntl } from "react-intl";
-import type { ProjectScreenshot } from "@/packages/screenshots/describing-screenshots/screenshot";
-import { announce } from "@ui-sdk/core";
-import { doneMarkMessages } from "@/components/ui/done-mark.messages";
-import { useRemovedRow } from "@/hooks/use-removed-row";
-import type { BulkResult } from "@/lib/primitives/run-bulk/run-bulk";
-import { toast } from "sonner";
+import { useInfiniteQuery, useQueries, useQuery, type InfiniteData } from "@tanstack/react-query";
+import { OrgNavLink } from "@/components/app-shell/org-nav-link";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
+import { useIntl } from "react-intl";
+import { toast } from "sonner";
+import { announce } from "@ui-sdk/core";
 
-import { useFailureNotice } from "@/components/ui/failure-notice";
+import { doneMarkMessages } from "@/components/ui/done-mark.messages";
+import { FailureNotice, useFailureNotice } from "@/components/ui/failure-notice";
 import { bulkSelectionResult, useSelectionResult } from "@/components/ui/selection-result";
 import {
-  ContextCoverageCard,
+  buildContextCoverageEditorHref,
+  contextCoveragePercents,
   contextCoverageQueryKey,
-} from "@/components/visual-context/context-coverage-card";
+} from "@/components/visual-context/context-coverage-model";
 import { useBulkRun } from "@/hooks/use-bulk-run";
+import { useOpenRowInAddress } from "@/hooks/use-open-row-in-address";
+import { useRemovedRow } from "@/hooks/use-removed-row";
 import { goSvcErrorMessage } from "@/lib/go-svc/go-svc-error";
-import { DEFAULT_PROJECT_BRANCH_NAME } from "@/lib/projects/branches/project-branch-name";
 import { useGoSvcClient } from "@/lib/go-svc/use-go-svc-client";
+import type { BulkResult } from "@/lib/primitives/run-bulk/run-bulk";
+import { DEFAULT_PROJECT_BRANCH_NAME } from "@/lib/projects/branches/project-branch-name";
 import { parseProviderProjectId } from "@/lib/providers/jobs/tms-provider-resource-id";
-import { uploadVisualContextScreenshotFile } from "@/lib/translation/upload-native-visual-context";
-import {
-  createUploadRows,
-  runProjectScreenshotUploads,
-} from "@/lib/visual-context/project-screenshot-uploads";
-import type { ProjectScreenshotUploadRow } from "@/packages/screenshots/describing-screenshots/screenshot";
+import type {
+  ProjectGalleryListQuery,
+  ProjectGalleryListResponse,
+} from "@/lib/visual-context/project-gallery.types";
 import {
   PROJECT_SCREENSHOT_PAGE_SIZE,
   PROJECT_SCREENSHOT_ZIP_MAX,
-  type ProjectScreenshotListQuery,
 } from "@/lib/visual-context/project-screenshots.types";
+import {
+  DEFAULT_GALLERY_QUERY,
+  galleryItemId,
+  galleryItemName,
+  type GalleryItem,
+  type GalleryQuery,
+} from "@/packages/screenshots/describing-screenshots/gallery";
 import type { ProjectScreenshotMatchStatus } from "@/packages/screenshots/describing-screenshots/screenshot";
-
-import { useProjectPageQuery } from "../../_components/project-page-shell";
-import { ProjectFilesBranchFilter } from "../../files/_components/project-files-branch-filter";
-import { ProjectCapturesSection } from "./project-captures-section";
-import { ProjectScreenshotEditMode } from "./project-screenshot-edit-mode";
+import type { ProjectScreenshotMatchOutcome } from "@/packages/screenshots/managing-screenshots/gallery-card";
+import { ScreenshotsPage } from "@/packages/screenshots/managing-screenshots/screenshots-page";
+import { screenshotsPageMessages as messages } from "@/packages/screenshots/managing-screenshots/screenshots-page.messages";
 import {
   matchScopeBody,
   type ProjectScreenshotKeyOption,
   type ProjectScreenshotMatchScope,
 } from "@/packages/screenshots/matching-strings/match-strings-dialog";
-import { screenshotsPageMessages as messages } from "@/packages/screenshots/managing-screenshots/screenshots-page.messages";
-import {
-  DEFAULT_PROJECT_SCREENSHOTS_QUERY,
-  ScreenshotsPage,
-  type ProjectScreenshotMatchOutcome,
-  type ProjectScreenshotsQueryState,
-} from "@/packages/screenshots/managing-screenshots/screenshots-page";
-import { ProjectScreenshotsSavedViews } from "./project-screenshots-saved-views";
+
+import { useProjectPageQuery } from "../../_components/project-page-shell";
+import { ProjectFilesBranchFilter } from "../../files/_components/project-files-branch-filter";
+import { ProjectCaptureDialogs, type OpenCaptureDialog } from "./project-capture-dialogs";
+import { ProjectGalleryPanel } from "./project-gallery-panel";
+import { projectScreenshotsQueryKey, useInvalidateGallery } from "./project-gallery-query-keys";
+import { ProjectScreenshotEditMode } from "./project-screenshot-edit-mode";
+import { useGalleryUploads } from "./use-gallery-uploads";
+import { useProjectScreenshotsSavedViews } from "./use-project-screenshots-saved-views";
 
 const SEARCH_DEBOUNCE_MS = 300;
 const MATCH_POLL_MS = 3000;
@@ -71,11 +76,7 @@ const BULK_CONCURRENCY = 4;
 const FILE_LIST_LIMIT = 500;
 const KEY_SEARCH_LIMIT = 50;
 const SCREENSHOT_PARAM = "screenshot";
-
-export const projectScreenshotsQueryKey = (organizationSlug: string, projectId: string) =>
-  ["project-screenshots", organizationSlug, projectId] as const;
-
-const screenshotId = (screenshot: ProjectScreenshot) => screenshot.id;
+const ITEM_PARAM = "item";
 
 type TrackedMatch = { processId: string; name: string };
 
@@ -97,20 +98,15 @@ export function ProjectScreenshotsPageContent({
 }) {
   const intl = useIntl();
   const downloadFailure = useFailureNotice();
-  const queryClient = useQueryClient();
   const { client } = useGoSvcClient();
   const isProviderProject = Boolean(parseProviderProjectId(projectId));
   const projectQuery = useProjectPageQuery(organizationSlug, projectId, {
     enabled: !isProviderProject,
   });
 
-  const [query, setQuery] = useState<ProjectScreenshotsQueryState>(
-    DEFAULT_PROJECT_SCREENSHOTS_QUERY,
-  );
+  const [query, setQuery] = useState<GalleryQuery>(DEFAULT_GALLERY_QUERY);
   const [debouncedSearch, setDebouncedSearch] = useState("");
-  const [offset, setOffset] = useState(0);
   const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set());
-  const [uploads, setUploads] = useState<ProjectScreenshotUploadRow[]>([]);
   const [matchAfterUpload, setMatchAfterUpload] = useState(false);
   const [matchAfterUploadScope, setMatchAfterUploadScope] = useState<ProjectScreenshotMatchScope>({
     kind: "project",
@@ -124,14 +120,16 @@ export function ProjectScreenshotsPageContent({
   );
   const [downloadingCount, setDownloadingCount] = useState(0);
   const [isRenaming, setIsRenaming] = useState(false);
+  const [captureDialog, setCaptureDialog] = useState<OpenCaptureDialog>(null);
 
   // Edit mode lives in ?screenshot= so the editor's "Edit tags" link can open it.
   const router = useRouter();
   const pathname = usePathname();
   const searchParams = useSearchParams();
+  const [openId, setOpenId] = useOpenRowInAddress(ITEM_PARAM);
   const editingId = searchParams.get(SCREENSHOT_PARAM);
   // The version branch lives in ?branch= as on the Files page. A branch lists its own
-  // screenshots first, then main's, and uploads land on it.
+  // items first, then main's, and uploads land on it.
   const branch = searchParams.get("branch") || DEFAULT_PROJECT_BRANCH_NAME;
   const setBranch = useCallback(
     (next: string | null) => {
@@ -139,11 +137,12 @@ export function ProjectScreenshotsPageContent({
       if (next && next !== DEFAULT_PROJECT_BRANCH_NAME) params.set("branch", next);
       else params.delete("branch");
       params.delete(SCREENSHOT_PARAM);
+      params.delete(ITEM_PARAM);
+      setCaptureDialog(null);
       const nextQuery = params.toString();
       router.replace(nextQuery ? `${pathname}?${nextQuery}` : pathname, { scroll: false });
       // The file filter names a file on the old branch, which the new one may not have.
       setQuery((current) => ({ ...current, sourcePath: null }));
-      setOffset(0);
       setSelectedIds(new Set());
     },
     [router, pathname, searchParams],
@@ -164,10 +163,10 @@ export function ProjectScreenshotsPageContent({
     return () => clearTimeout(timer);
   }, [query.search]);
 
-  const listQuery: ProjectScreenshotListQuery = {
+  const listQuery: ProjectGalleryListQuery = {
     sort: query.sort,
     limit: PROJECT_SCREENSHOT_PAGE_SIZE,
-    offset,
+    ...(query.kind !== "all" ? { kind: query.kind } : {}),
     ...(debouncedSearch ? { q: debouncedSearch } : {}),
     ...(query.filter !== "all" ? { filter: query.filter } : {}),
     ...(query.source !== "all" ? { source: query.source } : {}),
@@ -175,13 +174,40 @@ export function ProjectScreenshotsPageContent({
     ...(branch !== DEFAULT_PROJECT_BRANCH_NAME ? { branch } : {}),
   };
 
-  const screenshotsQuery = useQuery({
+  const galleryQuery = useInfiniteQuery({
     queryKey: [...projectScreenshotsQueryKey(organizationSlug, projectId), listQuery],
     enabled: !isProviderProject,
-    placeholderData: keepPreviousData,
-    queryFn: ({ signal }) =>
-      client.cat.listProjectScreenshots(organizationSlug, projectId, listQuery, { signal }),
+    // Keep the old list while a search loads, but never another branch's: its cards would act on
+    // items of that branch.
+    placeholderData: (
+      previous: InfiniteData<ProjectGalleryListResponse, number> | undefined,
+      previousQuery,
+    ) =>
+      (previousQuery?.queryKey[3] as ProjectGalleryListQuery | undefined)?.branch ===
+      listQuery.branch
+        ? previous
+        : undefined,
+    initialPageParam: 0,
+    queryFn: ({ signal, pageParam }): Promise<ProjectGalleryListResponse> =>
+      client.cat.listVisualContextGallery(
+        organizationSlug,
+        projectId,
+        { ...listQuery, offset: pageParam },
+        { signal },
+      ),
+    getNextPageParam: (lastPage, pages) => {
+      const loaded = pages.reduce((count, page) => count + page.items.length, 0);
+      return lastPage.items.length > 0 && loaded < lastPage.total ? loaded : undefined;
+    },
   });
+  const coverageQuery = useQuery({
+    queryKey: [...contextCoverageQueryKey(organizationSlug, projectId), branch],
+    enabled: !isProviderProject,
+    staleTime: 30_000,
+    queryFn: ({ signal }) =>
+      client.cat.visualContextCoverage(organizationSlug, projectId, { branch }, { signal }),
+  });
+  const coverage = coverageQuery.data?.coverage;
 
   const filesQuery = useQuery({
     queryKey: ["project-screenshots-files", organizationSlug, projectId, branch],
@@ -198,40 +224,42 @@ export function ProjectScreenshotsPageContent({
     },
   });
 
-  const screenshots = useMemo(
-    () => screenshotsQuery.data?.screenshots ?? [],
-    [screenshotsQuery.data],
+  const pages = galleryQuery.data?.pages;
+  // An item can move between two steps, and then comes twice.
+  const items = useMemo(
+    () => [
+      ...new Map(
+        pages?.flatMap((page) => page.items).map((item) => [galleryItemId(item), item]),
+      ).values(),
+    ],
+    [pages],
   );
-  const cards = useRemovedRow(screenshots, screenshotId, `${branch}:${offset}`);
-  const canManage = screenshotsQuery.data?.canManage ?? false;
-
-  // Bindings change with the list (matching, deleting, edit mode), and coverage with them.
-  const invalidateList = useCallback(
-    () =>
-      Promise.all([
-        queryClient.invalidateQueries({
-          queryKey: projectScreenshotsQueryKey(organizationSlug, projectId),
-        }),
-        queryClient.invalidateQueries({
-          queryKey: contextCoverageQueryKey(organizationSlug, projectId),
-        }),
-      ]),
-    [queryClient, organizationSlug, projectId],
-  );
+  const cards = useRemovedRow(items, galleryItemId, branch);
+  const canManage = pages?.[0]?.canManage ?? false;
+  const invalidateGallery = useInvalidateGallery(organizationSlug, projectId);
+  const { uploads, onUploadFiles, onClearUploads } = useGalleryUploads({
+    organizationSlug,
+    projectId,
+    projectName: projectQuery.data?.name,
+    sourceLocale: projectQuery.data?.sourceLocale ?? null,
+    branch,
+    onMatchStarted: (screenshotId, match) =>
+      setTracked((current) => ({ ...current, [screenshotId]: match })),
+  });
 
   // Poll the match runs this page started, plus any the list shows as running.
   const pollTargets = useMemo(() => {
     const targets = new Map<string, string>();
-    for (const screenshot of screenshots) {
-      if (screenshot.activeMatchProcess) {
-        targets.set(screenshot.id, screenshot.activeMatchProcess.id);
+    for (const item of items) {
+      if (item.type === "screenshot" && item.screenshot.activeMatchProcess) {
+        targets.set(item.screenshot.id, item.screenshot.activeMatchProcess.id);
       }
     }
     for (const [screenshotId, match] of Object.entries(tracked)) {
       targets.set(screenshotId, match.processId);
     }
     return [...targets.entries()];
-  }, [screenshots, tracked]);
+  }, [items, tracked]);
 
   const processQueries = useQueries({
     queries: pollTargets.map(([, processId]) => ({
@@ -286,7 +314,7 @@ export function ProjectScreenshotsPageContent({
           outcome.status === "matched"
             ? intl.formatMessage(messages.matchFinished, { count: outcome.count, name: match.name })
             : intl.formatMessage(messages.matchFailed, { name: match.name });
-        if (screenshots.some((screenshot) => screenshot.id === screenshotId)) {
+        if (items.some((item) => galleryItemId(item) === screenshotId)) {
           announce(text);
         } else if (outcome.status === "matched") {
           // oxlint-disable-next-line hyperlocalise/no-success-toast -- Its card is on another page or under another filter.
@@ -304,17 +332,26 @@ export function ProjectScreenshotsPageContent({
         }
         return next;
       });
-      void invalidateList();
+      void invalidateGallery();
     }
     // finishedKey changes exactly when a polled run finishes.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [finishedKey]);
 
-  const onQueryChange = (next: Partial<ProjectScreenshotsQueryState>) => {
+  const onQueryChange = (next: Partial<GalleryQuery>) => {
     setQuery((current) => ({ ...current, ...next }));
-    setOffset(0);
     setSelectedIds(new Set());
   };
+  const savedViews = useProjectScreenshotsSavedViews({
+    organizationSlug,
+    projectId,
+    state: query,
+    onOpen: (view) => {
+      onQueryChange(view);
+      // Its search is whole, so there is no typing to wait for.
+      setDebouncedSearch(view.search);
+    },
+  });
 
   const targetLocale = projectQuery.data?.targetLocales[0];
   const onSearchKeys = useCallback(
@@ -341,48 +378,16 @@ export function ProjectScreenshotsPageContent({
     [client, organizationSlug, projectId, targetLocale, branch],
   );
 
-  const nameOf = (screenshotId: string) => {
-    const screenshot = screenshots.find((item) => item.id === screenshotId);
-    return (
-      screenshot?.name?.trim() || screenshot?.filename || intl.formatMessage(messages.untitled)
-    );
+  const nameOf = (id: string) => {
+    const item = items.find((other) => galleryItemId(other) === id);
+    return (item && galleryItemName(item)) || intl.formatMessage(messages.untitled);
   };
 
-  const onUploadFiles = (files: File[]) => {
-    const rows = createUploadRows(files);
-    setUploads((current) => [...current, ...rows]);
-    const match = matchAfterUpload ? matchScopeBody(matchAfterUploadScope) : undefined;
-    void runProjectScreenshotUploads({
-      rows,
-      files,
-      onRowChange: (row) =>
-        setUploads((current) => current.map((item) => (item.id === row.id ? row : item))),
-      errorMessage: (error) =>
-        goSvcErrorMessage(error, intl.formatMessage(messages.uploadGenericError)),
-      upload: async (file) => {
-        const result = await uploadVisualContextScreenshotFile({
-          client,
-          organizationSlug,
-          projectId,
-          file,
-          match,
-          branch,
-        });
-        if (result.process) {
-          const processId = result.process.id;
-          const name = result.screenshot.name ?? file.name;
-          setTracked((current) => ({ ...current, [result.screenshot.id]: { processId, name } }));
-        }
-        return { screenshotId: result.screenshot.id, processId: result.process?.id };
-      },
-    }).then(() => invalidateList());
-  };
-
-  /** Screenshots an action finished with leave the selection; the ones it could not do stay. */
-  const deselect = (screenshotIds: readonly string[]) =>
+  /** Items an action finished with leave the selection; the ones it could not do stay. */
+  const deselect = (ids: readonly string[]) =>
     setSelectedIds((current) => {
       const next = new Set(current);
-      for (const id of screenshotIds) next.delete(id);
+      for (const id of ids) next.delete(id);
       return next;
     });
 
@@ -458,7 +463,7 @@ export function ProjectScreenshotsPageContent({
         screenshotId,
         name,
       );
-      await invalidateList();
+      await invalidateGallery();
     } catch (error) {
       throw new Error(goSvcErrorMessage(error, intl.formatMessage(messages.renameFailed)), {
         cause: error,
@@ -468,19 +473,41 @@ export function ProjectScreenshotsPageContent({
     }
   };
 
-  const onDelete = async (screenshotIds: string[]) => {
+  /** A screen goes with every size, theme and language that belongs to this branch. */
+  const deleteItem = async (item: GalleryItem) => {
+    if (item.type === "screenshot") {
+      await client.cat.deleteVisualContextScreenshot(
+        organizationSlug,
+        projectId,
+        item.screenshot.id,
+      );
+      return;
+    }
+    const { screenId, sourceInstance } = item.capture.cover;
+    const { captures } = await client.cat.listVisualContextCaptures(organizationSlug, projectId, {
+      screenId,
+      ...(branch !== DEFAULT_PROJECT_BRANCH_NAME ? { branch } : {}),
+    });
+    for (const capture of captures) {
+      if (capture.sourceInstance !== sourceInstance || capture.inherited) continue;
+      await client.cat.deleteVisualContextCapture(organizationSlug, projectId, capture.id);
+    }
+  };
+
+  const onDelete = async (targets: GalleryItem[]) => {
     bulkResult.clear();
+    const byId = new Map(targets.map((item) => [galleryItemId(item), item]));
     const result = await bulkRun.run("delete", {
-      items: screenshotIds,
+      items: [...byId.keys()],
       concurrency: BULK_CONCURRENCY,
-      run: ([screenshotId]) =>
-        client.cat.deleteVisualContextScreenshot(organizationSlug, projectId, screenshotId!),
+      run: ([id]) => deleteItem(byId.get(id!)!),
     });
     deselect(result.succeeded);
-    const deleted = screenshots.find((screenshot) => screenshot.id === result.succeeded[0]);
-    if (screenshotIds.length === 1 && deleted) {
+    if (openId && result.succeeded.includes(openId)) setOpenId(null);
+    const deleted = byId.get(result.succeeded[0] ?? "");
+    if (targets.length === 1 && deleted) {
       cards.remove(deleted, intl.formatMessage(doneMarkMessages.deleted));
-      await invalidateList();
+      await invalidateGallery();
       return;
     }
     showBulkResult(result, {
@@ -488,37 +515,20 @@ export function ProjectScreenshotsPageContent({
       partial: (counts) => intl.formatMessage(messages.deletePartial, counts),
       failure: (count) => intl.formatMessage(messages.deleteFailed, { count }),
       stopped: (counts) => intl.formatMessage(messages.deleteStopped, counts),
-      onRetry: (failed) => void onDelete(failed),
+      onRetry: (failed) => void onDelete(failed.flatMap((id) => byId.get(id) ?? [])),
     });
-    await invalidateList();
+    await invalidateGallery();
   };
+
+  const mostUncoveredFile =
+    coverage?.files
+      .filter((file) => file.sourcePath && file.uncoveredStrings > 0)
+      .toSorted((a, b) => b.uncoveredStrings - a.uncoveredStrings)[0]?.sourcePath ?? null;
 
   return (
     <>
       <ScreenshotsPage
-        coverageCard={
-          isProviderProject ? null : (
-            <ContextCoverageCard
-              organizationSlug={organizationSlug}
-              projectId={projectId}
-              branch={branch}
-              compact
-            />
-          )
-        }
-        capturesSection={
-          isProviderProject ? null : (
-            <ProjectCapturesSection
-              organizationSlug={organizationSlug}
-              projectId={projectId}
-              branch={branch}
-              sourceLocale={projectQuery.data?.sourceLocale ?? null}
-              onSearchKeys={onSearchKeys}
-            />
-          )
-        }
         branch={branch}
-        onOpenScreenshot={setEditingId}
         branchPicker={
           isProviderProject ? null : (
             <ProjectFilesBranchFilter
@@ -532,44 +542,80 @@ export function ProjectScreenshotsPageContent({
         }
         canManage={canManage}
         isProviderProject={isProviderProject}
-        isLoading={screenshotsQuery.isPending}
-        isError={screenshotsQuery.isError}
-        onRetry={() => void screenshotsQuery.refetch()}
-        screenshots={cards.rows}
+        isLoading={galleryQuery.isPending}
+        isError={galleryQuery.isLoadingError}
+        onRetry={() => void galleryQuery.refetch()}
+        items={cards.rows}
+        total={pages?.at(-1)?.total ?? 0}
+        libraryTotal={pages?.at(-1)?.libraryTotal ?? 0}
+        counts={pages?.at(-1)?.counts ?? null}
+        attention={pages?.at(-1)?.attention ?? null}
+        coverage={
+          coverage && coverage.totalStrings > 0
+            ? {
+                totalStrings: coverage.totalStrings,
+                coveredStrings: coverage.coveredStrings,
+                uncoveredStrings: coverage.uncoveredStrings,
+                percents: contextCoveragePercents(coverage),
+                mostUncoveredFile,
+              }
+            : null
+        }
+        isCoverageLoading={coverageQuery.isPending}
+        editorLink={
+          <OrgNavLink
+            href={buildContextCoverageEditorHref({
+              organizationSlug,
+              projectId,
+              branch,
+              state: "without",
+              sourcePath: mostUncoveredFile,
+            })}
+          />
+        }
+        openId={openId}
+        onOpenItem={setOpenId}
+        onTagStrings={setEditingId}
+        renderPanel={(item, open) => (
+          <ProjectGalleryPanel
+            key={galleryItemId(item)}
+            organizationSlug={organizationSlug}
+            projectId={projectId}
+            branch={branch}
+            item={item}
+            open={open}
+            canManage={canManage}
+            onOpenScreenshot={setEditingId}
+            onOpenDialog={setCaptureDialog}
+            onReplace={(replace, file) => onUploadFiles([file], { replace })}
+          />
+        )}
         deletedMarkAt={cards.markAt}
         matchOutcomes={matchOutcomes}
         bulkResult={bulkResult}
-        total={screenshotsQuery.data?.total ?? 0}
-        offset={offset}
         pageSize={PROJECT_SCREENSHOT_PAGE_SIZE}
-        onOffsetChange={setOffset}
+        onShowMore={galleryQuery.hasNextPage ? () => void galleryQuery.fetchNextPage() : undefined}
+        isLoadingMore={galleryQuery.isFetchingNextPage}
+        moreFailure={
+          galleryQuery.isFetchNextPageError ? (
+            <FailureNotice
+              title={intl.formatMessage(messages.moreFailed)}
+              reason={goSvcErrorMessage(galleryQuery.error, "")}
+            />
+          ) : null
+        }
         query={query}
         onQueryChange={onQueryChange}
-        savedViews={
-          isProviderProject ? null : (
-            <ProjectScreenshotsSavedViews
-              organizationSlug={organizationSlug}
-              projectId={projectId}
-              state={query}
-              onOpen={(view) => {
-                onQueryChange(view);
-                // Its search is whole, so there is no typing to wait for.
-                setDebouncedSearch(view.search);
-              }}
-            />
-          )
-        }
+        savedViews={isProviderProject ? undefined : savedViews}
         files={filesQuery.data ?? []}
         matchStatusById={matchStatusById}
         selectedIds={selectedIds}
         onSelectedIdsChange={setSelectedIds}
         uploads={uploads}
-        onUploadFiles={onUploadFiles}
-        onClearUploads={() =>
-          setUploads((current) =>
-            current.filter((row) => row.status === "queued" || row.status === "uploading"),
-          )
+        onUploadFiles={(files) =>
+          onUploadFiles(files, matchAfterUpload ? { matchScope: matchAfterUploadScope } : {})
         }
+        onClearUploads={onClearUploads}
         matchAfterUpload={matchAfterUpload}
         onMatchAfterUploadChange={setMatchAfterUpload}
         matchAfterUploadScope={matchAfterUploadScope}
@@ -594,16 +640,26 @@ export function ProjectScreenshotsPageContent({
         onDelete={onDelete}
       />
       {isProviderProject ? null : (
-        <ProjectScreenshotEditMode
-          key={editingId ?? "closed"}
-          organizationSlug={organizationSlug}
-          projectId={projectId}
-          screenshotId={editingId}
-          files={filesQuery.data ?? []}
-          onSearchKeys={onSearchKeys}
-          onClose={() => setEditingId(null)}
-          onChanged={() => void invalidateList()}
-        />
+        <>
+          <ProjectCaptureDialogs
+            organizationSlug={organizationSlug}
+            projectId={projectId}
+            branch={branch}
+            open={captureDialog}
+            onClose={() => setCaptureDialog(null)}
+            onSearchKeys={onSearchKeys}
+          />
+          <ProjectScreenshotEditMode
+            key={editingId ?? "closed"}
+            organizationSlug={organizationSlug}
+            projectId={projectId}
+            screenshotId={editingId}
+            files={filesQuery.data ?? []}
+            onSearchKeys={onSearchKeys}
+            onClose={() => setEditingId(null)}
+            onChanged={() => void invalidateGallery()}
+          />
+        </>
       )}
     </>
   );

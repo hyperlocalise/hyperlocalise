@@ -12,19 +12,20 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { LoadingValue } from "@/components/ui/loading-shapes";
 import { LockedNote } from "@/components/ui/locked";
 import { NoValue } from "@/components/ui/no-value";
 import { Language } from "@/components/ui/language";
 import {
   BranchesIcon,
   ContentEditorIcon,
+  ForwardIcon,
   ProjectFilesIcon,
   SettingsIcon,
 } from "@/components/ui/app-icons";
-import Link from "next/link";
+import { OrgNavLink } from "@/components/app-shell/org-nav-link";
 import { useMemo, useState, type ReactNode } from "react";
 import {
-  ArrowRightIcon,
   CaretDownIcon,
   CheckIcon,
   DatabaseIcon,
@@ -139,11 +140,11 @@ function BranchSwitcher({
         render={<Button type="button" variant="quiet" size="sm" flushStart />}
         aria-label={intl.formatMessage(messages.switchBranchLabel, { branch: currentBranch })}
       >
-        <GitBranchIcon className="size-3.5" data-icon="inline-start" />
+        <GitBranchIcon data-icon="inline-start" />
         <Text tagName="span" maxWidth="10rem" lineClamp={1} size="inherit">
           {currentBranch}
         </Text>
-        <CaretDownIcon className="size-3" />
+        <CaretDownIcon />
       </PopoverTrigger>
       <PopoverContent align="start" sideOffset={6} padding="1u" spacing="0">
         <Box paddingBottom="0.5u">
@@ -188,7 +189,7 @@ function BranchSwitcher({
                         <Text tagName="span" size="xsmall" weight="medium" tone="info">
                           <Row tagName="span" spacing="0.5u" alignY="center" width="auto">
                             <FormattedMessage {...messages.switchBranch} />
-                            <ArrowRightIcon className="size-3" />
+                            <ForwardIcon className="size-3.5" />
                           </Row>
                         </Text>
                       </span>
@@ -206,13 +207,13 @@ function BranchSwitcher({
         </ScrollArea>
         <Box paddingTop="0.5u">
           <Box border="top" borderTone="faint" paddingTop="0.5u">
-            <Link
+            <OrgNavLink
               href={buildProjectPath(organizationSlug, projectId, "branches")}
               className="inline-flex w-full items-center gap-1 rounded-xl px-2.5 py-2 text-sm font-medium text-primary hover:bg-accent"
             >
               <FormattedMessage {...messages.manageBranches} />
-              <ArrowRightIcon className="size-3.5" />
-            </Link>
+              <ForwardIcon className="size-3.5" />
+            </OrgNavLink>
           </Box>
         </Box>
       </PopoverContent>
@@ -390,18 +391,18 @@ export function ProjectOverviewHeader({
       display="flex"
     >
       {mode === "setup" ? (
-        <Button render={<Link href={settingsHref} />} variant="outline">
+        <Button render={<OrgNavLink href={settingsHref} />} variant="outline">
           <SettingsIcon data-icon="inline-start" />
           <FormattedMessage {...messages.projectSettings} />
         </Button>
       ) : (
         <>
           {showOpenEditor && mode === "edit" ? (
-            <Button render={<Link href={editorHref} />} variant="outline">
+            <Button render={<OrgNavLink href={editorHref} />} variant="outline">
               <FormattedMessage {...messages.openEditor} />
             </Button>
           ) : (
-            <Button render={<Link href={filesHref} />} variant="outline">
+            <Button render={<OrgNavLink href={filesHref} />} variant="outline">
               <FormattedMessage {...messages.viewFiles} />
             </Button>
           )}
@@ -431,7 +432,10 @@ export function ProjectOverviewHeader({
         hideAbove="small"
       >
         <Row spacing="1u" alignY="center" width="content">
-          <SidebarSimpleIcon className="size-4 text-muted-foreground" aria-hidden />
+          <SidebarSimpleIcon
+            className="size-4 text-muted-foreground rtl:-scale-x-100"
+            aria-hidden
+          />
           <Text tagName="span" size="small" weight="medium">
             <FormattedMessage {...messages.mobileTitle} />
           </Text>
@@ -460,14 +464,14 @@ export function ProjectOverviewHeader({
                 </DropdownMenuItem>
               ) : null}
               {showOpenEditor && !isTms ? (
-                <DropdownMenuItem render={<Link href={editorHref} />}>
+                <DropdownMenuItem render={<OrgNavLink href={editorHref} />}>
                   <ContentEditorIcon />
                   <FormattedMessage
                     {...(mode === "view-only" ? messages.viewStrings : messages.openEditor)}
                   />
                 </DropdownMenuItem>
               ) : null}
-              <DropdownMenuItem render={<Link href={filesHref} />}>
+              <DropdownMenuItem render={<OrgNavLink href={filesHref} />}>
                 <ProjectFilesIcon />
                 <FormattedMessage {...messages.viewFiles} />
               </DropdownMenuItem>
@@ -482,7 +486,7 @@ export function ProjectOverviewHeader({
                   <FormattedMessage {...messages.switchBranchItem} />
                 </DropdownMenuItem>
               ) : null}
-              <DropdownMenuItem render={<Link href={settingsHref} />}>
+              <DropdownMenuItem render={<OrgNavLink href={settingsHref} />}>
                 <SettingsIcon />
                 <FormattedMessage {...messages.projectSettings} />
               </DropdownMenuItem>
@@ -504,9 +508,7 @@ export function ProjectOverviewHeader({
             {title}
           </Title>
           {isLoading ? (
-            <Text tagName="span" size="small" tone="subtle" role="status">
-              <FormattedMessage {...messages.loadingProject} />
-            </Text>
+            <LoadingValue label={<FormattedMessage {...messages.loadingProject} />} width="lg" />
           ) : null}
           {meta}
           {dueDateFailure}

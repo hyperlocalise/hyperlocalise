@@ -4,6 +4,7 @@ import (
 	"crypto/sha256"
 	"encoding/hex"
 	"encoding/json"
+	"slices"
 	"strings"
 	"sync"
 
@@ -129,11 +130,8 @@ func ChunkContext(context SandboxContext, locale string, sourceTexts []string) S
 	}
 	terms := []GlossaryTerm{}
 	for _, term := range TermsForTargetLocale(context.GlossaryTerms, locale) {
-		for _, text := range sourceTexts {
-			if term.AppliesTo(text) {
-				terms = append(terms, term)
-				break
-			}
+		if slices.ContainsFunc(sourceTexts, term.AppliesTo) {
+			terms = append(terms, term)
 		}
 	}
 	context.GlossaryTerms = terms
@@ -220,6 +218,23 @@ var PromptVersion = sync.OnceValue(func() string {
 type TranslationExample struct {
 	Source string `json:"source"`
 	Target string `json:"target"`
+	// Score is the match score out of 100. The model is not told it.
+	Score int `json:"score,omitempty"`
+}
+
+// WrittenByPeople is the part of a chunk's prompt that the workspace wrote itself.
+func (p ChunkPrompt) WrittenByPeople() string {
+	return strings.Join([]string{p.Instructions, p.Context.ProjectTranslationContext, p.Context.JobContext}, "\n")
+}
+
+// TargetTerms are the glossary's translations, the accepted ones included.
+func TargetTerms(terms []GlossaryTerm) []string {
+	var targets []string
+	for _, term := range terms {
+		targets = append(targets, term.TargetTerm)
+		targets = append(targets, term.AcceptedTargetTerms...)
+	}
+	return targets
 }
 
 // ExampleInstructions shows the model approved translations of similar strings; "" without any.

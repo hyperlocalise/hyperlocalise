@@ -72,6 +72,25 @@ func TestOrgIssuesSummaryUnaffectedByFilters(t *testing.T) {
 	require.Equal(t, 1, resp.Summary["resolved"])
 }
 
+func TestOrgIssuesOfALanguageIncludeThoseForAllLanguages(t *testing.T) {
+	api, scope := issueSheetTestAPIRole(t, true, "admin")
+	french, _ := mustOrgIssueFull(t, scope, scope.ProjectID, 1, "French", "open", "", nil)
+	all, _ := mustOrgIssueFull(t, scope, scope.ProjectID, 2, "All languages", "open", "", nil)
+	mustOrgIssueFull(t, scope, scope.ProjectID, 3, "About no string", "open", "", nil)
+	keyID := mustEditorCatKey(t, scope, mustEditorCatSourceFile(t, scope, "home.json"), "home.cta", "Launch")
+	_, err := scope.Pool.Exec(t.Context(), `update issue_sheet_issues set target_locale = 'fr' where id = $1`, french)
+	require.NoError(t, err)
+	_, err = scope.Pool.Exec(t.Context(), `update issue_sheet_issues set translation_key_id = $2 where id = $1`, all, keyID)
+	require.NoError(t, err)
+
+	for locale, want := range map[string][]string{"fr": {french, all}, "de": {all}} {
+		rec := issueSheetServeOrg(api, scope.WorkOSUserID,
+			issueSheetAuthedRequest(http.MethodGet, scope.OrgPath("/issues?locale="+locale), ""))
+		require.Equal(t, http.StatusOK, rec.Code)
+		require.ElementsMatch(t, want, decodeOrgIssueIDs(t, rec.Body.Bytes()), locale)
+	}
+}
+
 func TestOrgIssuesIDTiebreak(t *testing.T) {
 	api, scope := issueSheetTestAPIRole(t, true, "admin")
 	fixed := time.Date(2026, 1, 1, 0, 0, 0, 0, time.UTC)

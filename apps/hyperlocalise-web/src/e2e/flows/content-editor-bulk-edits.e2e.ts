@@ -13,7 +13,8 @@
 import type { Page } from "playwright";
 import { describe, expect, it, vi } from "vite-plus/test";
 
-import { contentEditorSegmentRevisionsMessages } from "@/packages/content-editor/viewing-activity/string-versions.messages";
+import { stringHistoryMessages } from "@/packages/content-editor/viewing-activity/string-history.messages";
+import { savedStatusMessages } from "@/packages/strings/describing-strings/saved-status.messages";
 import { contentEditorFindReplaceMessages } from "@/packages/content-editor/replacing-text/find-replace-dialog.messages";
 import { contentEditorOverflowMenuMessages } from "../../packages/content-editor/using-toolbar/more-menu.messages";
 import { contentEditorSegmentActionsMessages } from "../../packages/content-editor/changing-strings/string-actions.messages";
@@ -22,6 +23,7 @@ import type { OrganizationMembershipRole } from "@/lib/database/types";
 import { getE2ePage, loginWithRole, openDialog, useE2eBrowser } from "../fixtures/browser";
 import { doneMarkMessages } from "@/components/ui/done-mark.messages";
 import { waitForDone } from "../helpers/done-mark";
+import { undoChangeEverywhere } from "../helpers/editor-actions";
 import {
   chooseStringAction,
   editorRow,
@@ -35,6 +37,7 @@ import {
   type SeededString,
 } from "../helpers/content-editor-fixture";
 import { uiText } from "../helpers/ui-text";
+import { undoResultNoticeMessages } from "../../packages/strings/undoing-changes/undo-result-notice.messages";
 
 /** Time for a save to reach the database after the click. */
 const SAVED = { timeout: 15_000, interval: 250 };
@@ -108,16 +111,9 @@ describe("editor changes that reach many strings", () => {
       await lockString(project, file.keyIds["footer.save"]!);
 
       await chooseStringAction(page, row, contentEditorSegmentActionsMessages.activity);
+      await undoChangeEverywhere(page);
       await page
-        .getByRole("button", { name: uiText(contentEditorSegmentRevisionsMessages.undo) })
-        .first()
-        .click();
-      await page
-        .getByRole("alertdialog")
-        .getByRole("button", { name: uiText(contentEditorSegmentRevisionsMessages.undoConfirm) })
-        .click();
-      await page
-        .getByText(uiText(contentEditorSegmentRevisionsMessages.undoDone, { count: 1 }))
+        .getByText(uiText(undoResultNoticeMessages.restored, { count: 1 }), { exact: true })
         .waitFor({ state: "visible" });
 
       expect(await readTranslations(project.projectId)).toEqual({
@@ -131,6 +127,7 @@ describe("editor changes that reach many strings", () => {
   );
 
   // @journey editor.replace
+  // @journey editor.replace.preview
   it(
     "previews a replace, skips locked and approved strings, and undoes it",
     async () => {
@@ -243,10 +240,11 @@ describe("editor changes that reach many strings", () => {
 
       await chooseStringAction(page, row, contentEditorSegmentActionsMessages.activity);
       const versions = page.getByRole("listitem");
-      // The list shows a version's stored status, not a label.
       await versions
-        .filter({ hasText: "approved" })
-        .getByRole("button", { name: uiText(contentEditorSegmentRevisionsMessages.restore) })
+        .filter({
+          has: page.getByText(uiText(savedStatusMessages.approved), { exact: true }),
+        })
+        .getByRole("button", { name: uiText(stringHistoryMessages.restore) })
         .click();
       await waitForDone(page, doneMarkMessages.restored);
 

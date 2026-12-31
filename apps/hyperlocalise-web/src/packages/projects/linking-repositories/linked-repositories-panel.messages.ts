@@ -63,8 +63,8 @@ export const projectRepositoriesPanelMessages = defineMessages({
   },
   emptyWorkspaceFallback: {
     defaultMessage:
-      "Until you add one, String Context searches the workspace's {count, plural, one {enabled GitHub repository} other {# enabled GitHub repositories}}: {repositories}.",
-    id: "R1p2hUOFJQ",
+      "Until you add one, String Context searches the workspace's {count, plural, one {GitHub repository that is turned on} other {# GitHub repositories that are turned on}}: {repositories}.",
+    id: "0Bs5FPu4y/",
     description:
       "Empty state text naming the workspace GitHub repositories used when the project links none",
   },
@@ -74,17 +74,6 @@ export const projectRepositoriesPanelMessages = defineMessages({
     id: "LSQbs4v00E",
     description:
       "Empty state text when the project links no repositories and the workspace has none enabled",
-  },
-  moveUp: {
-    defaultMessage: "Move {repository} up",
-    id: "jPVRXcJx1z",
-    description:
-      "Accessible label of the button that moves a repository earlier in the search order",
-  },
-  moveDown: {
-    defaultMessage: "Move {repository} down",
-    id: "DK6hsvFzB3",
-    description: "Accessible label of the button that moves a repository later in the search order",
   },
   remove: {
     defaultMessage: "Remove {repository}",
@@ -122,20 +111,15 @@ export const projectRepositoriesPanelMessages = defineMessages({
     description:
       "Follows 'View only.' above a project's code repositories, for people who can't change them",
   },
+  tryAgain: {
+    defaultMessage: "Try again",
+    id: "+oGgKu4zPS",
+    description: "Button beside a failure that saves the change to the code repositories again",
+  },
   orderHelp: {
     defaultMessage:
       "Each search covers up to three: matching file patterns first, then this order.",
     id: "mZ8QdnmF7r",
     description: "Help text under the list of linked repositories explaining search order",
-  },
-  discard: {
-    defaultMessage: "Discard",
-    id: "UX7eNcsoui",
-    description: "Button that discards unsaved repository changes",
-  },
-  save: {
-    defaultMessage: "Save repositories",
-    id: "9ecsIPjr69",
-    description: "Button that saves the project's code repositories",
   },
 });

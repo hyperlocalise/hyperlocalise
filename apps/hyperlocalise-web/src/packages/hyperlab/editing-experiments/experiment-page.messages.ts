@@ -13,11 +13,6 @@
 import { defineMessages } from "react-intl";
 
 export const experimentPageMessages = defineMessages({
-  unsavedChanges: {
-    defaultMessage: "Unsaved changes",
-    id: "C1osco57de",
-    description: "Hint that a Hyperlab form has unsaved edits",
-  },
   experimentsTitle: {
     defaultMessage: "Experiments",
     id: "eJvMGD1rKZ",
@@ -69,10 +64,5 @@ export const experimentPageMessages = defineMessages({
     id: "oBCq+KypJw",
     description:
       "Follows 'View only.' under the title of an experiment, for members who can't edit it",
-  },
-  discardChanges: {
-    defaultMessage: "Discard",
-    id: "LgBOLTsJff",
-    description: "Button that drops unsaved edits",
   },
 });

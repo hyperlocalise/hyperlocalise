@@ -473,7 +473,7 @@ describe("VisualWorkflowConfigPanel", () => {
     expect(screen.getByRole("combobox", { name: "Resource" })).toBeInTheDocument();
     expect(screen.getByLabelText("Project folder")).toBeInTheDocument();
     expect(screen.queryByLabelText("GitHub repository ID")).not.toBeInTheDocument();
-    expect(screen.queryByLabelText("Project ID (optional)")).not.toBeInTheDocument();
+    expect(screen.queryByLabelText("Project ID Optional")).not.toBeInTheDocument();
   });
 
   it("shows the GitLab branch and language file path fields", async () => {
@@ -512,6 +512,9 @@ describe("VisualWorkflowConfigPanel", () => {
 
     await user.type(paths, "x");
     expect(onChangeConfig.mock.calls.at(-1)?.[0].pathTemplate).toBe("x");
+
+    await user.type(screen.getByLabelText(/^Commit message/), "y");
+    expect(onChangeConfig.mock.calls.at(-1)?.[0].commitMessage).toBe("y");
   });
 
   it("offers Bitbucket as a content sync source with its language file path fields", async () => {
@@ -858,7 +861,7 @@ describe("VisualWorkflowConfigPanel", () => {
 
     await user.click(
       screen.getByRole("button", {
-        name: "Move output 2 up",
+        name: "Move Slack up",
       }),
     );
 
@@ -922,7 +925,7 @@ describe("VisualWorkflowConfigPanel", () => {
       />,
     );
 
-    fireEvent.change(screen.getByRole("textbox", { name: "Reason (optional)" }), {
+    fireEvent.change(screen.getByRole("textbox", { name: "Reason Optional" }), {
       target: { value: "Done early" },
     });
     expect(onChangeConfig.mock.calls.at(-1)?.[0]).toEqual({
@@ -1475,7 +1478,7 @@ describe("VisualWorkflowConfigPanel", () => {
       }),
     );
 
-    await user.click(screen.getByRole("button", { name: "Move object field 2 up" }));
+    await user.click(screen.getByRole("button", { name: "Move locale up" }));
     expect(onChangeConfig).toHaveBeenLastCalledWith(
       expect.objectContaining({
         fields: [
@@ -1590,7 +1593,7 @@ describe("VisualWorkflowConfigPanel", () => {
     expect(onChangeConfig).toHaveBeenLastCalledWith(
       expect.objectContaining({ conflictPolicy: "last_wins" }),
     );
-    await user.click(screen.getByRole("button", { name: "Move merge object 2 up" }));
+    await user.click(screen.getByRole("button", { name: "Move Override up" }));
     expect(onChangeConfig).toHaveBeenLastCalledWith(
       expect.objectContaining({
         inputs: [
@@ -1762,7 +1765,7 @@ describe("VisualWorkflowConfigPanel", () => {
 
     renderPanel(<StatefulCoalescePanel />);
 
-    await user.click(screen.getByRole("button", { name: "Move value 2 up" }));
+    await user.click(screen.getByRole("button", { name: "Move Fallback up" }));
     expect(onChangeConfig).toHaveBeenLastCalledWith(
       expect.objectContaining({
         inputs: [
@@ -2445,7 +2448,7 @@ describe("Translation QA configuration", () => {
     );
     expect(screen.getByRole("checkbox", { name: "placeholder mismatch" })).toBeChecked();
     expect(screen.getByRole("textbox", { name: "Project policies" })).toBeInTheDocument();
-    expect(screen.queryByRole("textbox", { name: "Job (optional)" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("textbox", { name: "Job Optional" })).not.toBeInTheDocument();
     expect(screen.queryByRole("textbox", { name: "Target languages" })).not.toBeInTheDocument();
   });
 });
@@ -2588,7 +2591,7 @@ describe("Pick assignee routing list", () => {
   it("names the step it edits above the tabs", () => {
     renderStepPanel(pickAssignee([]));
 
-    expect(screen.getByRole("heading", { name: "Pick assignee" })).toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: "Choose assignee" })).toBeInTheDocument();
   });
 
   it("reads each rule as a sentence and marks one that gives work to nobody", () => {
@@ -2605,11 +2608,11 @@ describe("Pick assignee routing list", () => {
       ]),
     );
 
-    const first = screen.getByRole("button", { name: "Edit rule 1" });
+    const first = screen.getByRole("button", { name: /^Edit rule 1/ });
     expect(first).toHaveTextContent("French and German (Germany)");
     expect(first).toHaveTextContent("Post-edit");
     expect(first).toHaveTextContent("Ana");
-    expect(screen.getByRole("button", { name: "Edit rule 2" })).toHaveTextContent("Add someone");
+    expect(screen.getByRole("button", { name: /^Edit rule 2/ })).toHaveTextContent("Add someone");
   });
 
   it("adds a condition only when asked, and keeps typed language codes in standard form", async () => {

@@ -26,16 +26,11 @@ import {
   createCommandController,
 } from "@ui-sdk/react/command";
 import { Dialog, DialogBackdrop, DialogContent, DialogTitle } from "@ui-sdk/react/dialog";
-import {
-  ArrowLeftIcon,
-  CaretRightIcon,
-  CheckIcon,
-  MagnifyingGlassIcon,
-  WarningCircleIcon,
-} from "@phosphor-icons/react";
+import { CheckIcon, MagnifyingGlassIcon, WarningCircleIcon } from "@phosphor-icons/react";
 import { observer } from "mobx-react-lite";
 import {
   useEffect,
+  useMemo,
   useRef,
   useState,
   type ComponentProps,
@@ -45,9 +40,12 @@ import {
 } from "react";
 import { FormattedMessage, useIntl } from "react-intl";
 
+import { BackIcon, NextIcon } from "@/components/ui/app-icons";
 import { Button } from "@/components/ui/button";
 import { Kbd, KbdGroup } from "@/components/ui/kbd";
 import { Shortcut } from "@/components/ui/shortcuts/shortcut";
+import { SearchMatch, SearchMatchProvider } from "@/components/ui/search-match";
+import { wordsMatcher } from "@/components/ui/search-match-ranges";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { Spinner } from "@/components/ui/spinner";
 import { cn } from "@/lib/primitives/cn";
@@ -174,6 +172,7 @@ const CommandMenuBody = observer(function CommandMenuBody({
   const [controller] = useState(() => createCommandController());
   const page = store.currentPage;
   const sections = store.visibleSections;
+  const matcher = useMemo(() => wordsMatcher(store.trimmedQuery), [store.trimmedQuery]);
   const label = page?.placeholder ?? page?.title ?? placeholder;
 
   /** Opens the highlighted link in a new tab, as a click with the same keys does. */
@@ -244,7 +243,7 @@ const CommandMenuBody = observer(function CommandMenuBody({
               controller.focus();
             }}
           >
-            <ArrowLeftIcon aria-hidden className="rtl:rotate-180" />
+            <BackIcon aria-hidden />
             <span className="sr-only">
               <FormattedMessage {...messages.back} />
             </span>
@@ -267,31 +266,33 @@ const CommandMenuBody = observer(function CommandMenuBody({
         list={
           <CommandList className="p-1.5">
             <CommandPage value={store.currentPageId ?? undefined}>
-              {sections.map((section) => (
-                <CommandGroup key={section.id}>
-                  <CommandGroupLabel
-                    className={cn(
-                      "px-2.5 pt-2.5 pb-1 text-xs font-medium text-muted-foreground",
-                      // The open page already shows this name beside the search field.
-                      page && section.label === page.title && "sr-only",
-                    )}
-                  >
-                    {section.id === COMMAND_MENU_RECENT_SECTION_ID ? (
-                      <FormattedMessage {...messages.recent} />
-                    ) : (
-                      section.label
-                    )}
-                  </CommandGroupLabel>
-                  {section.commands.map((entry) => (
-                    <CommandMenuRow
-                      key={entry.command.id}
-                      {...entry}
-                      resolveHref={resolveHref}
-                      onSelect={select}
-                    />
-                  ))}
-                </CommandGroup>
-              ))}
+              <SearchMatchProvider matcher={matcher}>
+                {sections.map((section) => (
+                  <CommandGroup key={section.id}>
+                    <CommandGroupLabel
+                      className={cn(
+                        "px-2.5 pt-2.5 pb-1 text-xs font-medium text-muted-foreground",
+                        // The open page already shows this name beside the search field.
+                        page && section.label === page.title && "sr-only",
+                      )}
+                    >
+                      {section.id === COMMAND_MENU_RECENT_SECTION_ID ? (
+                        <FormattedMessage {...messages.recent} />
+                      ) : (
+                        section.label
+                      )}
+                    </CommandGroupLabel>
+                    {section.commands.map((entry) => (
+                      <CommandMenuRow
+                        key={entry.command.id}
+                        {...entry}
+                        resolveHref={resolveHref}
+                        onSelect={select}
+                      />
+                    ))}
+                  </CommandGroup>
+                ))}
+              </SearchMatchProvider>
             </CommandPage>
           </CommandList>
         }
@@ -348,8 +349,14 @@ function CommandMenuRow({
       {(state) => (
         <>
           {Icon ? <Icon className="size-4 shrink-0 text-muted-foreground" /> : null}
-          <span className="truncate">{command.label}</span>
-          {detail ? <span className="min-w-0 truncate text-muted-foreground">{detail}</span> : null}
+          <span className="truncate">
+            <SearchMatch text={command.label} />
+          </span>
+          {detail ? (
+            <span className="min-w-0 truncate text-muted-foreground">
+              <SearchMatch text={detail} />
+            </span>
+          ) : null}
           <span className="ms-auto flex shrink-0 items-center gap-2 ps-2 text-muted-foreground">
             {state.pending ? (
               <Spinner aria-hidden />
@@ -368,9 +375,7 @@ function CommandMenuRow({
               </>
             ) : null}
             {command.shortcut ? <Shortcut keys={command.shortcut} aria-hidden /> : null}
-            {"opens" in command ? (
-              <CaretRightIcon aria-hidden className="size-3.5 rtl:rotate-180" />
-            ) : null}
+            {"opens" in command ? <NextIcon aria-hidden className="size-4" /> : null}
           </span>
         </>
       )}

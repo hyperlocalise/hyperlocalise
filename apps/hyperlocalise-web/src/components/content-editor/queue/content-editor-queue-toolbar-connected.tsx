@@ -24,6 +24,7 @@ import {
   ViewToolbarExtensionControls,
 } from "@/components/ui/view-toolbar-connected";
 
+import { getCatShortcutHotkey } from "@/packages/content-editor/using-shortcuts/keyboard-shortcuts";
 import type { CatBilingualImportHandler } from "@/packages/content-editor/importing-and-exporting/bilingual-import";
 import type { ContentEditorFindReplaceHandlers } from "@/packages/content-editor/replacing-text/find-replace";
 import type { ContentEditorFilteredExportFormat } from "@/lib/projects/content-editor/content-editor-filtered-export";
@@ -77,8 +78,12 @@ export const ContentEditorQueueToolbarConnected = observer(
     onBulkApproveSource,
     onBulkCreateTask,
     onBulkEditTags,
+    onBulkEditLimits,
+    onBulkDeleteComments,
     onDownloadFilteredView,
     isDownloadingFilteredView = false,
+    onCopyTranslation,
+    copyTranslationProgress,
     onImportBilingualFile,
     isImportingBilingualFile = false,
     findReplace,
@@ -109,8 +114,12 @@ export const ContentEditorQueueToolbarConnected = observer(
     onBulkApproveSource?: () => void;
     onBulkCreateTask?: () => void;
     onBulkEditTags?: () => void;
+    onBulkEditLimits?: () => void;
+    onBulkDeleteComments?: () => void;
     onDownloadFilteredView?: (format: ContentEditorFilteredExportFormat) => void;
     isDownloadingFilteredView?: boolean;
+    onCopyTranslation?: (unsavedCount: number) => void;
+    copyTranslationProgress?: { completed: number; total?: number } | null;
     onImportBilingualFile?: CatBilingualImportHandler;
     isImportingBilingualFile?: boolean;
     findReplace?: ContentEditorFindReplaceHandlers;
@@ -245,6 +254,8 @@ export const ContentEditorQueueToolbarConnected = observer(
         onBulkCreateTask={onBulkCreateTask}
         onDismissNewTaskHint={showNewTaskHint ? dismissNewTaskHint : undefined}
         onBulkEditTags={onBulkEditTags}
+        onBulkEditLimits={onBulkEditLimits}
+        onBulkDeleteComments={onBulkDeleteComments}
         isBulkActionPending={bulk.isPending}
         bulkAction={bulk.isPending ? bulk.action : null}
         bulkActionLocale={store.showsMultilingual ? store.fileContext.targetLocale : undefined}
@@ -257,6 +268,8 @@ export const ContentEditorQueueToolbarConnected = observer(
         isBulkActionStopping={bulk.isStopping}
         onDownloadFilteredView={onDownloadFilteredView}
         isDownloadingFilteredView={isDownloadingFilteredView}
+        onCopyTranslation={onCopyTranslation}
+        copyTranslationProgress={copyTranslationProgress}
         onImportBilingualFile={onImportBilingualFile}
         isImportingBilingualFile={isImportingBilingualFile}
         findReplace={findReplace}
@@ -284,7 +297,10 @@ export const ContentEditorQueueToolbarConnected = observer(
             onOpen={openSavedView}
           />
         ) : null}
-        <ViewToolbarExtensionActiveFilters store={store.viewToolbar} />
+        <ViewToolbarExtensionActiveFilters
+          store={store.viewToolbar}
+          clearKeys={getCatShortcutHotkey("clearFilters")}
+        />
       </>
     );
 

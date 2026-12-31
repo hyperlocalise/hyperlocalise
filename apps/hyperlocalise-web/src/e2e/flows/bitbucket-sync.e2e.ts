@@ -19,6 +19,7 @@
 import { describe, expect, it, vi } from "vite-plus/test";
 
 import { bitbucketConnectionPanelMessages as connectionMessages } from "@/packages/integrations/connecting-repositories/bitbucket-connection-panel.messages";
+import { saveFormMessages } from "@/components/ui/save-form.messages";
 import { projectContentSyncPanelMessages as syncMessages } from "@/packages/projects/syncing-content/content-sync-panel.messages";
 
 import {
@@ -406,7 +407,9 @@ describe("Bitbucket sync", { timeout: FLOW_TIMEOUT_MS }, () => {
 
     // Bitbucket lets only a repository's admins add the webhook that a sync on push needs.
     await page.getByRole("checkbox", { name: uiText(syncMessages.syncOnPushHelp) }).click();
-    await page.getByRole("button", { name: uiText(syncMessages.save), exact: true }).click();
+    await page
+      .getByRole("button", { name: uiText(saveFormMessages.saveChanges), exact: true })
+      .click();
     await page.getByText(uiText(syncMessages.errorBitbucketWebhookFailed)).first().waitFor(SHOWN);
     expect(await readBitbucketRepository(bitbucket)).toEqual(before);
   });

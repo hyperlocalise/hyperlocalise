@@ -17,10 +17,11 @@ import { useIntl } from "react-intl";
 
 import { goSvcErrorMessage } from "@/lib/go-svc/go-svc-error";
 import { useGoSvcClient } from "@/lib/go-svc/use-go-svc-client";
+import { splitPinned } from "@/packages/projects/tracking-projects/pinned-projects";
 
 import { breadcrumbCrumbSelectorMessages as messages } from "./breadcrumb-crumb-selector.messages";
 
-/** Every project in the workspace as an ID and a name, for the breadcrumb and command menu. */
+/** Every project in the workspace as an ID and a name, the pinned ones first, for the breadcrumb and command menu. */
 export function useOrganizationProjectOptions(
   organizationSlug: string,
   { enabled = true }: { enabled?: boolean } = {},
@@ -33,7 +34,8 @@ export function useOrganizationProjectOptions(
     queryFn: async () => {
       try {
         const body = await goSvcClient.project.list(organizationSlug);
-        return body.projects.map((project) => ({
+        const { pinned, others } = splitPinned(body.projects);
+        return [...pinned, ...others].map((project) => ({
           value: project.id,
           label: project.name,
         }));

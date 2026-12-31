@@ -13,32 +13,33 @@
 import { defineMessages } from "react-intl";
 
 export const myJobsMessages = defineMessages({
+  viewCount: {
+    defaultMessage: "{label} {count}",
+    id: "fuZXKIAt3x",
+    description:
+      "View above My jobs, one of the two lists with how many of its jobs are not finished, such as Assigned to me 5",
+  },
   acceptOrDecline: {
     defaultMessage: "Accept or decline",
-    id: "hXDgeZ13d0",
+    id: "ny1A2QNpeX",
     description:
-      "Badge on a row in My jobs: the task was given to the reader, who has not said yet whether they will do it",
+      "Badge on a row in My jobs: the job was given to the reader, who has not said yet whether they will do it",
   },
   availableTitle: {
     defaultMessage: "Available to claim",
-    id: "TDnJD6OhnM",
+    id: "43Yp250Wc1",
     description:
-      "Heading of the My jobs list of tasks given to a group the reader is in that nobody has claimed",
+      "Heading of the My jobs list of jobs given to a group the reader is in that nobody has claimed",
   },
   availableDescription: {
-    defaultMessage: "The first to claim a task does it",
-    id: "+4GLyNJBqW",
+    defaultMessage: "The first to claim a job does it",
+    id: "o+7UrOlbIL",
     description: "Short explanation next to the Available to claim heading on My jobs",
   },
   availableAction: {
     defaultMessage: "View and claim",
-    id: "nB9r8OZp9Q",
-    description: "Link on an unclaimed task in My jobs to its page, where the reader can claim it",
-  },
-  tabsAriaLabel: {
-    defaultMessage: "My jobs lists",
-    id: "F6V26YfJpm",
-    description: "Accessible label for the tabs that switch between assigned and created jobs",
+    id: "isOysgRcix",
+    description: "Link on an unclaimed job in My jobs to its page, where the reader can claim it",
   },
   assignedTab: {
     defaultMessage: "Assigned to me",
@@ -50,11 +51,6 @@ export const myJobsMessages = defineMessages({
     id: "zirutH7PO0",
     description: "Section heading for jobs created by the current user",
   },
-  activeCountAria: {
-    defaultMessage: "{count, plural, one {# active job} other {# active jobs}}",
-    id: "FkCZDI3RHO",
-    description: "Accessible label for the active-job count badge on a My Jobs tab",
-  },
   sectionAttention: {
     defaultMessage: "Needs your attention",
     id: "4h8GxehxiY",
@@ -62,13 +58,13 @@ export const myJobsMessages = defineMessages({
       "My Jobs section for jobs that need the current user: failed, waiting for review, or assigned and not started",
   },
   sectionAttentionAssignedDescription: {
-    defaultMessage: "Not started, waiting for review, or failed.",
-    id: "16o+7lGUt9",
+    defaultMessage: "Not started, needs review, or failed.",
+    id: "BnRyn5+eVZ",
     description: "Description under the Needs your attention section on the Assigned to me tab",
   },
   sectionAttentionCreatedDescription: {
-    defaultMessage: "Waiting for review or failed.",
-    id: "U8FVKXPrrC",
+    defaultMessage: "Needs review or failed.",
+    id: "/yMP2/U7rc",
     description: "Description under the Needs your attention section on the Created by me tab",
   },
   sectionInProgress: {
@@ -87,8 +83,8 @@ export const myJobsMessages = defineMessages({
     description: "Description under the No recent activity section on My Jobs",
   },
   sectionCompleted: {
-    defaultMessage: "Completed",
-    id: "BNuyPnOj05",
+    defaultMessage: "Done",
+    id: "BFdg13zT8+",
     description: "My Jobs section for succeeded and cancelled jobs",
   },
   showMore: {
@@ -115,11 +111,6 @@ export const myJobsMessages = defineMessages({
     defaultMessage: "You haven't started any jobs yet.",
     id: "8Wy5rIDIWg",
     description: "Empty state on the Created by me tab",
-  },
-  emptyFiltered: {
-    defaultMessage: "No jobs match your search or filter.",
-    id: "ZkMfQ/KVc2",
-    description: "Empty state on a My Jobs tab when search or filters hide every job",
   },
   loadingAria: {
     defaultMessage: "Loading jobs",

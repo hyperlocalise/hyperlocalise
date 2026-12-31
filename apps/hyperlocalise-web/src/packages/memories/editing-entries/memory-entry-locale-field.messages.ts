@@ -16,8 +16,8 @@ import { defineMessages } from "react-intl";
 
 export const memoryEntryLocaleFieldMessages = defineMessages({
   useCustomLocale: {
-    defaultMessage: "Use a custom locale",
-    id: "9p6Zd7Fce0",
+    defaultMessage: "Use a custom language",
+    id: "7N+AJxsCya",
     description: "Button that reveals a custom BCP-47 locale input",
   },
   customLocalePlaceholder: {
@@ -26,13 +26,13 @@ export const memoryEntryLocaleFieldMessages = defineMessages({
     description: "Placeholder for a custom BCP-47 locale tag",
   },
   applyCustomLocale: {
-    defaultMessage: "Use locale",
-    id: "it5/fNQT1d",
+    defaultMessage: "Use language",
+    id: "J1mH2Y7VLe",
     description: "Button that applies a custom BCP-47 locale",
   },
   invalidCustomLocale: {
-    defaultMessage: "Enter a valid BCP-47 locale (e.g. fr-FR, zh-Hant-TW).",
-    id: "cn9H9r7cR1",
+    defaultMessage: "Enter a valid language code (e.g. fr-FR, zh-Hant-TW).",
+    id: "eAXFpRGfzi",
     description: "Validation error for an invalid custom translation memory locale",
   },
 });

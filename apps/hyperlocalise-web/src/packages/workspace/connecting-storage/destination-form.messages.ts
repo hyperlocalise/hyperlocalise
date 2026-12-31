@@ -86,8 +86,8 @@ export const cdnDestinationFormMessages = defineMessages({
     description: "Label for the public address that serves the bucket",
   },
   publicBaseUrlHelp: {
-    defaultMessage: "Apps download the manifest and locale files from this HTTPS address.",
-    id: "zSWYLZaO2E",
+    defaultMessage: "Apps download the manifest and language files from this HTTPS address.",
+    id: "st7Z9ocENc",
     description: "Help under the public base URL field",
   },
   advanced: {
@@ -99,11 +99,6 @@ export const cdnDestinationFormMessages = defineMessages({
     defaultMessage: "S3 endpoint URL",
     id: "SkmVVwmtp4",
     description: "Label for the custom S3 API endpoint",
-  },
-  endpointOptionalLabel: {
-    defaultMessage: "S3 endpoint URL (optional)",
-    id: "h/YKWDGoKl",
-    description: "Label for the custom S3 API endpoint when it can be left empty",
   },
   pathStyleLabel: {
     defaultMessage: "Use path-style URLs",
@@ -147,8 +142,8 @@ export const cdnDestinationFormMessages = defineMessages({
     description: "Button that masks what was typed in a secret field",
   },
   addSessionToken: {
-    defaultMessage: "Add session token (optional)",
-    id: "3IM4NsgCUz",
+    defaultMessage: "Add a session token",
+    id: "HGb8EczHes",
     description: "Opens the session token field for temporary credentials",
   },
   sessionTokenLabel: {

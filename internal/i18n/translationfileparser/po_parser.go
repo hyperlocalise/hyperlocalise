@@ -127,7 +127,7 @@ type poHeaderMeta struct {
 }
 
 func (m *poHeaderMeta) read(header string) {
-	for _, line := range strings.Split(header, "\n") {
+	for line := range strings.SplitSeq(header, "\n") {
 		trim := strings.TrimSpace(line)
 		if rest, ok := strings.CutPrefix(trim, "Language:"); ok {
 			m.language = strings.TrimSpace(rest)
@@ -282,7 +282,7 @@ func poPluralForms(content []byte) (map[string]PluralForm, error) {
 		base := poMessageKey(entry.msgctxt, entry.msgid)
 		categories := poCategoriesForCatalog(meta.language, meta.pluralForms, len(entry.forms))
 		count := poPluralSlotCount(len(entry.forms), categories)
-		for i := 0; i < count; i++ {
+		for i := range count {
 			category := poCategoryAt(categories, i)
 			if !isPluralCategory(category) {
 				continue
@@ -467,7 +467,7 @@ func addPOCatalogEntry(out map[string]string, contexts *map[string]string, entry
 	explicit := len(entry.forms)
 	categories := poCategoriesForCatalog(meta.language, meta.pluralForms, explicit)
 	count := poPluralSlotCount(explicit, categories)
-	for i := 0; i < count; i++ {
+	for i := range count {
 		category := poCategoryAt(categories, i)
 		form := ""
 		if i < len(entry.forms) {
@@ -548,7 +548,7 @@ func poPluralFormValue(msgid, msgidPlural, form, category string, strict bool) (
 }
 
 func parsePOFlags(rest string) (flags []string, fuzzy bool) {
-	for _, part := range strings.Split(rest, ",") {
+	for part := range strings.SplitSeq(rest, ",") {
 		flag := strings.TrimSpace(part)
 		if flag == "" {
 			continue
@@ -743,11 +743,8 @@ func inspectPOEntry(lines []poRawLine, startLine int, state *poWalkState) (poBui
 }
 
 func poPluralHasCategoryKeys(values map[string]string, base string, categories []string, explicit int) bool {
-	count := explicit
-	if len(categories) > count {
-		count = len(categories)
-	}
-	for i := 0; i < count; i++ {
+	count := max(len(categories), explicit)
+	for i := range count {
 		if _, ok := values[poPluralFormKey(base, poCategoryAt(categories, i))]; ok {
 			return true
 		}

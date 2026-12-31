@@ -15,6 +15,25 @@
 import { defineMessages } from "react-intl";
 
 export const integrationsPageContentMessages = defineMessages({
+  tmsLinkClosed: {
+    defaultMessage:
+      "That page belongs to a translation management system. Connecting one is not turned on for this workspace.",
+    id: "hAst6HqVnq",
+    description:
+      "Shown on the Integrations page to people who followed a link to a project, glossary or memory of a translation management system that the workspace can't use",
+  },
+  tmsRequestSubject: {
+    defaultMessage: "Connect {tms} to {workspace}",
+    id: "qCZLsuhg7y",
+    description: "Subject of the email that asks us to connect a translation management system",
+  },
+  tmsRequestBody: {
+    defaultMessage:
+      "Hi Hyperlocalise, we use {tms}. Please turn on its connection for our workspace, {workspace}.",
+    id: "bFRs2HY+T+",
+    description:
+      "Draft of the email that asks us to connect a translation management system, such as Crowdin",
+  },
   tmsCategory: {
     defaultMessage: "Translation Management System",
     id: "AvXpNmaez+",
@@ -67,8 +86,8 @@ export const integrationsPageContentMessages = defineMessages({
   },
   hyperSeoDetail: {
     defaultMessage:
-      "Keyword research, rankings, technical SEO, content optimization, and locale-aware audits built into Hyperlocalise.",
-    id: "1VHN7KiWQG",
+      "Keyword research, rankings, technical SEO, content optimization, and language-aware audits built into Hyperlocalise.",
+    id: "BvCQ5KGuDD",
     description: "Built-in SEO product description on the integrations page",
   },
   tmsNativeName: {
@@ -78,8 +97,8 @@ export const integrationsPageContentMessages = defineMessages({
   },
   tmsNativeDetail: {
     defaultMessage:
-      "Manage translations, jobs, and memories in Hyperlocalise without an external TMS.",
-    id: "M+1IVHnYL6",
+      "Manage translations, jobs, and translation memories in Hyperlocalise without an external TMS.",
+    id: "j903ZD4LLL",
     description: "Built-in translation workspace description on the integrations page",
   },
   tmsCrowdinName: {
@@ -125,8 +144,8 @@ export const integrationsPageContentMessages = defineMessages({
     description: "Contentful CMS integration name on the integrations page",
   },
   contentfulDetail: {
-    defaultMessage: "CMS connector for agentic article translation and draft writeback.",
-    id: "YrDOYyksrv",
+    defaultMessage: "CMS connector for agentic article translation that pushes drafts back.",
+    id: "bOdLubLu5m",
     description: "Contentful CMS integration description on the integrations page",
   },
   disconnect: {

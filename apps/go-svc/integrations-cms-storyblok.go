@@ -458,8 +458,7 @@ func (api *pipesAPI) checkStoryblokToken(ctx context.Context, token, region, spa
 func (api *pipesAPI) discoverStoryblok(ctx context.Context, token, region, spaceID string) (storyblokDiscovery, error) {
 	client := storyblokClient{api: api, token: token, baseURL: storyblokRegionBaseURLs[region]}
 	discovery, err := client.discover(ctx, spaceID)
-	var failure *cmsRequestError
-	if errors.As(err, &failure) {
+	if failure, ok := errors.AsType[*cmsRequestError](err); ok {
 		switch failure.status {
 		case http.StatusUnauthorized:
 			err = &cmsRequestError{status: failure.status, message: storyblokInvalidTokenMessage}

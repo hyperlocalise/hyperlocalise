@@ -13,9 +13,8 @@
  * Version 2.0 or later.
  */
 import type { ReactNode } from "react";
-import { CaretRightIcon } from "@phosphor-icons/react";
-import { useIntl } from "react-intl";
 
+import { NextIcon } from "@/components/ui/app-icons";
 import {
   Item,
   ItemActions,
@@ -25,9 +24,11 @@ import {
   ItemTitle,
 } from "@/components/ui/item";
 import { Rows } from "@/components/ui/layout/rows";
+import { Text } from "@/components/ui/typography";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 
 import type { OverviewLinkRenderer } from "../overview-links";
+import { RelativeTime } from "@/components/ui/relative-time";
 
 export function OverviewListRow({
   title,
@@ -43,7 +44,7 @@ export function OverviewListRow({
 }: {
   title: string;
   description: string;
-  secondary?: string;
+  secondary?: ReactNode;
   avatar?: ReactNode;
   badge: ReactNode;
   timestamp?: string | null;
@@ -52,8 +53,6 @@ export function OverviewListRow({
   onClick?: () => void;
   renderLink: OverviewLinkRenderer;
 }) {
-  const intl = useIntl();
-  const date = timestamp ? new Date(timestamp) : null;
   const item = (
     <Item size="xs">
       {avatar ? <ItemMedia>{avatar}</ItemMedia> : null}
@@ -67,32 +66,15 @@ export function OverviewListRow({
       </ItemContent>
       <Rows spacing="0.5u" alignX="end">
         {badge}
-        {date && !Number.isNaN(date.getTime()) ? (
-          <Tooltip>
-            <TooltipTrigger
-              render={
-                <time
-                  dateTime={timestamp ?? undefined}
-                  className="max-w-28 text-end text-xs leading-tight text-muted-foreground"
-                />
-              }
-            >
-              {intl.formatDate(date, {
-                month: "short",
-                day: "numeric",
-                hour: "numeric",
-                minute: "2-digit",
-              })}
-            </TooltipTrigger>
-            <TooltipContent>
-              {intl.formatDate(date, { dateStyle: "medium", timeStyle: "short" })}
-            </TooltipContent>
-          </Tooltip>
+        {timestamp ? (
+          <Text tagName="span" size="xsmall" tone="subtle">
+            <RelativeTime value={timestamp} />
+          </Text>
         ) : null}
       </Rows>
       {href ? (
         <ItemActions>
-          <CaretRightIcon className="size-4 text-subtle-foreground rtl:rotate-180" aria-hidden />
+          <NextIcon className="size-4 text-subtle-foreground" aria-hidden />
         </ItemActions>
       ) : null}
     </Item>

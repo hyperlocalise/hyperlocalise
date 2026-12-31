@@ -186,7 +186,7 @@ func TestReportingCostEstimateNamesPostEditPricing(t *testing.T) {
 	f := seedReportingMoney(t)
 	f.card("Standard", "2026-03-01T00:00:00Z", line("fr-FR", "0.1", "word", `{"new": 100}`))
 	f.exec(`update reporting_rates set pricing = 'post_edit' where organization_id = $1 and name = 'Standard'`, f.scope.OrganizationID)
-	f.budget(f.scope.ProjectID, "1000", some("Standard"))
+	f.budget(f.scope.ProjectID, "1000", new("Standard"))
 	job := f.job("job_post_edit_est", f.scope.ProjectID, "running", true, "")
 	mustReportingSummary(t, f.scope, []reportingSummaryRow{
 		{jobID: job, targetLocale: "fr-FR", bucket: "new", day: "2026-06-01", arrived: 100},
@@ -218,9 +218,9 @@ func TestReportingEstimateUsesTheTasksCardThenTheBudgetsThenTheChosen(t *testing
 	require.Equal(t, []any{}, none[0].(map[string]any)["pricedBy"])
 	require.Nil(t, none[0].(map[string]any)["rateCardName"])
 
-	f.budget(f.scope.ProjectID, "100", some("Per character"))
+	f.budget(f.scope.ProjectID, "100", new("Per character"))
 	require.Equal(t, "1.00000000", cost("&rateCard=Per%20word"))
-	f.taskRate(first, "translation", some("Per word"), "2026-06-15T00:00:00Z", nil, nil)
+	f.taskRate(first, "translation", new("Per word"), "2026-06-15T00:00:00Z", nil, nil)
 	mixed := estimate(t, f.scope, "jobIds="+first+","+second+"&rateCard=Per%20word")
 	var seen [][]any
 	for _, row := range mixed["rows"].([]any) {
@@ -265,7 +265,7 @@ func TestReportingEstimatePricesATaskByItsOwnCardAsItWasWhenPriced(t *testing.T)
 	f := seedReportingMoney(t)
 	f.card("Standard", "2026-03-01T00:00:00Z", line("fr-FR", "0.10"), line("ja-JP", "0.20"))
 	f.card("Agency", "2026-03-01T00:00:00Z", line("fr-FR", "0.05"), line("de-DE", "0.07"))
-	f.budget(f.scope.ProjectID, "100", some("Agency"))
+	f.budget(f.scope.ProjectID, "100", new("Agency"))
 	priced := f.job("job_priced", f.scope.ProjectID, "running", false, "")
 	other := f.job("job_other", f.scope.ProjectID, "running", false, "")
 	for _, job := range []string{priced, other} {
@@ -274,7 +274,7 @@ func TestReportingEstimatePricesATaskByItsOwnCardAsItWasWhenPriced(t *testing.T)
 		}
 	}
 	// Priced at the very moment the card's last line was saved.
-	f.taskRate(priced, "translation", some("Standard"), "2026-03-01T00:00:00Z", nil, nil)
+	f.taskRate(priced, "translation", new("Standard"), "2026-03-01T00:00:00Z", nil, nil)
 	// The card changes after the task was priced: the task keeps the earlier prices.
 	f.card("Standard", "2026-04-01T00:00:00Z", line("fr-FR", "0.30"), line("de-DE", "0.40"))
 	f.retire("Standard", "ja-JP", "translation", "2026-04-01T00:00:00Z")
@@ -312,8 +312,8 @@ func TestReportingEstimatePricesHourlyLinesFromTheTasksEstimateAndAddsFixedFees(
 		{jobID: unestimated, targetLocale: "fr-FR", day: "2026-06-01", arrived: 5},
 		{jobID: fixed, targetLocale: "fr-FR", day: "2026-06-01", arrived: 7},
 	})
-	f.taskRate(hourly, "translation", nil, "", some(90), nil)
-	f.taskRate(fixed, "translation", nil, "", nil, some("250"))
+	f.taskRate(hourly, "translation", nil, "", new(90), nil)
+	f.taskRate(fixed, "translation", nil, "", nil, new("250"))
 	e := estimate(t, f.scope, "jobIds="+hourly+","+fixed+"&rateCard=Hourly")
 	// An hour and a half at $60, shared by the task's two languages.
 	var rated [][]any
@@ -343,7 +343,7 @@ func TestReportingEstimatePricesHourlyLinesFromTheTasksEstimateAndAddsFixedFees(
 func TestReportingStillToComeAndBudgets(t *testing.T) {
 	f := seedReportingMoney(t)
 	f.card("Standard", "2026-03-01T00:00:00Z", line("fr-FR", "1"))
-	f.budget(f.scope.ProjectID, "100", some("Standard"))
+	f.budget(f.scope.ProjectID, "100", new("Standard"))
 	assigned := f.job("job_assigned", f.scope.ProjectID, "running", true, "")
 	automatic := f.job("job_automatic", f.scope.ProjectID, "running", false, "")
 	finished := f.job("job_finished", f.scope.ProjectID, "succeeded", true, "")
@@ -358,10 +358,10 @@ func TestReportingStillToComeAndBudgets(t *testing.T) {
 	})
 	// Spent: people's work and billed AI in the project, on its tasks or not. An expense row (the
 	// old API's) is left out.
-	f.cost(f.scope.ProjectID, nil, "human", some("73"), "2026-06-05T00:00:00Z", false, "")
-	f.cost(f.scope.ProjectID, nil, "expense", some("5"), "2026-06-05T00:00:00Z", false, "")
-	f.cost(f.scope.ProjectID, nil, "human", some("1000"), "2026-06-05T00:00:00Z", true, "")
-	f.cost(f.scope.ProjectID, nil, "ai", some("1000"), "2026-06-05T00:00:00Z", false, "")
+	f.cost(f.scope.ProjectID, nil, "human", new("73"), "2026-06-05T00:00:00Z", false, "")
+	f.cost(f.scope.ProjectID, nil, "expense", new("5"), "2026-06-05T00:00:00Z", false, "")
+	f.cost(f.scope.ProjectID, nil, "human", new("1000"), "2026-06-05T00:00:00Z", true, "")
+	f.cost(f.scope.ProjectID, nil, "ai", new("1000"), "2026-06-05T00:00:00Z", false, "")
 	f.exec(`insert into usage_events (organization_id, feature_id, status, operation_key, source, credential_source, amount_usd, job_id, dimensions) values
         ($1, 'ai_tokens', 'tracking_succeeded', 'test:' || gen_random_uuid(), 'translation_job_complete', 'gateway', 2.5, $2, '{}'),
         ($1, 'ai_tokens', 'tracking_succeeded', 'test:' || gen_random_uuid(), 'content_editor_ai_suggestion', 'gateway', 1, null, $3::jsonb)`,
@@ -397,8 +397,8 @@ func TestReportingStillToComeInDetail(t *testing.T) {
 	f := seedReportingMoney(t)
 	hourlyProject := mustReportingNamedProject(t, f.scope, "rp_hourly", "Hourly work")
 	f.card("Mixed", "2026-03-01T00:00:00Z", line("fr-FR", "1"), line("de-DE", "60", "hour"))
-	f.budget(f.scope.ProjectID, "1000", some("Mixed"))
-	f.budget(hourlyProject, "1000", some("Mixed"))
+	f.budget(f.scope.ProjectID, "1000", new("Mixed"))
+	f.budget(hourlyProject, "1000", new("Mixed"))
 	unfinished := func(jobID, projectID, locale string, payable bool) reportingSummaryRow {
 		return reportingSummaryRow{jobID: jobID, projectID: projectID, targetLocale: locale, payable: payable, day: "2026-06-01", arrived: 10, arrivedStrings: 2, arrivedDone: 4}
 	}
@@ -412,10 +412,10 @@ func TestReportingStillToComeInDetail(t *testing.T) {
 		unfinished(queued, "", "fr-FR", false), unfinished(reviewing, "", "fr-FR", true), unfinished("", "", "fr-FR", true),
 		unfinished(estimated, hourlyProject, "de-DE", false), unfinished(unestimated, hourlyProject, "de-DE", false),
 	})
-	f.taskRate(estimated, "translation", nil, "", some(120), nil)
-	f.taskRate(feeTask, "translation", nil, "", nil, some("50"))
-	charged := f.taskRate(chargedTask, "translation", nil, "", nil, some("70"))
-	f.cost(hourlyProject, &chargedTask, "human", some("70"), "2026-06-05T00:00:00Z", false, "task-override:"+charged)
+	f.taskRate(estimated, "translation", nil, "", new(120), nil)
+	f.taskRate(feeTask, "translation", nil, "", nil, new("50"))
+	charged := f.taskRate(chargedTask, "translation", nil, "", nil, new("70"))
+	f.cost(hourlyProject, &chargedTask, "human", new("70"), "2026-06-05T00:00:00Z", false, "task-override:"+charged)
 	f.exec(`insert into reporting_time_entries (organization_id, project_id, job_id, contributor_id, step, target_locale, work_date, minutes)
         values ($1, $2, $3, $4, 'translation', 'de-DE', '2026-06-01', 30)`, f.scope.OrganizationID, hourlyProject, estimated, f.scope.UserID)
 	budgets := reportingReadJSON(t, f.scope, "admin", "/reports/budgets")["budgets"].([]any)
@@ -449,8 +449,8 @@ func TestReportingEstimateFiltersKeepEachLanguagesShareAndLeaveFixedFeesOut(t *t
 		{jobID: fee, targetLocale: "fr-FR", day: "2026-06-01", arrived: 7},
 		{jobID: unestimated, targetLocale: "ja-JP", day: "2026-06-01", arrived: 3, uncounted: 2},
 	})
-	f.taskRate(estimated, "translation", nil, "", some(90), nil)
-	f.taskRate(fee, "translation", nil, "", nil, some("300"))
+	f.taskRate(estimated, "translation", nil, "", new(90), nil)
+	f.taskRate(fee, "translation", nil, "", nil, new("300"))
 	jobs := "jobIds=" + estimated + "," + unestimated + "," + fee + "&rateCard=Hourly"
 	french := estimate(t, f.scope, jobs+"&targetLocale=fr-FR&step=translation")
 	var hourlyRow map[string]any
@@ -503,7 +503,7 @@ func TestReportingEstimatePricesUncountedAndUnavailableWork(t *testing.T) {
 
 	// Work whose match band could not be worked out is priced as new, and says the quote is not exact.
 	f.card("Standard", "2026-03-01T00:00:00Z", line("fr-FR", "1", "word", `{"new": 50}`))
-	f.budget(f.scope.ProjectID, "100", some("Standard"))
+	f.budget(f.scope.ProjectID, "100", new("Standard"))
 	task := f.job("job_unavailable", f.scope.ProjectID, "running", true, "")
 	mustReportingSummary(t, f.scope, []reportingSummaryRow{
 		{jobID: task, targetLocale: "fr-FR", day: "2026-06-01", arrived: 10},
@@ -522,8 +522,8 @@ func TestReportingStillToComeIsIncompleteOnlyForUncountedStringsThatMustStillBeO
 	f := seedReportingMoney(t)
 	other := mustReportingNamedProject(t, f.scope, "rp_other", "Other")
 	f.card("Standard", "2026-03-01T00:00:00Z", line("fr-FR", "1"))
-	f.budget(f.scope.ProjectID, "100", some("Standard"))
-	f.budget(other, "100", some("Standard"))
+	f.budget(f.scope.ProjectID, "100", new("Standard"))
+	f.budget(other, "100", new("Standard"))
 	done := f.job("job_done", f.scope.ProjectID, "running", true, "")
 	open := f.job("job_open", other, "running", true, "")
 	mustReportingSummary(t, f.scope, []reportingSummaryRow{
@@ -541,12 +541,12 @@ func TestReportingCostsSumWhatWasSpentByProjectWithThePreviousPeriod(t *testing.
 	f := seedReportingMoney(t)
 	other := mustReportingNamedProject(t, f.scope, "rp_help", "Help centre")
 	job := f.job("job_costs", f.scope.ProjectID, "running", false, "")
-	f.cost(f.scope.ProjectID, nil, "human", some("10.5"), "2026-06-10T12:00:00Z", false, "")
+	f.cost(f.scope.ProjectID, nil, "human", new("10.5"), "2026-06-10T12:00:00Z", false, "")
 	f.cost(f.scope.ProjectID, nil, "human", nil, "2026-06-10T12:00:00Z", false, "")
 	// Expense rows, which the old API wrote, are left out.
-	f.cost(f.scope.ProjectID, nil, "expense", some("3"), "2026-06-11T12:00:00Z", false, "")
-	f.cost(other, nil, "expense", some("4"), "2026-06-12T12:00:00Z", false, "")
-	f.cost(f.scope.ProjectID, nil, "human", some("8"), "2026-06-03T12:00:00Z", false, "")
+	f.cost(f.scope.ProjectID, nil, "expense", new("3"), "2026-06-11T12:00:00Z", false, "")
+	f.cost(other, nil, "expense", new("4"), "2026-06-12T12:00:00Z", false, "")
+	f.cost(f.scope.ProjectID, nil, "human", new("8"), "2026-06-03T12:00:00Z", false, "")
 	var tmsRun string
 	require.NoError(t, f.scope.Pool.QueryRow(t.Context(), `insert into agent_runs (organization_id, provider_kind, external_job_id, kind, hyperlocalise_job_id)
         values ($1, 'crowdin', '42', 'translate', $2) returning id`, f.scope.OrganizationID, job).Scan(&tmsRun))
@@ -572,10 +572,10 @@ func TestReportingCostsSumWhatWasSpentByProjectWithThePreviousPeriod(t *testing.
 		f.exec(`insert into usage_events (organization_id, feature_id, status, operation_key, source, dimensions, job_id, created_at)
             values ($1, 'agent_runs', 'tracking_succeeded', $2, $3, $4::jsonb, $5, '2026-06-12T12:00:00Z')`, f.scope.OrganizationID, key, source, dimensions, jobID)
 	}
-	billed(some("1.25"), "gateway", "2026-06-10T12:00:00Z", &job)
+	billed(new("1.25"), "gateway", "2026-06-10T12:00:00Z", &job)
 	billed(nil, "gateway", "2026-06-11T12:00:00Z", &job)
 	// On the workspace's own provider key: nothing billed through us.
-	billed(some("0"), "byok", "2026-06-11T12:00:00Z", &job)
+	billed(new("0"), "byok", "2026-06-11T12:00:00Z", &job)
 	// A connected TMS run on the task: on the task, through the run.
 	run(tmsKey, "agent_run_create", "{}", nil)
 	charge("0.2", "2026-06-12T12:00:00Z", tmsKey, "{}")
@@ -713,7 +713,7 @@ func TestReportingRateCardsListEveryCardWithItsLines(t *testing.T) {
 func TestReportingBudgetForecastsUnfinishedPerCharacterWork(t *testing.T) {
 	f := seedReportingMoney(t)
 	f.card("Per character", "2026-03-01T00:00:00Z", line("ja-JP", "0.05", "character"))
-	f.budget(f.scope.ProjectID, "1000", some("Per character"))
+	f.budget(f.scope.ProjectID, "1000", new("Per character"))
 	job := f.job("job_chars", f.scope.ProjectID, "running", false, "")
 	mustReportingSummary(t, f.scope, []reportingSummaryRow{
 		{jobID: job, targetLocale: "ja-JP", payable: true, day: "2026-06-01", arrived: 2, arrivedStrings: 1, arrivedCharacters: 10, arrivedCharactersWithSpaces: 11},

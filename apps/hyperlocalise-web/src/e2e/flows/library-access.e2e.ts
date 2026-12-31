@@ -13,6 +13,7 @@
 import { glossaryConceptEditorMessages } from "@/packages/glossaries/editing-concepts/glossary-concept-editor.messages";
 import { glossaryActivityFeedMessages } from "@/packages/glossaries/tracking-glossary-changes/glossary-activity-feed.messages";
 import { exportGlossaryDialogMessages } from "@/packages/glossaries/exchanging-terms/export-glossary-dialog.messages";
+import { lockedMessages } from "@/components/ui/locked.messages";
 import { glossaryHeaderMessages } from "@/packages/glossaries/editing-glossaries/glossary-header.messages";
 import { randomUUID } from "node:crypto";
 
@@ -69,7 +70,7 @@ import {
 } from "../helpers/library-fixture";
 import { readPlaywrightDownload } from "../helpers/project-files";
 import { chooseExportFormat } from "../helpers/glossary-interchange-fixture";
-import { uiText } from "../helpers/ui-text";
+import { uiPattern, uiText } from "../helpers/ui-text";
 
 const TEST_TIMEOUT_MS = 240_000;
 const GLOSSARY_TERM = "tableau de bord confidentiel";
@@ -514,7 +515,7 @@ describe("glossary write permissions and protected downloads", () => {
       await openPage(reader.page, glossaryPath(world.slug, world.glossary.id), "page-glossary");
       await reader.page
         .getByTestId("page-glossary")
-        .getByText(uiText(glossaryHeaderMessages.viewOnlyTitle), { exact: true })
+        .getByText(uiText(lockedMessages.viewOnlyTitle), { exact: true })
         .waitFor({ state: "visible", timeout: 30_000 });
       // The description shares a line with the bold title, so match it as part of that line.
       await reader.page
@@ -541,7 +542,7 @@ describe("glossary write permissions and protected downloads", () => {
         .getByRole("link", { name: world.project.projectName, exact: true })
         .waitFor({ state: "visible", timeout: 30_000 });
       await glossaryPage
-        .getByText(uiText(glossaryHeaderMessages.viewOnlyTitle), { exact: true })
+        .getByText(uiText(lockedMessages.viewOnlyTitle), { exact: true })
         .waitFor({ state: "visible" });
       await waitForSettledPage(page);
       const absent = [
@@ -556,7 +557,7 @@ describe("glossary write permissions and protected downloads", () => {
         // Assignment
         page.getByRole("button", { name: uiText(projectsMessages.manage) }),
         // Bulk selection
-        page.getByRole("checkbox", { name: uiText(tableMessages.selectAllOnPage) }),
+        page.getByRole("checkbox", { name: uiText(tableMessages.selectAllShown) }),
         page.getByRole("checkbox", {
           name: uiText(tableMessages.selectConcept, { term: world.secrets.source }),
         }),
@@ -588,10 +589,11 @@ describe("glossary write permissions and protected downloads", () => {
         .waitFor({ state: "visible", timeout: 60_000 });
       await waitForSettledPage(page);
       for (const name of [
-        glossaryConceptEditorMessages.saveChanges,
-        glossaryConceptEditorMessages.deleteConcept,
+        uiText(glossaryConceptEditorMessages.saveChanges),
+        // Holds the item that deletes the concept.
+        uiPattern(glossaryConceptEditorMessages.moreActions),
       ]) {
-        expect(await page.getByRole("button", { name: uiText(name), exact: true }).count()).toBe(0);
+        expect(await page.getByRole("button", { name }).count()).toBe(0);
       }
       for (const box of await page.locator("textarea").all()) {
         expect(await box.isEditable()).toBe(false);

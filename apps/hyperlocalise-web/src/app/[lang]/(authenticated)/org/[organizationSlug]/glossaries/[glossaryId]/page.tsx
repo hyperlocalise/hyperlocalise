@@ -10,10 +10,10 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
-import { hasCapability } from "@/api/auth/policy";
 import { decodeGlossaryRouteId } from "@/lib/glossary/glossary-detail-id";
 import { requireAppAuthContext } from "@/lib/workos/app-auth";
 import { generateAuthenticatedPageMetadata } from "@/lib/seo/authenticated-page-metadata";
+import { pageAccess } from "../../_components/page-access";
 import { GlossaryDetailPage as GlossaryDetailPageView } from "./_components/glossary-detail-page";
 
 export async function generateMetadata({ params }: { params: Promise<{ lang: string }> }) {
@@ -40,7 +40,7 @@ async function GlossaryDetailPageLoader({
     <GlossaryDetailPageView
       organizationSlug={organizationSlug}
       glossaryId={decodeGlossaryRouteId(glossaryId)}
-      canManageGlossaries={hasCapability(auth.membership.role, "glossaries:write")}
+      {...pageAccess.glossary(auth.membership.role)}
     />
   );
 }

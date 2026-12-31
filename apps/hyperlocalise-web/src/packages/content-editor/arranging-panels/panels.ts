@@ -14,6 +14,7 @@ import {
   EyeIcon,
   KeyboardIcon,
   ListBulletsIcon,
+  PaperclipIcon,
   PencilSimpleIcon,
   RowsIcon,
   TagIcon,
@@ -34,6 +35,8 @@ import {
 } from "@/components/ui/app-icons";
 import type { MessageDescriptor } from "react-intl";
 
+import { UnicornIcon } from "@/components/unicorn-icon/unicorn-icon";
+
 import type { ContentEditorFileViewFamily } from "@/packages/content-editor/showing-files/file-family";
 import type { ContentEditorDetailsSectionId } from "@/packages/content-editor/describing-keys/details-sections-store";
 import { contentEditorViewTitleMessages as titles } from "./panels.messages";
@@ -41,11 +44,13 @@ import { contentEditorViewTitleMessages as titles } from "./panels.messages";
 /** Every panel the content editor can show. Details tool ids match the Details section ids. */
 export type ContentEditorViewId =
   | "files"
+  | "reference-files"
   | "strings"
   | "segment"
   | "grid"
   | "multilingual"
   | "file-preview"
+  | "how-translated"
   | "qa"
   | "comments"
   | "queries"
@@ -75,10 +80,17 @@ export type ContentEditorViewAvailabilityContext = {
    */
   hasQueries?: boolean;
   /**
+   * Whether we know how the project's translations were made, which a connected TMS doesn't tell.
+   * Unset where the caller can't tell, which keeps the How it was translated panel available.
+   */
+  knowsHowTranslated?: boolean;
+  /**
    * What the project's plan has to read beside a translation: its guidelines, or the style guide
    * alone. Unset where the caller can't tell, which keeps the Guideline panel available.
    */
   guidance?: "guideline" | "style-guide" | "none";
+  /** Whether the editor was opened from a job that has files to read, such as a brief. */
+  hasReferenceFiles?: boolean;
 };
 
 export type ContentEditorViewDefinition = {
@@ -108,6 +120,16 @@ export const CONTENT_EDITOR_VIEWS = [
     kind: "tool",
     availableFor: always,
     singleton: true,
+    defaultSlot: "left",
+  },
+  {
+    id: "reference-files",
+    title: titles.referenceFiles,
+    icon: PaperclipIcon,
+    kind: "tool",
+    availableFor: ({ hasReferenceFiles }) => hasReferenceFiles === true,
+    singleton: true,
+    // The panels on the right follow the open string; these files are about the whole job.
     defaultSlot: "left",
   },
   {
@@ -161,6 +183,15 @@ export const CONTENT_EDITOR_VIEWS = [
     icon: TranslationMemoriesIcon,
     kind: "tool",
     availableFor: always,
+    singleton: true,
+    defaultSlot: "right",
+  },
+  {
+    id: "how-translated",
+    title: titles.howTranslated,
+    icon: UnicornIcon,
+    kind: "tool",
+    availableFor: (context) => hasEditableText(context) && context.knowsHowTranslated !== false,
     singleton: true,
     defaultSlot: "right",
   },

@@ -12,9 +12,10 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { LoadingRows } from "@/components/ui/loading-shapes";
 import { PageHeader } from "@/components/ui/page-header";
 import { Section } from "@/components/ui/section";
-import { List, ListItem } from "@/components/ui/list";
+import { SortableArrows, SortableHandle, SortableList } from "@/components/ui/sortable-list";
 import { useDoneMark } from "@/components/ui/done-mark";
 import { doneMarkMessages } from "@/components/ui/done-mark.messages";
 import { useFailureNotice } from "@/components/ui/failure-notice";
@@ -23,17 +24,16 @@ import { LoadError } from "@/components/ui/load-error";
 import { DeleteDialog } from "@/components/ui/delete-dialog";
 import { createElement, useMemo, useState, type ComponentProps, type ReactNode } from "react";
 import {
-  CaretDownIcon,
-  CaretUpIcon,
   EyeIcon,
   EyeSlashIcon,
   PencilSimpleIcon,
   PlusIcon,
   TrashIcon,
 } from "@phosphor-icons/react";
-import { FormattedMessage, useIntl } from "react-intl";
+import { FormattedMessage, useIntl, type MessageDescriptor } from "react-intl";
 
 import { useAction } from "@/hooks/use-action";
+import { useChangesInTurn } from "@/hooks/use-changes-in-turn";
 import { useRemovedRow } from "@/hooks/use-removed-row";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -47,13 +47,13 @@ import {
   isIssueSheetProtectedColumnKey,
 } from "@/lib/projects/issue-sheet/issue-sheet-column-guards";
 import {
-  ISSUE_SHEET_SYSTEM_FIELD_DEFINITIONS,
+  ISSUE_SHEET_SYSTEM_FIELDS,
   type IssueSheetColumn,
 } from "@/packages/queries/answering-queries/issue-sheet-column-types";
 import { EditColumnDialog } from "@/packages/queries/customizing-columns/edit-column-dialog";
 import { IssueColumnTypeIcon } from "@/packages/queries/customizing-columns/issue-column-type-icon";
 
-import { moveColumnIdInGroup } from "./column-order";
+import { orderInGroup } from "./column-order";
 import { projectIssueColumnsSettingsMessages as messages } from "./query-columns-panel.messages";
 
 type ColumnChange = Partial<Parameters<ComponentProps<typeof EditColumnDialog>["onSave"]>[0]> & {
@@ -68,6 +68,15 @@ export type CreateColumnDialogProps = {
   /** The new column shows in the list behind the dialog, before the dialog closes. */
   onCreated: (columnId: string) => Promise<void>;
 };
+
+const SYSTEM_FIELD_MESSAGES = {
+  title: messages.fieldTitle,
+  status: messages.fieldStatus,
+  issue_type: messages.fieldType,
+  target_locale: messages.fieldLanguage,
+  assignee: messages.fieldAssignee,
+  description: messages.fieldDescription,
+} satisfies Record<(typeof ISSUE_SHEET_SYSTEM_FIELDS)[number], MessageDescriptor>;
 
 const columnKey = (column: IssueSheetColumn) => column.id;
 
@@ -118,7 +127,16 @@ export function QueryColumnsPanel({
   const [editOpen, setEditOpen] = useState(false);
   const [deleteColumn, setDeleteColumn] = useState<IssueSheetColumn | null>(null);
 
-  const columns = useMemo(() => loadedColumns ?? [], [loadedColumns]);
+  const savedOrder = useMemo(() => (loadedColumns ?? []).map(columnKey), [loadedColumns]);
+  const order = useChangesInTurn(savedOrder, onReorderColumns);
+  // In the order that is being saved, until the page has it.
+  const columns = useMemo(
+    () =>
+      (loadedColumns ?? []).toSorted(
+        (a, b) => order.value.indexOf(a.id) - order.value.indexOf(b.id),
+      ),
+    [loadedColumns, order.value],
+  );
   const builtInColumns = useMemo(
     () => columns.filter((column) => isIssueSheetProtectedColumnKey(column.key)),
     [columns],
@@ -145,10 +163,11 @@ export function QueryColumnsPanel({
 
   const reorder = useAction({
     onStart: failure.clear,
-    run: ({ columnIds }: { columnId: string; columnIds: string[] }) => onReorderColumns(columnIds),
+    run: ({ groupIds }: { columnId: string; groupIds: string[] }) =>
+      order.change((columnIds) => orderInGroup(columnIds, groupIds)),
     onDone: async (_result, { columnId }) => {
+      done.show(intl.formatMessage(doneMarkMessages.moved), columnId);
       await onReload();
-      done.show(intl.formatMessage(doneMarkMessages.saved), columnId);
     },
     onFail: (_order, error) => failure.show(intl.formatMessage(messages.toastError), error),
   });
@@ -165,134 +184,117 @@ export function QueryColumnsPanel({
       removeFailure.show(intl.formatMessage(messages.deleteFailed), error),
   });
 
-  function moveColumn(column: IssueSheetColumn, group: IssueSheetColumn[], direction: -1 | 1) {
-    const next = moveColumnIdInGroup(
-      columns.map((entry) => entry.id),
-      group.map((entry) => entry.id),
-      column.id,
-      direction,
+  const isChanging = change.isPending || remove.isPending;
+  const isBusy = isChanging || reorder.isPending;
+
+  function renderColumns(group: IssueSheetColumn[]) {
+    return (
+      <SortableList
+        variant="divided"
+        disabled={isChanging}
+        items={group}
+        keyOf={columnKey}
+        nameOf={(column) => column.label}
+        isFixed={(column) => removedColumn.markAt(column.id) !== null}
+        onReorder={(next, moved) =>
+          reorder.start({ columnId: moved.id, groupIds: next.map(columnKey) })
+        }
+      >
+        {renderColumnRow}
+      </SortableList>
     );
-    if (!next) {
-      return;
-    }
-    reorder.start({ columnId: column.id, columnIds: next });
   }
 
-  const isBusy = change.isPending || reorder.isPending || remove.isPending;
-
-  function renderColumnRow(column: IssueSheetColumn, group: IssueSheetColumn[]) {
-    const groupIndex = group.findIndex((entry) => entry.id === column.id);
-    const canMoveUp = groupIndex > 0;
-    const canMoveDown = groupIndex >= 0 && groupIndex < group.length - 1;
+  function renderColumnRow(column: IssueSheetColumn) {
     const deletable = canDeleteIssueSheetColumn(column);
     const removedMark = removedColumn.markAt(column.id);
 
     return (
-      <ListItem key={column.id}>
-        <Box display="flex" alignY="center" spacing="1u" collapseBelow="small">
-          <Box display="flex" alignY="center" spacing="1u" minWidth="0" flexSize="grow">
-            {deletable ? (
-              <IssueColumnIconPicker
-                value={column.icon}
-                // A removed row keeps its icon, so the name stays where it was.
-                disabled={isBusy || removedMark !== null}
-                onChange={(icon) => change.start({ columnId: column.id, icon })}
-              />
-            ) : (
-              <IssueColumnIcon iconId={column.icon} className="text-muted-foreground" />
-            )}
-            <Row
-              spacing="1u"
-              alignY="center"
-              wrap="wrap"
-              constrainChildren={false}
-              width="auto"
-              minWidth="0"
-            >
-              <TypographyP
-                lineClamp={2}
-                breakBehavior="word"
-                size="small"
-                weight="medium"
-                tone="content"
-              >
-                {column.label}
-              </TypographyP>
-              <Badge variant="secondary">
-                <IssueColumnTypeIcon type={column.type} />
-                {columnTypeLabel(intl, column.type)}
-              </Badge>
-              {column.hidden ? (
-                <Badge variant="outline">
-                  <EyeSlashIcon />
-                  <FormattedMessage {...messages.hiddenBadge} />
-                </Badge>
-              ) : null}
-              {removedMark ?? done.markAt(column.id)}
-            </Row>
-          </Box>
-          {removedMark ? null : (
-            <Row spacing="0.5u" alignY="center" wrap="wrap" constrainChildren={false} width="auto">
-              <Button
-                type="button"
-                size="icon-sm"
-                variant="ghost"
-                disabled={isBusy || !canMoveUp}
-                aria-label={intl.formatMessage(messages.moveUp)}
-                onClick={() => moveColumn(column, group, -1)}
-              >
-                <CaretUpIcon />
-              </Button>
-              <Button
-                type="button"
-                size="icon-sm"
-                variant="ghost"
-                disabled={isBusy || !canMoveDown}
-                aria-label={intl.formatMessage(messages.moveDown)}
-                onClick={() => moveColumn(column, group, 1)}
-              >
-                <CaretDownIcon />
-              </Button>
-              <Button
-                type="button"
-                size="icon-sm"
-                variant="ghost"
-                disabled={isBusy}
-                aria-label={intl.formatMessage(column.hidden ? messages.show : messages.hide)}
-                onClick={() => change.start({ columnId: column.id, hidden: !column.hidden })}
-              >
-                {createElement(column.hidden ? EyeIcon : EyeSlashIcon, {})}
-              </Button>
-              <Button
-                type="button"
-                size="sm"
-                variant="ghost"
-                disabled={isBusy}
-                aria-label={intl.formatMessage(messages.editColumn, { column: column.label })}
-                onClick={() => {
-                  setEdited({ column, opened: (edited?.opened ?? 0) + 1 });
-                  setEditOpen(true);
-                }}
-              >
-                <PencilSimpleIcon data-icon="inline-start" />
-                <FormattedMessage {...messages.edit} />
-              </Button>
-              {deletable ? (
-                <Button
-                  type="button"
-                  size="icon-sm"
-                  variant="ghost"
-                  disabled={isBusy}
-                  aria-label={intl.formatMessage(messages.delete)}
-                  onClick={() => setDeleteColumn(column)}
-                >
-                  <TrashIcon />
-                </Button>
-              ) : null}
-            </Row>
+      <Box display="flex" alignY="center" spacing="1u" collapseBelow="small">
+        <Box display="flex" alignY="center" spacing="1u" minWidth="0" flexSize="grow">
+          <SortableHandle />
+          {deletable ? (
+            <IssueColumnIconPicker
+              value={column.icon}
+              // A removed row keeps its icon, so the name stays where it was.
+              disabled={isBusy || removedMark !== null}
+              onChange={(icon) => change.start({ columnId: column.id, icon })}
+            />
+          ) : (
+            <IssueColumnIcon iconId={column.icon} className="text-muted-foreground" />
           )}
+          <Row
+            spacing="1u"
+            alignY="center"
+            wrap="wrap"
+            constrainChildren={false}
+            width="auto"
+            minWidth="0"
+          >
+            <TypographyP
+              lineClamp={2}
+              breakBehavior="word"
+              size="small"
+              weight="medium"
+              tone="content"
+            >
+              {column.label}
+            </TypographyP>
+            <Badge variant="secondary">
+              <IssueColumnTypeIcon type={column.type} />
+              {columnTypeLabel(intl, column.type)}
+            </Badge>
+            {column.hidden ? (
+              <Badge variant="outline">
+                <EyeSlashIcon />
+                <FormattedMessage {...messages.hiddenBadge} />
+              </Badge>
+            ) : null}
+            {removedMark ?? done.markAt(column.id)}
+          </Row>
         </Box>
-      </ListItem>
+        {removedMark ? null : (
+          <Row spacing="0.5u" alignY="center" wrap="wrap" constrainChildren={false} width="auto">
+            <SortableArrows />
+            <Button
+              type="button"
+              size="icon-sm"
+              variant="ghost"
+              disabled={isBusy}
+              aria-label={intl.formatMessage(column.hidden ? messages.show : messages.hide)}
+              onClick={() => change.start({ columnId: column.id, hidden: !column.hidden })}
+            >
+              {createElement(column.hidden ? EyeIcon : EyeSlashIcon, {})}
+            </Button>
+            <Button
+              type="button"
+              size="sm"
+              variant="ghost"
+              disabled={isBusy}
+              aria-label={intl.formatMessage(messages.editColumn, { column: column.label })}
+              onClick={() => {
+                setEdited({ column, opened: (edited?.opened ?? 0) + 1 });
+                setEditOpen(true);
+              }}
+            >
+              <PencilSimpleIcon data-icon="inline-start" />
+              <FormattedMessage {...messages.edit} />
+            </Button>
+            {deletable ? (
+              <Button
+                type="button"
+                size="icon-sm"
+                variant="ghost"
+                disabled={isBusy}
+                aria-label={intl.formatMessage(messages.delete)}
+                onClick={() => setDeleteColumn(column)}
+              >
+                <TrashIcon />
+              </Button>
+            ) : null}
+          </Row>
+        )}
+      </Box>
     );
   }
 
@@ -313,9 +315,7 @@ export function QueryColumnsPanel({
       {failure.notice}
 
       {isLoading ? (
-        <TypographyP size="small" tone="subtle">
-          <FormattedMessage {...messages.loading} />
-        </TypographyP>
+        <LoadingRows label={<FormattedMessage {...messages.loading} />} rows={5} icon value flush />
       ) : null}
 
       {isError ? (
@@ -333,9 +333,9 @@ export function QueryColumnsPanel({
             description={<FormattedMessage {...messages.systemDescription} />}
           >
             <Row spacing="1u" wrap="wrap" constrainChildren={false} width="auto">
-              {ISSUE_SHEET_SYSTEM_FIELD_DEFINITIONS.map((field) => (
-                <Badge key={field.key} variant="outline">
-                  {field.label}
+              {ISSUE_SHEET_SYSTEM_FIELDS.map((field) => (
+                <Badge key={field} variant="outline">
+                  <FormattedMessage {...SYSTEM_FIELD_MESSAGES[field]} />
                 </Badge>
               ))}
             </Row>
@@ -343,9 +343,7 @@ export function QueryColumnsPanel({
 
           {builtInColumns.length > 0 ? (
             <Section title={<FormattedMessage {...messages.builtInTitle} />}>
-              <List variant="divided">
-                {builtInColumns.map((column) => renderColumnRow(column, builtInColumns))}
-              </List>
+              {renderColumns(builtInColumns)}
             </Section>
           ) : null}
 
@@ -355,9 +353,7 @@ export function QueryColumnsPanel({
                 <FormattedMessage {...messages.emptyCustom} />
               </TypographyP>
             ) : (
-              <List variant="divided">
-                {removedColumn.rows.map((column) => renderColumnRow(column, customColumns))}
-              </List>
+              renderColumns(removedColumn.rows)
             )}
           </Section>
         </>

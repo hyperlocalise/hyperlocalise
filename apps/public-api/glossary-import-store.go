@@ -8,6 +8,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"log/slog"
 	"os"
 	"strings"
 	"time"
@@ -16,6 +17,7 @@ import (
 	awsconfig "github.com/aws/aws-sdk-go-v2/config"
 	"github.com/aws/aws-sdk-go-v2/service/sqs"
 	"github.com/google/uuid"
+	"github.com/hyperlocalise/hyperlocalise/internal/interchangeruns"
 	"github.com/hyperlocalise/hyperlocalise/internal/objectstore"
 	"github.com/jackc/pgx/v5"
 )
@@ -181,16 +183,19 @@ func (s *postgresStore) queueGlossaryImport(ctx context.Context, actor principal
 	sum := sha256.Sum256(input.Body)
 	if _, err := s.pool.Exec(ctx, `INSERT INTO glossary_import_runs (
 			id, organization_id, glossary_id, created_by_user_id, operation, format, mode, status, options,
-			source_filename, source_sha256, source_object_location, source_object_key
-		) VALUES ($1, $2, $3, $4, 'import', $5, $6, 'queued', $7::jsonb, $8, $9, $10, $11)`,
+			source_filename, source_sha256, source_object_location, source_object_key, `+interchangeruns.QueuedColumns+`
+		) VALUES ($1, $2, $3, $4, 'import', $5, $6, 'queued', $7::jsonb, $8, $9, $10, $11, `+interchangeruns.QueuedValues+`)`,
 		runID, actor.OrganizationID, item.ID, actor.UserID, input.Format, input.Mode, string(options),
 		input.SourceFilename, hex.EncodeToString(sum[:]), location, key); err != nil {
 		return glossaryImportReport{}, fmt.Errorf("record glossary import: %w", err)
 	}
 	if err := s.glossaryImports.enqueue(ctx, runID); err != nil {
-		_, _ = s.pool.Exec(context.WithoutCancel(ctx), `UPDATE glossary_import_runs SET status = 'failed',
-			error_code = 'glossary_interchange_enqueue_failed', error_message = $2, completed_at = now() WHERE id = $1`, runID, err.Error())
-		return glossaryImportReport{}, fmt.Errorf("queue glossary import: %w", err)
+		if s.operations == nil {
+			_ = interchangeruns.Fail(context.WithoutCancel(ctx), s.pool, interchangeruns.Glossary, runID, "glossary_interchange_enqueue_failed", err.Error(), "queued")
+			return glossaryImportReport{}, fmt.Errorf("queue glossary import: %w", err)
+		}
+		// The sweep of the operations Lambda sends the run later.
+		slog.WarnContext(ctx, "glossary_interchange_send_failed", "run_id", runID, "error", err)
 	}
 	return s.getGlossaryImportReport(ctx, actor, item.ID, runID)
 }

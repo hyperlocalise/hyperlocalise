@@ -12,18 +12,11 @@
  */
 import { eq } from "drizzle-orm";
 
+import { storedFileAppUrl } from "./stored-file-app-path";
 import { getStoredFileStore, type StoredFileLocator } from "./stored-file-store";
 
 /** go-svc signs links for an hour at most. */
 const SIGNED_LINK_SECONDS = 60 * 60;
-
-/**
- * The app's lasting link to a stored file, for links saved in messages. The route checks
- * access and streams the bytes through go-svc, so it works for every storage provider.
- */
-export function storedFileAppUrl(organizationSlug: string, fileId: string) {
-  return `/api/orgs/${encodeURIComponent(organizationSlug)}/files/${encodeURIComponent(fileId)}`;
-}
 
 /**
  * The app link for a file, looking up its organization's slug. An organization without a

@@ -47,6 +47,7 @@ import { ContentEditorShortcutHint } from "@/packages/content-editor/using-short
 export const ContentEditorEditorTargetSection = observer(function ContentEditorEditorTargetSection({
   segment,
   canEditTarget,
+  canUnlock,
   isLoading = false,
   onTargetChange,
   pluralForms,
@@ -60,6 +61,8 @@ export const ContentEditorEditorTargetSection = observer(function ContentEditorE
 }: {
   segment: ContentEditorSegment;
   canEditTarget: boolean;
+  /** The person has an Unlock button for this string. */
+  canUnlock?: boolean;
   isLoading?: boolean;
   onTargetChange: (value: string) => void;
   /** The forms of an Android `<plurals>` (a key per form), edited as a card per form. */
@@ -105,7 +108,7 @@ export const ContentEditorEditorTargetSection = observer(function ContentEditorE
           <Row spacing="0.5u" alignY="center">
             <LockedIcon kind="locked" size="sm" />
             <Text tagName="p" size="xsmall">
-              <LockedStringReason segment={segment} />
+              <LockedStringReason segment={segment} canUnlock={canUnlock} />
             </Text>
           </Row>
         ) : null}
@@ -131,7 +134,7 @@ export const ContentEditorEditorTargetSection = observer(function ContentEditorE
                 onClick={onCopySource}
                 disabled={isLoading}
               >
-                <CopyIcon className="size-3" aria-hidden />
+                <CopyIcon aria-hidden />
                 <FormattedMessage {...stringTextActionsMessages.copySource} />
                 <ContentEditorShortcutHint shortcut="copySource" />
               </Button>
@@ -142,7 +145,7 @@ export const ContentEditorEditorTargetSection = observer(function ContentEditorE
                 onClick={onClearTarget}
                 disabled={isLoading || segment.targetText.length === 0}
               >
-                <EraserIcon className="size-3" aria-hidden />
+                <EraserIcon aria-hidden />
                 <FormattedMessage {...stringTextActionsMessages.clearTarget} />
                 <ContentEditorShortcutHint shortcut="clearTarget" />
               </Button>
@@ -170,6 +173,7 @@ export const ContentEditorEditorTargetSection = observer(function ContentEditorE
             sourceText={segment.sourceText}
             messageFormat={segment.messageFormat}
             value={segment.targetText}
+            maxLength={segment.maxLength}
             locale={segment.targetLocale}
             disabled={!canEditTarget}
             onChange={onTargetChange}

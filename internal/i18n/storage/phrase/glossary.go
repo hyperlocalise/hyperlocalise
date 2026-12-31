@@ -111,7 +111,7 @@ func (c *HTTPClient) listGlossaryTerms(ctx context.Context, accountID, glossaryI
 func phraseGlossaryCSVRows(accountID, glossaryID string, terms []glossaryTerm, locales []string) [][]string {
 	localeSet := make(map[string]struct{}, len(locales))
 	for _, value := range locales {
-		for _, part := range strings.Split(value, ",") {
+		for part := range strings.SplitSeq(value, ",") {
 			if locale := strings.TrimSpace(part); locale != "" {
 				localeSet[locale] = struct{}{}
 			}

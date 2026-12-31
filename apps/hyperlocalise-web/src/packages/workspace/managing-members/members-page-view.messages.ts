@@ -15,6 +15,22 @@
 import { defineMessages } from "react-intl";
 
 export const membersPageContentMessages = defineMessages({
+  viewCount: {
+    defaultMessage: "{label} {count}",
+    id: "+THSd23yuO",
+    description:
+      "View above the list of members, a role with how many people have it, such as Admin 2",
+  },
+  searchPlaceholder: {
+    defaultMessage: "Name or email…",
+    id: "8OA5ioxhYs",
+    description: "Placeholder of the search above the list of members",
+  },
+  loading: {
+    defaultMessage: "Loading members...",
+    id: "cYAVUJiv07",
+    description: "Loading state while fetching workspace members",
+  },
   loadFailed: {
     defaultMessage: "Couldn't load members",
     id: "rgP3OHBUzx",
@@ -66,11 +82,6 @@ export const membersPageContentMessages = defineMessages({
     id: "zl55Vhhf0L",
     description: "Accessible label for the workspace members list section",
   },
-  loading: {
-    defaultMessage: "Loading members...",
-    id: "cYAVUJiv07",
-    description: "Loading state while fetching workspace members",
-  },
   loadErrorTitle: {
     defaultMessage: "Couldn't load members.",
     id: "6Zm+CuaGbZ",
@@ -88,8 +99,8 @@ export const membersPageContentMessages = defineMessages({
   },
   emptyDescription: {
     defaultMessage:
-      "Invite teammates to assign localization ownership before work moves through the workspace.",
-    id: "i0qX7/ht0A",
+      "Invite members to assign localization ownership before work moves through the workspace.",
+    id: "ml5LyPdP9B",
     description: "Empty state description for the workspace members list",
   },
   columnMember: {
@@ -106,11 +117,6 @@ export const membersPageContentMessages = defineMessages({
     defaultMessage: "Role",
     id: "eUfRa6PSO+",
     description: "Column header for membership role",
-  },
-  filterRole: {
-    defaultMessage: "Role",
-    id: "uXYEgj6n3Z",
-    description: "Label for the role filter on the workspace members list",
   },
   allRoles: {
     defaultMessage: "All roles",
@@ -152,16 +158,10 @@ export const membersPageContentMessages = defineMessages({
       "Shown in the Last active column for a member with no activity in the last 180 days",
   },
   showLastActive: {
-    defaultMessage: "Show",
-    id: "YEKSkQupAm",
+    defaultMessage: "Show last active",
+    id: "NhaacRXQ0G",
     description:
-      "Button in the Last active column header that loads when each member was last active",
-  },
-  showLastActiveLabel: {
-    defaultMessage: "Show when each member was last active",
-    id: "ZOL2LsWQQT",
-    description:
-      "Accessible name of the button that loads the Last active column on the Members page",
+      "Button above the list of workspace members that adds a column with when each member was last active",
   },
   noProjects: {
     defaultMessage: "No projects",
@@ -170,9 +170,10 @@ export const membersPageContentMessages = defineMessages({
       "Read by screen readers for the dash that stands where a member can open no projects",
   },
   lastActiveFailed: {
-    defaultMessage: "Couldn't load",
-    id: "vBXR78ZrhG",
-    description: "Shown in the Last active column header when loading last activity failed",
+    defaultMessage: "Couldn't load last active. Try again",
+    id: "qiepF0m9cI",
+    description:
+      "Button above the list of workspace members, after loading when each member was last active failed",
   },
   viewContributions: {
     defaultMessage: "View contributions",

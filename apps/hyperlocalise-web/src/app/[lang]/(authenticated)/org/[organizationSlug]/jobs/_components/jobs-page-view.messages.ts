@@ -23,6 +23,32 @@ import {
 } from "@/packages/jobs/tracking-jobs/job-status.messages";
 
 export const jobsPageViewMessages = defineMessages({
+  jobsSheet: {
+    defaultMessage: "Jobs",
+    id: "gf9CaGYa/q",
+    description: "Name of the sheet in an Excel file with the list of jobs",
+  },
+  jobLinkHeading: {
+    defaultMessage: "Link",
+    id: "x1BRk3XMW9",
+    description: "Column heading over the web address of each job, in a file with the list of jobs",
+  },
+  downloadFailed: {
+    defaultMessage: "Couldn't download the jobs",
+    id: "v+AYoFk7la",
+    description: "Shown when the file with the list of jobs could not be made",
+  },
+  tooManyToDownload: {
+    defaultMessage:
+      "Couldn't download more than {count, plural, one {# job} other {# jobs}} at once",
+    id: "bBN7nwijhE",
+    description: "Shown when the list of jobs is too long for one file",
+  },
+  tooManyToDownloadHint: {
+    defaultMessage: "Filter the list, then download each part.",
+    id: "uXx/JRyuSH",
+    description: "What to do when the list of jobs is too long for one file",
+  },
   loadingJobs: {
     defaultMessage: "Loading jobs…",
     id: "Dwu72TwwL/",
@@ -49,8 +75,8 @@ export const jobsPageViewMessages = defineMessages({
     description: "Jobs list column header for job status",
   },
   columnTaskDetails: {
-    defaultMessage: "Task details",
-    id: "1FrqZ8RCIU",
+    defaultMessage: "Job details",
+    id: "wz8hvTDyIb",
     description: "Jobs list column header for locales and assignees",
   },
   columnActions: {
@@ -60,8 +86,8 @@ export const jobsPageViewMessages = defineMessages({
   },
   dueMeta: {
     defaultMessage: "Due {due}",
-    id: "GvcjcKm7Sc",
-    description: "Relative due date under job task details",
+    id: "VpE6uCea0K",
+    description: "Relative due date under job job details",
   },
   filterSearch: {
     defaultMessage: "Search",

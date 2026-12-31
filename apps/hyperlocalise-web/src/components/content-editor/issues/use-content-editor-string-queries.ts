@@ -31,6 +31,7 @@ type ContentEditorIssueSheetIssue = {
   title: string;
   status: string;
   targetLocale: string | null;
+  key: string | null;
   assignee: string | null;
   assigneeUserId: string | null;
   updatedAt: string;
@@ -55,7 +56,7 @@ function cellString(value: unknown) {
   return JSON.stringify(value) ?? "";
 }
 
-/** The queries of one string in one language, read once for its panel, its badge and its dialog. */
+/** The queries of one string in one language, and those for all its languages, read once for its panel, its badge and its dialog. */
 export function useContentEditorStringQueries({
   organizationSlug,
   projectId,
@@ -169,6 +170,7 @@ export function useContentEditorStringQueries({
         title: issue.title,
         status: issue.status,
         targetLocale: issue.targetLocale,
+        key: issue.key,
         assignee: issue.assignee,
         assigneeUserId: issue.assigneeUserId,
         updatedAt: issue.updatedAt,

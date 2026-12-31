@@ -10,9 +10,46 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import {
+  ChatIcon,
+  FlagIcon,
+  FlaskIcon,
+  GlobeIcon,
+  KeyIcon,
+  ListMagnifyingGlassIcon,
+  MagnifyingGlassIcon,
+  TrendUpIcon,
+} from "@phosphor-icons/react";
+import type { Icon } from "@phosphor-icons/react";
 import type { ReactNode } from "react";
 import type { IntlShape, MessageDescriptor } from "react-intl";
 
+import {
+  AutomationsIcon,
+  BranchesIcon,
+  ContentEditorIcon,
+  DictionariesIcon,
+  GlossariesIcon,
+  GuidelineIcon,
+  InboxIcon,
+  IntegrationsIcon,
+  JobsIcon,
+  MembersIcon,
+  OverviewIcon,
+  ProjectFilesIcon,
+  ProjectsIcon,
+  QaIcon,
+  QueriesIcon,
+  ReleasesIcon,
+  ReportsIcon,
+  ScreenshotsIcon,
+  SettingsIcon,
+  SyncIcon,
+  TeamsIcon,
+  TranslationMemoriesIcon,
+  UxAuditIcon,
+} from "@/components/ui/app-icons";
+import { UnicornIcon } from "@/components/unicorn-icon/unicorn-icon";
 import { isDomainResearchSurface } from "@/lib/domains/research-prototype";
 
 import { settingsNavMessages } from "@/packages/workspace/browsing-settings/settings-nav.messages";
@@ -23,63 +60,118 @@ export type AppShellBreadcrumb = {
   label: string;
   href?: string;
   title?: string;
+  /** Shown before the name. The steps that people name themselves have none. */
+  icon?: Icon;
   isLoading?: boolean;
+  /** A page of the thing that the open page names, such as its history. That name goes before it. */
+  isSubpage?: boolean;
   render?: () => ReactNode;
 };
 
-type RouteTitleKey =
-  | "account"
-  | "activity"
-  | "preferences"
-  | "activity-logs"
-  | "agent-runs"
-  | "ai-engine"
-  | "api-keys"
-  | "automations"
-  | "audiences"
-  | "billing"
-  | "dashboard"
-  | "dictionaries"
-  | "domains"
-  | "experiments"
-  | "files"
-  | "flags"
-  | "glossaries"
-  | "evals"
-  | "hyperlab"
-  | "inbox"
-  | "integrations"
-  | "issues"
-  | "issue-sheet"
-  | "jobs"
-  | "keywords"
-  | "keys"
-  | "knowledge"
-  | "linked-domains"
-  | "locales"
-  | "members"
-  | "my-jobs"
-  | "my-work"
-  | "overview"
-  | "permissions"
-  | "prompts"
-  | "projects"
-  | "ranks"
-  | "brand"
-  | "qa"
-  | "reports"
-  | "search-console"
-  | "audit"
-  | "reviews"
-  | "settings"
-  | "strings"
-  | "teams"
-  | "translation-memories";
+const ROUTE_TITLE_KEYS = [
+  "account",
+  "activity",
+  "activity-logs",
+  "agent-runs",
+  "ai-engine",
+  "api-keys",
+  "audiences",
+  "audit",
+  "automations",
+  "billing",
+  "branches",
+  "brand",
+  "dashboard",
+  "dictionaries",
+  "domains",
+  "evals",
+  "experiments",
+  "files",
+  "flags",
+  "glossaries",
+  "hyperlab",
+  "inbox",
+  "integrations",
+  "issue-sheet",
+  "issues",
+  "jobs",
+  "keys",
+  "keywords",
+  "knowledge",
+  "linked-domains",
+  "locales",
+  "members",
+  "my-jobs",
+  "my-team",
+  "my-work",
+  "overview",
+  "permissions",
+  "preferences",
+  "projects",
+  "prompts",
+  "qa",
+  "ranks",
+  "releases",
+  "reports",
+  "reviews",
+  "screenshots",
+  "search-console",
+  "settings",
+  "storage",
+  "strings",
+  "sync",
+  "teams",
+  "translation-memories",
+  "ux-audit",
+] as const;
+
+type RouteTitleKey = (typeof ROUTE_TITLE_KEYS)[number];
+
+/** The icon that the navigation gives a page, so that its step in the path is known at a glance. */
+const ROUTE_ICONS: Partial<Record<string, Icon>> = {
+  audiences: MembersIcon,
+  automations: AutomationsIcon,
+  branches: BranchesIcon,
+  brand: UnicornIcon,
+  dashboard: OverviewIcon,
+  dictionaries: DictionariesIcon,
+  domains: GlobeIcon,
+  files: ProjectFilesIcon,
+  flags: FlagIcon,
+  glossaries: GlossariesIcon,
+  hyperlab: FlaskIcon,
+  inbox: InboxIcon,
+  integrations: IntegrationsIcon,
+  "issue-sheet": QueriesIcon,
+  issues: QueriesIcon,
+  jobs: JobsIcon,
+  keys: KeyIcon,
+  keywords: MagnifyingGlassIcon,
+  knowledge: GuidelineIcon,
+  "my-jobs": JobsIcon,
+  "my-team": TeamsIcon,
+  "my-work": JobsIcon,
+  projects: ProjectsIcon,
+  prompts: ChatIcon,
+  qa: QaIcon,
+  ranks: TrendUpIcon,
+  releases: ReleasesIcon,
+  reports: ReportsIcon,
+  screenshots: ScreenshotsIcon,
+  "search-console": ListMagnifyingGlassIcon,
+  settings: SettingsIcon,
+  strings: ContentEditorIcon,
+  sync: SyncIcon,
+  teams: TeamsIcon,
+  "translation-memories": TranslationMemoriesIcon,
+  "ux-audit": UxAuditIcon,
+};
 
 const PROJECT_SECTION_KEYS = {
   activity: true,
   "agent-runs": true,
   automations: true,
+  branches: true,
   context: true,
   files: true,
   "issue-sheet": true,
@@ -87,10 +179,13 @@ const PROJECT_SECTION_KEYS = {
   knowledge: true,
   locales: true,
   qa: true,
+  releases: true,
   reports: true,
   reviews: true,
+  screenshots: true,
   settings: true,
   strings: true,
+  sync: true,
 } as const;
 
 const HYPERLAB_SECTION_KEYS = {
@@ -102,7 +197,9 @@ const HYPERLAB_SECTION_KEYS = {
 
 /** Settings pages that are named as in the settings menu. */
 const SETTINGS_PAGE_TITLES = new Map<string, MessageDescriptor>([
+  ["custom-fields", settingsNavMessages.customFields],
   ["job-templates", settingsNavMessages.jobTemplates],
+  ["notification-emails", settingsNavMessages.notificationEmails],
   ["project-templates", settingsNavMessages.projectTemplates],
   ["sign-in", settingsNavMessages.signIn],
   ["webhooks", settingsNavMessages.webhooks],
@@ -112,55 +209,7 @@ type ProjectSectionKey = keyof typeof PROJECT_SECTION_KEYS;
 type HyperlabSectionKey = keyof typeof HYPERLAB_SECTION_KEYS;
 
 function isRouteTitleKey(value: string): value is RouteTitleKey {
-  return (
-    value === "account" ||
-    value === "activity" ||
-    value === "preferences" ||
-    value === "activity-logs" ||
-    value === "agent-runs" ||
-    value === "ai-engine" ||
-    value === "api-keys" ||
-    value === "automations" ||
-    value === "audiences" ||
-    value === "billing" ||
-    value === "dashboard" ||
-    value === "dictionaries" ||
-    value === "domains" ||
-    value === "experiments" ||
-    value === "files" ||
-    value === "flags" ||
-    value === "glossaries" ||
-    value === "evals" ||
-    value === "hyperlab" ||
-    value === "inbox" ||
-    value === "integrations" ||
-    value === "issues" ||
-    value === "issue-sheet" ||
-    value === "jobs" ||
-    value === "keywords" ||
-    value === "keys" ||
-    value === "knowledge" ||
-    value === "linked-domains" ||
-    value === "locales" ||
-    value === "members" ||
-    value === "my-jobs" ||
-    value === "my-work" ||
-    value === "overview" ||
-    value === "permissions" ||
-    value === "prompts" ||
-    value === "projects" ||
-    value === "ranks" ||
-    value === "brand" ||
-    value === "qa" ||
-    value === "reports" ||
-    value === "search-console" ||
-    value === "audit" ||
-    value === "reviews" ||
-    value === "settings" ||
-    value === "strings" ||
-    value === "teams" ||
-    value === "translation-memories"
-  );
+  return (ROUTE_TITLE_KEYS as readonly string[]).includes(value);
 }
 
 function isProjectSectionKey(value: string): value is ProjectSectionKey {
@@ -403,6 +452,43 @@ function formatRouteTitle(intl: IntlShape, key: RouteTitleKey): string {
         id: "I5EnnRppoI",
         description: "App shell breadcrumb title for the automations page",
       });
+    case "branches":
+      return intl.formatMessage({
+        defaultMessage: "Branches",
+        id: "0aguduHwes",
+        description: "App shell breadcrumb title for the branches of a project",
+      });
+    case "my-team":
+      return intl.formatMessage({
+        defaultMessage: "My team",
+        id: "AxTtvpmFkZ",
+        description: "App shell breadcrumb title for the page with the people of a vendor's team",
+      });
+    case "releases":
+      return intl.formatMessage({
+        defaultMessage: "Releases",
+        id: "Sqcmbcfxxp",
+        description: "App shell breadcrumb title for the releases of a project",
+      });
+    case "screenshots":
+      return intl.formatMessage({
+        defaultMessage: "Screenshots",
+        id: "sGKgSOmf3o",
+        description: "App shell breadcrumb title for the screenshots of a project",
+      });
+    case "storage":
+      return intl.formatMessage({
+        defaultMessage: "Storage",
+        id: "rYekVK7ZDz",
+        description:
+          "App shell breadcrumb title for the page with the storage that translations are sent to",
+      });
+    case "sync":
+      return intl.formatMessage({
+        defaultMessage: "Sync",
+        id: "+zthXmGq1j",
+        description: "App shell breadcrumb title for the page with what feeds a project",
+      });
     case "knowledge":
       return intl.formatMessage({
         defaultMessage: "Guideline",
@@ -417,8 +503,8 @@ function formatRouteTitle(intl: IntlShape, key: RouteTitleKey): string {
       });
     case "locales":
       return intl.formatMessage({
-        defaultMessage: "Locales",
-        id: "s+WyHO3V5f",
+        defaultMessage: "Languages",
+        id: "yfDEElRtGe",
         description: "App shell breadcrumb title for the locales page",
       });
     case "members":
@@ -451,6 +537,12 @@ function formatRouteTitle(intl: IntlShape, key: RouteTitleKey): string {
         defaultMessage: "QA",
         id: "A4tXh3Cw8D",
         description: "App shell breadcrumb title for the QA page",
+      });
+    case "ux-audit":
+      return intl.formatMessage({
+        defaultMessage: "UX audit",
+        id: "UTJT6Q6Xa7",
+        description: "App shell breadcrumb title for the page that checks a website by market",
       });
     case "reports":
       return intl.formatMessage({
@@ -489,6 +581,11 @@ function formatRouteTitle(intl: IntlShape, key: RouteTitleKey): string {
         description: "App shell breadcrumb title for the translation memories page",
       });
   }
+}
+
+/** A step for a page of the app, with the icon it has in the navigation. */
+function routeCrumb(intl: IntlShape, key: RouteTitleKey, href?: string): AppShellBreadcrumb {
+  return { label: formatRouteTitle(intl, key), href, icon: ROUTE_ICONS[key] };
 }
 
 function formatProjectSectionTitle(intl: IntlShape, key: ProjectSectionKey): string {
@@ -543,11 +640,92 @@ function formatTranslationMemoryImportReportTitle(intl: IntlShape): string {
   });
 }
 
+function formatTranslationMemoryCleanUpTitle(intl: IntlShape): string {
+  return intl.formatMessage({
+    defaultMessage: "Same text, different translations",
+    id: "p3bSGJ9t5d",
+    description: "App shell breadcrumb title for cleaning up texts with several translations",
+  });
+}
+
+function formatTranslationMemoryOrphansTitle(intl: IntlShape): string {
+  return intl.formatMessage({
+    defaultMessage: "No longer in a project",
+    id: "3vfxDhAjs6",
+    description: "App shell breadcrumb title for memory entries whose text no project has",
+  });
+}
+
 function formatTranslationMemoryAlignTitle(intl: IntlShape): string {
   return intl.formatMessage({
     defaultMessage: "Align files",
     id: "S20yD0PUGD",
     description: "App shell breadcrumb title for making memory entries from translated files",
+  });
+}
+
+function formatGlossaryNewImportTitle(intl: IntlShape): string {
+  return intl.formatMessage({
+    defaultMessage: "Import glossary",
+    id: "F57uasSL5m",
+    description: "App shell breadcrumb title for the page that imports terms into a glossary",
+  });
+}
+
+function formatConceptHistoryTitle(intl: IntlShape): string {
+  return intl.formatMessage({
+    defaultMessage: "Concept history",
+    id: "fDRUBiROUk",
+    description: "App shell breadcrumb title for the changes of one glossary concept",
+  });
+}
+
+function formatTranslationMemoryAnalysisTitle(intl: IntlShape): string {
+  return intl.formatMessage({
+    defaultMessage: "Match analysis",
+    id: "mKf4tFtOMc",
+    description: "App shell breadcrumb title for the match analysis of a translation memory",
+  });
+}
+
+function formatBlindReviewTitle(intl: IntlShape): string {
+  return intl.formatMessage({
+    defaultMessage: "Blind review",
+    id: "VZG/CHlh/H",
+    description:
+      "App shell breadcrumb title for reviewing an eval without knowing which model wrote what",
+  });
+}
+
+function formatQualityCheckTitle(intl: IntlShape): string {
+  return intl.formatMessage({
+    defaultMessage: "Quality check",
+    id: "2stlhVl4Sf",
+    description: "App shell breadcrumb title for checking a sample of the translations of a job",
+  });
+}
+
+function formatNewExperimentTitle(intl: IntlShape): string {
+  return intl.formatMessage({
+    defaultMessage: "New experiment",
+    id: "+rT3OfJGVD",
+    description: "App shell breadcrumb title for creating a Hyperlab experiment",
+  });
+}
+
+function formatRepositoryAutomationTitle(intl: IntlShape): string {
+  return intl.formatMessage({
+    defaultMessage: "Repository automation",
+    id: "5aty/MUNCf",
+    description: "App shell breadcrumb title for the automation of one GitHub repository",
+  });
+}
+
+function formatCanvaClaimTitle(intl: IntlShape): string {
+  return intl.formatMessage({
+    defaultMessage: "Connect Canva",
+    id: "CaY2p/DhEA",
+    description: "App shell breadcrumb title for finishing the connection to Canva",
   });
 }
 
@@ -613,7 +791,7 @@ export function getAppShellBreadcrumbs(
 ): AppShellBreadcrumb[] {
   const orgRoute = parseOrgRoute(pathname);
   if (!orgRoute) {
-    return [{ label: formatRouteTitle(intl, "dashboard") }];
+    return [routeCrumb(intl, "dashboard")];
   }
 
   const { organizationSlug, routeSegments } = orgRoute;
@@ -621,10 +799,7 @@ export function getAppShellBreadcrumbs(
 
   if (section === "inbox" && subsection === "new") {
     return [
-      {
-        label: formatRouteTitle(intl, "inbox"),
-        href: buildOrgPath(organizationSlug, "inbox"),
-      },
+      routeCrumb(intl, "inbox", buildOrgPath(organizationSlug, "inbox")),
       {
         label: intl.formatMessage({
           defaultMessage: "New Request",
@@ -637,13 +812,14 @@ export function getAppShellBreadcrumbs(
 
   if (section === "settings") {
     if (!subsection) {
-      return [{ label: formatRouteTitle(intl, "settings") }];
+      return [routeCrumb(intl, "settings")];
     }
 
-    const settingsCrumb: AppShellBreadcrumb = {
-      label: formatRouteTitle(intl, "settings"),
-      href: buildOrgPath(organizationSlug, "settings"),
-    };
+    const settingsCrumb: AppShellBreadcrumb = routeCrumb(
+      intl,
+      "settings",
+      buildOrgPath(organizationSlug, "settings"),
+    );
 
     if (subsection === "teams" && projectSection) {
       const teamId = decodePathSegment(projectSection);
@@ -653,10 +829,7 @@ export function getAppShellBreadcrumbs(
 
       return [
         settingsCrumb,
-        {
-          label: formatRouteTitle(intl, "teams"),
-          href: buildOrgPath(organizationSlug, "settings", "teams"),
-        },
+        routeCrumb(intl, "teams", buildOrgPath(organizationSlug, "settings", "teams")),
         {
           label: teamLabel,
           ...(teamNameLoading ? { isLoading: true } : {}),
@@ -667,10 +840,19 @@ export function getAppShellBreadcrumbs(
     if (subsection === "members" && projectSection) {
       return [
         settingsCrumb,
-        {
-          label: formatRouteTitle(intl, "members"),
-          href: buildOrgPath(organizationSlug, "settings", "members"),
-        },
+        routeCrumb(intl, "members", buildOrgPath(organizationSlug, "settings", "members")),
+        { label: routeTitle(intl, projectSection) },
+      ];
+    }
+
+    if (subsection === "integrations" && projectSection) {
+      return [
+        settingsCrumb,
+        routeCrumb(
+          intl,
+          "integrations",
+          buildOrgPath(organizationSlug, "settings", "integrations"),
+        ),
         { label: routeTitle(intl, projectSection) },
       ];
     }
@@ -684,7 +866,7 @@ export function getAppShellBreadcrumbs(
 
   if (section === "domains") {
     if (!subsection) {
-      return [{ label: formatRouteTitle(intl, "domains") }];
+      return [routeCrumb(intl, "domains")];
     }
 
     const linkedDomainId = decodePathSegment(subsection);
@@ -695,10 +877,7 @@ export function getAppShellBreadcrumbs(
       projectSection && isDomainResearchSurface(projectSection) ? projectSection : undefined;
 
     const crumbs: AppShellBreadcrumb[] = [
-      {
-        label: formatRouteTitle(intl, "domains"),
-        href: buildOrgPath(organizationSlug, "domains"),
-      },
+      routeCrumb(intl, "domains", buildOrgPath(organizationSlug, "domains")),
       {
         label: domainLabel,
         ...(surface ? { href: buildDomainPath(organizationSlug, linkedDomainId) } : {}),
@@ -707,7 +886,7 @@ export function getAppShellBreadcrumbs(
     ];
 
     if (surface) {
-      crumbs.push({ label: formatRouteTitle(intl, surface) });
+      crumbs.push(routeCrumb(intl, surface));
     }
 
     return crumbs;
@@ -715,40 +894,27 @@ export function getAppShellBreadcrumbs(
 
   if (section === "issues") {
     if (!subsection) {
-      return [{ label: formatRouteTitle(intl, "issues") }];
+      return [routeCrumb(intl, "issues")];
     }
 
-    return [
-      {
-        label: formatRouteTitle(intl, "issues"),
-        href: buildOrgPath(organizationSlug, "issues"),
-      },
-    ];
+    return [routeCrumb(intl, "issues", buildOrgPath(organizationSlug, "issues"))];
   }
 
   if (section === "automations") {
     if (!subsection) {
-      return [{ label: formatRouteTitle(intl, "automations") }];
+      return [routeCrumb(intl, "automations")];
     }
 
     const automationsHref = buildOrgPath(organizationSlug, "automations");
 
     if (subsection === "new" || subsection === "create") {
       return [
-        {
-          label: formatRouteTitle(intl, "automations"),
-          href: automationsHref,
-        },
+        routeCrumb(intl, "automations", automationsHref),
         { label: formatNewAutomationTitle(intl) },
       ];
     }
 
-    return [
-      {
-        label: formatRouteTitle(intl, "automations"),
-        href: automationsHref,
-      },
-    ];
+    return [routeCrumb(intl, "automations", automationsHref)];
   }
 
   if (section === "projects" && subsection) {
@@ -765,30 +931,30 @@ export function getAppShellBreadcrumbs(
     const editorRoute = parseContentEditorRoute(pathname);
     if (editorRoute) {
       return [
+        routeCrumb(intl, "projects", buildOrgPath(organizationSlug, "projects")),
         { ...projectCrumb, href: projectHref },
         ...(editorRoute.jobId
           ? [
+              routeCrumb(intl, "jobs", `${projectHref}/jobs`),
               {
                 label: editorRoute.jobId,
                 href: `${projectHref}/jobs/${encodeURIComponent(editorRoute.jobId)}`,
               },
             ]
           : []),
-        { label: formatRouteTitle(intl, "strings") },
+        routeCrumb(intl, "strings"),
       ];
     }
 
     if (projectSection && isProjectSectionKey(projectSection)) {
       const sectionHref = buildOrgPath(organizationSlug, "projects", subsection, projectSection);
       const crumbs: AppShellBreadcrumb[] = [
-        {
-          label: formatRouteTitle(intl, "projects"),
-          href: buildOrgPath(organizationSlug, "projects"),
-        },
+        routeCrumb(intl, "projects", buildOrgPath(organizationSlug, "projects")),
         { ...projectCrumb, href: projectHref },
         {
           label: formatProjectSectionTitle(intl, projectSection),
           href: issueIdSegment ? sectionHref : undefined,
+          icon: ROUTE_ICONS[projectSection],
         },
       ];
 
@@ -803,48 +969,63 @@ export function getAppShellBreadcrumbs(
         crumbs.push(guidelineDetailCrumb(intl, issueIdSegment, options));
       }
 
+      if (projectSection === "jobs" && routeSegments[4] === "quality-check") {
+        crumbs.push({ label: formatQualityCheckTitle(intl), isSubpage: true });
+      }
+
       return crumbs;
     }
 
-    return [
-      {
-        label: formatRouteTitle(intl, "projects"),
-        href: buildOrgPath(organizationSlug, "projects"),
-      },
-      projectCrumb,
-    ];
+    return [routeCrumb(intl, "projects", buildOrgPath(organizationSlug, "projects")), projectCrumb];
   }
 
   if (section === "projects") {
-    return [{ label: formatRouteTitle(intl, "projects") }];
+    return [routeCrumb(intl, "projects")];
   }
 
-  if (section === "evals") {
-    // The page of an eval has its own title, and the breadcrumb leads back to the list.
+  if (section === "evals" && subsection) {
+    // Reviewers open only the review page, so its path doesn't lead to the list.
+    return projectSection === "review"
+      ? [routeCrumb(intl, "evals"), { label: formatBlindReviewTitle(intl), isSubpage: true }]
+      : [routeCrumb(intl, "evals", buildOrgPath(organizationSlug, "evals"))];
+  }
+
+  if (section === "dictionaries" && subsection) {
+    return [routeCrumb(intl, "dictionaries", buildOrgPath(organizationSlug, "dictionaries"))];
+  }
+
+  if (section === "integrations" && subsection) {
     return [
+      routeCrumb(intl, "integrations", buildOrgPath(organizationSlug, "integrations")),
       {
-        label: formatRouteTitle(intl, "evals"),
-        href: subsection ? buildOrgPath(organizationSlug, "evals") : undefined,
+        label:
+          subsection === "canva"
+            ? formatCanvaClaimTitle(intl)
+            : formatRepositoryAutomationTitle(intl),
       },
     ];
   }
 
   if (section === "hyperlab") {
     if (!subsection) {
-      return [{ label: formatRouteTitle(intl, "hyperlab") }];
+      return [routeCrumb(intl, "hyperlab")];
     }
 
     const crumbs: AppShellBreadcrumb[] = [
-      {
-        label: formatRouteTitle(intl, "hyperlab"),
-        href: buildOrgPath(organizationSlug, "hyperlab"),
-      },
+      routeCrumb(intl, "hyperlab", buildOrgPath(organizationSlug, "hyperlab")),
     ];
 
     if (isHyperlabSectionKey(subsection)) {
-      crumbs.push({
-        label: formatRouteTitle(intl, subsection),
-      });
+      crumbs.push(
+        routeCrumb(
+          intl,
+          subsection,
+          projectSection ? buildOrgPath(organizationSlug, "hyperlab", subsection) : undefined,
+        ),
+      );
+      if (subsection === "experiments" && projectSection === "new") {
+        crumbs.push({ label: formatNewExperimentTitle(intl) });
+      }
     }
 
     return crumbs;
@@ -852,7 +1033,7 @@ export function getAppShellBreadcrumbs(
 
   if (section === "glossaries") {
     if (!subsection) {
-      return [{ label: formatRouteTitle(intl, "glossaries") }];
+      return [routeCrumb(intl, "glossaries")];
     }
 
     const glossaryId = decodePathSegment(subsection);
@@ -865,10 +1046,7 @@ export function getAppShellBreadcrumbs(
       glossaryId,
     );
     const crumbs: AppShellBreadcrumb[] = [
-      {
-        label: formatRouteTitle(intl, "glossaries"),
-        href: buildOrgPath(organizationSlug, "glossaries"),
-      },
+      routeCrumb(intl, "glossaries", buildOrgPath(organizationSlug, "glossaries")),
       {
         ...glossaryCrumb,
         href: subSection ? glossaryHref : undefined,
@@ -887,9 +1065,18 @@ export function getAppShellBreadcrumbs(
         href: subResourceId ? importsHref : undefined,
       });
       if (subResourceId) {
-        crumbs.push({ label: formatGlossaryImportReportTitle(intl) });
+        crumbs.push({
+          label:
+            subResourceId === "new"
+              ? formatGlossaryNewImportTitle(intl)
+              : formatGlossaryImportReportTitle(intl),
+        });
       }
       return crumbs;
+    }
+
+    if (subSection === "concepts" && routeSegments[4] === "history") {
+      crumbs.push({ label: formatConceptHistoryTitle(intl), isSubpage: true });
     }
 
     return crumbs;
@@ -897,21 +1084,18 @@ export function getAppShellBreadcrumbs(
 
   if (section === "knowledge") {
     if (!subsection) {
-      return [{ label: formatRouteTitle(intl, "knowledge") }];
+      return [routeCrumb(intl, "knowledge")];
     }
 
     return [
-      {
-        label: formatRouteTitle(intl, "knowledge"),
-        href: buildOrgPath(organizationSlug, "knowledge"),
-      },
+      routeCrumb(intl, "knowledge", buildOrgPath(organizationSlug, "knowledge")),
       guidelineDetailCrumb(intl, subsection, options),
     ];
   }
 
   if (section === "translation-memories") {
     if (!subsection) {
-      return [{ label: formatRouteTitle(intl, "translation-memories") }];
+      return [routeCrumb(intl, "translation-memories")];
     }
 
     const memoryId = decodePathSegment(subsection);
@@ -924,10 +1108,11 @@ export function getAppShellBreadcrumbs(
       memoryId,
     );
     const crumbs: AppShellBreadcrumb[] = [
-      {
-        label: formatRouteTitle(intl, "translation-memories"),
-        href: buildOrgPath(organizationSlug, "translation-memories"),
-      },
+      routeCrumb(
+        intl,
+        "translation-memories",
+        buildOrgPath(organizationSlug, "translation-memories"),
+      ),
       {
         ...memoryCrumb,
         href: subSection ? memoryHref : undefined,
@@ -938,16 +1123,24 @@ export function getAppShellBreadcrumbs(
       crumbs.push({ label: formatTranslationMemoryImportReportTitle(intl) });
     } else if (subSection === "align") {
       crumbs.push({ label: formatTranslationMemoryAlignTitle(intl) });
+    } else if (subSection === "analysis") {
+      crumbs.push({ label: formatTranslationMemoryAnalysisTitle(intl) });
+    } else if (subSection === "clean-up") {
+      crumbs.push({ label: formatTranslationMemoryCleanUpTitle(intl) });
+    } else if (subSection === "orphans") {
+      crumbs.push({ label: formatTranslationMemoryOrphansTitle(intl) });
+    } else if (subSection === "settings") {
+      crumbs.push(routeCrumb(intl, "settings"));
     }
 
     return crumbs;
   }
 
   if (section && isRouteTitleKey(section)) {
-    return [{ label: formatRouteTitle(intl, section) }];
+    return [routeCrumb(intl, section)];
   }
 
-  return [{ label: formatRouteTitle(intl, "dashboard") }];
+  return [routeCrumb(intl, "dashboard")];
 }
 
 export function getAppShellTitle(pathname: string | null, intl: IntlShape): string {

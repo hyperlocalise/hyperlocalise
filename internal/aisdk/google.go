@@ -197,7 +197,7 @@ func encodeGoogleInput(parts []StatePart) ([]googleInputPart, error) {
 			}
 			out = append(out, googleInputPart{Type: "text", Text: string(raw)})
 		case StatePartFile:
-			kind := strings.SplitN(part.MediaType, "/", 2)[0]
+			kind, _, _ := strings.Cut(part.MediaType, "/")
 			if part.MediaType == "application/pdf" {
 				kind = "document"
 			}

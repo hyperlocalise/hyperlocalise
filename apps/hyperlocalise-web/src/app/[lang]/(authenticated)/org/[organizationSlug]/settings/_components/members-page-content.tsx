@@ -13,7 +13,7 @@
  * Version 2.0 or later.
  */
 import { useMemo, useState } from "react";
-import Link from "next/link";
+import { OrgNavLink } from "@/components/app-shell/org-nav-link";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useIntl } from "react-intl";
 import { toast } from "sonner";
@@ -21,6 +21,7 @@ import { useDoneMark } from "@/components/ui/done-mark";
 import { doneMarkMessages } from "@/components/ui/done-mark.messages";
 import { useRemovedRow } from "@/hooks/use-removed-row";
 
+import { planLimitsQueryKey, usePlanLimit } from "@/components/billing/use-plan-limits";
 import { useFailureNotice } from "@/components/ui/failure-notice";
 
 import { createTeamsApi } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/settings/teams/_components/teams-api";
@@ -36,10 +37,8 @@ import { GoSvcClientError } from "@/lib/go-svc/go-svc-client";
 import { WorkspacePeopleNav } from "../../_components/workspace-people-nav";
 import { LeaveWorkspaceDialog } from "./leave-workspace-dialog";
 import { MemberProjectAccessSheet } from "./member-project-access-sheet";
-import {
-  memberPlace,
-  MembersPageView,
-} from "@/packages/workspace/managing-members/members-page-view";
+import { MembersPageView } from "@/packages/workspace/managing-members/members-page-view";
+import { memberPlace } from "@/packages/workspace/managing-members/members-table";
 import {
   resolveMembersPageState,
   type MembersListMember,
@@ -122,6 +121,10 @@ export function MembersPageContent({
   const inviteTeams = useMemo(() => teamsQuery.data ?? [], [teamsQuery.data]);
   const defaultInviteTeamId = resolveDefaultTeamId(inviteTeams);
 
+  const seats = usePlanLimit(organizationSlug, "seats", { enabled: canInvite });
+  const refreshSeats = () =>
+    queryClient.invalidateQueries({ queryKey: planLimitsQueryKey(organizationSlug) });
+
   const inviteMember = async (input: InviteMemberInput) => {
     try {
       await goSvcClient.member.invite(organizationSlug, input);
@@ -130,6 +133,9 @@ export function MembersPageContent({
         goSvcErrorMessage(error, intl.formatMessage(membersPageContentMessages.inviteFailed)),
         { cause: error },
       );
+    } finally {
+      // Also when it was refused: the last seat can have gone meanwhile.
+      void refreshSeats();
     }
   };
 
@@ -188,6 +194,7 @@ export function MembersPageContent({
         );
       }
       setRemovingMember(null);
+      void refreshSeats();
       await queryClient.invalidateQueries({ queryKey: membersQueryKey(organizationSlug) });
     },
     onError: (error) => {
@@ -212,10 +219,12 @@ export function MembersPageContent({
     <>
       <MembersPageView
         navigation={<WorkspacePeopleNav organizationSlug={organizationSlug} />}
-        permissionsLink={<Link href={`/org/${organizationSlug}/settings/members/permissions`} />}
+        permissionsLink={
+          <OrgNavLink href={`/org/${organizationSlug}/settings/members/permissions`} />
+        }
         // Reports decides what the viewer may see: someone without finance access sees only their own work.
         contributionsLink={(userId) => (
-          <Link
+          <OrgNavLink
             href={`/org/${organizationSlug}/reports?${new URLSearchParams({ tab: "contributors", person: userId })}`}
           />
         )}
@@ -225,6 +234,7 @@ export function MembersPageContent({
         removedMarkAt={removed.markAt}
         assignableRoles={assignableRoles}
         canInvite={canInvite}
+        seats={seats}
         lastActive={
           canInvite
             ? {

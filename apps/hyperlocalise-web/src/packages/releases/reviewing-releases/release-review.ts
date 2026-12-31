@@ -72,6 +72,11 @@ export type ReleaseReview = {
   experiments: Array<{ experimentId: string; name: string; variantKey: string }>;
 };
 
+/** How many strings of a language the release leaves out, for any reason. */
+export function leftOutCount({ excluded }: Pick<ReleaseReview["locales"][number], "excluded">) {
+  return Object.values(excluded).reduce((total, count) => total + count, 0);
+}
+
 export type ReleaseReviewChange = {
   locale: string;
   exportPath: string;

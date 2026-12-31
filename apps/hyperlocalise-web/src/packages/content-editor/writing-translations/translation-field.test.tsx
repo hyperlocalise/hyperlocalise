@@ -23,6 +23,8 @@ import { recoverMarkdownMarkupTokens } from "@/packages/strings/showing-messages
 
 import { ContentEditorMessagePreview } from "@/packages/strings/showing-messages/message-preview";
 
+import { ShowSpacesProvider } from "@/packages/strings/showing-messages/hidden-character-marks";
+
 import { ContentEditorTargetEditor } from "./translation-field";
 import { insertTextIntoActiveContentEditorTarget } from "@/packages/content-editor/inserting-characters/target-insert";
 
@@ -312,5 +314,70 @@ describe("ContentEditorTargetEditor unicode insert", () => {
       expect(onChange).toHaveBeenCalled();
     });
     expect(onChange.mock.calls.at(-1)?.[0]).toContain("€");
+  });
+});
+
+describe("hidden characters", () => {
+  const marks = (container: HTMLElement) =>
+    [...container.querySelectorAll<HTMLElement>("[data-hidden-character]")].map((mark) => [
+      mark.title,
+      mark.textContent,
+    ]);
+
+  function Field({ showSpaces, onChange }: { showSpaces: boolean; onChange: () => void }) {
+    const [value, setValue] = useState("10 km\nweiter");
+    return (
+      <ShowSpacesProvider value={showSpaces}>
+        <ContentEditorTargetEditor
+          locale="de-DE"
+          sourceText="10 km\nahead"
+          value={value}
+          onChange={(next) => {
+            onChange();
+            setValue(next);
+          }}
+        />
+        <output>{value}</output>
+      </ShowSpacesProvider>
+    );
+  }
+
+  it("marks a non-breaking space as it is typed, and saves only the character", async () => {
+    const { container } = renderWithIntl(<Field showSpaces={false} onChange={vi.fn()} />);
+    await screen.findByRole("textbox");
+    expect(marks(container)).toEqual([]);
+
+    typeIntoField("\u00a0");
+
+    await waitFor(() => expect(marks(container)).toEqual([["Non-breaking space", "\u00a0"]]));
+    expect(container.querySelector("output")?.textContent).toContain("\u00a0");
+    expect(container.querySelector("output")?.textContent).not.toContain("°");
+  });
+
+  it("marks spaces and line breaks when people ask for it, without changing the text", async () => {
+    const onChange = vi.fn();
+    const { container, rerender } = renderWithIntl(
+      <Field showSpaces={false} onChange={onChange} />,
+    );
+    await screen.findByRole("textbox");
+
+    rerender(<Field showSpaces onChange={onChange} />);
+    await waitFor(() => expect(marks(container)).toEqual([["Space", " "]]));
+    expect(container.querySelectorAll("[data-hidden-line-break]")).toHaveLength(1);
+
+    rerender(<Field showSpaces={false} onChange={onChange} />);
+    await waitFor(() => expect(marks(container)).toEqual([]));
+    expect(onChange).not.toHaveBeenCalled();
+  });
+
+  it("marks them in the source, also in a glossary term", () => {
+    const { container } = renderWithIntl(
+      <ContentEditorMessagePreview
+        message={"Press Power\u00a0off, {name}\u200b"}
+        highlightTokens={["Power\u00a0off"]}
+        highlightStatus="glossary"
+      />,
+    );
+    expect(marks(container).map(([, char]) => char)).toEqual(["\u00a0", "\u200b"]);
   });
 });

@@ -2,9 +2,10 @@ package main
 
 import (
 	"fmt"
-	"github.com/hyperlocalise/hyperlocalise/internal/memoryentries"
 	"strings"
 	"testing"
+
+	"github.com/hyperlocalise/hyperlocalise/internal/memoryentries"
 )
 
 func BenchmarkBuildMemoryEntryTsQuery(b *testing.B) {

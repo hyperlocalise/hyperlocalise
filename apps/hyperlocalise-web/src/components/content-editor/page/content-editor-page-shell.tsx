@@ -25,12 +25,14 @@ import { CONTENT_EDITOR_FILES_LAYOUT } from "@/packages/content-editor/arranging
 import { ContentEditorLayoutPane } from "@/components/content-editor/workspace/views/content-editor-view-outlet";
 import { cn } from "@/lib/primitives/cn";
 
-import { ContentEditorPageHeader } from "./content-editor-page-header";
+import { ContentEditorPageHeader, type ContentEditorPageBack } from "./content-editor-page-header";
 import { contentEditorPageHeaderMessages as messages } from "./content-editor-page-header.messages";
 
 export type ContentEditorPageActions = {
   onSelectFile: (sourcePath: string) => void;
   onSelectAllFiles?: () => void;
+  /** The project's Files page, on the same branch, for the menu of the files panel. */
+  filesHref?: string;
   onLocaleChange: (locale: string) => void;
   onRepositoryChange?: (repositoryFullName: string, destinationSourcePath?: string) => void;
   /** Hides a native file from the files panel for everyone, or brings it back. Managers only.
@@ -39,14 +41,14 @@ export type ContentEditorPageActions = {
 };
 
 export const ContentEditorPageShell = observer(function ContentEditorPageShell({
-  backHref,
+  back,
   actions,
   headerTrailing,
   banners,
   className,
   children,
 }: {
-  backHref: string;
+  back?: ContentEditorPageBack;
   actions: ContentEditorPageActions;
   headerTrailing?: ReactNode;
   banners?: ReactNode;
@@ -66,7 +68,7 @@ export const ContentEditorPageShell = observer(function ContentEditorPageShell({
   return (
     <main
       className={cn(
-        "-mx-4 -my-5 flex h-[var(--app-shell-content-height)] min-h-0 flex-col overflow-hidden bg-background sm:-mx-6 lg:-mx-8",
+        "-mx-4 -my-4 flex h-[var(--app-shell-content-height)] min-h-0 flex-col overflow-hidden bg-background sm:-mx-6 lg:-mx-8",
         // At a zoom of 200% the headers fill the window: the page scrolls, so the text keeps room.
         "max-lg:min-h-136",
         className,
@@ -74,16 +76,12 @@ export const ContentEditorPageShell = observer(function ContentEditorPageShell({
     >
       <PageHeaderTitle visibility="shell">
         {page.allFiles || !page.selectedSourcePath ? (
-          <FormattedMessage {...messages.backToFiles} />
+          <FormattedMessage {...messages.filesTitle} />
         ) : (
           page.selectedSourcePath
         )}
       </PageHeaderTitle>
-      <ContentEditorPageHeader
-        backHref={backHref}
-        actions={actions}
-        headerTrailing={headerTrailing}
-      />
+      <ContentEditorPageHeader back={back} actions={actions} headerTrailing={headerTrailing} />
       {banners}
 
       <ContentEditorPageBody

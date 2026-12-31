@@ -567,6 +567,9 @@ export class FileTranslationMemoryStore {
     const values = [...valueByConflictKey.values()];
     // Approved gold stays live. A later job may refresh drafts and rejected
     // suggestions, but it must not overwrite a human-approved entry.
+    // An entry whose texts, provenance and review status would stay the same is left alone, so it
+    // keeps the job, version and date that last changed it. `UpsertPending` in
+    // internal/projectmemory (Go) follows the same rule.
     const conflictUpdate = {
       target: [
         schema.memoryEntries.memoryId,
@@ -575,7 +578,7 @@ export class FileTranslationMemoryStore {
         schema.memoryEntries.normalizedSourceText,
         schema.memoryEntries.contextKey,
       ],
-      setWhere: sql`${schema.memoryEntries.reviewStatus} <> 'approved'`,
+      setWhere: sql`${schema.memoryEntries.reviewStatus} <> 'approved' and not (${schema.memoryEntries.reviewStatus} = 'archived' and ${schema.memoryEntries.targetText} = excluded.target_text) and (${schema.memoryEntries.sourceText}, ${schema.memoryEntries.targetText}, ${schema.memoryEntries.provenance}, ${schema.memoryEntries.reviewStatus}) is distinct from (excluded.source_text, excluded.target_text, excluded.provenance, excluded.review_status)`,
       set: {
         // The unit takes the source it was translated from, so its source and target agree.
         sourceText: sql`excluded.source_text`,

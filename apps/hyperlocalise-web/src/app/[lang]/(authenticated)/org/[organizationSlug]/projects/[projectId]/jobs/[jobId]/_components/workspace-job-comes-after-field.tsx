@@ -12,7 +12,7 @@
  */
 import { useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import Link from "next/link";
+import { OrgNavLink } from "@/components/app-shell/org-nav-link";
 import { useIntl } from "react-intl";
 
 import { useDoneMark } from "@/components/ui/done-mark";
@@ -131,7 +131,7 @@ export function WorkspaceJobComesAfterField({
     <JobComesAfterField
       earlierTask={afterJobId ? { id: afterJobId, title } : null}
       waiting={waiting}
-      renderLink={href ? (props) => <Link href={href} {...props} /> : undefined}
+      renderLink={href ? (props) => <OrgNavLink href={href} {...props} /> : undefined}
       picker={
         editing
           ? {

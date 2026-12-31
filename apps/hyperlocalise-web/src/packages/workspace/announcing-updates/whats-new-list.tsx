@@ -12,10 +12,10 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
-import { ArrowRightIcon } from "@phosphor-icons/react";
 import { createElement, useId, type MouseEvent, type ReactElement, type ReactNode } from "react";
 import { FormattedMessage, useIntl } from "react-intl";
 
+import { ForwardIcon } from "@/components/ui/app-icons";
 import { IconTile } from "@/components/ui/icon-tile";
 import { Box } from "@/components/ui/layout/box";
 import { Row } from "@/components/ui/layout/row";
@@ -66,7 +66,7 @@ export function WhatsNewList({
                 <ListItem key={update.id}>
                   <Box display="flex" alignY="start" spacing="1.5u">
                     <IconTile tone={update.tone} align="text">
-                      {createElement(update.icon, { className: "size-4.5" })}
+                      {createElement(update.icon, { className: "size-5" })}
                     </IconTile>
                     <Box
                       display="flex"
@@ -92,10 +92,7 @@ export function WhatsNewList({
                         <Text id={actionId} size="small" weight="medium" tone="primary">
                           <FormattedMessage {...update.action} />
                         </Text>
-                        <ArrowRightIcon
-                          aria-hidden
-                          className="size-3.5 text-primary rtl:rotate-180"
-                        />
+                        <ForwardIcon aria-hidden className="size-4 text-primary" />
                       </Row>
                     </Box>
                     {update.unread ? (

@@ -12,10 +12,10 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { ListEnd, type ListEndProps } from "@/components/ui/list-end";
 import { memo, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { FormattedMessage, useIntl, type MessageDescriptor } from "react-intl";
 
-import { Button } from "@/components/ui/button";
 import { Box } from "@/components/ui/layout/box";
 import { Rows } from "@/components/ui/layout/rows";
 import { ScrollArea } from "@/components/ui/scroll-area";
@@ -23,6 +23,8 @@ import { SHORTCUT_PRIORITY } from "@/components/ui/shortcuts/shortcut-store";
 import { shortcutsMessages } from "@/components/ui/shortcuts/shortcuts.messages";
 import { useShortcutGroup } from "@/components/ui/shortcuts/use-shortcut-group";
 import { Text, TypographyMuted } from "@/components/ui/typography";
+import { EmptyDescription } from "@/components/ui/empty";
+import { NothingFound } from "@/components/ui/nothing-found";
 import { displayTimeZone } from "@/lib/time-zone/calendar-day";
 import type {
   Conversation,
@@ -149,7 +151,7 @@ export const InboxList = memo(function InboxList({
   ]);
 
   return (
-    <section className="flex max-h-[40svh] min-h-0 shrink-0 flex-col overflow-hidden border-border lg:h-full lg:max-h-none lg:shrink lg:border-e">
+    <section className="flex h-full min-h-0 flex-col overflow-hidden border-border lg:border-e">
       <InboxListToolbar
         filters={filters}
         savedViews={savedViews}
@@ -184,29 +186,30 @@ export const InboxList = memo(function InboxList({
               paddingX="1.5u"
               paddingY="2u"
             >
-              <TypographyMuted>
-                <FormattedMessage
-                  {...(filtersActive && isFilteredEmpty
-                    ? hasMoreNotifications
-                      ? inboxListMessages.filterEmptyHasMore
-                      : inboxListMessages.filterEmpty
-                    : inboxNotificationsMessages.empty)}
-                />
-              </TypographyMuted>
               {filtersActive && isFilteredEmpty ? (
-                <Button
-                  type="button"
-                  variant="ghost"
-                  size="xs"
-                  onClick={() => setFilters(DEFAULT_INBOX_LIST_FILTERS)}
-                >
-                  <FormattedMessage {...inboxListMessages.clearFilters} />
-                </Button>
-              ) : null}
+                <NothingFound
+                  things="inbox"
+                  size="compact"
+                  isFiltered
+                  onClearFilters={() => setFilters(DEFAULT_INBOX_LIST_FILTERS)}
+                  details={
+                    hasMoreNotifications ? (
+                      <EmptyDescription>
+                        <FormattedMessage {...inboxListMessages.filterEmptyHasMore} />
+                      </EmptyDescription>
+                    ) : null
+                  }
+                />
+              ) : (
+                <TypographyMuted>
+                  <FormattedMessage {...inboxNotificationsMessages.empty} />
+                </TypographyMuted>
+              )}
               {hasMoreNotifications ? (
-                <InboxLoadMoreNotifications
-                  disabled={isLoadingMoreNotifications}
-                  onLoadMore={onLoadMoreNotifications}
+                <InboxListEnd
+                  shown={notifications.length}
+                  isLoadingMore={isLoadingMoreNotifications}
+                  onShowMore={onLoadMoreNotifications}
                 />
               ) : null}
             </Box>
@@ -267,9 +270,10 @@ export const InboxList = memo(function InboxList({
                 </Rows>
               ))}
               {hasMoreNotifications ? (
-                <InboxLoadMoreNotifications
-                  disabled={isLoadingMoreNotifications}
-                  onLoadMore={onLoadMoreNotifications}
+                <InboxListEnd
+                  shown={notifications.length}
+                  isLoadingMore={isLoadingMoreNotifications}
+                  onShowMore={onLoadMoreNotifications}
                 />
               ) : null}
             </Rows>
@@ -428,25 +432,10 @@ function useInboxListKeyboardNavigation({
   });
 }
 
-function InboxLoadMoreNotifications({
-  disabled,
-  onLoadMore,
-}: {
-  disabled: boolean;
-  onLoadMore: () => void;
-}) {
+function InboxListEnd(props: Pick<ListEndProps, "shown" | "isLoadingMore" | "onShowMore">) {
   return (
-    <Box width="full" paddingX="1u" paddingY="0.5u">
-      <Button
-        type="button"
-        variant="ghost"
-        size="sm"
-        width="full"
-        disabled={disabled}
-        onClick={onLoadMore}
-      >
-        <FormattedMessage {...inboxNotificationsMessages.loadMore} />
-      </Button>
+    <Box paddingX="1.5u" paddingY="1u">
+      <ListEnd {...props} />
     </Box>
   );
 }

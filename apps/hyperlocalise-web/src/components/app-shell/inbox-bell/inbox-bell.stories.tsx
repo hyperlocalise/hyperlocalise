@@ -111,6 +111,15 @@ const DAY = [
     actor: MIA,
     hoursAgo: 6,
   }),
+  update("comment_resolved", {
+    title: "checkout.summary.total",
+    answer: "Does the total include tax?",
+    task: null,
+    translationCommentId: "comment_2",
+    actor: MIA,
+    hoursAgo: 7,
+    read: true,
+  }),
   update("qa_errors_increased", {
     title: "Acme Website",
     task: null,
@@ -196,7 +205,7 @@ export const Default: Story = {
     await expect(rows[3]).toHaveTextContent("Waits for your approval, 6 hours left");
     await expect(rows[4]).toHaveTextContent("Jonas Weber is late by 1 day · 🇫🇷French (France)");
     await expect(rows[5]).toHaveTextContent("Failed: open it to see why");
-    await expect(rows[6]).toHaveTextContent("Jonas Weber declined this task · 🇩🇪German (Germany)");
+    await expect(rows[6]).toHaveTextContent("Jonas Weber declined this job · 🇩🇪German (Germany)");
     await expect(rows[6]).toHaveTextContent("I'm away until Monday");
     await expect(rows[9]).toHaveTextContent("@Minh can “Place order” stay in English");
     await expect(within(rows[9]!).getByRole("link")).toHaveAttribute(
@@ -212,7 +221,8 @@ export const Other: Story = {
     const inbox = await openInbox(canvas, "Inbox, 13 unread");
     await userEvent.click(await inbox.findByRole("radio", { name: "Other unread" }));
     const replies = within(inbox.getByRole("region", { name: "Replies and comments" }));
-    await expect(replies.getAllByRole("listitem")).toHaveLength(2);
+    await expect(replies.getAllByRole("listitem")).toHaveLength(3);
+    await expect(replies.getByText("Mia Tanaka resolved the comments")).toBeInTheDocument();
     const news = within(inbox.getByRole("region", { name: "Updates" }));
     await expect(news.getByText(/^Now due .+, was .+/)).toBeInTheDocument();
     await waitFor(() => expect(news.getByText("12 more QA errors")).toBeVisible());
@@ -350,6 +360,13 @@ export const WorkspaceUpdates: Story = {
           hoursAgo: 1.5,
         }),
         update("ai_credit_used_up", { title: "Acme", task: null, hoursAgo: 2 }),
+        update("auto_topup_failed", { title: "Acme Asia", task: null, hoursAgo: 2.2 }),
+        update("plan_change_requested", {
+          title: "Acme Europe",
+          task: null,
+          payload: { planFeatureId: "seats" },
+          hoursAgo: 2.5,
+        }),
         update("webhook_stopped", { title: "Release notes to Slack", task: null, hoursAgo: 3 }),
         update("content_sync_failed", {
           title: "Marketing site",
@@ -364,7 +381,7 @@ export const WorkspaceUpdates: Story = {
     },
   },
   play: async ({ canvas }) => {
-    const inbox = await openInbox(canvas, "Inbox, 18 unread");
+    const inbox = await openInbox(canvas, "Inbox, 20 unread");
     const row = async (name: string) =>
       (await inbox.findByRole("link", { name })).closest("li") as HTMLElement;
     await expect(await row("Spring launch website")).toHaveTextContent(
@@ -375,6 +392,8 @@ export const WorkspaceUpdates: Story = {
     );
     for (const [name, action, href] of [
       ["Acme", "Open billing", "/org/acme/settings/billing#plan-usage"],
+      ["Acme Asia", "Open billing", "/org/acme/settings/billing#plan-usage"],
+      ["Acme Europe", "Change plan", "/org/acme/settings/billing#available-plans"],
       ["Release notes to Slack", "Open webhooks", "/org/acme/settings/webhooks"],
       ["Marketing site", "Open sync", "/org/acme/projects/project_1/sync/sync_1"],
       ["Help center", "Open project", "/org/acme/projects/project_help"],

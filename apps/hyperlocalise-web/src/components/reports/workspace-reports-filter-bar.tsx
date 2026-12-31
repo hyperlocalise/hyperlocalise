@@ -20,6 +20,7 @@ import type {
   ReportsTab,
   ReportsUrlState,
 } from "@/packages/reports/filtering-reports/reports-url-state";
+import type { ReportWeekStart } from "@/packages/reports/measuring-work/report-units";
 import { picksPeople, TAB_FILTERS } from "@/packages/reports/filtering-reports/use-reports-filters";
 
 import { useReportPeople } from "./use-report-people";
@@ -39,6 +40,7 @@ export function WorkspaceReportsFilterBar({
   state: ReportsUrlState;
   settings: ReportSettings;
   fixedProjectId?: string;
+  weekStart?: ReportWeekStart;
   onChange: (change: Partial<ReportsUrlState>) => void;
   onOpenRates: () => void;
   leading?: ReactNode;

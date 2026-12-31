@@ -32,13 +32,13 @@ export const translateFileDialogMessages = defineMessages({
     description: "Fallback path label when the source file path is missing",
   },
   noTargetLocales: {
-    defaultMessage: "Add target locales in project settings before creating translation jobs.",
-    id: "/hT2cIKUSb",
+    defaultMessage: "Add target languages in project settings before creating translation jobs.",
+    id: "iEe2t/IMOT",
     description: "Hint when the project has no target locales configured for agent translation",
   },
   targetLocalesLabel: {
-    defaultMessage: "Target locales",
-    id: "05cAoYwBUA",
+    defaultMessage: "Target languages",
+    id: "oUMr8GGUB0",
     description: "Label for the target locale multi-select in the create translation job dialog",
   },
   submit: {
@@ -57,8 +57,8 @@ export const translateFileDialogMessages = defineMessages({
     description: "Validation error when the source file format cannot be translated",
   },
   localesRequired: {
-    defaultMessage: "Choose at least one target locale.",
-    id: "8i4Xfa3zt6",
+    defaultMessage: "Choose at least one target language.",
+    id: "QsAH9jPrz4",
     description: "Beside the buttons while no target locale is chosen",
   },
   forceUntranslated: {
@@ -100,8 +100,8 @@ export const translateFileDialogMessages = defineMessages({
     description: "Label for the file that the agent translates",
   },
   localesPlaceholder: {
-    defaultMessage: "Add target locales",
-    id: "otYahoryyL",
+    defaultMessage: "Add target languages",
+    id: "4qZEPq1NvP",
     description: "Shown while no target locale is chosen",
   },
   modelLabel: {

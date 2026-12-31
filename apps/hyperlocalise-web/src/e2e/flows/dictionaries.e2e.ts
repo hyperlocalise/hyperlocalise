@@ -158,6 +158,33 @@ describe("Spellcheck dictionaries", () => {
     TEST_TIMEOUT_MS,
   );
 
+  // @journey qa.dictionary.names
+  it(
+    "are not needed for names that the source text has too",
+    async () => {
+      const named = `Open ${PRODUCT} with Kubrolo now.`;
+      const { page, project, string } = await provisionWorld([
+        // One name as the source writes it, one in capitals, and a word the source does not have.
+        { key: KEY, sourceText: named, text: `Ouvrez ${PRODUCT} avec KUBROLO et ${CONTROL}.` },
+        // The same name, in a string whose source does not have it.
+        {
+          key: "product.other",
+          sourceText: SOURCE_TEXT,
+          text: `Ouvrez ${PRODUCT} et ${CONTROL}.`,
+        },
+      ]);
+
+      await expectEditorFlags(page, { ...string, sourceText: named }, [CONTROL]);
+      await expectEditorFlags(page, string, [PRODUCT, CONTROL]);
+      expect(await scanForMisspellings(page, project)).toEqual([
+        `${KEY} fr-FR ${CONTROL}`,
+        `product.other fr-FR ${CONTROL}`,
+        `product.other fr-FR ${PRODUCT}`,
+      ]);
+    },
+    TEST_TIMEOUT_MS,
+  );
+
   // @journey qa.dictionary.case
   it(
     "accept only the casing as written when Match case is on",

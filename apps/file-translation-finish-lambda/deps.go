@@ -55,6 +55,8 @@ var (
 // fileStore reads the job's source file and stores its outputs.
 type fileStore interface {
 	LoadSource(ctx context.Context, organizationID, storedFileID string) (sourceFile, error)
+	// SourceHash is the job's source file's SHA-256, without reading its bytes.
+	SourceHash(ctx context.Context, organizationID, storedFileID string) (string, error)
 	// StoreOutput stores a locale's output and returns its stored file ID. The ID comes from the
 	// job, run and locale, so storing it again returns the first file.
 	StoreOutput(ctx context.Context, input storedfile.JobOutputInput) (string, error)
@@ -85,6 +87,14 @@ func (f *storedFiles) LoadSource(ctx context.Context, organizationID, storedFile
 	return sourceFile{Filename: record.Filename, ContentType: record.ContentType, SHA256: record.SHA256, Content: content}, nil
 }
 
+func (f *storedFiles) SourceHash(ctx context.Context, organizationID, storedFileID string) (string, error) {
+	record, err := f.service.Load(ctx, organizationID, storedFileID)
+	if err != nil {
+		return "", fmt.Errorf("load source file: %w", err)
+	}
+	return record.SHA256, nil
+}
+
 func (f *storedFiles) StoreOutput(ctx context.Context, input storedfile.JobOutputInput) (string, error) {
 	record, err := f.service.CreateJobOutput(ctx, input)
 	if err != nil {
@@ -99,8 +109,6 @@ type jobStore interface {
 	StillOwns(ctx context.Context, jobID, runID string) (bool, error)
 	Complete(ctx context.Context, input joblifecycle.CompleteInput) error
 	Fail(ctx context.Context, input joblifecycle.FailInput) error
-	CreateFollowUp(ctx context.Context, input joblifecycle.FollowUpInput) *joblifecycle.FollowUp
-	MarkEnqueueFailed(ctx context.Context, organizationID, projectID, jobID, message string)
 	RecordEvents(ctx context.Context, input joblifecycle.RecordEventsInput) error
 }
 

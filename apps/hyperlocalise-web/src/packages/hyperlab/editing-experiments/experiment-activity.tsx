@@ -12,16 +12,22 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import type { ReactNode } from "react";
 import { FormattedMessage, useIntl, type MessageDescriptor } from "react-intl";
 
 import { Button } from "@/components/ui/button";
-import { Box } from "@/components/ui/layout/box";
 import { Rows } from "@/components/ui/layout/rows";
-import { TypographyP } from "@/components/ui/typography";
+import {
+  Timeline,
+  TimelineEntry,
+  TimelineSkeleton,
+  type TimelineAction,
+} from "@/components/ui/timeline";
+import { Text, TypographyP } from "@/components/ui/typography";
 import { experimentStatusMessages } from "@/packages/hyperlab/running-experiments/status-badge.messages";
 import { HyperlabLoadError } from "@/packages/hyperlab/showing-pages/load-error";
 import type { Loaded } from "@/packages/hyperlab/showing-pages/loaded";
-import { HyperlabLoadingRows } from "@/packages/hyperlab/showing-pages/loading-rows";
+import { activityLogTimelineActor } from "@/packages/workspace/following-activity/activity-log-actor";
 
 import { experimentActivityMessages as messages } from "./experiment-activity.messages";
 
@@ -31,7 +37,7 @@ export type ExperimentActivityEntry = {
   createdAt: string;
   eventType: string;
   /** Null when nobody is named. */
-  actorName: string | null;
+  actor: Record<string, unknown> | null;
   /** The part that changed, such as `flags`. */
   part?: string;
   status?: string;
@@ -48,6 +54,18 @@ const STATUS_MESSAGES: Record<string, MessageDescriptor> = {
   active: messages.statusActive,
   archived: experimentStatusMessages.statusArchived,
 };
+
+/** Which mark a new status gets. */
+const STATUS_ACTIONS: Partial<Record<string, TimelineAction>> = {
+  draft: "send_back",
+  active: "done",
+  archived: "hide",
+};
+
+function entryAction({ eventType, status }: ExperimentActivityEntry): TimelineAction {
+  if (eventType === "hyperlab_experiment_created") return "add";
+  return STATUS_ACTIONS[status ?? ""] ?? "edit";
+}
 
 function entryMessage(item: ExperimentActivityEntry): MessageDescriptor {
   switch (item.eventType) {
@@ -67,6 +85,8 @@ export function HyperlabExperimentActivity({
   hasMore,
   isLoadingMore,
   onLoadMore,
+  olderNotice,
+  now,
 }: {
   entries: Loaded<readonly ExperimentActivityEntry[]>;
   /** This person may not see what others did. */
@@ -74,11 +94,15 @@ export function HyperlabExperimentActivity({
   hasMore: boolean;
   isLoadingMore: boolean;
   onLoadMore: () => void;
+  /** Why older changes don't show, such as a `PlanHistoryNotice`. */
+  olderNotice?: ReactNode;
+  /** Fixes today, for stories and tests. */
+  now?: number;
 }) {
   const intl = useIntl();
 
   if (entries.isPending) {
-    return <HyperlabLoadingRows />;
+    return <TimelineSkeleton />;
   }
   if (!entries.data) {
     return isForbidden ? (
@@ -92,6 +116,7 @@ export function HyperlabExperimentActivity({
 
   const items = entries.data;
   if (items.length === 0) {
+    if (olderNotice) return olderNotice;
     return (
       <TypographyP size="small" tone="subtle">
         <FormattedMessage {...messages.activityEmpty} />
@@ -100,39 +125,42 @@ export function HyperlabExperimentActivity({
   }
   return (
     <Rows spacing="1.5u">
-      <Box border="standard" borderRadius="panel">
-        <Rows tagName="ol" role="list" spacing="0" dividers>
-          {items.map((item) => {
-            const status = STATUS_MESSAGES[item.status ?? ""];
-            return (
-              <Box
-                tagName="li"
-                key={item.id}
-                display="flex"
-                flexWrap="wrap"
-                alignY="baseline"
-                alignX="spaceBetween"
-                spacing="1u"
-                paddingX="2u"
-                paddingY="1.5u"
-              >
-                <TypographyP size="small" breakBehavior="word" minWidth="0">
-                  <FormattedMessage
-                    {...entryMessage(item)}
-                    values={{
-                      actor: item.actorName ?? intl.formatMessage(messages.someone),
-                      status: status ? intl.formatMessage(status) : "",
-                    }}
-                  />
-                </TypographyP>
-                <time dateTime={item.createdAt} className="text-xs text-muted-foreground">
-                  {intl.formatDate(item.createdAt, { dateStyle: "medium", timeStyle: "short" })}
-                </time>
-              </Box>
-            );
-          })}
-        </Rows>
-      </Box>
+      <Timeline
+        items={items}
+        keyOf={({ id }) => id}
+        timeOf={({ createdAt }) => createdAt}
+        now={now}
+      >
+        {(item) => {
+          const status = STATUS_MESSAGES[item.status ?? ""];
+          return (
+            <TimelineEntry
+              actor={
+                item.actor
+                  ? activityLogTimelineActor(item.actor)
+                  : { kind: "system", name: intl.formatMessage(messages.someone) }
+              }
+              action={entryAction(item)}
+              at={item.createdAt}
+              title={(actor) => (
+                <FormattedMessage
+                  {...entryMessage(item)}
+                  values={{
+                    actor,
+                    status: status ? (
+                      <Text tagName="span" weight="medium" size="inherit">
+                        <FormattedMessage {...status} />
+                      </Text>
+                    ) : (
+                      ""
+                    ),
+                  }}
+                />
+              )}
+            />
+          );
+        }}
+      </Timeline>
       {hasMore ? (
         <Button
           type="button"
@@ -144,7 +172,9 @@ export function HyperlabExperimentActivity({
         >
           <FormattedMessage {...messages.loadMore} />
         </Button>
-      ) : null}
+      ) : (
+        olderNotice
+      )}
     </Rows>
   );
 }

@@ -56,7 +56,7 @@ type Story = StoryObj<typeof meta>;
 
 export const Default: Story = {
   play: async ({ args, canvas, userEvent }) => {
-    await userEvent.click(canvas.getByRole("radio", { name: /Drafts/ }));
+    await userEvent.click(canvas.getByRole("button", { name: /Drafts/ }));
     await expect(args.onStateChange).toHaveBeenCalledWith({ reviewStatus: "pending" });
   },
 };
@@ -80,7 +80,7 @@ export const Filtered: Story = {
 export const FilterMenu: Story = {
   play: async ({ canvas, userEvent }) => {
     await userEvent.click(canvas.getByRole("button", { name: /Filter/ }));
-    const locale = await screen.findByText("Target locale");
+    const locale = await screen.findByText("Target language");
     await waitFor(() => expect(locale).toBeVisible());
   },
 };

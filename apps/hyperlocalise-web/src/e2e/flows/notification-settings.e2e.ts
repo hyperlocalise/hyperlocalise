@@ -148,9 +148,9 @@ async function readEmailed(person: Teammate) {
   const emails = await notificationEmailsTo(person.identity.email);
   for (const { subject, notificationIds } of emails) {
     // One notification is named in the subject, several are counted.
-    const counted = `You have ${notificationIds.length} unread notifications on Hyperlocalise.`;
-    if (notificationIds.length > 1) expect(subject).toBe(counted);
-    else expect(subject).not.toContain("unread");
+    const counted = /^\d+ (updates?$|things? needs? you)/;
+    if (notificationIds.length > 1) expect(subject).toMatch(counted);
+    else expect(subject).not.toMatch(counted);
   }
   return emails.map(({ notificationIds }) => notificationIds);
 }
@@ -174,6 +174,7 @@ describe("notification settings", () => {
   useE2eBrowser();
 
   // @journey home.settings
+  // @journey home.settings.kind
   it(
     "stop notices about tasks to claim for one person of a team, until turned on again",
     async () => {

@@ -14,7 +14,7 @@
  */
 import { MessageText } from "@/packages/strings/showing-messages/message-text";
 import { Box } from "@/components/ui/layout/box";
-import { ArrowClockwiseIcon, UploadSimpleIcon, VideoIcon } from "@phosphor-icons/react";
+import { ArrowClockwiseIcon, VideoIcon } from "@phosphor-icons/react";
 import { observer } from "mobx-react-lite";
 import { FormattedMessage, useIntl } from "react-intl";
 
@@ -27,7 +27,9 @@ import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip
 import { Language } from "@/components/ui/language";
 import { ContentEditorSegmentKeyMeta } from "@/packages/strings/describing-strings/string-key";
 import { textHeadingsMessages } from "@/packages/content-editor/writing-translations/text-headings.messages";
+import { AskReviewerNote } from "./ask-reviewer-note";
 import { translatingMediaMessages } from "./media.messages";
+import { UploadMediaButton, type UploadMediaFile } from "./upload-media-file";
 import type { ContentEditorSegment } from "@/packages/strings/describing-strings/string-types";
 
 import { ContentEditorVideoPreview } from "@/packages/content-editor/showing-files/video-preview";
@@ -105,7 +107,7 @@ export const ContentEditorEditorVideoSourceSection = observer(
                   />
                 }
               >
-                <VideoIcon className="size-3" aria-hidden />
+                <VideoIcon aria-hidden />
                 <FormattedMessage
                   {...(treatAsVideo
                     ? translatingMediaMessages.treatAsText
@@ -126,7 +128,7 @@ export const ContentEditorEditorVideoSourceSection = observer(
               pending={isBusy}
               onClick={onRegenerate}
             >
-              <ArrowClockwiseIcon className="size-3" aria-hidden data-icon="inline-start" />
+              <ArrowClockwiseIcon aria-hidden data-icon="inline-start" />
               <FormattedMessage {...translatingMediaMessages.regenerateVideo} />
             </Button>
           ) : null}
@@ -139,7 +141,8 @@ export const ContentEditorEditorVideoSourceSection = observer(
 export const ContentEditorEditorVideoTargetSection = observer(
   function ContentEditorEditorVideoTargetSection({
     segment,
-    canEdit,
+    canEdit: editable,
+    needsReviewer = false,
     isBusy,
     isLoading,
     onUpload,
@@ -147,12 +150,15 @@ export const ContentEditorEditorVideoTargetSection = observer(
   }: {
     segment: ContentEditorSegment;
     canEdit: boolean;
+    /** The translation is approved, and the person cannot approve in its language. */
+    needsReviewer?: boolean;
     isBusy?: boolean;
     isLoading?: boolean;
-    onUpload?: (file: File) => void;
+    onUpload?: UploadMediaFile;
     onRegenerate?: () => void;
   }) {
     const intl = useIntl();
+    const canEdit = editable && !needsReviewer;
     const previewSrc =
       segment.targetAssetUrl ??
       (segment.contentKind === "video_url" && /^https?:\/\//i.test(segment.targetText)
@@ -183,10 +189,12 @@ export const ContentEditorEditorVideoTargetSection = observer(
         ) : (
           <ContentEditorVideoPreview
             src={previewSrc}
+            sound="translation"
             emptyLabel={intl.formatMessage(translatingMediaMessages.videoTargetEmpty)}
           />
         )}
 
+        {editable && needsReviewer ? <AskReviewerNote /> : null}
         <Row spacing="1u" alignY="center" wrap="wrap" constrainChildren={false}>
           {onRegenerate && canEdit ? (
             <Button
@@ -196,33 +204,21 @@ export const ContentEditorEditorVideoTargetSection = observer(
               pending={isBusy}
               onClick={onRegenerate}
             >
-              <ArrowClockwiseIcon className="size-3" aria-hidden data-icon="inline-start" />
+              <ArrowClockwiseIcon aria-hidden data-icon="inline-start" />
               <FormattedMessage {...translatingMediaMessages.regenerateVideo} />
             </Button>
           ) : null}
 
           {onUpload && canEdit ? (
-            <label
-              className={`inline-flex h-6 cursor-pointer items-center gap-1 rounded-sm border border-input bg-background px-2.5 text-xs font-medium shadow-resting transition-colors hover:bg-accent-muted hover:text-accent-foreground ${
-                isBusy ? "pointer-events-none text-muted-foreground" : ""
-              }`}
+            <UploadMediaButton
+              // Another string has uploads of its own.
+              key={segment.id}
+              accept="video/mp4,.mp4"
+              disabled={isBusy}
+              onUpload={onUpload}
             >
-              <UploadSimpleIcon className="size-3" aria-hidden />
               <FormattedMessage {...translatingMediaMessages.uploadVideo} />
-              <input
-                type="file"
-                accept="video/mp4,.mp4"
-                className="sr-only"
-                disabled={isBusy}
-                onChange={(event) => {
-                  const file = event.target.files?.[0];
-                  if (file) {
-                    onUpload(file);
-                  }
-                  event.currentTarget.value = "";
-                }}
-              />
-            </label>
+            </UploadMediaButton>
           ) : null}
         </Row>
       </Rows>

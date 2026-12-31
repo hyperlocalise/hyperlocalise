@@ -16,23 +16,23 @@ import { defineMessages } from "react-intl";
 
 export const stringHeaderMessages = defineMessages({
   previousSegmentAria: {
-    defaultMessage: "Previous segment",
-    id: "fXIJvHCrL6",
+    defaultMessage: "Previous string",
+    id: "nrgAX5xN0V",
     description: "Accessible label for the previous segment navigation button",
   },
   nextSegmentAria: {
-    defaultMessage: "Next segment",
-    id: "7+I/+6Aeqq",
+    defaultMessage: "Next string",
+    id: "vK6JxUlWGi",
     description: "Accessible label for the next segment navigation button",
   },
   previousSegmentTitle: {
-    defaultMessage: "Previous segment ({shortcut})",
-    id: "VGayu+ZFkL",
+    defaultMessage: "Previous string ({shortcut})",
+    id: "G3ld10yJzo",
     description: "Tooltip for the previous segment navigation button",
   },
   nextSegmentTitle: {
-    defaultMessage: "Next segment ({shortcut})",
-    id: "kHLqanH9yi",
+    defaultMessage: "Next string ({shortcut})",
+    id: "IVPd4kPyxK",
     description: "Tooltip for the next segment navigation button",
   },
   segmentPosition: {

@@ -101,16 +101,16 @@ describe("IssueListToolbar", () => {
     fireEvent.click(screen.getByRole("button", { name: "Unassigned" }));
     expect(onStateChange).toHaveBeenCalledWith({ assignee: "unassigned" });
 
-    fireEvent.click(screen.getByRole("menuitem", { name: "Locale" }));
+    fireEvent.click(screen.getByRole("menuitem", { name: "Language" }));
     fireEvent.click(screen.getByRole("menuitemcheckbox", { name: /French \(France\)/i }));
     expect(onStateChange).toHaveBeenCalledWith({ locale: "fr-FR" });
 
     expect(screen.getByRole("button", { name: "Remove Assignee filter" })).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: "Remove Locale filter" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Remove Language filter" })).toBeInTheDocument();
     expect(screen.getByText("2")).toBeInTheDocument();
 
-    fireEvent.click(screen.getByRole("button", { name: "Remove Locale filter" }));
-    expect(screen.queryByRole("button", { name: "Remove Locale filter" })).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "Remove Language filter" }));
+    expect(screen.queryByRole("button", { name: "Remove Language filter" })).toBeNull();
 
     fireEvent.click(screen.getByRole("button", { name: "Clear" }));
     expect(screen.queryByRole("button", { name: "Remove Assignee filter" })).toBeNull();

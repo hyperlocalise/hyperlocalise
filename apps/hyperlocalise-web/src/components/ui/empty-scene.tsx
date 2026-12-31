@@ -82,6 +82,8 @@ const SCENES = {
     unicorn: "translate(82 22) scale(1.35) rotate(-6 40 40)",
     shadow: false,
   },
+  /** A magnifying glass with nothing in it: a search or filters found nothing (`NothingFound`). */
+  search: { image: "/images/empty-scenes/search.svg" },
   /** A signpost: page not found. */
   lost: {
     image: "/images/empty-scenes/lost.svg",

@@ -167,7 +167,29 @@ func (api *editorCatAPI) listProjectVisualContextScreenshots(r *http.Request, ac
 	if err != nil {
 		return nil, 0, err
 	}
-	from := `
+	where := `
+        where ` + strings.Join(conditions, " and ")
+	var total int
+	if err := api.Pool.QueryRow(r.Context(), `select count(*)::int `+visualContextLibraryScreenshotFromSQL+where, args...).Scan(&total); err != nil {
+		return nil, 0, err
+	}
+	limitArg, offsetArg := arg(limit), arg(offset)
+	screenshots, err := api.queryVisualContextLibraryScreenshots(r, where+`
+        order by `+branchOrder+order+`
+        limit `+limitArg+` offset `+offsetArg, args)
+	if err != nil {
+		return nil, 0, err
+	}
+	return map[string]any{
+		"screenshots": screenshots,
+		"total":       total,
+		"canManage":   actor.CanEdit(),
+	}, http.StatusOK, nil
+}
+
+// visualContextLibraryScreenshotFromSQL is the project's screenshots (s) with their binding
+// counts (c). $1 is the organization and $2 the project.
+const visualContextLibraryScreenshotFromSQL = `
         from project_visual_context_screenshots s
         left join (
             select b.screenshot_id,
@@ -177,13 +199,10 @@ func (api *editorCatAPI) listProjectVisualContextScreenshots(r *http.Request, ac
             where b.organization_id=$1 and b.project_id=$2
             group by b.screenshot_id
         ) c on c.screenshot_id = s.id`
-	where := `
-        where ` + strings.Join(conditions, " and ")
-	var total int
-	if err := api.Pool.QueryRow(r.Context(), `select count(*)::int `+from+where, args...).Scan(&total); err != nil {
-		return nil, 0, err
-	}
-	limitArg, offsetArg := arg(limit), arg(offset)
+
+// queryVisualContextLibraryScreenshots reads the screenshots that tail (where, order by and
+// limit) keeps, with links to their images.
+func (api *editorCatAPI) queryVisualContextLibraryScreenshots(r *http.Request, tail string, args []any) ([]editorCatVisualContextLibraryScreenshot, error) {
 	rows, err := api.Pool.Query(r.Context(), `
         select s.id, s.name, s.filename, s.object_location, s.object_key, s.width, s.height,
                `+visualContextSourceSQL+`, s.figma_url, br.name,
@@ -191,7 +210,7 @@ func (api *editorCatAPI) listProjectVisualContextScreenshots(r *http.Request, ac
                p.id, p.status,
                u.id, nullif(trim(concat_ws(' ', u.first_name, u.last_name)), ''),
                s.created_at, s.updated_at
-        `+from+`
+        `+visualContextLibraryScreenshotFromSQL+`
         left join lateral (
             select mp.id, mp.status from project_visual_context_match_processes mp
             where mp.screenshot_id = s.id and mp.status in ('queued', 'in_progress')
@@ -200,14 +219,12 @@ func (api *editorCatAPI) listProjectVisualContextScreenshots(r *http.Request, ac
         ) p on true
         left join users u on u.id = s.created_by_user_id
         left join project_branches br on br.id = s.branch_id
-        `+where+`
-        order by `+branchOrder+order+`
-        limit `+limitArg+` offset `+offsetArg, args...)
+        `+tail, args...)
 	if err != nil {
-		return nil, 0, err
+		return nil, err
 	}
 	defer rows.Close()
-	screenshots := make([]editorCatVisualContextLibraryScreenshot, 0, limit)
+	screenshots := []editorCatVisualContextLibraryScreenshot{}
 	for rows.Next() {
 		var shot editorCatVisualContextLibraryScreenshot
 		if err := rows.Scan(
@@ -217,7 +234,7 @@ func (api *editorCatAPI) listProjectVisualContextScreenshots(r *http.Request, ac
 			&shot.createdByID, &shot.createdByName,
 			&shot.CreatedAt, &shot.UpdatedAt,
 		); err != nil {
-			return nil, 0, err
+			return nil, err
 		}
 		if shot.activeProcessID != nil && shot.activeProcessStatus != nil {
 			shot.ActiveMatchProcess = &editorCatVisualContextLibraryProcess{ID: *shot.activeProcessID, Status: *shot.activeProcessStatus}
@@ -228,20 +245,16 @@ func (api *editorCatAPI) listProjectVisualContextScreenshots(r *http.Request, ac
 		screenshots = append(screenshots, shot)
 	}
 	if err := rows.Err(); err != nil {
-		return nil, 0, err
+		return nil, err
 	}
 	for i := range screenshots {
 		imageURL, signErr := api.signVisualContextDownload(r, screenshots[i].objectLocation, screenshots[i].objectKey)
 		if signErr != nil {
-			return nil, 0, signErr
+			return nil, signErr
 		}
 		screenshots[i].ImageURL = imageURL
 	}
-	return map[string]any{
-		"screenshots": screenshots,
-		"total":       total,
-		"canManage":   actor.CanEdit(),
-	}, http.StatusOK, nil
+	return screenshots, nil
 }
 
 func visualContextLibraryOrder(sort string) (string, error) {

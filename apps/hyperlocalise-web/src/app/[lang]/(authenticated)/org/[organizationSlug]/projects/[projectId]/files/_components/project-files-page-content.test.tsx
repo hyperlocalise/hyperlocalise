@@ -18,6 +18,11 @@ import { useEffect, type ReactElement, type ReactNode } from "react";
 import { IntlProvider } from "react-intl";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test";
 
+import {
+  AppUploadsSign,
+  FollowedUploadsProvider,
+} from "@/components/app-shell/uploads/followed-uploads";
+import { stubUploadRequests } from "@/test/mocks/stub-upload-requests";
 import { GoSvcClientError } from "@/lib/go-svc/go-svc-request";
 
 import { createProjectFileRecord } from "./project-files.fixture";
@@ -51,29 +56,45 @@ const {
   invalidateQueriesMock,
   goSvcClientMock,
   isBranchMissingMock,
-} = vi.hoisted(() => ({
-  isBranchMissingMock: vi.fn((_input: { branch: string | null; enabled: boolean }) => false),
-  uploadMutation: {
-    run: (_input: unknown): Promise<unknown> => Promise.resolve(),
-    succeed: (_data: unknown): Promise<void> => Promise.resolve(),
-  },
-  invalidateQueriesMock: vi.fn(),
-  goSvcClientMock: {
-    storedFile: { startUpload: vi.fn() },
-    project: { uploadFile: vi.fn(), importTranslations: vi.fn() },
-  },
-  routerPushMock: vi.fn(),
-  routerReplaceMock: vi.fn(),
-  searchParamsMock: vi.fn(() => "sourcePath=en-US.json&locale=vi"),
-  uploadMutateMock: vi.fn(),
-  behaviorMock: vi.fn((): { approvedTranslationsOnSourceChange: string } | undefined => undefined),
-}));
+  loadedProject,
+  projectQueryMock,
+} = vi.hoisted(() => {
+  const loadedProject = { sourceLocale: "en", targetLocales: ["vi", "fr-FR"] };
+  const projectQuery = {
+    isLoading: false,
+    isError: false,
+    data: loadedProject as typeof loadedProject | undefined,
+    refetch: () => Promise.resolve({ data: loadedProject }),
+  };
+  return {
+    loadedProject,
+    projectQueryMock: vi.fn(() => projectQuery),
+    isBranchMissingMock: vi.fn((_input: { branch: string | null; enabled: boolean }) => false),
+    uploadMutation: {
+      run: (_input: unknown): Promise<unknown> => Promise.resolve(),
+      succeed: (_data: unknown): Promise<void> => Promise.resolve(),
+    },
+    invalidateQueriesMock: vi.fn(),
+    goSvcClientMock: {
+      storedFile: { startUpload: vi.fn() },
+      project: { uploadFile: vi.fn(), importTranslations: vi.fn() },
+    },
+    routerPushMock: vi.fn(),
+    routerReplaceMock: vi.fn(),
+    searchParamsMock: vi.fn(() => "sourcePath=en-US.json&locale=vi"),
+    uploadMutateMock: vi.fn(),
+    behaviorMock: vi.fn(
+      (): { approvedTranslationsOnSourceChange: string } | undefined => undefined,
+    ),
+  };
+});
 
 vi.mock("next/navigation", () => ({
   usePathname: () => "/org/acme/projects/proj_1/files",
   useRouter: () => ({
     push: routerPushMock,
     replace: routerReplaceMock,
+    prefetch: () => {},
   }),
   useSearchParams: () => new URLSearchParams(searchParamsMock()),
 }));
@@ -104,20 +125,18 @@ vi.mock("./project-files-tree-panel", () => ({
   projectFilesQueryKey: () => ["project-files"],
   sortFilesByPath: (files: unknown[]) => files,
   ProjectFilesTreePanel: ({
-    onActivateFile,
+    onOpenFile,
     onLoadedFilesChange,
-    contentEditorOpenHint,
-    headerActions,
+    selectedSourcePath,
     fileActions,
     uploadedMark,
     doneLabelAt,
     locale,
   }: {
     locale?: string | null;
-    onActivateFile?: (sourcePath: string) => void;
+    onOpenFile: (sourcePath: string, options: { inNewTab: boolean }) => void;
+    selectedSourcePath: string | null;
     onLoadedFilesChange?: (files: (typeof enUsFile)[]) => void;
-    contentEditorOpenHint?: string | null;
-    headerActions?: ReactNode;
     uploadedMark?: ReactNode;
     doneLabelAt?: (sourcePath: string) => string | null;
     fileActions?: {
@@ -132,12 +151,14 @@ vi.mock("./project-files-tree-panel", () => ({
 
     return (
       <div>
-        {headerActions}
         {uploadedMark}
         <output aria-label="Language of the progress">{locale}</output>
         <output aria-label="Result on en.json">{doneLabelAt?.("en.json")}</output>
-        {contentEditorOpenHint ? <p>{contentEditorOpenHint}</p> : null}
-        <button type="button" onDoubleClick={() => onActivateFile?.("en-US.json")}>
+        <output aria-label="Marked file">{selectedSourcePath}</output>
+        <button
+          type="button"
+          onClick={(event) => onOpenFile("en-US.json", { inNewTab: event.ctrlKey })}
+        >
           en-US.json
         </button>
         <output aria-label="File actions">
@@ -213,11 +234,7 @@ vi.mock("../../_components/project-page-shell", () => ({
       {actions}
     </header>
   ),
-  useProjectPageQuery: () => ({
-    isLoading: false,
-    isError: false,
-    data: { sourceLocale: "en", targetLocales: ["vi", "fr-FR"] },
-  }),
+  useProjectPageQuery: () => projectQueryMock(),
 }));
 
 import { ProjectFilesPageContent } from "./project-files-page-content";
@@ -274,12 +291,12 @@ describe("ProjectFilesPageContent CAT entry UX", () => {
     });
   });
 
-  it("opens CAT when a project file is double-clicked", async () => {
+  it("opens a file with one click", async () => {
     const user = userEvent.setup();
 
     renderWithIntl(<ProjectFilesPageContent organizationSlug="acme" projectId="proj_1" />);
 
-    await user.dblClick(screen.getByRole("button", { name: "en-US.json" }));
+    await user.click(screen.getByRole("button", { name: "en-US.json" }));
 
     expect(routerPushMock).toHaveBeenCalledWith(
       "/org/acme/projects/proj_1/files/content-editor?sourcePath=en-US.json&locale=vi&branch=main",
@@ -292,7 +309,7 @@ describe("ProjectFilesPageContent CAT entry UX", () => {
 
     renderWithIntl(<ProjectFilesPageContent organizationSlug="acme" projectId="proj_1" />);
 
-    await user.dblClick(screen.getByRole("button", { name: "en-US.json" }));
+    await user.click(screen.getByRole("button", { name: "en-US.json" }));
 
     expect(routerPushMock).toHaveBeenCalledWith(
       "/org/acme/projects/proj_1/files/content-editor?sourcePath=en-US.json&locale=vi&branch=main",
@@ -316,18 +333,38 @@ describe("ProjectFilesPageContent CAT entry UX", () => {
     expect(screen.getByLabelText("Language of the progress")).toHaveTextContent("all");
     expect(screen.getByRole("button", { name: /All languages/ })).toBeInTheDocument();
 
-    await user.dblClick(screen.getByRole("button", { name: "en-US.json" }));
+    await user.click(screen.getByRole("button", { name: "en-US.json" }));
     expect(routerPushMock).toHaveBeenCalledWith(
       "/org/acme/projects/proj_1/files/content-editor?sourcePath=en-US.json&locale=vi&branch=main",
     );
   });
 
-  it("shows double-click guidance when a file is selected", () => {
+  it("opens a file in a new tab, and stays", async () => {
+    const open = vi.spyOn(window, "open").mockReturnValue(null);
+    const user = userEvent.setup();
     renderWithIntl(<ProjectFilesPageContent organizationSlug="acme" projectId="proj_1" />);
 
-    expect(
-      screen.getByText(/Double-click a file or use Open Editor to edit vi/i),
-    ).toBeInTheDocument();
+    await user.keyboard("{Control>}");
+    await user.click(screen.getByRole("button", { name: "en-US.json" }));
+
+    expect(open).toHaveBeenCalledWith(
+      "/org/acme/projects/proj_1/files/content-editor?sourcePath=en-US.json&locale=vi&branch=main",
+      "_blank",
+      "noopener",
+    );
+    expect(routerPushMock).not.toHaveBeenCalled();
+    open.mockRestore();
+  });
+
+  it("leaves the address of the opened file, so that going back marks it", async () => {
+    searchParamsMock.mockReturnValue("locale=vi");
+    const user = userEvent.setup();
+    renderWithIntl(<ProjectFilesPageContent organizationSlug="acme" projectId="proj_1" />);
+
+    await user.click(screen.getByRole("button", { name: "en-US.json" }));
+
+    expect(window.location.search).toBe("?locale=vi&sourcePath=en-US.json");
+    window.history.replaceState(null, "", "/");
   });
 
   it("shows only the upload and import buttons in the header, whatever is selected", () => {
@@ -389,16 +426,30 @@ describe("ProjectFilesPageContent CAT entry UX", () => {
     });
   });
 
-  it("shows when a requested native locale will fall back to a project locale", () => {
-    searchParamsMock.mockReturnValue("sourcePath=en-US.json&locale=ja-JP");
+  it("waits for the project's languages when a file is opened before they load", async () => {
+    let finishLoading = (_result: { data: typeof loadedProject }) => {};
+    const refetch = () =>
+      new Promise<{ data: typeof loadedProject }>((resolve) => {
+        finishLoading = resolve;
+      });
+    const loading = { isLoading: true, isError: false, data: undefined, refetch };
+    const loadedQuery = projectQueryMock();
+    projectQueryMock.mockReturnValue(loading);
+    try {
+      const user = userEvent.setup();
+      renderWithIntl(<ProjectFilesPageContent organizationSlug="acme" projectId="proj_1" />);
 
-    renderWithIntl(<ProjectFilesPageContent organizationSlug="acme" projectId="proj_1" />);
+      await user.click(screen.getByRole("button", { name: "en-US.json" }));
+      expect(routerPushMock).not.toHaveBeenCalled();
+      expect(screen.queryByText(/no target language/i)).not.toBeInTheDocument();
 
-    expect(
-      screen.getByText(
-        "ja-JP is not a target locale for this file. Double-click a file or use Open Editor to edit vi.",
-      ),
-    ).toBeInTheDocument();
+      finishLoading({ data: loadedProject });
+      await waitFor(() => {
+        expect(routerPushMock).toHaveBeenCalledWith(expect.stringContaining("locale=vi"));
+      });
+    } finally {
+      projectQueryMock.mockReturnValue(loadedQuery);
+    }
   });
 
   it("offers to keep approved translations only when the project sends them to review", async () => {
@@ -573,6 +624,8 @@ describe("ProjectFilesPageContent uploads", () => {
     project.uploadFile.mockReset();
     project.uploadFile.mockResolvedValue({});
     project.importTranslations.mockReset();
+    stubUploadRequests();
+    // The translation imports send their files without reporting how far they are.
     vi.stubGlobal(
       "fetch",
       vi.fn(async () => new Response(null, { status: 200 })),
@@ -611,11 +664,52 @@ describe("ProjectFilesPageContent uploads", () => {
     expect(recorded[0]?.workflowRunId).toBe(recorded[1]?.workflowRunId);
   });
 
-  it("names the file when storage or the network fails", async () => {
-    vi.stubGlobal(
-      "fetch",
-      vi.fn(async () => new Response(null, { status: 403 })),
+  it("goes on in the header once the page is left, with the reason of a file that failed", async () => {
+    cleanup();
+    const app = (page: ReactNode) => (
+      <IntlProvider locale="en" messages={{}}>
+        <FollowedUploadsProvider>
+          <AppUploadsSign />
+          {page}
+        </FollowedUploadsProvider>
+      </IntlProvider>
     );
+    const { rerender } = render(
+      app(<ProjectFilesPageContent organizationSlug="acme" projectId="proj_1" />),
+    );
+    let refuse = (_error: Error) => {};
+    goSvcClientMock.project.uploadFile.mockImplementationOnce(
+      () => new Promise((_, reject) => (refuse = reject)),
+    );
+    let run: Promise<unknown> = Promise.resolve();
+    await act(async () => {
+      run = uploadMutation.run({
+        files: [new File(["{}"], "en-US.json")],
+        keepApproved: false,
+        deleteMissingKeys: false,
+        translationImports: [],
+      });
+      await vi.waitFor(() => expect(goSvcClientMock.project.uploadFile).toHaveBeenCalled());
+    });
+    expect(screen.queryByRole("button", { name: /Finishing/ })).toBeNull();
+
+    rerender(app(null));
+    await userEvent.click(screen.getByRole("button", { name: /Finishing/ }));
+    await act(async () => {
+      refuse(
+        new GoSvcClientError({ code: "empty", message: "The file has no strings", status: 422 }),
+      );
+      await run;
+    });
+    expect(await screen.findByText("The file has no strings")).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Open Files" })).toHaveAttribute(
+      "href",
+      "/org/acme/projects/proj_1/files?branch=main",
+    );
+  });
+
+  it("names the file when storage or the network fails", async () => {
+    stubUploadRequests({ status: 403 });
     await expect(uploadMutation.run(variables)).resolves.toMatchObject({
       result: { failed: [en, home], firstError: new Error("Couldn't upload en.json") },
     });
@@ -665,7 +759,19 @@ describe("ProjectFilesPageContent uploads", () => {
     expect(screen.queryByText("home.json")).not.toBeInTheDocument();
     expect(invalidateQueriesMock).toHaveBeenCalledWith({ queryKey: ["project-files"] });
     expect(screen.getByText("File uploaded")).toBeInTheDocument();
-    expect(screen.getByText("Couldn't upload en.json: offline")).toBeInTheDocument();
+    expect(screen.getByText("Couldn't upload 1 file")).toBeInTheDocument();
+    expect(screen.getByText("Couldn't upload: offline")).toBeInTheDocument();
+  });
+
+  it("names the files that one upload has no room for", () => {
+    const files = Array.from({ length: 16 }, (_, index) => new File(["{}"], `${index + 1}.json`));
+    fireEvent.change(document.querySelector('input[type="file"]') as HTMLInputElement, {
+      target: { files },
+    });
+    expect(screen.getByText("Couldn't add 6 files")).toBeInTheDocument();
+    expect(
+      screen.getByText(/then add 11\.json, 12\.json, 13\.json, and 3 more\./),
+    ).toBeInTheDocument();
   });
 
   it("says on the row that one file uploaded, and at the list's title that several did", async () => {

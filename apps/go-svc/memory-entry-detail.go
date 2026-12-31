@@ -7,6 +7,7 @@ import (
 	"strings"
 	"time"
 
+	"github.com/hyperlocalise/hyperlocalise/internal/memoryentries"
 	"github.com/jackc/pgx/v5"
 )
 
@@ -75,6 +76,9 @@ func memoryEntryDetailFrom(ctx context.Context, db dictionaryDB, m memoryRecord,
 	if err != nil {
 		return nil, 0, err
 	}
+	if m.hideProvenance {
+		entry = entry.withoutProvenance()
+	}
 	names, err := memoryEntryActorNames(ctx, db, []string{
 		stringOrEmpty(entry.CreatedByUserID),
 		stringOrEmpty(entry.ModifiedByUserID),
@@ -94,6 +98,9 @@ func memoryEntryDetailFrom(ctx context.Context, db dictionaryDB, m memoryRecord,
 	events, err = addMemoryEntryVersions(ctx, db, m, entry, events)
 	if err != nil {
 		return nil, 0, err
+	}
+	if m.hideProvenance {
+		events = withoutMemoryEventActors(events)
 	}
 	entries := []memoryEntryRecord{entry}
 	usage, err := loadMemoryEntryUsage(ctx, db, entries)
@@ -201,7 +208,7 @@ func memoryEntryVariants(ctx context.Context, db dictionaryDB, m memoryRecord, e
 	rows, err := db.Query(ctx, `
         select e.id, e.source_locale, e.target_locale, e.source_text, e.target_text, e.review_status, e.metadata
         from memory_entries e
-        where e.memory_id=$1 and e.id<>$2 and (
+        where e.memory_id=$1 and e.id<>$2 and `+memoryentries.NotArchivedSQL+` and (
             (e.source_locale=$3 and e.normalized_source_text=$4)
             or ($5 <> '' and e.metadata->>'variantGroupId'=$5)
             or ($6 <> '' and e.normalized_source_text=$4 and e.metadata->>'context'=$6)

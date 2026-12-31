@@ -134,7 +134,6 @@ func (api *issueSheetAPI) bulkIssueActionsHandler(r *http.Request, actor issueSh
 	g := new(errgroup.Group)
 	g.SetLimit(issueBulkActionConcurrency)
 	for i, target := range targets {
-		i, target := i, target
 		g.Go(func() error {
 			outcome, issue, errCode, errMessage := api.applyBulkIssueAction(r.Context(), r, actor, target, body)
 			result := map[string]any{
@@ -186,8 +185,7 @@ func bulkIssueActionRetryDelay(attempt int) time.Duration {
 }
 
 func isSerializationFailure(err error) bool {
-	var pgErr *pgconn.PgError
-	if errors.As(err, &pgErr) {
+	if pgErr, ok := errors.AsType[*pgconn.PgError](err); ok {
 		return pgErr.Code == "40P01" || pgErr.Code == "40001"
 	}
 	return false
@@ -258,8 +256,7 @@ func (api *issueSheetAPI) attemptBulkIssueAction(ctx context.Context, r *http.Re
 	}
 
 	changed, err := applyBulkChange(ctx, tx, actor, target, before, body)
-	var failure *issueSheetError
-	if errors.As(err, &failure) {
+	if failure, ok := errors.AsType[*issueSheetError](err); ok {
 		return "failed", nil, failure.Code, failure.Message, nil
 	}
 	if err != nil {

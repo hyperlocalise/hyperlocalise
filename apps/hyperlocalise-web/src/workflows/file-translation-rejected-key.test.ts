@@ -34,6 +34,17 @@ const sandbox = vi.hoisted(() => ({
   answers: {} as Record<string, string>,
   /** Every string sent to the model or engine, as `locale:key`. */
   sent: [] as string[],
+  /** The source is a FormatJS file, so the outputs are too. */
+  writesMessages: false,
+}));
+
+const extractWithGoSvc = vi.hoisted(() => vi.fn());
+vi.mock("@/lib/go-svc/go-svc-server-client", () => ({
+  createGoSvcServerClient: () => ({ translationFile: { extract: extractWithGoSvc } }),
+}));
+const getImportSettings = vi.hoisted(() => vi.fn());
+vi.mock("@/lib/projects/files/source-file-import-settings", () => ({
+  getRepositorySourceFileImportSettings: getImportSettings,
 }));
 
 const steps = vi.hoisted(() => ({
@@ -199,9 +210,19 @@ vi.mock("@/lib/translation/sandbox", () => ({
     if (sandbox.crash) throw sandbox.crash;
     return runHl(args[1]!);
   }),
-  readTranslatedFile: vi.fn(async (_id: string, path: string) =>
-    Buffer.from(sandbox.files[path] ?? JSON.stringify(sandbox.written[path])),
-  ),
+  readTranslatedFile: vi.fn(async (_id: string, path: string) => {
+    const written = sandbox.written[path];
+    return Buffer.from(
+      sandbox.files[path] ??
+        JSON.stringify(
+          sandbox.writesMessages
+            ? Object.fromEntries(
+                Object.entries(written ?? {}).map(([key, text]) => [key, { defaultMessage: text }]),
+              )
+            : written,
+        ),
+    );
+  }),
   extractSandboxEntries: vi.fn(async (_id: string, path: string) =>
     sandbox.extractError
       ? { ok: false, exitCode: 1, output: sandbox.extractError }
@@ -215,6 +236,17 @@ import { recordJobGenerationProvenance } from "@/lib/translation/generation-prov
 import { readSandboxCliTokenUsage } from "@/lib/translation/sandbox";
 import { loadSandboxByokCredential } from "@/lib/translation/sandbox-byok";
 import { translationModelGroupsMetadata } from "@/lib/translation/translation-model-choice";
+
+import { defaultRepositorySourceFileImportSettings } from "@/lib/projects/files/source-file-import-settings-schema";
+import type { ExcelImportSettings } from "@/lib/projects/files/source-file-import-settings-schema";
+import { ooxmlFixture } from "@/lib/translation/ooxml/ooxml.fixture";
+import { readPptxEntries } from "@/lib/translation/ooxml/pptx-deck";
+import { loadXlsxWorkbook, readXlsxEntries } from "@/lib/translation/xlsx/xlsx-workbook";
+import {
+  buildXlsxFixture,
+  cellLayoutXlsxFixture,
+  withXlsxHeadersFooters,
+} from "@/lib/translation/xlsx/xlsx-workbook.fixture";
 
 import { fileTranslationJobWorkflow } from "./file-translation-job";
 
@@ -253,6 +285,8 @@ beforeEach(() => {
     invalid: [],
     answers: {},
     sent: [],
+    source: { welcome: "Welcome", bye: "Bye" },
+    writesMessages: false,
   });
   fillFromMemory({});
   steps.holdLaraCreditStep.mockResolvedValue({ ok: true, holdId: null });
@@ -917,6 +951,211 @@ describe("a file job whose languages use different models", () => {
         failedLocales: ["de-DE"],
         code: "provider_key_rejected",
       }),
+    );
+  });
+});
+
+describe("a job of a workbook with import settings the released CLI does not know", () => {
+  const strings = {
+    "Pricing!A1": "Plan",
+    "Pricing!B1": "Price",
+    "Pricing!A2": "Starter",
+    "Pricing!C4": "Billed yearly",
+    "Pricing!header:left": "Price list",
+  };
+
+  async function setUp(
+    excel: ExcelImportSettings,
+    targetLocales = ["de-DE"],
+    file?: { template: Buffer<ArrayBuffer>; strings: Record<string, string> },
+  ) {
+    const template =
+      file?.template ??
+      Buffer.from(
+        await withXlsxHeadersFooters(cellLayoutXlsxFixture(), {
+          oddHeader: '&L&"Arial,Bold"Price list&R&P',
+        }),
+      );
+    const source = file?.strings ?? strings;
+    Object.assign(sandbox, { refusedBy: null, source, writesMessages: true });
+    extractWithGoSvc.mockResolvedValue(source);
+    getImportSettings.mockResolvedValue({
+      importSettings: { ...defaultRepositorySourceFileImportSettings(), excel },
+    });
+    steps.getStoredFileStep.mockResolvedValueOnce({
+      id: "file_1",
+      filename: "app.xlsx",
+      contentType: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+      sha256: "hash",
+    });
+    steps.getStoredFileContentStep.mockResolvedValueOnce(template);
+    steps.applyProjectSourceTextStep.mockResolvedValueOnce(template);
+    steps.getRepositorySourcePathForStoredFileStep.mockResolvedValueOnce("copy/app.xlsx");
+    steps.claimTranslationJobStep.mockResolvedValue({
+      kind: "claimed",
+      job: {
+        id: "job_1",
+        projectId: "proj_1",
+        type: "file",
+        workflowRunId: "run_1",
+        inputPayload: {
+          sourceFileId: "file_1",
+          fileFormat: "xlsx",
+          sourceLocale: "en-US",
+          targetLocales,
+        },
+      },
+    });
+  }
+
+  it("leaves a skipped sheet as it is in the file", async () => {
+    const book = Buffer.from(
+      buildXlsxFixture([
+        { name: "Pricing", cells: { A1: "Plan" } },
+        { name: "Notes", cells: { A1: "Ask Ana first" } },
+      ]),
+    );
+    await setUp({ columns: {}, skippedSheets: ["Notes"] }, ["de-DE"], {
+      template: book,
+      strings: { "Pricing!A1": "Plan" },
+    });
+
+    await fileTranslationJobWorkflow(event);
+
+    expect(sandbox.sent).toEqual(["de-DE:Pricing!A1"]);
+    const stored = steps.storeOutputFileStep.mock.calls[0]![0] as unknown as { content: Buffer };
+    const workbook = await loadXlsxWorkbook(stored.content);
+    if (!workbook.ok) throw new Error(workbook.error.code);
+    expect(
+      readXlsxEntries(workbook.value, "en-US", "de-DE").map(({ key, text }) => [key, text]),
+    ).toEqual([
+      ["Pricing!A1", "[de-DE] Plan"],
+      ["Notes!A1", "Ask Ana first"],
+    ]);
+  });
+
+  it("translates page headers with the cells and writes both into the workbook", async () => {
+    await setUp({ columns: {}, headersFooters: true });
+
+    await fileTranslationJobWorkflow(event);
+
+    expect(sandbox.sent.toSorted()).toEqual(
+      Object.keys(strings)
+        .map((key) => `de-DE:${key}`)
+        .toSorted(),
+    );
+    expect(steps.persistFileProjectTranslationsStep).toHaveBeenCalled();
+    const stored = steps.storeOutputFileStep.mock.calls[0]![0] as unknown as {
+      filename: string;
+      content: Buffer;
+    };
+    expect(stored.filename).toMatch(/\.xlsx$/);
+    const headersFooters = { headersFooters: true };
+    const workbook = await loadXlsxWorkbook(stored.content, headersFooters);
+    if (!workbook.ok) throw new Error(workbook.error.code);
+    expect(
+      Object.fromEntries(
+        readXlsxEntries(workbook.value, "en-US", "de-DE", headersFooters).map((entry) => [
+          entry.key,
+          entry.text,
+        ]),
+      ),
+    ).toEqual(
+      Object.fromEntries(Object.entries(strings).map(([key, text]) => [key, `[de-DE] ${text}`])),
+    );
+  });
+
+  /** A sheet with no header row and a column for French only. */
+  const frenchColumnOnly: ExcelImportSettings = {
+    firstLineContainsHeader: false,
+    columns: { source: 0, targets: { fr: 3 } },
+    headersFooters: true,
+  };
+
+  it("translates nothing into a language that has no column, and says so", async () => {
+    await setUp(frenchColumnOnly);
+
+    await expect(fileTranslationJobWorkflow(event)).rejects.toThrow();
+
+    expect(sandbox.runs).toEqual([]);
+    expect(steps.failTranslationJobStep).toHaveBeenCalledExactlyOnceWith(
+      expect.objectContaining({ message: expect.stringContaining("de-DE") }),
+    );
+  });
+
+  it("still finishes the languages that have a column", async () => {
+    await setUp(frenchColumnOnly, ["fr-FR", "de-DE"]);
+
+    await fileTranslationJobWorkflow(event);
+
+    expect(sandbox.runs).toEqual([["fr-FR"]]);
+    expect(steps.completeFileTranslationJobStep).toHaveBeenCalledExactlyOnceWith(
+      expect.objectContaining({
+        outputFiles: [expect.objectContaining({ locale: "fr-FR" })],
+        failedLocales: ["de-DE"],
+        code: "excel_target_column_missing",
+      }),
+    );
+  });
+});
+
+describe("a job of a deck whose picture descriptions are translated", () => {
+  it("translates them with the text and writes both into the deck", async () => {
+    const template = Buffer.from(await ooxmlFixture("pptx-alt-text"));
+    const texts = async (content: Uint8Array) => {
+      const entries = await readPptxEntries(content, { altText: true });
+      if (!entries.ok) throw new Error(entries.error.code);
+      return Object.fromEntries(entries.value.map(({ key, text }) => [key, text]));
+    };
+    const strings = await texts(template);
+    expect(Object.keys(strings).some((key) => key.includes("#alt:"))).toBe(true);
+    Object.assign(sandbox, { refusedBy: null, source: strings, writesMessages: true });
+    extractWithGoSvc.mockResolvedValue(strings);
+    getImportSettings.mockResolvedValue({
+      importSettings: {
+        ...defaultRepositorySourceFileImportSettings(),
+        office: { altText: true },
+      },
+    });
+    steps.getStoredFileStep.mockResolvedValueOnce({
+      id: "file_1",
+      filename: "app.pptx",
+      contentType: "application/vnd.openxmlformats-officedocument.presentationml.presentation",
+      sha256: "hash",
+    });
+    steps.getStoredFileContentStep.mockResolvedValueOnce(template);
+    steps.applyProjectSourceTextStep.mockResolvedValueOnce(template);
+    steps.getRepositorySourcePathForStoredFileStep.mockResolvedValueOnce("decks/app.pptx");
+    steps.claimTranslationJobStep.mockResolvedValue({
+      kind: "claimed",
+      job: {
+        id: "job_1",
+        projectId: "proj_1",
+        type: "file",
+        workflowRunId: "run_1",
+        inputPayload: {
+          sourceFileId: "file_1",
+          fileFormat: "pptx",
+          sourceLocale: "en-US",
+          targetLocales: ["de-DE"],
+        },
+      },
+    });
+
+    await fileTranslationJobWorkflow(event);
+
+    expect(sandbox.sent.toSorted()).toEqual(
+      Object.keys(strings)
+        .map((key) => `de-DE:${key}`)
+        .toSorted(),
+    );
+    const stored = steps.storeOutputFileStep.mock.calls[0]![0] as unknown as {
+      filename: string;
+      content: Buffer;
+    };
+    expect(stored.filename).toMatch(/\.pptx$/);
+    expect(await texts(stored.content)).toEqual(
+      Object.fromEntries(Object.entries(strings).map(([key, text]) => [key, `[de-DE] ${text}`])),
     );
   });
 });

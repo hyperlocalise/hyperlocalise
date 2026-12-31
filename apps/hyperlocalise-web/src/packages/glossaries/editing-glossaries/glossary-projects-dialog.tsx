@@ -12,10 +12,11 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { ProjectIconTile } from "@/packages/projects/choosing-project-icons/project-icon-tile";
+import { resolveProjectIcon } from "@/packages/projects/choosing-project-icons/project-icon";
 import { useId, useState } from "react";
-import { CaretDownIcon, CaretUpIcon, DotsSixVerticalIcon, PlusIcon } from "@phosphor-icons/react";
+import { CaretDownIcon, PlusIcon } from "@phosphor-icons/react";
 import { observer } from "mobx-react-lite";
-import { Reorder, useDragControls } from "motion/react";
 import { FormattedMessage, useIntl, type IntlShape } from "react-intl";
 
 import { Badge } from "@/components/ui/badge";
@@ -28,13 +29,13 @@ import { Row } from "@/components/ui/layout/row";
 import { Box } from "@/components/ui/layout/box";
 import { Column } from "@/components/ui/layout/column";
 import { Text, Title } from "@/components/ui/typography";
-import { formatLocaleDisplayName } from "@/lib/i18n/locale-display-names.messages";
 import { cn } from "@/lib/primitives/cn";
+import { LanguageList } from "@/components/ui/language";
 import { List, ListItem } from "@/components/ui/list";
 import { Rows } from "@/components/ui/layout/rows";
 import { SearchField } from "@/components/ui/search-field";
+import { SortableArrows, SortableHandle, SortableList } from "@/components/ui/sortable-list";
 import { VisuallyHidden } from "@/components/ui/visually-hidden";
-import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 
 import {
   GlossaryProjectsDialogStore,
@@ -135,7 +136,7 @@ export const GlossaryProjectsDialog = observer(function GlossaryProjectsDialog({
                     onClick={() => store.add(project)}
                   >
                     <PlusIcon data-icon="inline-start" />
-                    <ProjectsIcon aria-hidden className="size-4" />
+                    <ProjectsIcon aria-hidden />
                     <Text tagName="span" lineClamp={1} size="inherit">
                       {project.name}
                     </Text>
@@ -193,26 +194,25 @@ export const GlossaryProjectsDialog = observer(function GlossaryProjectsDialog({
 });
 
 /** Which of a project's languages the glossary covers, such as "Spanish missing · French covered". */
-export function projectCoverageLabel(
-  targetLocales: string[],
-  glossaryLocales: string[],
-  intl: IntlShape,
-) {
-  if (targetLocales.length === 0) return intl.formatMessage(messages.noLanguages);
+function ProjectCoverage({
+  targetLocales,
+  glossaryLocales,
+}: {
+  targetLocales: string[];
+  glossaryLocales: string[];
+}) {
+  if (targetLocales.length === 0) return <FormattedMessage {...messages.noLanguages} />;
   const { covered, missing } = projectLanguageCoverage(targetLocales, glossaryLocales);
-  const names = (locales: string[]) =>
-    intl.formatList(
-      locales.map((locale) => formatLocaleDisplayName(intl, locale)),
-      { type: "conjunction" },
-    );
-  if (missing.length === 0) return intl.formatMessage(messages.coverageAll);
-  if (covered.length === 0) {
-    return intl.formatMessage(messages.coverageNone, { missing: names(missing) });
-  }
-  return intl.formatMessage(messages.coverageSome, {
-    missing: names(missing),
-    covered: names(covered),
-  });
+  if (missing.length === 0) return <FormattedMessage {...messages.coverageAll} />;
+  const missingLanguages = <LanguageList locales={missing} />;
+  return covered.length === 0 ? (
+    <FormattedMessage {...messages.coverageNone} values={{ missing: missingLanguages }} />
+  ) : (
+    <FormattedMessage
+      {...messages.coverageSome}
+      values={{ missing: missingLanguages, covered: <LanguageList locales={covered} /> }}
+    />
+  );
 }
 
 /** A glossary's place among a project's glossaries, such as "Priority 2 of 3". */
@@ -253,9 +253,14 @@ const ProjectRow = observer(function ProjectRow({
               {project.projectName}
             </Text>
             <Text size="small" wrapStyle="pretty" tone="subtle">
-              {project.isNew
-                ? intl.formatMessage(messages.newProjectHelp)
-                : projectCoverageLabel(project.targetLocales, glossaryLocales, intl)}
+              {project.isNew ? (
+                <FormattedMessage {...messages.newProjectHelp} />
+              ) : (
+                <ProjectCoverage
+                  targetLocales={project.targetLocales}
+                  glossaryLocales={glossaryLocales}
+                />
+              )}
             </Text>
           </Column>
           {project.isNew ? (
@@ -305,24 +310,21 @@ const ProjectRow = observer(function ProjectRow({
             <Text size="small" wrapStyle="pretty" tone="subtle">
               <FormattedMessage {...messages.orderHelp} />
             </Text>
-            <Reorder.Group
-              as="ol"
-              axis="y"
-              values={project.order}
-              onReorder={(order: GlossaryInOrder[]) => store.setOrder(project.projectId, order)}
-              className="grid gap-1.5"
+            <SortableList
+              numbered
+              spacing="0.5u"
+              items={project.order}
+              keyOf={(glossary) => glossary.glossaryId}
+              nameOf={(glossary) => glossary.name}
+              onReorder={(order) => store.setOrder(project.projectId, order)}
             >
-              {project.order.map((glossary, index) => (
+              {(glossary) => (
                 <GlossaryOrderItem
-                  key={glossary.glossaryId}
                   glossary={glossary}
-                  rank={index + 1}
-                  total={project.order.length}
                   isCurrent={glossary.glossaryId === glossaryId}
-                  onMove={(offset) => store.move(project.projectId, glossary.glossaryId, offset)}
                 />
-              ))}
-            </Reorder.Group>
+              )}
+            </SortableList>
           </div>
         ) : null}
       </Rows>
@@ -332,85 +334,35 @@ const ProjectRow = observer(function ProjectRow({
 
 function GlossaryOrderItem({
   glossary,
-  rank,
-  total,
   isCurrent,
-  onMove,
 }: {
   glossary: GlossaryInOrder;
-  rank: number;
-  total: number;
   isCurrent: boolean;
-  onMove: (offset: -1 | 1) => void;
 }) {
-  const intl = useIntl();
-  const controls = useDragControls();
-  const { name } = glossary;
-
   return (
-    <Reorder.Item
-      as="li"
-      value={glossary}
-      dragListener={false}
-      dragControls={controls}
-      className={cn(
-        "flex items-center gap-2 rounded-lg border border-border bg-background px-2 py-1.5 text-sm",
-        isCurrent && "border-primary-border bg-primary-muted",
-      )}
+    <Box
+      display="flex"
+      alignY="center"
+      spacing="1u"
+      border="standard"
+      borderRadius="medium"
+      borderTone={isCurrent ? "primary" : "standard"}
+      background={isCurrent ? "primary" : "canvas"}
+      paddingX="1u"
+      paddingY="0.5u"
+      textSize="small"
     >
-      <Tooltip>
-        <TooltipTrigger
-          render={
-            <span
-              aria-hidden
-              className="flex cursor-grab touch-none text-muted-foreground active:cursor-grabbing"
-              onPointerDown={(event) => controls.start(event)}
-            />
-          }
-        >
-          <DotsSixVerticalIcon className="size-4" />
-        </TooltipTrigger>
-        <TooltipContent>{intl.formatMessage(messages.drag, { name })}</TooltipContent>
-      </Tooltip>
-      <Column
-        tagName="span"
-        width="1rem"
-        alignY="center"
-        textAlign="center"
-        textNumeric="tabular"
-        textSize="xsmall"
-        textTone="subtle"
-      >
-        {intl.formatNumber(rank)}
-      </Column>
+      <SortableHandle />
+      <ProjectIconTile icon={resolveProjectIcon(glossary.icon, glossary.glossaryId)} size="xs" />
       <Text tagName="span" minWidth="0" flexSize="grow" lineClamp={1} size="inherit">
-        {name}
+        {glossary.name}
       </Text>
       {isCurrent ? (
         <Text tagName="span" flexSize="fixed" size="xsmall" tone="info">
           <FormattedMessage {...messages.thisGlossary} />
         </Text>
       ) : null}
-      <Button
-        type="button"
-        variant="quiet"
-        size="icon-xs"
-        disabled={rank === 1}
-        aria-label={intl.formatMessage(messages.moveUp, { name })}
-        onClick={() => onMove(-1)}
-      >
-        <CaretUpIcon />
-      </Button>
-      <Button
-        type="button"
-        variant="quiet"
-        size="icon-xs"
-        disabled={rank === total}
-        aria-label={intl.formatMessage(messages.moveDown, { name })}
-        onClick={() => onMove(1)}
-      >
-        <CaretDownIcon />
-      </Button>
-    </Reorder.Item>
+      <SortableArrows size="icon-xs" />
+    </Box>
   );
 }

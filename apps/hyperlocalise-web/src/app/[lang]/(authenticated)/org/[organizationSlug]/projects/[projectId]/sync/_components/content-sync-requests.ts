@@ -64,7 +64,11 @@ export function contentSyncBody(draft: SyncDraft) {
       ...(draft.branch.trim() ? { branch: draft.branch.trim() } : {}),
       ...(draft.provider === "contentful"
         ? { contentTypeIds: draft.contentTypeIds }
-        : { pathTemplate: draft.pathTemplate.trim() }),
+        : {
+            pathTemplate: draft.pathTemplate.trim(),
+            // Sent when empty too: a save without it keeps the saved one.
+            commitMessage: draft.commitMessage.trim(),
+          }),
       ...(draft.importExistingTranslations
         ? {
             importExistingTranslations: true,

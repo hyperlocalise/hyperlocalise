@@ -22,6 +22,7 @@ import {
   selectCanEditSourceText,
   selectFileFamily,
   selectHasQueries,
+  selectWorkspacePermissions,
 } from "./content-editor-workspace-view-model";
 
 /** What decides whether a view has anything for the open file, string and project. */
@@ -34,6 +35,10 @@ export function useViewAvailabilityContext(): ContentEditorViewAvailabilityConte
     fileFamily: selectFileFamily(store),
     canEditSourceText: selectCanEditSourceText(store, Boolean(sourceTextEditing?.canEdit)),
     hasQueries: selectHasQueries(store),
+    knowsHowTranslated: store.viewInputs.inputs
+      ? selectWorkspacePermissions(store).isNativeProject
+      : undefined,
+    hasReferenceFiles: Boolean(store.viewInputs.inputs?.referenceFilesJobId),
     // A vendor's app does not know the workspace's plan.
     guidance: isVendor ? "none" : flags && (flags.knowledge ? "guideline" : "style-guide"),
   };

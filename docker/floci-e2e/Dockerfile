@@ -24,6 +24,7 @@ COPY apps/glossary-interchange-lambda ./apps/glossary-interchange-lambda
 COPY apps/guideline-ingest-lambda ./apps/guideline-ingest-lambda
 COPY apps/memory-interchange-lambda ./apps/memory-interchange-lambda
 COPY apps/memory-match-lambda ./apps/memory-match-lambda
+COPY apps/operations-lambda ./apps/operations-lambda
 COPY apps/visual-context-match-lambda ./apps/visual-context-match-lambda
 COPY docker/floci-e2e/forward ./docker/floci-e2e/forward
 # Built for the host's architecture: Floci runs functions in containers of that architecture.
@@ -48,7 +49,7 @@ RUN --mount=type=cache,target=/root/.cache/go-build \
         zip -j "/workers/${worker%/}.zip" "${worker}"*; \
     done
 
-FROM alpine:3.23
+FROM alpine:3.25
 RUN apk add --no-cache zip
 COPY --from=workers /workers /workers
 # mock-gateway makes its CA when its image is built, so the CA certificate goes into each zip here.

@@ -12,6 +12,7 @@
  */
 import type { Meta, StoryObj } from "@storybook/nextjs-vite";
 
+import { ShowSpacesProvider } from "./hidden-character-marks";
 import { ContentEditorMessagePreview } from "./message-preview";
 
 const meta = {
@@ -32,6 +33,28 @@ export const GlossaryTerms: Story = {
     highlightStatus: "glossary",
     highlightWholeTerm: true,
   },
+};
+
+/** Characters that look like a space, or like nothing, are always marked. Point at one for its name. */
+export const HiddenCharacters: Story = {
+  args: {
+    message:
+      "Walk 100\u00a0km at 20\u202f% off with {name}, zero\u200bwidth and\ta tab, Power\u00a0off now",
+    highlightTokens: ["Power\u00a0off"],
+    highlightStatus: "glossary",
+  },
+};
+
+/** With "Spaces and line breaks" on in the editor's View menu. */
+export const SpacesAndLineBreaks: Story = {
+  args: { message: "Two  spaces, 100\u00a0km \nand a second line with {name}" },
+  decorators: [
+    (Story) => (
+      <ShowSpacesProvider value>
+        <Story />
+      </ShowSpacesProvider>
+    ),
+  ],
 };
 
 export const QaProblem: Story = {

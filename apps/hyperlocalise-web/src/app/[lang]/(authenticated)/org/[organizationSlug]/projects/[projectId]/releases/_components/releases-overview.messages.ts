@@ -45,23 +45,6 @@ export const releasesOverviewMessages = defineMessages({
     id: "JzIaBL68SG",
     description: "Releases page tab for this project's release activity",
   },
-  scopeProject: {
-    defaultMessage: "This project",
-    id: "j8WyejJVaR",
-    description: "Badge on a Releases page tab whose data belongs only to the current project",
-  },
-  scopeWorkspace: {
-    defaultMessage: "Workspace",
-    id: "9DkOumVWz0",
-    description:
-      "Badge on a Releases page tab whose data is shared by every project in the workspace",
-  },
-  workspaceScopeNote: {
-    defaultMessage:
-      "Experiments, audiences and flags are shared by every project in this workspace. Changes here affect all of them.",
-    id: "/t4cY2svgt",
-    description: "Note on the Releases page explaining that Hyperlab resources are workspace-wide",
-  },
   openInHyperlab: {
     defaultMessage: "Open in Hyperlab",
     id: "AmJC0QayOF",
@@ -78,20 +61,10 @@ export const releasesOverviewMessages = defineMessages({
     id: "tS6P7M9Gjj",
     description: "Explanation shown on the Releases page of a project synced from an external TMS",
   },
-  retry: {
-    defaultMessage: "Try again",
-    id: "PnCg3NLRjK",
-    description: "Button that reloads a Releases page section after an error",
-  },
   searchExperiments: {
     defaultMessage: "Search experiments",
     id: "AeNx1msKO4",
     description: "Accessible label and placeholder for the experiment search on the Releases page",
-  },
-  columnName: {
-    defaultMessage: "Name",
-    id: "zwkAllKwci",
-    description: "Releases page table column header for a resource name",
   },
   columnKind: {
     defaultMessage: "Type",
@@ -186,5 +159,38 @@ export const releasesOverviewMessages = defineMessages({
     defaultMessage: "Show all workspace experiments",
     id: "pZV2prEBX4",
     description: "Button that shows every experiment in the workspace instead of this project's",
+  },
+  viewCount: {
+    defaultMessage: "{view} {count, number}",
+    id: "R5hj5U4N31",
+    description:
+      'Name of a list on the Releases page, with how many things it has, such as "Flags 6"',
+  },
+  experimentsNote: {
+    defaultMessage: "Experiments belong to the whole workspace. Change them in Hyperlab.",
+    id: "Rb+YdrZYyv",
+    description: "Note above the experiments on a project's Releases page",
+  },
+  audiencesNote: {
+    defaultMessage:
+      "Audiences belong to the whole workspace. A change here reaches every project that uses them.",
+    id: "JCOg2aeRd2",
+    description: "Note above the audiences on a project's Releases page",
+  },
+  flagsNote: {
+    defaultMessage:
+      "Flags belong to the whole workspace. A change here reaches every project that uses them.",
+    id: "j+15mL0MxU",
+    description: "Note above the flags on a project's Releases page",
+  },
+  columnExperiment: {
+    defaultMessage: "Experiment",
+    id: "qiHDKYN9fp",
+    description: "Releases page table column header for the name of an experiment",
+  },
+  experimentsTableLabel: {
+    defaultMessage: "Experiments",
+    id: "EysCBbJxlZ",
+    description: "Accessible name of the table of experiments on the Releases page",
   },
 });

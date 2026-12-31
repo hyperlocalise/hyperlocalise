@@ -14,11 +14,12 @@
  */
 import { useEffect, useState, type ReactNode } from "react";
 import { usePathname, useSearchParams } from "next/navigation";
-import { CaretDownIcon, ArrowLeftIcon } from "@phosphor-icons/react";
+import { CaretDownIcon } from "@phosphor-icons/react";
 import { useQuery } from "@tanstack/react-query";
 import { observer } from "mobx-react-lite";
 import { FormattedMessage, useIntl } from "react-intl";
 
+import { BackIcon } from "@/components/ui/app-icons";
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible";
 import { createHoverCardController, HoverCard, HoverCardContent } from "@/components/ui/hover-card";
 import { HoverPreview } from "@/components/ui/hover-preview";
@@ -352,7 +353,7 @@ function ProjectNavigation({
                 render={<OrgNavLink href={projectsHref} />}
                 tooltip={allProjectsLabel}
               >
-                <ArrowLeftIcon className="rtl:rotate-180" />
+                <BackIcon />
                 <Text tagName="span" size="inherit">
                   <FormattedMessage {...appShellNavigationMessages.allProjects} />
                 </Text>
@@ -492,7 +493,7 @@ function ResourceScopedNavigation({
           <SidebarMenu>
             <SidebarMenuItem>
               <SidebarMenuButton render={<OrgNavLink href={backHref} />} tooltip={backLabel}>
-                <ArrowLeftIcon className="rtl:rotate-180" />
+                <BackIcon />
                 <Text tagName="span" size="inherit">
                   {backLabel}
                 </Text>
@@ -561,7 +562,7 @@ function HyperlabNavigation({
                 render={<OrgNavLink href={workspaceHref} />}
                 tooltip={workspaceLabel}
               >
-                <ArrowLeftIcon className="rtl:rotate-180" />
+                <BackIcon />
                 <Text tagName="span" size="inherit">
                   <FormattedMessage {...appShellNavigationMessages.workspace} />
                 </Text>
@@ -778,7 +779,7 @@ function NavigationGroupItems({
                 ) : null}
               </SidebarMenuButton>
               {liveLabel ? (
-                <SidebarMenuBadge appearance={dotLabel ? "dot" : "count"}>
+                <SidebarMenuBadge appearance={dotLabel ? "dot" : "errors"}>
                   {dotLabel ? null : (
                     <Text tagName="span" size="inherit" aria-hidden>
                       {formatNavigationCount(qaErrors)}

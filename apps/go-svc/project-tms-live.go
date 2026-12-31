@@ -9,8 +9,9 @@ import (
 	"strings"
 	"time"
 
-	"github.com/hyperlocalise/hyperlocalise/apps/go-svc/internal/tmscatalog"
 	"github.com/hyperlocalise/hyperlocalise/internal/nativeproject"
+	"github.com/hyperlocalise/hyperlocalise/internal/tmscatalog"
+	"github.com/hyperlocalise/hyperlocalise/internal/tmsconnect"
 )
 
 // Live TMS projects, read from the connected provider with a token minted by
@@ -65,7 +66,7 @@ func parseLiveJobID(raw string) (liveJobID, bool) {
 		return liveJobID{}, false
 	}
 	return liveJobID{
-		liveProjectID: liveProjectID{providerKind: project.providerKind, externalProjectID: externalProjectID},
+		providerKind: project.providerKind, externalProjectID: externalProjectID,
 		externalJobID: externalJobID,
 	}, true
 }
@@ -86,27 +87,29 @@ func liveTMSRequest(r *http.Request) bool {
 }
 
 type liveProjectRecord struct {
-	ID                   string         `json:"id"`
-	OrganizationID       string         `json:"organizationId"`
-	TeamID               *string        `json:"teamId"`
-	Name                 string         `json:"name"`
-	Identifier           *string        `json:"identifier"`
-	Description          *string        `json:"description"`
-	TranslationContext   *string        `json:"translationContext"`
-	Source               string         `json:"source"`
-	ExternalProviderKind string         `json:"externalProviderKind"`
-	ExternalProjectID    string         `json:"externalProjectId"`
-	SourceLocale         *string        `json:"sourceLocale"`
-	TargetLocales        []string       `json:"targetLocales"`
-	ExternalProjectURL   *string        `json:"externalProjectUrl"`
-	IsActive             bool           `json:"isActive"`
-	LogoURL              *string        `json:"logoUrl"`
-	LastActivityAt       *string        `json:"lastActivityAt"`
-	LastSyncedAt         *string        `json:"lastSyncedAt"`
-	CreatedAt            string         `json:"createdAt"`
-	UpdatedAt            string         `json:"updatedAt"`
-	OpenJobCount         int            `json:"openJobCount"`
-	Metadata             map[string]any `json:"metadata"`
+	ID                   string   `json:"id"`
+	OrganizationID       string   `json:"organizationId"`
+	TeamID               *string  `json:"teamId"`
+	Name                 string   `json:"name"`
+	Identifier           *string  `json:"identifier"`
+	Description          *string  `json:"description"`
+	TranslationContext   *string  `json:"translationContext"`
+	Source               string   `json:"source"`
+	ExternalProviderKind string   `json:"externalProviderKind"`
+	ExternalProjectID    string   `json:"externalProjectId"`
+	SourceLocale         *string  `json:"sourceLocale"`
+	TargetLocales        []string `json:"targetLocales"`
+	ExternalProjectURL   *string  `json:"externalProjectUrl"`
+	IsActive             bool     `json:"isActive"`
+	LogoURL              *string  `json:"logoUrl"`
+	LastActivityAt       *string  `json:"lastActivityAt"`
+	LastSyncedAt         *string  `json:"lastSyncedAt"`
+	CreatedAt            string   `json:"createdAt"`
+	UpdatedAt            string   `json:"updatedAt"`
+	OpenJobCount         int      `json:"openJobCount"`
+	// IsPinned is only set in the list.
+	IsPinned bool           `json:"isPinned,omitempty"`
+	Metadata map[string]any `json:"metadata"`
 }
 
 type liveFileProvider struct {
@@ -156,7 +159,7 @@ func (api *projectAPI) liveReader(ctx context.Context, actor projectActor, proje
 	if api.tms == nil {
 		return nil, tmsConnection{}, projectFailure(http.StatusServiceUnavailable, "tms_unavailable", "TMS projects are unavailable on this server")
 	}
-	conn, err := activeTMSConnection(ctx, api.pool, actor.organizationID)
+	conn, err := tmsconnect.Active(ctx, api.pool, actor.organizationID)
 	if err != nil {
 		return nil, tmsConnection{}, err
 	}
@@ -169,11 +172,11 @@ func (api *projectAPI) liveReader(ctx context.Context, actor projectActor, proje
 	if !tmscatalog.ProjectsSupported(conn.ProviderKind) {
 		return nil, tmsConnection{}, projectFailure(http.StatusNotImplemented, "tms_provider_unsupported", "Projects from "+conn.DisplayName+" aren't supported yet")
 	}
-	credentials, err := api.tms.credentials(ctx, api.pool, *conn, actor.organizationID, actor.userID)
+	credentials, err := api.tms.Credentials(ctx, api.pool, *conn, actor.organizationID, actor.userID)
 	if err != nil {
 		return nil, tmsConnection{}, asProjectFailure(err)
 	}
-	reader, err := tmscatalog.NewProjectReader(conn.ProviderKind, credentials, api.tms.http)
+	reader, err := tmscatalog.NewProjectReader(conn.ProviderKind, credentials, api.tms.HTTP)
 	if errors.Is(err, tmscatalog.ErrUnsupported) {
 		return nil, tmsConnection{}, projectFailure(http.StatusNotImplemented, "tms_provider_unsupported", "Projects from "+conn.DisplayName+" aren't supported with this connection")
 	}
@@ -184,9 +187,8 @@ func (api *projectAPI) liveReader(ctx context.Context, actor projectActor, proje
 }
 
 func asProjectFailure(err error) error {
-	var failure *tmsFailure
-	if errors.As(err, &failure) {
-		return projectFailure(failure.status, failure.code, failure.message)
+	if failure, ok := errors.AsType[*tmsFailure](err); ok {
+		return projectFailure(failure.Status, failure.Code, failure.Message)
 	}
 	return err
 }
@@ -195,7 +197,7 @@ func liveProviderFailure(conn tmsConnection, err error) error {
 	if errors.Is(err, context.DeadlineExceeded) {
 		return projectFailure(http.StatusGatewayTimeout, "tms_timeout", conn.DisplayName+" took too long to answer")
 	}
-	return asProjectFailure(tmsProviderFailure(conn, err))
+	return asProjectFailure(tmsconnect.ProviderFailure(conn, err))
 }
 
 // liveGet serves GET …/projects/ext:…: one live TMS project, the same
@@ -279,12 +281,18 @@ func (api *projectAPI) liveProjectsHandler(r *http.Request, actor projectActor) 
 	if err != nil {
 		return nil, 0, liveProviderFailure(conn, err)
 	}
+	pinned, err := pinnedLiveProjectIDs(ctx, api.pool, actor)
+	if err != nil {
+		return nil, 0, err
+	}
 	records := []liveProjectRecord{}
 	for _, project := range projects {
 		if !project.IsActive {
 			continue
 		}
-		records = append(records, liveProject(actor.organizationID, conn.ProviderKind, project))
+		record := liveProject(actor.organizationID, conn.ProviderKind, project)
+		record.IsPinned = pinned[record.ID]
+		records = append(records, record)
 	}
 	return map[string]any{"projects": records}, http.StatusOK, nil
 }

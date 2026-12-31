@@ -16,18 +16,18 @@ import { defineMessages } from "react-intl";
 
 export const researchLocalePickerMessages = defineMessages({
   localeLabel: {
-    defaultMessage: "Research locale",
-    id: "M7q1LgOgRx",
+    defaultMessage: "Research language",
+    id: "iXzCpO1bKR",
     description: "Shared locale selector label",
   },
   editLocales: {
-    defaultMessage: "Edit locales",
-    id: "D6IBUTnPaw",
+    defaultMessage: "Edit languages",
+    id: "3LWxjz3bsY",
     description: "Manage domain locales from research",
   },
-  localeScope: {
-    defaultMessage: "Applies to every research view.",
-    id: "3bYYLdUKAu",
-    description: "Research locale scope help",
+  moreLocales: {
+    defaultMessage: "{count, plural, one {# more language} other {# more languages}}",
+    id: "zVStsr4Q75",
+    description: "Button that opens a menu with the languages that don't fit in the line",
   },
 });

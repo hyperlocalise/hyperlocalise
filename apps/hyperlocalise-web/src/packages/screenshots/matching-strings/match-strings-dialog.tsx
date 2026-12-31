@@ -12,6 +12,7 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { LoadingRows } from "@/components/ui/loading-shapes";
 import { MessageText } from "@/packages/strings/showing-messages/message-text";
 import { useEffect, useState, type ReactNode } from "react";
 import { CheckIcon, CheckSquareIcon, MagnifyingGlassIcon } from "@phosphor-icons/react";
@@ -26,7 +27,6 @@ import { PropertyMenu } from "@/components/ui/property-menu";
 import { Box } from "@/components/ui/layout/box";
 import { Rows } from "@/components/ui/layout/rows";
 import { FormDialog } from "@/components/ui/form-dialog";
-import { Spinner } from "@/components/ui/spinner";
 import { Text } from "@/components/ui/typography";
 import { SearchField } from "@/components/ui/search-field";
 
@@ -305,9 +305,7 @@ export function MatchStringsDialog({
             ))}
           </PickList>
           {isSearching ? (
-            <Box display="flex" alignX="center" paddingY="1u">
-              <Spinner />
-            </Box>
+            <LoadingRows rows={4} density="two-lines" icon />
           ) : results.length === 0 && picked.length === 0 ? (
             <Text size="small" tone="subtle" role="status">
               <FormattedMessage {...messages.scopeKeysNoResults} />

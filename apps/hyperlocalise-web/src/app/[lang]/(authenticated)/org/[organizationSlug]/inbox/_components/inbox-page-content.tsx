@@ -12,6 +12,7 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { useKeptFilters } from "@/components/app-shell/store/use-kept-filters";
 import { useParams, usePathname, useRouter } from "next/navigation";
 import { startTransition, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useMutation, useInfiniteQuery, useQuery, useQueryClient } from "@tanstack/react-query";
@@ -183,6 +184,7 @@ const InboxPageContentObserver = observer(function InboxPageContentObserver({
     refetchInterval: 45_000,
   });
 
+  useKeptFilters("inbox", store.filters, (kept) => store.setFilters(kept));
   const conversations = useMemo(() => conversationsQuery.data ?? [], [conversationsQuery.data]);
   // Pages go by offset, so a notification that arrives between two of them moves the last row of
   // one page to the start of the next. Each is listed once.
@@ -586,6 +588,10 @@ const InboxPageContentObserver = observer(function InboxPageContentObserver({
           : undefined
       }
       itemHref={itemHref}
+      listHref={`/org/${organizationSlug}/inbox`}
+      itemOpen={Boolean(
+        store.pendingSelection || composeNew || urlConversationId || urlNotificationId,
+      )}
       notifications={notifications}
       notificationsIsError={notificationsQuery.isError}
       notificationsIsLoading={notificationsQuery.isLoading}

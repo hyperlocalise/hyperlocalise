@@ -30,16 +30,18 @@ type memorySettings struct {
 	// DraftPenalty is taken off the score of a match from an entry that is not approved.
 	DraftPenalty int `json:"draftPenalty"`
 	// AutoAddFromProjects lets the projects that write to the memory do so by themselves.
-	AutoAddFromProjects bool                   `json:"autoAddFromProjects"`
-	LocaleFallbacks     []memoryLocaleFallback `json:"localeFallbacks"`
+	AutoAddFromProjects bool `json:"autoAddFromProjects"`
+	// ProvenanceVisibility is who sees the people and projects behind the memory's entries.
+	ProvenanceVisibility string                 `json:"provenanceVisibility"`
+	LocaleFallbacks      []memoryLocaleFallback `json:"localeFallbacks"`
 }
 
-const memorySettingsColumns = `m.suggestion_min_score, m.draft_penalty, m.auto_add_from_projects, m.locale_fallbacks`
+const memorySettingsColumns = `m.suggestion_min_score, m.draft_penalty, m.auto_add_from_projects, m.provenance_visibility, m.locale_fallbacks`
 
 func scanMemorySettings(row pgx.Row) (memorySettings, error) {
 	settings := memorySettings{LocaleFallbacks: []memoryLocaleFallback{}}
 	var fallbacks []byte
-	if err := row.Scan(&settings.SuggestionMinScore, &settings.DraftPenalty, &settings.AutoAddFromProjects, &fallbacks); err != nil {
+	if err := row.Scan(&settings.SuggestionMinScore, &settings.DraftPenalty, &settings.AutoAddFromProjects, &settings.ProvenanceVisibility, &fallbacks); err != nil {
 		if errors.Is(err, pgx.ErrNoRows) {
 			return settings, missingMemory()
 		}
@@ -65,14 +67,15 @@ func (api *memoryAPI) loadMemorySettings(ctx context.Context, actor memoryActor,
 
 // memorySettingsPayload changes the settings it names and keeps the others.
 type memorySettingsPayload struct {
-	SuggestionMinScore  *int                    `json:"suggestionMinScore"`
-	DraftPenalty        *int                    `json:"draftPenalty"`
-	AutoAddFromProjects *bool                   `json:"autoAddFromProjects"`
-	LocaleFallbacks     *[]memoryLocaleFallback `json:"localeFallbacks"`
+	SuggestionMinScore   *int                    `json:"suggestionMinScore"`
+	DraftPenalty         *int                    `json:"draftPenalty"`
+	AutoAddFromProjects  *bool                   `json:"autoAddFromProjects"`
+	ProvenanceVisibility *string                 `json:"provenanceVisibility"`
+	LocaleFallbacks      *[]memoryLocaleFallback `json:"localeFallbacks"`
 }
 
 func (p *memorySettingsPayload) normalize() error {
-	if p.SuggestionMinScore == nil && p.DraftPenalty == nil && p.AutoAddFromProjects == nil && p.LocaleFallbacks == nil {
+	if p.SuggestionMinScore == nil && p.DraftPenalty == nil && p.AutoAddFromProjects == nil && p.ProvenanceVisibility == nil && p.LocaleFallbacks == nil {
 		return invalidMemory()
 	}
 	if p.SuggestionMinScore != nil && (*p.SuggestionMinScore < memoryinterchange.LowestBandScore || *p.SuggestionMinScore > memoryinterchange.ExactMatchScore) {
@@ -80,6 +83,9 @@ func (p *memorySettingsPayload) normalize() error {
 	}
 	if p.DraftPenalty != nil && (*p.DraftPenalty < 0 || *p.DraftPenalty > maxMatchPenalty) {
 		return memoryFailure(400, "invalid_draft_penalty", "The penalty for drafts must be from 0 to 50")
+	}
+	if p.ProvenanceVisibility != nil && !slices.Contains(memoryProvenanceVisibilities, *p.ProvenanceVisibility) {
+		return memoryFailure(400, "invalid_provenance_visibility", "Choose who sees the people and projects behind this memory's entries: everyone, workspace or managers")
 	}
 	if p.LocaleFallbacks == nil {
 		return nil
@@ -120,7 +126,7 @@ func (api *memoryAPI) patchMemorySettings(r *http.Request, actor memoryActor, m 
 		return nil, 0, err
 	}
 	var payload memorySettingsPayload
-	if err := readMemoryBody(r, []string{"suggestionMinScore", "draftPenalty", "autoAddFromProjects", "localeFallbacks"}, &payload); err != nil {
+	if err := readMemoryBody(r, []string{"suggestionMinScore", "draftPenalty", "autoAddFromProjects", "provenanceVisibility", "localeFallbacks"}, &payload); err != nil {
 		return nil, 0, err
 	}
 	if err := payload.normalize(); err != nil {
@@ -139,9 +145,10 @@ func (api *memoryAPI) patchMemorySettings(r *http.Request, actor memoryActor, m 
 	draft_penalty=coalesce($4, m.draft_penalty),
 	auto_add_from_projects=coalesce($5, m.auto_add_from_projects),
 	locale_fallbacks=coalesce($6::jsonb, m.locale_fallbacks),
+	provenance_visibility=coalesce($7, m.provenance_visibility),
 	updated_at=now()
 where m.id=$1 and m.organization_id=$2 and m.source='native' and m.status<>'archived' returning `+memorySettingsColumns,
-		m.ID, actor.organizationID, payload.SuggestionMinScore, payload.DraftPenalty, payload.AutoAddFromProjects, fallbacks))
+		m.ID, actor.organizationID, payload.SuggestionMinScore, payload.DraftPenalty, payload.AutoAddFromProjects, fallbacks, payload.ProvenanceVisibility))
 	if err != nil {
 		return nil, 0, err
 	}

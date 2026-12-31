@@ -12,20 +12,23 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { useKeptFilters } from "@/components/app-shell/store/use-kept-filters";
 import { useOpenCreateFromUrl } from "@/hooks/use-open-create-from-url";
-import { useEffect, useMemo } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { observer } from "mobx-react-lite";
 import { useSearchParams } from "next/navigation";
 import { useOrgRouter } from "@/lib/navigation/use-org-router";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useDoneMark } from "@/components/ui/done-mark";
 import { doneMarkMessages } from "@/components/ui/done-mark.messages";
+import { useFileProgress } from "@/hooks/use-file-progress";
 import { useRemovedRow } from "@/hooks/use-removed-row";
 import { useFailureNotice } from "@/components/ui/failure-notice";
 import { useIntl } from "react-intl";
 import { toast } from "sonner";
 
 import { apiClient } from "@/lib/api-client-instance";
+import { fetchReportingSent, type SentBytes } from "@/lib/file-storage/fetch-reporting-sent";
 import { goSvcErrorMessage } from "@/lib/go-svc/go-svc-error";
 import { useGoSvcClient } from "@/lib/go-svc/use-go-svc-client";
 import {
@@ -38,12 +41,14 @@ import {
   MEMORY_IMPORT_MAX_MEGABYTES,
 } from "@/lib/memory/interchange-formats";
 
+import { useExternalTmsEnabled } from "@/components/app-shell/store/app-shell-store-context";
 import { OrgNavLink } from "@/components/app-shell/org-nav-link";
 import { isLiveProviderMemoryId } from "@/lib/providers/jobs/tms-provider-resource-id";
 import { TmsProviderGroupIcon } from "@/lib/providers/shared/tms-provider-group-icon";
 import {
   providerLabel,
   type MemoryCreateForm,
+  type MemoryLibraryFilters,
   type MemoryListLinks,
 } from "@/packages/memories/browsing-memories/memory-list";
 import { TranslationMemoriesPageView } from "@/packages/memories/browsing-memories/translation-memories-page-view";
@@ -123,11 +128,34 @@ const TranslationMemoriesPageContentView = observer(function TranslationMemories
   const queryClient = useQueryClient();
   const { client: goSvcClient } = useGoSvcClient();
   const pageStore = useTranslationMemoriesPageStore();
+  const externalTmsEnabled = useExternalTmsEnabled();
+  // A link with other filters is another list: it must not bring back what this one showed.
+  const [listName] = useState(() => `memories ${JSON.stringify(pageStore.filters)}`);
+  useKeptFilters(listName, pageStore.filters, (kept) => pageStore.changeFilters(kept));
   const activeTmsProviderQuery = useActiveTmsProvider(organizationSlug);
   const liveProviderKind = activeTmsProviderQuery.data?.providerKind ?? null;
   const useLiveProviderMemories = liveProviderKind !== null;
   const allowCreateMemories = canCreateMemories;
   useOpenCreateFromUrl(() => pageStore.openCreateDialog(), { ready: allowCreateMemories });
+  // A link can still ask for memories of a TMS. Without access only the workspace's own are listed.
+  const libraryFilters = useMemo<MemoryLibraryFilters>(
+    () =>
+      externalTmsEnabled
+        ? pageStore.filters
+        : {
+            ...pageStore.filters,
+            sourceFilter: "native",
+            providerFilter: "all",
+            syncFilter: "all",
+            tmsProjectFilter: "",
+          },
+    [externalTmsEnabled, pageStore.filters],
+  );
+  const hasOtherFilters = externalTmsEnabled
+    ? pageStore.hasOtherFilters(useLiveProviderMemories)
+    : libraryFilters.projectFilter !== "all" ||
+      libraryFilters.accessFilter !== "all" ||
+      libraryFilters.draftsOnly;
   const createForm = pageStore.createForm;
   const createErrors = pageStore.createErrors;
 
@@ -151,7 +179,7 @@ const TranslationMemoriesPageContentView = observer(function TranslationMemories
 
   const credentialsQuery = useQuery({
     queryKey: credentialsQueryKey(organizationSlug),
-    enabled: !useLiveProviderMemories,
+    enabled: externalTmsEnabled && !useLiveProviderMemories,
     queryFn: async () => {
       const response = await apiClient.api.orgs[":organizationSlug"][
         "external-tms-provider-credential"
@@ -174,164 +202,166 @@ const TranslationMemoriesPageContentView = observer(function TranslationMemories
 
   const library = useMemoryLibrary({
     organizationSlug,
-    filters: pageStore.filters,
+    filters: libraryFilters,
     projects: projectsQuery.data ?? NO_PROJECTS,
     liveProvider: liveProviderKind,
+    nativeOnly: !externalTmsEnabled,
     ready: !activeTmsProviderQuery.isLoading,
   });
 
   const createFailure = useFailureNotice();
   const savedMark = useDoneMark();
   const deletedRow = useRemovedRow(library.memories, memoryKey);
+  const importProgress = useFileProgress<File | null>();
+  const createMemoryFromFile = async (values: MemoryCreateForm, onSent: SentBytes) => {
+    const file = values.importFile;
+    if (!file) {
+      throw new Error(
+        intl.formatMessage(translationMemoriesPageContentMessages.importFileRequired),
+      );
+    }
+    const name = values.name.trim() || suggestedMemoryNameFromFilename(file.name);
+    const format = memoryImportFormatFromFilename(file.name);
+    if (!format) {
+      throw new Error(intl.formatMessage(translationMemoriesPageContentMessages.importFileInvalid));
+    }
+    if (file.size <= 0 || file.size > MEMORY_IMPORT_MAX_BYTES) {
+      throw new Error(
+        intl.formatMessage(translationMemoriesPageContentMessages.importFileTooLarge, {
+          maxMegabytes: MEMORY_IMPORT_MAX_MEGABYTES,
+        }),
+      );
+    }
+
+    let memoryId: string;
+    try {
+      const body = await goSvcClient.memory.create(organizationSlug, {
+        name,
+        description: values.description.trim(),
+      });
+      memoryId = body.memory.id;
+    } catch (error) {
+      throw new Error(
+        goSvcErrorMessage(
+          error,
+          intl.formatMessage(translationMemoriesPageContentMessages.createMemoryFailed),
+        ),
+        { cause: error },
+      );
+    }
+
+    // Lambda-backed import, same as the translation memory import flow:
+    // upload the file to object storage, queue apply, then navigate to the
+    // report page while the import runs in the background.
+    // Lambda-backed import: normalize to UTF-8 before upload (see the
+    // translation memory import flow). Re-encoded text can grow, so
+    // re-check the limit against the bytes actually uploaded.
+    let importUploadBytes: Uint8Array;
+    try {
+      importUploadBytes = normalizeMemoryImportUploadBytes(
+        new Uint8Array(await file.arrayBuffer()),
+        format,
+      );
+    } catch (error) {
+      throw new CreateMemoryImportError(
+        memoryId,
+        goSvcErrorMessage(
+          error,
+          intl.formatMessage(translationMemoriesPageContentMessages.importAfterCreateFailed),
+        ),
+      );
+    }
+    if (
+      importUploadBytes.byteLength <= 0 ||
+      importUploadBytes.byteLength > MEMORY_IMPORT_MAX_BYTES
+    ) {
+      throw new CreateMemoryImportError(
+        memoryId,
+        intl.formatMessage(translationMemoriesPageContentMessages.importFileTooLarge, {
+          maxMegabytes: MEMORY_IMPORT_MAX_MEGABYTES,
+        }),
+      );
+    }
+    let upload;
+    try {
+      upload = await goSvcClient.memory.entries.createImportUpload(organizationSlug, memoryId, {
+        format,
+        sourceFilename: file.name,
+        contentType: file.type || "application/octet-stream",
+        byteSize: importUploadBytes.byteLength,
+        newMemory: true,
+      });
+    } catch (error) {
+      throw new CreateMemoryImportError(
+        memoryId,
+        goSvcErrorMessage(
+          error,
+          intl.formatMessage(translationMemoriesPageContentMessages.importAfterCreateFailed),
+        ),
+      );
+    }
+    const headers = new Headers();
+    for (const [headerName, headerValues] of Object.entries(upload.upload.headers)) {
+      headers.set(headerName, headerValues.join(","));
+    }
+    // Cancel the import if the PUT or the queue request fails. The server then deletes the new
+    // memory too, so a failed upload does not leave an empty one behind.
+    const cancelNewMemory = async () => {
+      const cancelled = await goSvcClient.memory.entries
+        .cancelImport(organizationSlug, memoryId, { attemptId: upload.attemptId })
+        .catch(() => undefined);
+      if (cancelled?.memoryDeleted) {
+        throw new Error(
+          intl.formatMessage(translationMemoriesPageContentMessages.importUploadFailed),
+        );
+      }
+    };
+    let uploaded;
+    try {
+      uploaded = await fetchReportingSent(onSent)(upload.upload.url, {
+        method: upload.upload.method,
+        headers,
+        // BodyInit takes ArrayBuffer but not Uint8Array under this TS DOM lib.
+        body: importUploadBytes.slice().buffer,
+      });
+    } catch (error) {
+      await cancelNewMemory();
+      throw new CreateMemoryImportError(
+        memoryId,
+        goSvcErrorMessage(
+          error,
+          intl.formatMessage(translationMemoriesPageContentMessages.importAfterCreateFailed),
+        ),
+      );
+    }
+    if (!uploaded.ok) {
+      await cancelNewMemory();
+      throw new CreateMemoryImportError(
+        memoryId,
+        intl.formatMessage(translationMemoriesPageContentMessages.importAfterCreateFailed),
+      );
+    }
+    try {
+      const queued = await goSvcClient.memory.entries.queueImport(organizationSlug, memoryId, {
+        attemptId: upload.attemptId,
+        mode: "preview",
+      });
+      return { memoryId, importAttemptId: queued.attemptId };
+    } catch (error) {
+      await cancelNewMemory();
+      throw new CreateMemoryImportError(
+        memoryId,
+        goSvcErrorMessage(
+          error,
+          intl.formatMessage(translationMemoriesPageContentMessages.importAfterCreateFailed),
+        ),
+      );
+    }
+  };
   const createMemory = useMutation({
     onMutate: createFailure.clear,
-    mutationFn: async (values: MemoryCreateForm) => {
-      const file = values.importFile;
-      if (!file) {
-        throw new Error(
-          intl.formatMessage(translationMemoriesPageContentMessages.importFileRequired),
-        );
-      }
-      const name = values.name.trim() || suggestedMemoryNameFromFilename(file.name);
-      const format = memoryImportFormatFromFilename(file.name);
-      if (!format) {
-        throw new Error(
-          intl.formatMessage(translationMemoriesPageContentMessages.importFileInvalid),
-        );
-      }
-      if (file.size <= 0 || file.size > MEMORY_IMPORT_MAX_BYTES) {
-        throw new Error(
-          intl.formatMessage(translationMemoriesPageContentMessages.importFileTooLarge, {
-            maxMegabytes: MEMORY_IMPORT_MAX_MEGABYTES,
-          }),
-        );
-      }
-
-      let memoryId: string;
-      try {
-        const body = await goSvcClient.memory.create(organizationSlug, {
-          name,
-          description: values.description.trim(),
-        });
-        memoryId = body.memory.id;
-      } catch (error) {
-        throw new Error(
-          goSvcErrorMessage(
-            error,
-            intl.formatMessage(translationMemoriesPageContentMessages.createMemoryFailed),
-          ),
-          { cause: error },
-        );
-      }
-
-      // Lambda-backed import, same as the translation memory import flow:
-      // upload the file to object storage, queue apply, then navigate to the
-      // report page while the import runs in the background.
-      // Lambda-backed import: normalize to UTF-8 before upload (see the
-      // translation memory import flow). Re-encoded text can grow, so
-      // re-check the limit against the bytes actually uploaded.
-      let importUploadBytes: Uint8Array;
-      try {
-        importUploadBytes = normalizeMemoryImportUploadBytes(
-          new Uint8Array(await file.arrayBuffer()),
-          format,
-        );
-      } catch (error) {
-        throw new CreateMemoryImportError(
-          memoryId,
-          goSvcErrorMessage(
-            error,
-            intl.formatMessage(translationMemoriesPageContentMessages.importAfterCreateFailed),
-          ),
-        );
-      }
-      if (
-        importUploadBytes.byteLength <= 0 ||
-        importUploadBytes.byteLength > MEMORY_IMPORT_MAX_BYTES
-      ) {
-        throw new CreateMemoryImportError(
-          memoryId,
-          intl.formatMessage(translationMemoriesPageContentMessages.importFileTooLarge, {
-            maxMegabytes: MEMORY_IMPORT_MAX_MEGABYTES,
-          }),
-        );
-      }
-      let upload;
-      try {
-        upload = await goSvcClient.memory.entries.createImportUpload(organizationSlug, memoryId, {
-          format,
-          sourceFilename: file.name,
-          contentType: file.type || "application/octet-stream",
-          byteSize: importUploadBytes.byteLength,
-          newMemory: true,
-        });
-      } catch (error) {
-        throw new CreateMemoryImportError(
-          memoryId,
-          goSvcErrorMessage(
-            error,
-            intl.formatMessage(translationMemoriesPageContentMessages.importAfterCreateFailed),
-          ),
-        );
-      }
-      const headers = new Headers();
-      for (const [headerName, headerValues] of Object.entries(upload.upload.headers)) {
-        headers.set(headerName, headerValues.join(","));
-      }
-      // Cancel the import if the PUT or the queue request fails. The server then deletes the new
-      // memory too, so a failed upload does not leave an empty one behind.
-      const cancelNewMemory = async () => {
-        const cancelled = await goSvcClient.memory.entries
-          .cancelImport(organizationSlug, memoryId, { attemptId: upload.attemptId })
-          .catch(() => undefined);
-        if (cancelled?.memoryDeleted) {
-          throw new Error(
-            intl.formatMessage(translationMemoriesPageContentMessages.importUploadFailed),
-          );
-        }
-      };
-      let uploaded;
-      try {
-        uploaded = await fetch(upload.upload.url, {
-          method: upload.upload.method,
-          headers,
-          // BodyInit takes ArrayBuffer but not Uint8Array under this TS DOM lib.
-          body: importUploadBytes.slice().buffer,
-        });
-      } catch (error) {
-        await cancelNewMemory();
-        throw new CreateMemoryImportError(
-          memoryId,
-          goSvcErrorMessage(
-            error,
-            intl.formatMessage(translationMemoriesPageContentMessages.importAfterCreateFailed),
-          ),
-        );
-      }
-      if (!uploaded.ok) {
-        await cancelNewMemory();
-        throw new CreateMemoryImportError(
-          memoryId,
-          intl.formatMessage(translationMemoriesPageContentMessages.importAfterCreateFailed),
-        );
-      }
-      try {
-        const queued = await goSvcClient.memory.entries.queueImport(organizationSlug, memoryId, {
-          attemptId: upload.attemptId,
-          mode: "preview",
-        });
-        return { memoryId, importAttemptId: queued.attemptId };
-      } catch (error) {
-        await cancelNewMemory();
-        throw new CreateMemoryImportError(
-          memoryId,
-          goSvcErrorMessage(
-            error,
-            intl.formatMessage(translationMemoriesPageContentMessages.importAfterCreateFailed),
-          ),
-        );
-      }
-    },
+    mutationFn: (values: MemoryCreateForm) =>
+      importProgress.track(values.importFile, (onSent) => createMemoryFromFile(values, onSent)),
     onSuccess: async ({ memoryId, importAttemptId }) => {
       await queryClient.invalidateQueries({ queryKey: ["translation-memories", organizationSlug] });
       pageStore.resetImportDialog();
@@ -386,7 +416,7 @@ const TranslationMemoriesPageContentView = observer(function TranslationMemories
     useLiveProviderMemories || (credentialsQuery.isSuccess && connectedCredentials.length > 0);
 
   // A provider stays on offer while the filters hide its memories, or when it is the filter itself.
-  const { providerFilter } = pageStore.filters;
+  const { providerFilter } = libraryFilters;
   const providerKinds = liveProviderKind
     ? [liveProviderKind]
     : [
@@ -446,7 +476,6 @@ const TranslationMemoriesPageContentView = observer(function TranslationMemories
         className={className}
       />
     ),
-    integrations: <OrgNavLink href={`/org/${organizationSlug}/integrations`} />,
   };
 
   return (
@@ -463,14 +492,15 @@ const TranslationMemoriesPageContentView = observer(function TranslationMemories
         onLoadMore={library.loadMore}
         sourceCounts={library.sourceCounts}
         totals={library.totals}
-        filters={pageStore.filters}
+        filters={libraryFilters}
         onFiltersChange={(changes) => pageStore.changeFilters(changes)}
-        onClearFilters={() => pageStore.clearFilters()}
-        hasActiveFilters={pageStore.hasActiveFilters(useLiveProviderMemories)}
+        onClearFilters={(options) => pageStore.clearFilters(options)}
+        hasOtherFilters={hasOtherFilters}
         projects={filterProjects}
         tmsProjects={tmsProjects}
         providerKinds={providerKinds}
         allowCreateMemories={allowCreateMemories}
+        externalTmsEnabled={externalTmsEnabled}
         hasConnectedProvider={hasConnectedProvider}
         liveProviderKind={liveProviderKind}
         needsTmsProject={library.needsTmsProject}
@@ -485,6 +515,7 @@ const TranslationMemoriesPageContentView = observer(function TranslationMemories
         createErrors={createErrors}
         createFailure={createFailure.notice}
         isCreating={createMemory.isPending}
+        importProgress={importProgress.progress.get(createForm.importFile)}
         onSubmitCreateMemory={submitCreateMemory}
         onCreateMemory={() => pageStore.openCreateDialog()}
         onImportMemory={() => pageStore.openImportDialog()}

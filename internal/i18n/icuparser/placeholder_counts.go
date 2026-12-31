@@ -1,6 +1,7 @@
 package icuparser
 
 import (
+	"slices"
 	"strconv"
 	"strings"
 )
@@ -148,10 +149,8 @@ func addArgumentCount(scope *countScope, arg string, pluralArgs []string) {
 	if !isPlaceholderName(arg) {
 		return
 	}
-	for _, pluralArg := range pluralArgs {
-		if arg == pluralArg {
-			return
-		}
+	if slices.Contains(pluralArgs, arg) {
+		return
 	}
 	scope.add("{" + arg + "}")
 }

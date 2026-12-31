@@ -112,6 +112,10 @@ function tagShape(tag: string): number {
   return VOID_TAGS.has(parts[2]!.toLowerCase()) ? 0 : 1;
 }
 
+export function isOpeningTag(tag: string): boolean {
+  return tagShape(tag) === 1;
+}
+
 export function tagName(tag: string): string {
   return TAG_PATTERN.exec(tag)?.[2]?.toLowerCase() ?? "";
 }

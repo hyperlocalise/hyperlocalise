@@ -10,7 +10,7 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
-import { and, eq, sql } from "drizzle-orm";
+import { and, eq, ne, sql } from "drizzle-orm";
 
 import {
   VideoLocalizationError,
@@ -165,6 +165,8 @@ export async function updateVideoVariantStatus(input: {
   status: ProjectVideoVariantStatus;
   actorUserId?: string | null;
   repositorySourceFileId?: string | null;
+  /** The caller cannot approve: an approved file stays as it is. */
+  keepApproved?: boolean;
   db?: typeof db;
 }): Promise<Result<typeof schema.projectVideoVariants.$inferSelect, VideoVariantError>> {
   const database = input.db ?? db;
@@ -188,11 +190,16 @@ export async function updateVideoVariantStatus(input: {
       reviewedAt,
       updatedAt: new Date(),
     })
-    .where(eq(schema.projectVideoVariants.id, existing.id))
+    .where(
+      and(
+        eq(schema.projectVideoVariants.id, existing.id),
+        input.keepApproved ? ne(schema.projectVideoVariants.status, "approved") : undefined,
+      ),
+    )
     .returning();
 
   if (!updated) {
-    return err({ code: "variant_not_found" });
+    return err({ code: input.keepApproved ? "approved_locked" : "variant_not_found" });
   }
 
   return ok(updated);
@@ -448,12 +455,15 @@ export async function localizeAndStoreVideoVariant(input: {
         eq(schema.projectVideoVariants.projectId, input.projectId),
         eq(schema.projectVideoVariants.sourcePath, input.sourcePath),
         eq(schema.projectVideoVariants.targetLocale, input.targetLocale),
+        // Generating took a while: someone may have approved the video meanwhile.
+        input.force ? undefined : ne(schema.projectVideoVariants.status, "approved"),
       ),
     )
     .returning();
 
   if (!updated) {
-    return err({ code: "variant_not_found" });
+    const latest = await getVideoVariant(input);
+    return err({ code: latest?.status === "approved" ? "approved_locked" : "variant_not_found" });
   }
 
   return ok(updated);
@@ -551,17 +561,22 @@ export async function replaceVideoVariantBytes(input: {
           schema.projectVideoVariants.storedFileId,
           input.baseStoredFileId === undefined ? undefined : currentStoredFileId,
         ),
+        input.force ? undefined : ne(schema.projectVideoVariants.status, "approved"),
       ),
     )
     .returning();
 
   if (!updated) {
-    const latest = input.baseStoredFileId === undefined ? null : await getVideoVariant(input);
-    if (latest && latest.storedFileId !== currentStoredFileId) {
+    const latest = await getVideoVariant(input);
+    if (
+      latest &&
+      input.baseStoredFileId !== undefined &&
+      latest.storedFileId !== currentStoredFileId
+    ) {
       // Someone else's save landed after this one was checked.
       return err({ code: "stale_base", currentStoredFileId: latest.storedFileId });
     }
-    return err({ code: "variant_not_found" });
+    return err({ code: latest?.status === "approved" ? "approved_locked" : "variant_not_found" });
   }
 
   return ok(updated);

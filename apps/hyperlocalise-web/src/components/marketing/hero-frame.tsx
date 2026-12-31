@@ -12,6 +12,7 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { translationLength } from "@/packages/strings/describing-strings/translation-length";
 import { motion, useReducedMotion } from "motion/react";
 import type { IntlShape } from "react-intl";
 import { useIntl } from "react-intl";
@@ -699,7 +700,7 @@ function createHeroDemoServices(intl: IntlShape, heroDemoState: ContentEditorWor
   ): Promise<ContentEditorFormatCheck[]> {
     const checks = [...(heroDemoState.segmentFormatChecks?.[segment.id] ?? heroDemoChecks)];
 
-    if (segment.maxLength && value.length > segment.maxLength) {
+    if (segment.maxLength && translationLength(value) > segment.maxLength) {
       return [
         {
           id: "check-length-over",

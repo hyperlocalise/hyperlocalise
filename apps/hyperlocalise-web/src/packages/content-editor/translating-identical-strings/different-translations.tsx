@@ -32,6 +32,7 @@ import { useEffect, useMemo, useState, type ComponentProps, type ReactNode } fro
 import { FormattedMessage, useIntl, type MessageDescriptor } from "react-intl";
 
 import { Badge } from "@/components/ui/badge";
+import { StatusBadge } from "@/components/ui/status-badge";
 import { aiCostHint, isOutOfCredit } from "@/components/ui/ai-cost";
 import { Button } from "@/components/ui/button";
 import {
@@ -300,7 +301,7 @@ export const ContentEditorGroupVariantList = observer(function ContentEditorGrou
               />
             }
           >
-            <InfoIcon className="size-3.5" aria-hidden />
+            <InfoIcon aria-hidden />
           </TooltipTrigger>
           <TooltipContent>{hint}</TooltipContent>
         </Tooltip>
@@ -414,7 +415,7 @@ const GroupVariantsAiSuggestion = observer(function GroupVariantsAiSuggestion({
               disabled={ai.isLoading || !group.canApplyTextToAll}
               onClick={() => void controller.applyTextToAll(suggestion)}
             >
-              <CheckIcon className="size-3" aria-hidden data-icon="inline-start" />
+              <CheckIcon aria-hidden data-icon="inline-start" />
               <FormattedMessage {...differentTranslationsMessages.applySuggestionToAll} />
             </Button>
             <DropdownMenu>
@@ -429,7 +430,7 @@ const GroupVariantsAiSuggestion = observer(function GroupVariantsAiSuggestion({
                 }
               >
                 <FormattedMessage {...differentTranslationsMessages.useInVariant} />
-                <CaretDownIcon className="size-3" aria-hidden />
+                <CaretDownIcon aria-hidden />
               </DropdownMenuTrigger>
               <DropdownMenuContent align="end" width="md">
                 <DropdownMenuGroup>
@@ -471,11 +472,7 @@ const GroupVariantsAiSuggestion = observer(function GroupVariantsAiSuggestion({
                 />
               }
             >
-              {ai.isLoading ? (
-                <Spinner size="xs" />
-              ) : (
-                <ArrowClockwiseIcon className="size-3.5" aria-hidden />
-              )}
+              {ai.isLoading ? <Spinner size="sm" /> : <ArrowClockwiseIcon aria-hidden />}
             </TooltipTrigger>
             <TooltipContent>
               <Rows spacing="0.25u">
@@ -564,13 +561,13 @@ const VariantEditor = observer(function VariantEditor({
             {occurrencesLabel}
           </Text>
           {!variant.variant.text ? (
-            <Badge variant="outline">
+            <StatusBadge status="queued">
               <FormattedMessage {...differentTranslationsMessages.untranslated} />
-            </Badge>
+            </StatusBadge>
           ) : variant.variant.isApproved ? (
-            <Badge variant="secondary">
+            <StatusBadge status="done">
               <FormattedMessage {...differentTranslationsMessages.approved} />
-            </Badge>
+            </StatusBadge>
           ) : null}
           {unlockedCount === 0 ? <Badge variant="warning">{lockedLabel}</Badge> : null}
         </Box>
@@ -625,7 +622,7 @@ const VariantEditor = observer(function VariantEditor({
                 {occurrence.sourcePath}
               </Text>
               {occurrence.isLocked && unlockedCount > 0 ? (
-                <PadlockIcon className="size-3 shrink-0" aria-label={lockedLabel} />
+                <PadlockIcon className="size-3.5 shrink-0" aria-label={lockedLabel} />
               ) : null}
             </Row>
           ))}

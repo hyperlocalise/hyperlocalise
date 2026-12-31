@@ -17,8 +17,8 @@ import { defineMessages } from "react-intl";
 export const useProjectFileActionsMessages = defineMessages({
   translateDisabledTitle: {
     defaultMessage:
-      "Upload a supported file and add target locales in project settings to translate with agent.",
-    id: "p6KaHASBUr",
+      "Upload a supported file and add target languages in project settings to translate with agent.",
+    id: "8+4yMs+v8N",
     description: "Tooltip when Translate with agent is disabled for a project file",
   },
   moveSyncedFileTitle: {

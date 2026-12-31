@@ -10,26 +10,18 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
-import { Language } from "@/components/ui/language";
-import type { SemanticIntent } from "@/components/ui/semantic-intent";
+import { StatusBadge, type StatusKind } from "@/components/ui/status-badge";
 import { Badge } from "@/components/ui/badge";
-import type { MouseEvent, ReactNode } from "react";
-import { DotsThreeIcon } from "@phosphor-icons/react";
+import { Fragment, type MouseEvent, type ReactNode } from "react";
+import { FolderOpenIcon, TrashIcon } from "@phosphor-icons/react";
 import { FormattedMessage, useIntl, type MessageDescriptor } from "react-intl";
 
 import {
   glossaryTermUsageStatus,
   type GlossaryTermUsageStatus,
 } from "@/lib/glossary/glossary-term-properties";
-import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
-import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuSeparator,
-  DropdownMenuTrigger,
-} from "@/components/ui/dropdown-menu";
+import { DropdownMenuItem, DropdownMenuSeparator } from "@/components/ui/dropdown-menu";
 import { Row } from "@/components/ui/layout/row";
 import { Rows } from "@/components/ui/layout/rows";
 import { Box } from "@/components/ui/layout/box";
@@ -42,11 +34,24 @@ import {
   TableRow,
   TableRowHeader,
 } from "@/components/ui/table";
+import {
+  TableColumnHead,
+  TableColumnWidths,
+  useTableColumnControls,
+} from "@/components/ui/table-column-head";
+import { tableColumnWidths, type TableSort } from "@/components/ui/table-column-layout";
+import { RelativeTime } from "@/components/ui/relative-time";
+import { RowMenu, RowMenuButton } from "@/components/ui/row-menu";
+import { RowName } from "@/components/ui/row-name";
+import { StatusDot } from "@/components/ui/status-dot";
 import { Text } from "@/components/ui/typography";
+import { useIsPhone } from "@/components/ui/use-is-phone";
+import { TableRowSizeProvider, useTableRowSize } from "@/components/ui/use-table-layout";
 import { useRangeSelection } from "@/hooks/use-range-selection";
-import { cn } from "@/lib/primitives/cn";
+import { contentLang } from "@/lib/i18n/content-language";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { VisuallyHidden } from "@/components/ui/visually-hidden";
+import { SearchMatch } from "@/components/ui/search-match";
 
 import {
   TermUsageDot,
@@ -54,17 +59,121 @@ import {
 } from "@/packages/glossaries/describing-terms/term-usage-status";
 import { glossaryConceptListMessages as messages } from "../glossary-concept-list.messages";
 import type { GlossaryConceptSummary, GlossaryTableLanguage } from "../glossary-concept";
+import { languageOfColumn } from "../concept-sort";
+import { useGlossaryConceptsLayout, type GlossaryConceptColumn } from "./glossary-concept-columns";
 import { orderTerms } from "./glossary-term-lead";
 
 type ConceptTerm = GlossaryConceptSummary["terms"][number];
 
-const flaggedTermClass: Partial<Record<GlossaryTermUsageStatus, string>> = {
-  deprecated: "bg-warning-muted text-warning",
-  forbidden: "bg-destructive-muted text-destructive",
-};
+const isFlagged = (status: GlossaryTermUsageStatus | null) =>
+  status === "forbidden" || status === "deprecated";
 
-function TermCell({ terms, emphasize }: { terms: ConceptTerm[]; emphasize?: boolean }) {
+/** A term with the sign of how it may be used. The first usable term is the one to use. */
+function TermText({ term, isLead }: { term: ConceptTerm; isLead: boolean }) {
   const intl = useIntl();
+  const status = glossaryTermUsageStatus(term);
+  const flagged = isFlagged(status);
+  return (
+    <>
+      {flagged ? null : status ? (
+        <TermUsageDot status={status} />
+      ) : (
+        <StatusDot
+          appearance="ring"
+          size="small"
+          label={intl.formatMessage(messages.reviewDraft)}
+        />
+      )}
+      {flagged ? null : "\u00a0"}
+      <Text
+        tagName="span"
+        size="inherit"
+        tone={status === "forbidden" ? "critical" : isLead && !flagged ? "content" : "subtle"}
+        decoration={flagged ? "line-through" : undefined}
+        weight={isLead ? undefined : "regular"}
+        dir="auto"
+        lang={contentLang(term.locale)}
+        breakBehavior="anywhere"
+        minWidth="0"
+      >
+        <SearchMatch text={term.term} />
+      </Text>
+      {status && flagged ? (
+        <>
+          {"\u00a0"}
+          {/* oxlint-disable-next-line hyperlocalise/status-badge -- How a term may be used, not how far work is. */}
+          <Badge intent={status === "forbidden" ? "destructive" : "warning"} appearance="muted">
+            {intl.formatMessage(usageStatusMessages[status])}
+          </Badge>
+        </>
+      ) : null}
+    </>
+  );
+}
+
+/** The terms of one language, best first: beside each other in the table, one a line on a phone. */
+function TermList({ terms }: { terms: readonly ConceptTerm[] }) {
+  const isPhone = useIsPhone();
+  const [lead, ...others] = orderTerms(terms);
+  if (!lead) return null;
+  if (isPhone) {
+    return (
+      <Rows tagName="span" spacing="0.25u" minWidth="0">
+        {[lead, ...others].map((term) => (
+          <Row
+            key={term.id}
+            tagName="span"
+            spacing="0"
+            alignY="baseline"
+            minWidth="0"
+            constrainChildren={false}
+          >
+            <TermText term={term} isLead={term === lead} />
+          </Row>
+        ))}
+      </Rows>
+    );
+  }
+  return (
+    <>
+      <TermText term={lead} isLead />
+      {others.length > 0 ? "\u2002" : null}
+      <OtherTerms terms={others} />
+    </>
+  );
+}
+
+function OtherTerms({ terms }: { terms: readonly ConceptTerm[] }) {
+  return terms.map((term, index) => (
+    <Fragment key={term.id}>
+      {index > 0 ? "\u2002" : null}
+      <TermText term={term} isLead={false} />
+    </Fragment>
+  ));
+}
+
+/** The terms as plain text, for when the column is too narrow for them. */
+function useTermsInWords() {
+  const intl = useIntl();
+  return (terms: readonly ConceptTerm[]) =>
+    intl.formatList(
+      orderTerms(terms).map((term) => {
+        const status = glossaryTermUsageStatus(term);
+        return status && isFlagged(status)
+          ? intl.formatMessage(messages.termWithStatus, {
+              term: term.term,
+              status: intl.formatMessage(usageStatusMessages[status]),
+            })
+          : term.term;
+      }),
+      { type: "unit" },
+    );
+}
+
+function TermCell({ terms }: { terms: readonly ConceptTerm[] }) {
+  const inWords = useTermsInWords();
+  const rowSize = useTableRowSize();
+  const isPhone = useIsPhone();
   if (terms.length === 0) {
     return (
       <Text tagName="span" size="small" tone="subtle">
@@ -72,95 +181,58 @@ function TermCell({ terms, emphasize }: { terms: ConceptTerm[]; emphasize?: bool
       </Text>
     );
   }
-  const ordered = orderTerms(terms);
+  const [lead, ...others] = orderTerms(terms);
   return (
-    <Rows spacing="0.25u" minWidth="0">
-      {ordered.map((term, index) => {
-        const status = glossaryTermUsageStatus(term);
-        const flagged = status ? flaggedTermClass[status] : undefined;
-        if (status && flagged) {
-          return (
-            <Row
-              key={term.id}
-              spacing="1u"
-              alignY="center"
-              wrap="wrap"
-              constrainChildren={false}
-              width="auto"
-              minWidth="0"
-            >
-              <span
-                className={cn(
-                  "text-sm line-through",
-                  status === "forbidden" ? "text-destructive" : "text-muted-foreground",
-                )}
-              >
-                {term.term}
-              </span>
-              {/* oxlint-disable-next-line hyperlocalise/status-badge -- How a term may be used, not how far work is. */}
-              <Badge intent={status === "forbidden" ? "destructive" : "warning"} appearance="muted">
-                {intl.formatMessage(usageStatusMessages[status])}
-              </Badge>
-            </Row>
-          );
-        }
-        // The first usable term is the one to use; alternatives sit quieter below it.
-        const lead = index === 0;
-        return (
-          <Row key={term.id} spacing="1u" alignY="center" width="auto" minWidth="0">
-            {status ? (
-              <TermUsageDot status={status} />
-            ) : (
-              <span className="relative size-1.5 shrink-0">
-                <VisuallyHidden>{intl.formatMessage(messages.reviewDraft)}</VisuallyHidden>
-              </span>
-            )}
-            <Tooltip disabled={Boolean(status)}>
-              <TooltipTrigger
-                render={
-                  <span
-                    className={cn(
-                      "min-w-0 break-words",
-                      lead ? "text-sm text-foreground" : "text-sm text-muted-foreground",
-                      lead && emphasize && "font-semibold",
-                    )}
-                  />
-                }
-              >
-                {term.term}
-              </TooltipTrigger>
-              <TooltipContent>{intl.formatMessage(messages.reviewDraft)}</TooltipContent>
-            </Tooltip>
-          </Row>
-        );
-      })}
-    </Rows>
+    <Tooltip whenTruncated>
+      <TooltipTrigger render={<Box minWidth="0" />}>
+        {rowSize === "compact" || isPhone ? (
+          <Text tagName="span" size="inherit" display="block" lineClamp={isPhone ? undefined : 1}>
+            <TermList terms={terms} />
+          </Text>
+        ) : (
+          // The term to use, and the others on the second line.
+          <>
+            <Text tagName="span" size="inherit" display="block" lineClamp={1}>
+              <TermText term={lead!} isLead />
+            </Text>
+            {others.length > 0 ? (
+              <Text tagName="span" size="inherit" display="block" lineClamp={1}>
+                <OtherTerms terms={others} />
+              </Text>
+            ) : null}
+          </>
+        )}
+      </TooltipTrigger>
+      <TooltipContent>{inWords(terms)}</TooltipContent>
+    </Tooltip>
   );
 }
 
-const reviewBadge: Record<string, { message: MessageDescriptor; intent: SemanticIntent }> = {
-  approved: { message: messages.reviewApproved, intent: "success" },
-  proposed: { message: messages.reviewDraft, intent: "warning" },
+const reviewBadge: Record<string, { message: MessageDescriptor; status: StatusKind }> = {
+  approved: { message: messages.reviewApproved, status: "done" },
+  proposed: { message: messages.reviewDraft, status: "waiting" },
   rejected: {
     message: messages.reviewRejected,
-    intent: "destructive",
+    status: "failed",
   },
-  superseded: { message: messages.reviewSuperseded, intent: "neutral" },
+  superseded: { message: messages.reviewSuperseded, status: "stopped" },
 };
 
 function ReviewBadge({ status }: { status: string }) {
   const badge = reviewBadge[status] ?? reviewBadge.approved!;
   return (
-    <Badge intent={badge.intent} appearance="muted">
+    <StatusBadge status={badge.status}>
       <FormattedMessage {...badge.message} />
-    </Badge>
+    </StatusBadge>
   );
 }
 
 export function GlossaryConceptTable({
   concepts,
+  columns,
   sourceLanguage,
-  targetLanguages,
+  sort,
+  onSortChange,
   selectable,
   canDelete,
   isSelected,
@@ -175,8 +247,12 @@ export function GlossaryConceptTable({
   footer,
 }: {
   concepts: GlossaryConceptSummary[];
+  /** From `useGlossaryConceptColumns`. */
+  columns: readonly GlossaryConceptColumn[];
   sourceLanguage: GlossaryTableLanguage;
-  targetLanguages: GlossaryTableLanguage[];
+  sort: TableSort;
+  /** Null is for the usual order. */
+  onSortChange: (sort: TableSort | null) => void;
   selectable: boolean;
   canDelete: boolean;
   isSelected: (conceptId: string) => boolean;
@@ -192,127 +268,86 @@ export function GlossaryConceptTable({
   footer?: ReactNode;
 }) {
   const intl = useIntl();
+  const inWords = useTermsInWords();
   const stop = (event: MouseEvent) => event.stopPropagation();
   const select = useRangeSelection({
     ids: concepts.map((concept) => concept.id),
     selectedCount,
     onSelect: onSelectConcepts,
   });
-  return (
-    <Box overflow="hidden" borderRadius="panel" border="standard">
-      <Table
-        layout="fixed"
-        minWidth={targetLanguages.length > 1 ? "xlarge" : "none"}
-        rowHover
-        stackBelow="small"
-      >
-        <TableHeader background="muted">
-          <TableRow>
-            {selectable ? (
-              <TableHead width="icon">
-                <Checkbox
-                  aria-label={intl.formatMessage(messages.selectAllOnPage)}
-                  checked={allSelected ? true : someSelected ? "indeterminate" : false}
-                  disabled={selectionLocked || concepts.length === 0}
-                  onCheckedChange={onTogglePage}
-                />
-              </TableHead>
-            ) : null}
-            {/* With no target languages, the source column takes the free width. */}
-            <TableHead width={targetLanguages.length > 0 ? "third" : "fill"}>
-              <FormattedMessage
-                {...messages.sourceTermColumn}
-                values={{ locale: <Language locale={sourceLanguage.locale} show="code" /> }}
-              />
-            </TableHead>
-            {targetLanguages.map((language) => (
-              <TableHead key={language.locale}>
-                <Language locale={language.locale} show="name" />
-              </TableHead>
-            ))}
-            <TableHead width="narrow">
-              <FormattedMessage {...messages.reviewColumn} />
-            </TableHead>
-            <TableHead width="icon" hideLabel>
-              <FormattedMessage {...messages.actionsColumn} />
-            </TableHead>
-          </TableRow>
-        </TableHeader>
-        <TableBody>
-          {concepts.map((concept) => {
-            const selected = isSelected(concept.id);
-            const termsFor = (locale: string) =>
-              concept.terms.filter((term) => term.locale === locale);
-            const sourceTerms = termsFor(sourceLanguage.locale);
-            return (
-              <TableRow
-                key={concept.id}
-                selected={selected}
-                alignY="top"
-                onClick={() => onOpen(concept.id)}
-              >
-                {selectable ? (
-                  <TableCell stackAtStart onClick={stop}>
-                    <Checkbox
-                      aria-label={intl.formatMessage(messages.selectConcept, {
-                        term: concept.primaryTerm,
-                      })}
-                      checked={selected}
-                      disabled={selectionLocked}
-                      onCheckedChange={(checked, { shiftKey }) =>
-                        select(concept.id, checked === true, shiftKey)
-                      }
-                    />
-                  </TableCell>
-                ) : null}
-                <TableRowHeader weight="regular">
-                  {sourceTerms.length > 0 ? (
-                    <TermCell terms={sourceTerms} emphasize />
-                  ) : (
-                    <Text tagName="span" size="small" weight="semibold" tone="content">
-                      {concept.primaryTerm}
-                    </Text>
-                  )}
-                  {concept.definition ? (
-                    <Tooltip whenTruncated>
-                      <TooltipTrigger
-                        render={
-                          <p className="mt-0.5 truncate ps-3 text-xs text-muted-foreground" />
-                        }
-                      >
-                        {concept.definition}
-                      </TooltipTrigger>
-                      <TooltipContent>{concept.definition}</TooltipContent>
-                    </Tooltip>
-                  ) : null}
-                </TableRowHeader>
-                {targetLanguages.map((language) => (
-                  <TableCell key={language.locale} label={language.name}>
-                    <TermCell terms={termsFor(language.locale)} />
-                  </TableCell>
-                ))}
-                <TableCell label={intl.formatMessage(messages.reviewColumn)}>
-                  <ReviewBadge status={concept.reviewStatus} />
-                </TableCell>
-                <TableCell align="end" onClick={stop}>
-                  <DropdownMenu>
-                    <DropdownMenuTrigger
-                      render={
-                        <Button
-                          type="button"
-                          variant="quiet"
-                          size="icon-xs"
+  const table = useGlossaryConceptsLayout();
+  const controls = useTableColumnControls({
+    columns,
+    layout: table.layout,
+    onLayoutChange: table.onLayoutChange,
+    sort,
+    onSortChange,
+  });
+  const widths = tableColumnWidths(controls.shown, table.layout.widths, {
+    hasCheckbox: selectable,
+  });
 
-                          aria-label={intl.formatMessage(messages.rowActions, {
-                            term: concept.primaryTerm,
-                          })}
-                        />
-                      }
-                    >
-                      <DotsThreeIcon weight="bold" className="size-4" />
-                    </DropdownMenuTrigger>
-                    <DropdownMenuContent align="end">
+  const cellOf = (concept: GlossaryConceptSummary, columnId: string) => {
+    const locale = languageOfColumn(columnId);
+    if (locale) return <TermCell terms={concept.terms.filter((term) => term.locale === locale)} />;
+    if (columnId === "review") return <ReviewBadge status={concept.reviewStatus} />;
+    return <RelativeTime value={concept.updatedAt} />;
+  };
+
+  return (
+    <TableRowSizeProvider value={table.rowSize}>
+      <Box ref={controls.root} overflow="hidden" borderRadius="panel" border="standard">
+        <Table
+          layout="fixed"
+          density={table.rowSize === "compact" ? "one-line" : "two-lines"}
+          minWidth={{ rem: widths.total }}
+          maxHeight="large"
+          stickyHeader
+          stickyFirstColumn={selectable ? "after-checkbox" : true}
+          stickyOn="above-phones"
+          stickyLastColumn
+          rowHover
+          stackBelow="small"
+          aria-label={intl.formatMessage(messages.termsTitle)}
+        >
+          <TableColumnWidths widths={widths} hasCheckbox={selectable} stacks />
+          <TableHeader background="muted">
+            <TableRow>
+              {selectable ? (
+                <TableHead alignY="middle">
+                  <Checkbox
+                    aria-label={intl.formatMessage(messages.selectAllShown)}
+                    checked={allSelected ? true : someSelected ? "indeterminate" : false}
+                    disabled={selectionLocked || concepts.length === 0}
+                    onCheckedChange={onTogglePage}
+                  />
+                </TableHead>
+              ) : null}
+              {controls.shown.map((column) =>
+                column.actions ? (
+                  <TableHead key={column.id} hideLabel>
+                    {column.label}
+                  </TableHead>
+                ) : (
+                  <TableColumnHead key={column.id} column={column} controls={controls} sortable />
+                ),
+              )}
+            </TableRow>
+          </TableHeader>
+          <TableBody>
+            {concepts.map((concept) => {
+              const selected = isSelected(concept.id);
+              const sourceTerms = concept.terms.filter(
+                (term) => term.locale === sourceLanguage.locale,
+              );
+              return (
+                <RowMenu
+                  key={concept.id}
+                  label={intl.formatMessage(messages.rowActions, { term: concept.primaryTerm })}
+                  items={
+                    <>
                       <DropdownMenuItem onClick={() => onOpen(concept.id)}>
+                        <FolderOpenIcon />
                         <FormattedMessage {...messages.openConcept} />
                       </DropdownMenuItem>
                       {canDelete ? (
@@ -323,65 +358,87 @@ export function GlossaryConceptTable({
                             disabled={selectionLocked}
                             onClick={() => onDelete(concept)}
                           >
+                            <TrashIcon />
                             <FormattedMessage {...messages.deleteConcept} />
                           </DropdownMenuItem>
                         </>
                       ) : null}
-                    </DropdownMenuContent>
-                  </DropdownMenu>
-                </TableCell>
-              </TableRow>
-            );
-          })}
-        </TableBody>
-      </Table>
-      {footer}
-    </Box>
-  );
-}
-
-export function GlossaryConceptTableFooter({
-  from,
-  to,
-  total,
-  children,
-}: {
-  from: number;
-  to: number;
-  total: number;
-  children?: ReactNode;
-}) {
-  const intl = useIntl();
-  return (
-    <Box
-      display="flex"
-      flexWrap="wrap"
-      alignY="center"
-      alignX="spaceBetween"
-      spacing="1.5u"
-      border="top"
-      paddingX="2u"
-      paddingY="1u"
-      textSize="small"
-      textTone="subtle"
-    >
-      <Text tagName="span" numeric="tabular" size="inherit">
-        {total > 0 ? intl.formatMessage(messages.pageRange, { from, to, total }) : null}
-      </Text>
-      <Row spacing="1.5u" alignY="center" wrap="wrap" constrainChildren={false} width="auto">
-        <Box tagName="span" display="inline-flex" alignY="center" spacing="1u">
-          <TermUsageDot status="preferred" />
-          <FormattedMessage {...usageStatusMessages.preferred} />
-        </Box>
-        <Box tagName="span" display="inline-flex" alignY="center" spacing="1u">
-          <TermUsageDot status="admitted" />
-          <FormattedMessage {...usageStatusMessages.admitted} />
-        </Box>
-        <Text tagName="span" size="inherit">
-          <FormattedMessage {...messages.legendQa} />
-        </Text>
-        {children}
-      </Row>
-    </Box>
+                    </>
+                  }
+                >
+                  <TableRow selected={selected} onClick={() => onOpen(concept.id)}>
+                    {selectable ? (
+                      <TableCell stackAtStart onClick={stop}>
+                        <Checkbox
+                          aria-label={intl.formatMessage(messages.selectConcept, {
+                            term: concept.primaryTerm,
+                          })}
+                          checked={selected}
+                          disabled={selectionLocked}
+                          onCheckedChange={(checked, { shiftKey }) =>
+                            select(concept.id, checked === true, shiftKey)
+                          }
+                        />
+                      </TableCell>
+                    ) : null}
+                    {controls.shown.map((column) =>
+                      column.primary ? (
+                        <TableRowHeader key={column.id} weight="regular">
+                          <Box data-column-content={column.id} minWidth="0">
+                            <RowName
+                              name={
+                                sourceTerms.length > 0 ? (
+                                  <TermList terms={sourceTerms} />
+                                ) : (
+                                  <SearchMatch text={concept.primaryTerm} />
+                                )
+                              }
+                              fullName={
+                                sourceTerms.length > 0 ? inWords(sourceTerms) : concept.primaryTerm
+                              }
+                              detail={
+                                concept.definition ? (
+                                  <Tooltip whenTruncated>
+                                    <TooltipTrigger
+                                      render={
+                                        <Text
+                                          tagName="span"
+                                          size="inherit"
+                                          display="block"
+                                          lineClamp={1}
+                                        />
+                                      }
+                                    >
+                                      <SearchMatch text={concept.definition} />
+                                    </TooltipTrigger>
+                                    <TooltipContent>{concept.definition}</TooltipContent>
+                                  </Tooltip>
+                                ) : null
+                              }
+                            />
+                          </Box>
+                        </TableRowHeader>
+                      ) : column.actions ? (
+                        <TableCell key={column.id} align="end" onClick={stop}>
+                          <RowMenuButton />
+                        </TableCell>
+                      ) : (
+                        <TableCell key={column.id} label={column.label}>
+                          <Box data-column-content={column.id} minWidth="0">
+                            {cellOf(concept, column.id)}
+                          </Box>
+                        </TableCell>
+                      ),
+                    )}
+                  </TableRow>
+                </RowMenu>
+              );
+            })}
+          </TableBody>
+        </Table>
+        <VisuallyHidden aria-live="polite">{controls.announcement}</VisuallyHidden>
+        {footer}
+      </Box>
+    </TableRowSizeProvider>
   );
 }

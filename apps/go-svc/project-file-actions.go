@@ -350,14 +350,12 @@ func (api *projectAPI) uploadFileHandler(r *http.Request, actor projectActor) (a
 		surface = "files_page"
 	}
 	version, committed, err := api.recordSourceVersion(ctx, actor, sourceVersionInput{
-		NewSourceVersion: nativejob.NewSourceVersion{
-			ProjectID: projectID, SourcePath: sourcePath, Branch: bodyString(body, "branch"),
-			SourceHash: bodyString(body, "sourceHash"), CommitSHA: bodyString(body, "commitSha"),
-			WorkflowRunID: bodyString(body, "workflowRunId"), UploadSurface: surface,
-			KeepApproved:      body["keepApproved"] == true || body["keepApproved"] == "true",
-			DeleteMissingKeys: body["deleteMissingKeys"] == true,
-		},
-		file: *record,
+		ProjectID: projectID, SourcePath: sourcePath, Branch: bodyString(body, "branch"),
+		SourceHash: bodyString(body, "sourceHash"), CommitSHA: bodyString(body, "commitSha"),
+		WorkflowRunID: bodyString(body, "workflowRunId"), UploadSurface: surface,
+		KeepApproved:      body["keepApproved"] == true || body["keepApproved"] == "true",
+		DeleteMissingKeys: body["deleteMissingKeys"] == true,
+		file:              *record,
 	})
 	if err != nil {
 		if !committed {

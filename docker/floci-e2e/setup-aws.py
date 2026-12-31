@@ -151,8 +151,6 @@ chunk_env = {
 }
 finish_env = {
     **pipeline_files_env,
-    "ACTIVITY_LOG_QUEUE_URL": f"{queue_base_url}/activity-log",
-    "FILE_TRANSLATION_PREPARE_QUEUE_URL": f"{queue_base_url}/file-translation-prepare",
     "FILE_TRANSLATION_FINISH_MAX_RECEIVES": "2",
 }
 # Compares two versions of an AI translation. It sends its own queue the parts of an eval.
@@ -167,6 +165,21 @@ eval_env = {
     "GO_SVC_BASE_URL": env["E2E_GO_SVC_URL"],
     "EVAL_QUEUE_URL": f"{queue_base_url}/eval",
     "EVAL_MAX_RECEIVES": "3",
+}
+# Slow actions, such as merging a branch.
+operations_env = {
+    **storage_env,
+    "OBJECT_STORAGE_LOCATIONS": "s3-files",
+    "OBJECT_STORAGE_S3_FILES_PROVIDER": "s3",
+    "OBJECT_STORAGE_S3_FILES_USE_PATH_STYLE": "true",
+    "OPERATIONS_QUEUE_URL": f"{queue_base_url}/operations",
+    # It downloads glossaries and memories from a TMS, and sends their lost runs again.
+    "GLOSSARY_INTERCHANGE_QUEUE_URL": f"{queue_base_url}/glossary-interchange",
+    "MEMORY_INTERCHANGE_QUEUE_URL": f"{queue_base_url}/memory-interchange",
+    # The web app gives it the tokens of the TMS.
+    "HYPERLOCALISE_WEB_INTERNAL_URL": env["E2E_WEB_INTERNAL_URL"],
+    "WORKOS_COOKIE_PASSWORD_ARN": cookie_password_arn,
+    "WORKOS_COOKIE_PASSWORD_KEY": "PASSWORD",
 }
 sweeper_env = {
     **database_env,
@@ -183,8 +196,10 @@ def create_queue(name, attributes):
     ]
 
 
-def deploy_function(name, timeout, environment):
-    """Creates a function alone, which the web app or a test invokes. The timeout is in seconds."""
+def deploy_function(name, timeout, environment, memory=512):
+    """Creates a function alone, which the web app or a test invokes. The timeout is in seconds
+    and the memory in MB.
+    """
     with open(f"/opt/workers/{name}.zip", "rb") as code:
         functions.create_function(
             FunctionName=name,
@@ -193,14 +208,14 @@ def deploy_function(name, timeout, environment):
             Role=role_arn,
             Code={"ZipFile": code.read()},
             Timeout=timeout,
-            MemorySize=512,
+            MemorySize=memory,
             # Each zip holds the CA of mock-gateway in certs/. Go trusts it on top of the system's own.
             Environment={"Variables": {"SSL_CERT_DIR": "/var/task/certs", **environment}},
         )
     print(f"deployed {name}", flush=True)
 
 
-def deploy_worker(name, timeout, batch_size, environment, retry_after=None, tries=3):
+def deploy_worker(name, timeout, batch_size, environment, retry_after=None, tries=3, memory=512):
     """Creates a queue, a dead-letter queue and a function of the same name.
 
     batch_size is the messages per invocation, and retry_after the seconds before a failed message
@@ -216,7 +231,7 @@ def deploy_worker(name, timeout, batch_size, environment, retry_after=None, trie
             ),
         },
     )
-    deploy_function(name, timeout, environment)
+    deploy_function(name, timeout, environment, memory)
     functions.create_event_source_mapping(
         EventSourceArn=queue_arn,
         FunctionName=name,
@@ -225,7 +240,7 @@ def deploy_worker(name, timeout, batch_size, environment, retry_after=None, trie
     )
 
 
-with ThreadPoolExecutor(max_workers=11) as pool:
+with ThreadPoolExecutor(max_workers=12) as pool:
     deployments = [
         # Each timeout is longer than the one in the worker's main.go.
         pool.submit(deploy_worker, "activity-log", 60, 10, database_env),
@@ -240,6 +255,9 @@ with ThreadPoolExecutor(max_workers=11) as pool:
         pool.submit(deploy_worker, "file-translation-finish", 900, 1, finish_env, 30, 2),
         # Production also invokes this one every few minutes, to find lost work. Here only a test does.
         pool.submit(deploy_worker, "eval", 300, 1, eval_env),
+        # Production also invokes this one every minute, to send lost messages again. A large copy needs
+        # the memory it has there.
+        pool.submit(deploy_worker, "operations", 900, 1, operations_env, None, 5, 1024),
         # Production runs the sweeper every 5 minutes. Here only a test invokes it.
         pool.submit(deploy_function, "file-translation-sweeper", 120, sweeper_env),
         pool.submit(deploy_function, "memory-match", 180, database_env),

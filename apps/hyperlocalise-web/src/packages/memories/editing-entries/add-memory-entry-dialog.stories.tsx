@@ -52,10 +52,13 @@ const meta = {
 export default meta;
 type Story = StoryObj<typeof meta>;
 
+/** The button can be pressed at once, and says which texts are still empty. */
 export const Default: Story = {
   play: async ({ args, userEvent }) => {
     const add = await screen.findByRole("button", { name: "Add entry" });
-    await expect(add).toBeDisabled();
+    await userEvent.click(add);
+    await waitFor(() => expect(screen.getByText("2 fields to fix")).toBeVisible());
+    await expect(args.onAdd).not.toHaveBeenCalled();
     await userEvent.type(screen.getByRole("textbox", { name: "Source text" }), "Hello ");
     await userEvent.type(screen.getByRole("textbox", { name: "Target text" }), "Bonjour");
     await userEvent.click(add);

@@ -169,7 +169,7 @@ describe("IssueRelationshipRows", () => {
 
     renderRows([]);
     await user.click(screen.getByRole("button", { name: /Add relationship/ }));
-    await user.type(await screen.findByPlaceholderText("Search issues…"), "Target");
+    await user.type(await screen.findByPlaceholderText("Search queries…"), "Target");
     const result = await screen.findByText("Target issue", undefined, { timeout: 2000 });
     await user.click(result);
 

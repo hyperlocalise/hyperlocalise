@@ -31,6 +31,11 @@ export const jobListMessages = defineMessages({
     description: "Accessible label for the checkbox that selects one job in the jobs list",
   },
   today: { defaultMessage: "Today", id: "br4rTAOxx8", description: "Jobs list label for Today" },
+  selectColumn: {
+    defaultMessage: "Select",
+    id: "x8S6boekIy",
+    description: "Column heading, for screen readers, over the checkboxes of the jobs list",
+  },
   yesterday: {
     defaultMessage: "Yesterday",
     id: "Zf9/UmdrE9",
@@ -44,8 +49,8 @@ export const jobListMessages = defineMessages({
   older: { defaultMessage: "Older", id: "i7jUi/9j+f", description: "Jobs list label for Older" },
   kindWithTaskId: {
     defaultMessage: "{kind} · {taskId}",
-    id: "Ckw9uq26zb",
-    description: "Job kind and task identifier shown under the job name",
+    id: "vUUjqYuJEY",
+    description: "Job kind and job identifier shown under the job name",
   },
   workspaceFallback: {
     defaultMessage: "Workspace",

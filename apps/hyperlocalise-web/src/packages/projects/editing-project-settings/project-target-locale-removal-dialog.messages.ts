@@ -17,15 +17,15 @@ import { defineMessages } from "react-intl";
 export const projectTargetLocaleRemovalDialogMessages = defineMessages({
   title: {
     defaultMessage:
-      "{count, plural, one {Remove # target locale?} other {Remove # target locales?}}",
-    id: "k8XtrLSntG",
+      "{count, plural, one {Remove # target language?} other {Remove # target languages?}}",
+    id: "cBFY3V4Zl3",
     description:
       "Title of the confirmation shown before saving project locales that remove targets",
   },
   description: {
     defaultMessage:
-      "{locales} will no longer be translated, and their progress will stop appearing in this project. Existing translations are kept and come back if you add the locale again.",
-    id: "iKF3Dz79Mh",
+      "{locales} will no longer be translated, and their progress will stop appearing in this project. Existing translations are kept and come back if you add the language again.",
+    id: "8DpHtJCofc",
     description:
       "Warning in the confirmation shown before saving project locales that remove target locales",
   },

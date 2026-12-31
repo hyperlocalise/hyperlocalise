@@ -258,27 +258,37 @@ describe("the API routes a vendor may call", () => {
       codeChallengeMethod: "S256",
       scope: "mcp",
     });
-    for (const path of ["/mcp/callback", "/mcp/consent"]) {
+    for (const [method, path] of [
+      ["GET", "/mcp/callback"],
+      ["POST", "/mcp/consent"],
+    ] as const) {
       const url = new URL(`http://localhost${path}`);
       url.searchParams.set("response_type", "code");
       url.searchParams.set("client_id", "test-client");
       url.searchParams.set("redirect_uri", "http://localhost:8787/callback");
       url.searchParams.set("code_challenge", challenge);
       url.searchParams.set("code_challenge_method", "S256");
-      for (const method of path === "/mcp/consent" ? ["GET", "POST"] : ["GET"]) {
-        const response = await mcp.request(url, {
-          method,
-          headers: { cookie: `${MCP_AUTH_REQUEST_COOKIE}=${authRequest}` },
-          redirect: "manual",
-        });
-        expect(response.status, `${method} ${path}`).toBe(403);
-        expect(await response.json(), `${method} ${path}`).toEqual({ error: "access_denied" });
+      const response = await mcp.request(url, {
+        method,
+        headers: { cookie: `${MCP_AUTH_REQUEST_COOKIE}=${authRequest}` },
+        redirect: "manual",
+      });
+      if (path === "/mcp/callback") {
+        // The page there says that no workspace can be connected.
+        expect(response.status).toBe(302);
+        const location = new URL(response.headers.get("location")!);
+        expect(location.pathname).toBe("/en/connect/mcp/oauth");
+        expect(location.searchParams.has("code")).toBe(false);
+      } else {
+        expect(response.status).toBe(403);
+        expect(await response.json()).toEqual({ error: "access_denied" });
       }
     }
   });
 
   it("lists exactly the routes the design opens", () => {
     expect([...VENDOR_API_ROUTES].toSorted()).toEqual([
+      "GET /api/orgs/:organizationSlug/files/:fileId",
       "GET /api/orgs/:organizationSlug/projects/:projectId/assets/:fileId",
       "GET /api/orgs/:organizationSlug/projects/:projectId/files/translations/download",
       "POST /api/orgs/:organizationSlug/projects/:projectId/files/detail/cat/concordance",

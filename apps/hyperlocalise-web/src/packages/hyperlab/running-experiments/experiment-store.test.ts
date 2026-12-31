@@ -139,4 +139,36 @@ describe("HyperlabExperimentStore", () => {
     expect(experiment.name).toBe("Sent and more");
     expect(experiment.detailsDirty).toBe(true);
   });
+
+  it("counts each changed field once, and none that is back to what is saved", () => {
+    const experiment = new HyperlabExperimentStore();
+    experiment.applyServer(sampleExperiment, sampleVariants);
+    const [control] = sampleVariants;
+
+    experiment.patchSchedule({ startDate: "2026-06-02", startTime: "10:00" });
+    experiment.setVariantPack(control!.id, "pack-1");
+    experiment.setFlagEnabledDraft("assignment-1", false);
+    expect([...experiment.changed]).toEqual([
+      "start",
+      `pack:${control!.id}`,
+      "enabled:assignment-1",
+    ]);
+
+    experiment.setVariantPack(control!.id, "");
+    experiment.setFlagEnabledDraft("assignment-1", null);
+    expect([...experiment.changed]).toEqual(["start"]);
+    experiment.discardChanges();
+    expect(experiment.changed.size).toBe(0);
+  });
+
+  it("knows which tab has something that can't be saved", () => {
+    const experiment = new HyperlabExperimentStore();
+    experiment.applyServer(sampleExperiment, sampleVariants);
+    expect([experiment.versionMistakes, experiment.trafficMistakes]).toEqual([0, 0]);
+
+    experiment.setFlagValueDraft("assignment-1", "{");
+    experiment.setName(" ");
+    experiment.setVariantSplit("variant-b", 4000);
+    expect([experiment.versionMistakes, experiment.trafficMistakes]).toEqual([1, 2]);
+  });
 });

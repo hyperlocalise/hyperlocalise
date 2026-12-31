@@ -12,7 +12,9 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
-import Link from "next/link";
+import { observer } from "mobx-react-lite";
+import { OrgNavLink } from "@/components/app-shell/org-nav-link";
+import type { SentBytes } from "@/lib/file-storage/fetch-reporting-sent";
 import { QueriesIcon, TranslationMemoriesIcon } from "@/components/ui/app-icons";
 import { useMemo, useState } from "react";
 import { ImagesIcon, RulerIcon, TagIcon, TextAaIcon } from "@phosphor-icons/react";
@@ -45,7 +47,7 @@ import {
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { ContentEditorMergedRowContext } from "@/components/content-editor/groups/content-editor-group-copy-notes";
 import { ContentEditorSectionErrorBoundary } from "@/components/content-editor/workspace/content-editor-section-error-boundary";
-import { countRunes } from "@/lib/qa/count-runes";
+import { stringLength } from "@/packages/strings/describing-strings/length-limit";
 import type { HtmlPreviewStringLookup } from "@/lib/visual-context/html-preview-text";
 import type {
   ContentEditorVisualContextPreviewLoader,
@@ -70,6 +72,9 @@ import {
 } from "@/packages/content-editor/describing-keys/details-sections";
 import { ContentEditorAgentContext } from "@/packages/content-editor/describing-keys/agent-context";
 import { ContentEditorFindContextButton } from "@/packages/content-editor/describing-keys/find-context-button";
+import type { MemoryComparedTranslation } from "@/packages/content-editor/reusing-translations/memory-difference";
+import { useMemoryDifference } from "@/packages/content-editor/reusing-translations/use-memory-difference";
+import { ContentEditorTmMatchDetailsMenu } from "@/packages/content-editor/reusing-translations/tm-match-details-menu";
 import { ContentEditorTmMatchList } from "@/packages/content-editor/reusing-translations/tm-match-list";
 import { ContentEditorTmFragmentList } from "@/packages/content-editor/reusing-translations/tm-fragment-list";
 import { useContentEditorTmMatchUse } from "@/packages/content-editor/reusing-translations/tm-match-shortcuts";
@@ -114,6 +119,8 @@ export type ContentEditorDetailsSectionProps = {
   targetLocale?: string;
   contentKind?: ContentEditorContentKind;
   targetText?: string;
+  /** What exact memory matches are compared with. Left out where they are not compared. */
+  memoryComparedTranslation?: MemoryComparedTranslation;
   /** Shown, and editable where the project allows it, when given. */
   sourceText?: string;
   /** The string's file is one whose source text the platform can write back. */
@@ -149,7 +156,7 @@ export type ContentEditorDetailsSectionProps = {
   onTmSegmentMutated?: () => void;
   canUploadVisualContext?: boolean;
   isUploadingVisualContext?: boolean;
-  onUploadVisualContext?: (file: File) => void | Promise<void>;
+  onUploadVisualContext?: (file: File, onSent?: SentBytes) => void | Promise<void>;
   /** Loads an HTML capture for the rendered preview. Without it, only screenshots show. */
   loadVisualContextPreview?: ContentEditorVisualContextPreviewLoader;
   /** Loads a video capture for the player. Without it, videos do not show. */
@@ -205,7 +212,9 @@ function ConcordanceSkeleton() {
 }
 
 /** Translation memory matches, with the 1–3 shortcuts and the low-match confirmation. */
-export function ContentEditorDetailsTmSection(props: ContentEditorDetailsSectionProps) {
+export const ContentEditorDetailsTmSection = observer(function ContentEditorDetailsTmSection(
+  props: ContentEditorDetailsSectionProps,
+) {
   const {
     intelligence,
     sourceText,
@@ -221,7 +230,8 @@ export function ContentEditorDetailsTmSection(props: ContentEditorDetailsSection
   const intl = useIntl();
   // Inside the workspace, ContentEditorTmMatchShortcuts owns 1–3 so they work while this
   // panel is hidden; elsewhere (the visual editor) this section registers them.
-  const inWorkspace = useOptionalCatWorkspace() !== null;
+  const workspaceUi = useOptionalCatWorkspace()?.ui;
+  const inWorkspace = workspaceUi !== undefined;
   const canUseTmMatches = canEditTranslations && !isTranslationLocked && Boolean(onUseTmMatch);
   const { applyMatch: handleUseTmMatch, confirmDialog } = useContentEditorTmMatchUse({
     matches: intelligence.translationMemoryMatches,
@@ -254,6 +264,11 @@ export function ContentEditorDetailsTmSection(props: ContentEditorDetailsSection
   const tmMatchList = removed.rows;
   const hasTmMatches = tmMatchList.length > 0;
   const fragments = reload.change?.fragments ?? tmFragmentsForDisplay(props);
+  const differentMatchIds = useMemoryDifference({
+    matches: shownMatches,
+    translation: props.memoryComparedTranslation,
+    scope: `${scope}:${props.targetLocale ?? ""}`,
+  });
   const isFirstLoad = isConcordanceLoading && !reload.change;
   const savedElsewhere = saved.markAt();
   const showTmSection =
@@ -271,6 +286,14 @@ export function ContentEditorDetailsTmSection(props: ContentEditorDetailsSection
           title={intl.formatMessage(contentEditorIntelligencePanelMessages.translationMemory)}
           icon={TranslationMemoriesIcon}
           padded={false}
+          action={
+            workspaceUi && hasTmMatches ? (
+              <ContentEditorTmMatchDetailsMenu
+                hidden={workspaceUi.hiddenTmMatchDetails}
+                onShownChange={(detail, shown) => workspaceUi.setTmMatchDetailShown(detail, shown)}
+              />
+            ) : null
+          }
           badge={
             shownMatches.length > 0 ? (
               // Just the number, so the section title keeps the room in a narrow panel.
@@ -303,7 +326,10 @@ export function ContentEditorDetailsTmSection(props: ContentEditorDetailsSection
             <ContentEditorTmMatchList
               key={scope}
               matches={tmMatchList}
+              hiddenDetails={workspaceUi?.hiddenTmMatchDetails}
               currentSourceText={sourceText}
+              currentTranslation={props.memoryComparedTranslation?.text}
+              differentMatchIds={differentMatchIds}
               sourceLocale={sourceLocale}
               targetLocale={props.targetLocale}
               pluralTarget={
@@ -354,7 +380,7 @@ export function ContentEditorDetailsTmSection(props: ContentEditorDetailsSection
       {confirmDialog}
     </>
   );
-}
+});
 
 /**
  * For a string that nothing explains: asks the team about it, or shows what was already asked, so
@@ -471,7 +497,7 @@ export function ContentEditorDetailsKeySection(props: ContentEditorDetailsKeySec
       canEdit={canEditMaxLength}
       isSaving={isMaxLengthSaving}
       // With a limit set, the row shows how much of it the translation uses.
-      characterCount={hasLimit ? countRunes(targetText) : undefined}
+      characterCount={hasLimit ? stringLength(targetText) : undefined}
       compact
       onSave={async (maxLength) => {
         await (onSetMaxLength ?? (async () => undefined))(maxLength);
@@ -686,7 +712,7 @@ export function ContentEditorDetailsVisualSection(props: ContentEditorDetailsSec
               renderEditTagsLink={
                 canUploadVisualContext && organizationSlug && projectId
                   ? ({ screenshotId, ...link }) => (
-                      <Link
+                      <OrgNavLink
                         href={`${buildProjectPath(organizationSlug, projectId, "screenshots")}?screenshot=${encodeURIComponent(screenshotId)}`}
                         {...link}
                       />

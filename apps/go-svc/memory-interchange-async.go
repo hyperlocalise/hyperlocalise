@@ -13,6 +13,7 @@ import (
 
 	"github.com/google/uuid"
 	"github.com/hyperlocalise/hyperlocalise/internal/i18n/memoryinterchange"
+	"github.com/hyperlocalise/hyperlocalise/internal/interchangeruns"
 	"github.com/hyperlocalise/hyperlocalise/internal/objectstore"
 	"github.com/jackc/pgx/v5"
 )
@@ -203,13 +204,13 @@ func (api *memoryAPI) finalizeMemoryImport(ctx context.Context, actor memoryActo
 	if queueFromPreview {
 		// Applying a preview keeps the options the preview ran with, unless this request sets them.
 		// previewedAt refuses to apply a preview that ran again after the person looked at it.
-		tag, execErr := api.pool.Exec(ctx, `update memory_import_attempts set mode=$2, options=coalesce(options,'{}'::jsonb) || $3::jsonb, status='queued', counts=case when $2='preview' then null else counts end, completed_at=null, failure_code=null, failure_message=null where id=$1 and status='preview_completed' and ($4::timestamptz is null or completed_at=$4)`, payload.AttemptID, mode, options, payload.PreviewedAt)
+		tag, execErr := api.pool.Exec(ctx, `update memory_import_attempts set mode=$2, options=coalesce(options,'{}'::jsonb) || $3::jsonb, `+interchangeruns.SetQueued+`, counts=case when $2='preview' then null else counts end, completed_at=null, failure_code=null, failure_message=null where id=$1 and status='preview_completed' and ($4::timestamptz is null or completed_at=$4)`, payload.AttemptID, mode, options, payload.PreviewedAt)
 		if execErr != nil {
 			return nil, 0, execErr
 		}
 		rowsAffected = tag.RowsAffected()
 	} else {
-		tag, execErr := api.pool.Exec(ctx, `update memory_import_attempts set mode=$2, options=coalesce(options,'{}'::jsonb) || $3::jsonb, status='queued', source_byte_size=coalesce($4, source_byte_size) where id=$1 and status='upload_pending'`, payload.AttemptID, mode, options, sourceByteSize)
+		tag, execErr := api.pool.Exec(ctx, `update memory_import_attempts set mode=$2, options=coalesce(options,'{}'::jsonb) || $3::jsonb, `+interchangeruns.SetQueued+`, source_byte_size=coalesce($4, source_byte_size) where id=$1 and status='upload_pending'`, payload.AttemptID, mode, options, sourceByteSize)
 		if execErr != nil {
 			return nil, 0, execErr
 		}
@@ -221,8 +222,7 @@ func (api *memoryAPI) finalizeMemoryImport(ctx context.Context, actor memoryActo
 	if rowsAffected == 0 {
 		return nil, 0, memoryFailure(409, "memory_import_not_queueable", "The memory import is already queued or complete")
 	}
-	if err := api.interchange.Publish(ctx, memoryInterchangeMessage{SchemaVersion: 1, AttemptID: payload.AttemptID, Operation: "import"}); err != nil {
-		_, _ = api.pool.Exec(context.Background(), `update memory_import_attempts set status='failed', failure_code='memory_interchange_enqueue_failed', completed_at=now() where id=$1`, payload.AttemptID)
+	if err := api.publishRun(ctx, memoryInterchangeMessage{SchemaVersion: 1, AttemptID: payload.AttemptID, Operation: "import"}); err != nil {
 		return nil, 0, err
 	}
 	return map[string]any{"attemptId": payload.AttemptID, "operation": "import", "mode": mode, "status": "queued", "format": format, "previousMode": currentMode}, http.StatusAccepted, nil
@@ -249,7 +249,11 @@ func (api *memoryAPI) createMemorySelectionExportHandler(r *http.Request, actor 
 	if payload.EntryIDs != nil {
 		return nil, 0, invalidMemory()
 	}
-	if _, err := memoryEntryBulkFilters(payload.Filters); err != nil {
+	parsed, err := memoryEntryBulkFilters(payload.Filters)
+	if err != nil {
+		return nil, 0, err
+	}
+	if err := refuseHiddenCreatorFilter(m, parsed); err != nil {
 		return nil, 0, err
 	}
 	filters := make(map[string]string, len(payload.Filters))
@@ -272,7 +276,11 @@ func (api *memoryAPI) createMemoryExport(r *http.Request, actor memoryActor, m m
 	if !memoryinterchange.IsFormat(format) {
 		return nil, 0, invalidMemory()
 	}
-	metadata, err := memoryinterchange.ParseExportMetadata(r.URL.Query().Get("metadata"))
+	rawMetadata := r.URL.Query().Get("metadata")
+	if m.hideProvenance {
+		rawMetadata = hiddenMemoryExportMetadata(format, rawMetadata)
+	}
+	metadata, err := memoryinterchange.ParseExportMetadata(rawMetadata)
 	if err != nil {
 		return nil, 0, invalidMemory()
 	}
@@ -291,6 +299,9 @@ func (api *memoryAPI) createMemoryExport(r *http.Request, actor memoryActor, m m
 		} else {
 			options[key] = values
 		}
+	}
+	if m.hideProvenance {
+		options["metadata"] = rawMetadata
 	}
 	delete(options, memoryinterchange.ExportOptionEntryIDs)
 	delete(options, memoryinterchange.ExportOptionFilters)
@@ -316,16 +327,19 @@ func (api *memoryAPI) createMemoryExport(r *http.Request, actor memoryActor, m m
 	if m.readLocales != nil {
 		options[memoryinterchange.ExportOptionReadLocales] = m.readLocales
 	}
+	delete(options, memoryinterchange.ExportOptionHideProvenance)
+	if m.hideProvenance {
+		options[memoryinterchange.ExportOptionHideProvenance] = true
+	}
 	optionsJSON, err := json.Marshal(options)
 	if err != nil {
 		return nil, 0, err
 	}
 	attemptID := uuid.NewString()
-	if _, err := api.pool.Exec(r.Context(), `insert into memory_import_attempts (id, organization_id, memory_id, created_by_user_id, operation, status, mode, format, options) values ($1,$2,$3,$4,'export','queued','export',$5,$6::jsonb)`, attemptID, actor.organizationID, m.ID, actor.userID, format, optionsJSON); err != nil {
+	if _, err := api.pool.Exec(r.Context(), `insert into memory_import_attempts (id, organization_id, memory_id, created_by_user_id, operation, status, mode, format, options, `+interchangeruns.QueuedColumns+`) values ($1,$2,$3,$4,'export','queued','export',$5,$6::jsonb, `+interchangeruns.QueuedValues+`)`, attemptID, actor.organizationID, m.ID, actor.userID, format, optionsJSON); err != nil {
 		return nil, 0, err
 	}
-	if err := api.interchange.Publish(r.Context(), memoryInterchangeMessage{SchemaVersion: schemaVersion, AttemptID: attemptID, Operation: "export"}); err != nil {
-		_, _ = api.pool.Exec(context.Background(), `update memory_import_attempts set status='failed', failure_code='memory_interchange_enqueue_failed', completed_at=now() where id=$1`, attemptID)
+	if err := api.publishRun(r.Context(), memoryInterchangeMessage{SchemaVersion: schemaVersion, AttemptID: attemptID, Operation: "export"}); err != nil {
 		return nil, 0, err
 	}
 	api.publishActivity(r.Context(), activityLogEventInput{
@@ -373,8 +387,9 @@ func (api *memoryAPI) getMemoryInterchangeDownloadHandler(r *http.Request, actor
 	var location, key *string
 	var filename, createdBy *string
 	var hasProjectNames bool
+	var format, exportMetadata string
 	var exportedLocales []byte
-	err := api.pool.QueryRow(r.Context(), `select operation, status, result_object_location, result_object_key, result_filename, created_by_user_id::text, coalesce(options ? $4, false), options->$5 from memory_import_attempts where id=$1 and memory_id=$2 and organization_id=$3`, r.PathValue("attemptId"), m.ID, actor.organizationID, memoryinterchange.ExportOptionVisibleProjects, memoryinterchange.ExportOptionReadLocales).Scan(&operation, &status, &location, &key, &filename, &createdBy, &hasProjectNames, &exportedLocales)
+	err := api.pool.QueryRow(r.Context(), `select operation, status, result_object_location, result_object_key, result_filename, created_by_user_id::text, coalesce(options ? $4, false), options->$5, format, coalesce(options->>'metadata', '') from memory_import_attempts where id=$1 and memory_id=$2 and organization_id=$3`, r.PathValue("attemptId"), m.ID, actor.organizationID, memoryinterchange.ExportOptionVisibleProjects, memoryinterchange.ExportOptionReadLocales).Scan(&operation, &status, &location, &key, &filename, &createdBy, &hasProjectNames, &exportedLocales, &format, &exportMetadata)
 	if err != nil {
 		return nil, 0, err
 	}
@@ -386,6 +401,9 @@ func (api *memoryAPI) getMemoryInterchangeDownloadHandler(r *http.Request, actor
 	}
 	if !memoryExportWithin(exportedLocales, m.readLocales) {
 		return nil, 0, memoryFailure(403, "memory_export_language_forbidden", "This export can hold languages that are not shared with you. Export the memory again to get your own file.")
+	}
+	if m.hideProvenance && memoryExportNamesProvenance(format, exportMetadata) {
+		return nil, 0, memoryFailure(403, "memory_export_download_forbidden", "This export names people or projects that this memory doesn't show you. Export the memory again to get your own file.")
 	}
 	// The file names projects its creator can open. Someone else may not be able to open them all.
 	if hasProjectNames && !actor.orgWideAccess() && (createdBy == nil || *createdBy != actor.userID) {

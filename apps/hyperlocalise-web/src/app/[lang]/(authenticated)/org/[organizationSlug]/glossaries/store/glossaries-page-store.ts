@@ -89,6 +89,11 @@ export class GlossariesPageStore {
     }
   }
 
+  restoreFilters({ sort, ...filters }: GlossaryListFilters & { sort: GlossarySort }) {
+    Object.assign(this, filters);
+    this.sort = sort;
+  }
+
   setSort(sort: GlossarySort) {
     this.sort = sort;
   }
@@ -101,8 +106,8 @@ export class GlossariesPageStore {
     this.selectedExternalProjectId = "";
   }
 
-  clearFilters() {
-    this.searchQuery = "";
+  clearFilters({ keepSearch = false } = {}) {
+    if (!keepSearch) this.searchQuery = "";
     this.projectId = null;
     this.locale = null;
     this.source = null;

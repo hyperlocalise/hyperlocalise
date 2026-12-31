@@ -12,11 +12,10 @@
  */
 import { and, asc, eq } from "drizzle-orm";
 import JSZip from "jszip";
-import type { Locator, Page } from "playwright";
+import type { Page } from "playwright";
 import type { MessageDescriptor } from "react-intl";
 import { describe, expect, it, vi } from "vite-plus/test";
 
-import { branchesPageMessages } from "@/packages/projects/managing-branches/branches-page.messages";
 import { screenshotEditorMessages as editMessages } from "@/packages/screenshots/marking-screenshots/screenshot-editor.messages";
 import { screenshotsPageMessages as messages } from "@/packages/screenshots/managing-screenshots/screenshots-page.messages";
 import { contentEditorVisualContextPanelMessages } from "../../packages/content-editor/previewing-strings/visual-context-panel.messages";
@@ -53,6 +52,7 @@ import {
   closeEditMode,
   expectListed,
   expectUpload,
+  expectUploaded,
   openEditMode,
   openScreenshotsPage,
   pickFiles,
@@ -159,7 +159,7 @@ async function linkString(page: Page, name: string, key: StringKey, keyId: strin
   await button(dialog, editMessages.removeLabel, { key }).waitFor({ timeout: UI_TIMEOUT_MS });
   await closeEditMode(dialog);
   await card(page, name)
-    .getByText(uiText(messages.manualCount, { count: 1 }), { exact: true })
+    .getByText(uiText(messages.stringCount, { count: 1 }), { exact: true })
     .waitFor({ timeout: UI_TIMEOUT_MS });
 }
 
@@ -172,10 +172,8 @@ async function selectScreenshots(page: Page, names: string[]) {
 // The editor
 // ---------------------------------------------------------------------------------------------
 
-/** Waits until the open editor shows exactly these screenshots next to a string, in this order. */
-async function expectShownInEditor(page: Page, sourceText: string, names: string[]) {
-  await openRow(editorRow(page, sourceText));
-  await openPanel(page, "visual");
+/** Waits until the Screenshots panel shows exactly these screenshots, in this order. */
+async function expectShownInPanel(page: Page, names: string[]) {
   if (names.length === 0) {
     // The panel says so only once the string's screenshots have loaded.
     await waitForSettledPage(page);
@@ -192,6 +190,13 @@ async function expectShownInEditor(page: Page, sourceText: string, names: string
     },
     { timeout: UI_TIMEOUT_MS, interval: 250 },
   );
+}
+
+/** Waits until the open editor shows exactly these screenshots next to a string, in this order. */
+async function expectShownInEditor(page: Page, sourceText: string, names: string[]) {
+  await openRow(editorRow(page, sourceText));
+  await openPanel(page, "visual");
+  await expectShownInPanel(page, names);
 }
 
 // ---------------------------------------------------------------------------------------------
@@ -303,6 +308,47 @@ describe("project Screenshots page", () => {
       await seedTaskForFile(project, translator.userId, file);
       await openContentEditor(page, project, file.sourcePath);
       await expectShownInEditor(page, CART, ["Cart page"]);
+    },
+    TEST_TIMEOUT_MS,
+  );
+
+  // @journey query.screenshot.docked
+  it(
+    "keeps the screenshot in view beside the list, and follows the open string",
+    async () => {
+      const { page, project, file } = await provision();
+      await openScreenshotsPage(page, project);
+      await uploadScreenshots(page, [
+        await drawImage(page, "Cart page.png", "teal"),
+        await drawImage(page, "Receipt.png", "crimson"),
+      ]);
+      await linkString(page, "Cart page", "checkout.cart", file.keyIds["checkout.cart"]!);
+      await linkString(page, "Receipt", "checkout.pay", file.keyIds["checkout.pay"]!);
+
+      await openContentEditor(page, project, file.sourcePath);
+      await openRow(editorRow(page, CART));
+      // Opened once. From here on only the list is clicked.
+      await openPanel(page, "visual");
+      for (const [sourceText, name] of [
+        [CART, "Cart page"],
+        [PAY, "Receipt"],
+        [CART, "Cart page"],
+      ] as const) {
+        const row = editorRow(page, sourceText);
+        await openRow(row);
+        await expectShownInPanel(page, [name]);
+        const image = page.locator("figure").getByRole("img", { name, exact: true });
+        await vi.waitFor(async () => {
+          const [imageBox, rowBox] = [await image.boundingBox(), await row.boundingBox()];
+          expect(imageBox!.width).toBeGreaterThan(0);
+          expect(imageBox!.height).toBeGreaterThan(0);
+          // Beside the row, on neither side of it over the text.
+          expect(
+            imageBox!.x >= rowBox!.x + rowBox!.width || imageBox!.x + imageBox!.width <= rowBox!.x,
+          ).toBe(true);
+          expect(imageBox!.y).toBeLessThan(page.viewportSize()!.height);
+        }, SAVED);
+      }
     },
     TEST_TIMEOUT_MS,
   );
@@ -477,7 +523,7 @@ describe("project Screenshots page", () => {
         pdf,
       ]);
       for (const name of ["Cart.png", "Pay.jpg", "Receipt.webp"]) {
-        await expectUpload(queue, name, messages.uploadDone);
+        await expectUploaded(queue, name);
       }
       await expectUpload(queue, tooLarge.name, messages.uploadTooLarge);
       await expectUpload(queue, pdf.name, messages.uploadInvalidType);
@@ -518,7 +564,7 @@ describe("project Screenshots page", () => {
       await button(card(page, "Cart page"), messages.actionsFor, { name: "Cart page" }).click();
       const item = (message: MessageDescriptor) =>
         page.getByRole("menuitem", { name: uiText(message), exact: true });
-      await item(messages.openImage).waitFor({ timeout: UI_TIMEOUT_MS });
+      await item(messages.openDetails).waitFor({ timeout: UI_TIMEOUT_MS });
       expect(await item(messages.rename).count()).toBe(0);
       expect(await item(messages.deleteOne).count()).toBe(0);
 
@@ -604,7 +650,7 @@ describe("screenshots on a version branch", () => {
         changed: 0,
         conflicted: 0,
       });
-      await confirmMerge(page, dialog, BRANCH, branchesPageMessages.mergeUseBranch);
+      await confirmMerge(page, dialog, BRANCH, "use_branch");
 
       await expectSaved(project.projectId, [
         savedPng("New cart", { strings: ["checkout.cart"] }),

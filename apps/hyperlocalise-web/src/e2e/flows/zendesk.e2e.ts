@@ -15,6 +15,7 @@
  * translations back. Zendesk is docker/zendesk-mock-e2e, at addresses that Zendesk's own accounts have.
  */
 
+import { toolValuesMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/automations/_components/workspace-automation-tool-values.messages";
 import { randomUUID } from "node:crypto";
 
 import type { Page } from "playwright";
@@ -37,6 +38,9 @@ import {
   waitForSettledPage,
 } from "../fixtures/browser";
 import {
+  addTool,
+  changeToolSettings,
+  tickToolContent,
   chooseFormMenuItem,
   formButton,
   readAutomation,
@@ -57,7 +61,7 @@ import {
 } from "../helpers/issue-sheet-fixture";
 import { addTeammate, switchTo } from "../helpers/job-template-fixture";
 import { openIntegrations, serviceRow } from "../helpers/pipes-fixture";
-import { uiText } from "../helpers/ui-text";
+import { optionalName, uiText } from "../helpers/ui-text";
 import {
   ACCOUNT,
   approveFileTranslations,
@@ -182,7 +186,9 @@ describe("Zendesk", () => {
       expect(await readConnections(project.organizationId)).toEqual([]);
 
       await field(panelMessages.clientSecretLabel).fill(helpCenter.clientSecret);
-      await field(panelMessages.brandLabel).fill(ZENDESK_BRAND);
+      await settings
+        .getByLabel(optionalName(panelMessages.brandLabel), { exact: true })
+        .fill(ZENDESK_BRAND);
       await save.click();
       await vi.waitFor(async () => {
         expect(await readConnections(project.organizationId)).toMatchObject([
@@ -239,12 +245,10 @@ describe("Zendesk", () => {
       await page
         .getByPlaceholder(uiText(formMessages.instructionsPlaceholder))
         .fill("Import the articles.");
-      await chooseFormMenuItem(
-        page,
-        uiText(formMessages.addTool),
-        uiText(formMessages.syncZendeskTitle),
-      );
-      await page.getByRole("checkbox", { name: "Orders" }).click({ timeout: UI_TIMEOUT_MS });
+      await addTool(page, uiText(formMessages.syncZendeskTitle));
+      await changeToolSettings(page, uiText(formMessages.syncZendeskTitle), async () => {
+        await tickToolContent(page, uiText(toolValuesMessages.sections), "Orders");
+      });
       await formButton(page, uiText(newPageMessages.createAutomation)).click();
       await page.waitForURL(/\/automations\/[0-9a-f-]{36}$/, { timeout: 60_000 });
       const automationId = new URL(page.url()).pathname.split("/").at(-1)!;

@@ -58,7 +58,11 @@ const {
   ),
 }));
 
+vi.mock("@/components/app-shell/store/use-app-shell-breadcrumb", () => ({
+  useAppShellBreadcrumbOverride: () => undefined,
+}));
 vi.mock("next/navigation", () => ({
+  usePathname: () => null,
   useRouter: () => ({
     push: routerPushMock,
     replace: routerReplaceMock,
@@ -230,7 +234,7 @@ describe("JobContentEditorPageContent guard ordering", () => {
       );
     });
     expect(
-      screen.queryByText("This project does not have a source locale."),
+      screen.queryByText("This project does not have a source language."),
     ).not.toBeInTheDocument();
   });
 
@@ -265,7 +269,7 @@ describe("JobContentEditorPageContent guard ordering", () => {
       );
     });
     expect(
-      screen.queryByText("This project does not have a source locale."),
+      screen.queryByText("This project does not have a source language."),
     ).not.toBeInTheDocument();
   });
 
@@ -294,7 +298,7 @@ describe("JobContentEditorPageContent guard ordering", () => {
 
     expect(useProjectPageQueryMock).toHaveBeenCalledWith("acme", "proj_1", { enabled: false });
     expect(
-      screen.queryByText("This project does not have a source locale."),
+      screen.queryByText("This project does not have a source language."),
     ).not.toBeInTheDocument();
   });
 
@@ -363,7 +367,7 @@ describe("JobContentEditorPageContent CAT shell", () => {
 
     await waitFor(() => {
       expect(screen.getByRole("button", { name: /^Source file/ })).toHaveTextContent("home.json");
-      expect(screen.getByLabelText("Target locale")).toBeInTheDocument();
+      expect(screen.getByLabelText("Target language")).toBeInTheDocument();
       expect(screen.getByTestId("content-editor-workspace")).toHaveAttribute(
         "data-source-path",
         "crowdin/home.json",

@@ -17,8 +17,14 @@ import { defineMessages } from "react-intl";
 export const jobDetailTaskViewMessages = defineMessages({
   descriptionHeading: {
     defaultMessage: "Description",
-    id: "2XHcKlFYBF",
-    description: "Heading for the job description section on the task overview tab",
+    id: "nw0sTmX+9f",
+    description: "Heading for the job description section on the job overview tab",
+  },
+  descriptionReaders: {
+    defaultMessage: "Everyone on this job sees this",
+    id: "pduWiyg/Vn",
+    description:
+      "Beside the heading of a job's description, for managers only: the people doing the job read it too",
   },
   overviewTab: {
     defaultMessage: "Overview",
@@ -37,8 +43,8 @@ export const jobDetailTaskViewMessages = defineMessages({
   },
   reportTab: {
     defaultMessage: "Report",
-    id: "lJypQuzM0X",
-    description: "Tab label for the task's own report: its words, cost, time and pricing",
+    id: "ABfteia7vQ",
+    description: "Tab label for the job's own report: its words, cost, time and pricing",
   },
   addDescription: {
     defaultMessage: "Add description",

@@ -32,8 +32,8 @@ export const glossariesEmptyStateMessages = defineMessages({
     description: "Title of the first point in the empty glossaries explainer",
   },
   feature1Description: {
-    defaultMessage: "Set how each term should read in every locale, or keep it as it is.",
-    id: "19EFrx99Lr",
+    defaultMessage: "Set how each term should read in every language, or keep it as it is.",
+    id: "sTe4nI49D6",
     description: "Description of the first point in the empty glossaries explainer",
   },
   feature2Title: {

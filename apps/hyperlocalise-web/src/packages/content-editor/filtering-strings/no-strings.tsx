@@ -13,14 +13,15 @@
  * Version 2.0 or later.
  */
 import { Box } from "@/components/ui/layout/box";
-import { ArrowCounterClockwiseIcon } from "@phosphor-icons/react";
 import { FormattedMessage, useIntl, type IntlShape, type MessageDescriptor } from "react-intl";
 
+import { CommentIcon } from "@/components/ui/app-icons";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Row } from "@/components/ui/layout/row";
 import { Spinner } from "@/components/ui/spinner";
 import { Text } from "@/components/ui/typography";
+import { NothingFound } from "@/components/ui/nothing-found";
 import { cn } from "@/lib/primitives/cn";
 import {
   countAdvancedQueueFilterFields,
@@ -67,6 +68,12 @@ function namesTranslatedByAuthor(filters: ContentEditorQueueActiveFilters) {
   return author?.kind === "member" || author?.kind === "job";
 }
 
+/** How the search was read, when it isn't plain text. The title quotes the text itself. */
+function searchKindMessage(advanced: ContentEditorAdvancedQueueFilter | undefined) {
+  if (advanced?.regex) return messages.regexSearch;
+  return advanced?.wholeWord ? messages.wholeWordSearch : null;
+}
+
 /** The name of the quick filter's option, or undefined to name the filter alone. */
 function qualifierName(
   intl: IntlShape,
@@ -102,10 +109,19 @@ export function describeContentEditorQueueFilters(
         : intl.formatMessage(messages.activeFilter, { filter }),
     );
   }
-  const search = filters.search.trim();
-  if (search) {
-    lines.push(intl.formatMessage(messages.activeSearch, { search }));
+  const statuses = filters.queueAdvanced?.statuses ?? [];
+  if (statuses.length > 0) {
+    lines.push(
+      intl.formatMessage(messages.activeStatuses, {
+        statuses: intl.formatList(
+          statuses.map((status) => intl.formatMessage(queueFilterMessageByValue[status])),
+          { type: "disjunction" },
+        ),
+      }),
+    );
   }
+  const searchKind = filters.search.trim() ? searchKindMessage(filters.queueAdvanced) : null;
+  if (searchKind) lines.push(intl.formatMessage(searchKind));
   const tags = filters.tagsShown ? (filters.queueAdvanced?.includeLabelIds ?? []) : [];
   if (tags.length > 0) {
     lines.push(
@@ -115,9 +131,15 @@ export function describeContentEditorQueueFilters(
       }),
     );
   }
-  const others = countAdvancedQueueFilterFields(
-    withoutShownScope(filters.queueAdvanced, filters.tagsShown),
-  );
+  const commentText = filters.queueAdvanced?.commentText;
+  if (commentText) {
+    lines.push(intl.formatMessage(messages.activeCommentText, { text: commentText }));
+  }
+  const others = countAdvancedQueueFilterFields({
+    ...withoutShownScope(filters.queueAdvanced, filters.tagsShown),
+    commentText: undefined,
+    statuses: undefined,
+  });
   if (others > 0) {
     lines.push(intl.formatMessage(messages.activeAdvanced, { count: others }));
   }
@@ -164,27 +186,35 @@ function authorNameOf(
 }
 
 /**
- * What an empty string list says: why it is empty and, when filters hide every string, which
- * ones are on, with a Reset that turns them off.
+ * What an empty string list says: why it is empty or, when a search or filters hide every string,
+ * what was searched, which filters are on, and how to clear each.
  */
 export function ContentEditorQueueEmptyState({
   copy,
   showSpinner = false,
   filters,
-  onReset,
+  onClearSearch,
+  onClearFilters,
+  onSearchComments,
   renderTranslatedByOptions,
   className,
 }: {
+  /** Why there are no strings, when nothing hides them. */
   copy: { message: MessageDescriptor; values?: Record<string, string> };
   showSpinner?: boolean;
   filters?: ContentEditorQueueActiveFilters;
-  onReset?: () => void;
+  onClearSearch?: () => void;
+  /** Turns off the filter, tags and the Filters dialog, and keeps the search. */
+  onClearFilters?: () => void;
+  /** Looks for the search in comments instead. Left out where comments can't be searched. */
+  onSearchComments?: () => void;
   /** Names the member or job of a "Translated by" filter. */
   renderTranslatedByOptions?: RenderTranslatedByOptions;
   className?: string;
 }) {
   const intl = useIntl();
-  const filtered = filters ? isContentEditorQueueFiltered(filters) : false;
+  const linesOf = (authorName?: string) =>
+    filters ? describeContentEditorQueueFilters(intl, filters, authorName) : [];
 
   return (
     <div
@@ -194,31 +224,37 @@ export function ContentEditorQueueEmptyState({
       )}
       data-testid="content-editor-queue-empty"
     >
-      <Row tagName="p" spacing="1u" alignY="center" width="auto">
-        {showSpinner ? <Spinner /> : null}
-        <FormattedMessage {...copy.message} values={copy.values} />
-      </Row>
-      {filters && filtered ? (
-        renderTranslatedByOptions && namesTranslatedByAuthor(filters) ? (
-          renderTranslatedByOptions((options) => (
-            <ActiveFilterList
-              lines={describeContentEditorQueueFilters(
-                intl,
-                filters,
-                authorNameOf(options, filters),
-              )}
-            />
-          ))
-        ) : (
-          <ActiveFilterList lines={describeContentEditorQueueFilters(intl, filters)} />
-        )
-      ) : null}
-      {filtered && onReset ? (
-        <Button type="button" variant="outline" size="sm" onClick={onReset}>
-          <ArrowCounterClockwiseIcon data-icon="inline-start" />
-          <FormattedMessage {...messages.reset} />
-        </Button>
-      ) : null}
+      {filters && isContentEditorQueueFiltered(filters) ? (
+        <NothingFound
+          things="strings"
+          size="compact"
+          query={filters.search}
+          isFiltered={isContentEditorQueueFiltered({ ...filters, search: "" })}
+          onClearSearch={onClearSearch}
+          onClearFilters={onClearFilters}
+          details={
+            renderTranslatedByOptions && namesTranslatedByAuthor(filters) ? (
+              renderTranslatedByOptions((options) => (
+                <ActiveFilterList lines={linesOf(authorNameOf(options, filters))} />
+              ))
+            ) : (
+              <ActiveFilterList lines={linesOf()} />
+            )
+          }
+        >
+          {filters.search.trim() && onSearchComments ? (
+            <Button type="button" variant="outline" size="sm" onClick={onSearchComments}>
+              <CommentIcon data-icon="inline-start" />
+              <FormattedMessage {...messages.searchComments} />
+            </Button>
+          ) : null}
+        </NothingFound>
+      ) : (
+        <Row tagName="p" spacing="1u" alignY="center" width="auto">
+          {showSpinner ? <Spinner /> : null}
+          <FormattedMessage {...copy.message} values={copy.values} />
+        </Row>
+      )}
     </div>
   );
 }

@@ -12,18 +12,24 @@
  */
 "use client";
 
-import { useState } from "react";
-import Link from "next/link";
+import { useEffect, useRef, useState } from "react";
+import { OrgNavLink } from "@/components/app-shell/org-nav-link";
 import { useSearchParams } from "next/navigation";
-import { GlobeIcon } from "@phosphor-icons/react";
+import {
+  ClockCounterClockwiseIcon,
+  FlagIcon,
+  FlaskIcon,
+  GlobeIcon,
+  UsersThreeIcon,
+  type Icon,
+} from "@phosphor-icons/react";
 import { FormattedMessage, useIntl, type MessageDescriptor } from "react-intl";
 
 import { buildHyperlabPath } from "@/components/app-shell/navigation-config";
-import { Badge } from "@/components/ui/badge";
+import { ReleasesIcon } from "@/components/ui/app-icons";
 import { Button } from "@/components/ui/button";
-import { Row } from "@/components/ui/layout/row";
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { TypographyP } from "@/components/ui/typography";
+import { Box } from "@/components/ui/layout/box";
+import { ViewToolbarViews } from "@/components/ui/view-toolbar";
 import {
   ReleasesAccessDenied,
   ReleasesEmpty,
@@ -31,12 +37,12 @@ import {
 import { releasesStatesMessages } from "@/packages/releases/browsing-distributions/releases-states.messages";
 
 import { ProjectPageShell, ProjectSectionHeader } from "../../_components/project-page-shell";
+import { useOtaDistributionsQuery } from "./distributions-api";
 import { ReleaseDistributionsTab } from "./release-distributions-tab";
 import type { ReleasesAccess } from "./releases-access";
 import { ReleasesActivityTab } from "./releases-activity-tab";
 import {
   parseReleasesTab,
-  RELEASES_TAB_SCOPE,
   RELEASES_TAB_SEARCH_PARAM,
   RELEASES_TABS,
   type ReleasesTab,
@@ -46,6 +52,7 @@ import {
   ReleasesAudiencesTab,
   ReleasesExperimentsTab,
   ReleasesFlagsTab,
+  useWorkspaceResourceCounts,
 } from "./releases-workspace-tabs";
 
 const TAB_MESSAGES = {
@@ -55,6 +62,14 @@ const TAB_MESSAGES = {
   flags: messages.tabFlags,
   activity: messages.tabActivity,
 } as const satisfies Record<ReleasesTab, MessageDescriptor>;
+
+const TAB_ICONS = {
+  distributions: ReleasesIcon,
+  experiments: FlaskIcon,
+  audiences: UsersThreeIcon,
+  flags: FlagIcon,
+  activity: ClockCounterClockwiseIcon,
+} as const satisfies Record<ReleasesTab, Icon>;
 
 export function ReleasesOverviewPageContent({
   organizationSlug,
@@ -101,7 +116,7 @@ export function ReleasesOverviewPageContent({
               <Button
                 size="sm"
                 variant="outline"
-                render={<Link href={buildHyperlabPath(organizationSlug)} />}
+                render={<OrgNavLink href={buildHyperlabPath(organizationSlug)} />}
               >
                 <FormattedMessage {...messages.openInHyperlab} />
               </Button>
@@ -112,62 +127,110 @@ export function ReleasesOverviewPageContent({
     );
   }
 
+  return (
+    <ReleasesPage
+      organizationSlug={organizationSlug}
+      projectId={projectId}
+      access={access}
+      tab={tab}
+      onSelectTab={selectTab}
+    />
+  );
+}
+
+/** The page once this member may see it: one list at a time, picked on the line above it. */
+function ReleasesPage({
+  organizationSlug,
+  projectId,
+  access,
+  tab,
+  onSelectTab,
+}: {
+  organizationSlug: string;
+  projectId: string;
+  access: Extract<ReleasesAccess, { kind: "ready" }>;
+  tab: ReleasesTab;
+  onSelectTab: (tab: ReleasesTab) => void;
+}) {
+  const intl = useIntl();
+  const page = useRef<HTMLDivElement>(null);
+  const distributions = useOtaDistributionsQuery(organizationSlug, projectId).data?.distributions;
+  const counts: Partial<Record<ReleasesTab, number>> = {
+    distributions: distributions?.length,
+    ...useWorkspaceResourceCounts({ organizationSlug, projectId, access: access.hyperlab }),
+  };
+
+  // Each list brings the line with the views, so the button that was pressed is gone by now.
+  const pressed = useRef(false);
+  useEffect(() => {
+    if (!pressed.current) return;
+    pressed.current = false;
+    page.current
+      ?.querySelector<HTMLElement>("[data-slot=list-toolbar] [aria-pressed=true]")
+      ?.focus({ preventScroll: true });
+  }, [tab]);
+
+  const views = (
+    <ViewToolbarViews
+      label={intl.formatMessage(messages.tabsLabel)}
+      views={RELEASES_TABS.map((item) => {
+        const name = intl.formatMessage(TAB_MESSAGES[item]);
+        const count = counts[item];
+        const TabIcon = TAB_ICONS[item];
+        return {
+          id: item,
+          kind: "system",
+          icon: <TabIcon className="size-3.5" aria-hidden />,
+          label:
+            count === undefined
+              ? name
+              : intl.formatMessage(messages.viewCount, { view: name, count }),
+        };
+      })}
+      selectedViewId={tab}
+      onSelectView={(next) => {
+        pressed.current = next !== tab;
+        onSelectTab(parseReleasesTab(next));
+      }}
+    />
+  );
   const workspaceProps = {
     organizationSlug,
+    projectId,
     access: access.hyperlab,
     canCreate: access.canManageExperiments,
+    views,
   };
 
   return (
     <ProjectPageShell data-testid="page-project-releases">
-      <ProjectSectionHeader section={title} />
-      <Tabs
-        spacing="3u"
-        value={tab}
-        onValueChange={(value) => selectTab(parseReleasesTab(String(value)))}
-      >
-        <TabsList variant="line" aria-label={intl.formatMessage(messages.tabsLabel)}>
-          {RELEASES_TABS.map((item) => (
-            <TabsTrigger key={item} value={item}>
-              <FormattedMessage {...TAB_MESSAGES[item]} />
-            </TabsTrigger>
-          ))}
-        </TabsList>
-
-        {RELEASES_TABS.map((item) => (
-          <TabsContent key={item} value={item} spacing="2u">
-            <Row spacing="1u" alignY="center" wrap="wrap" constrainChildren={false} width="auto">
-              <Badge variant="outline">
-                {RELEASES_TAB_SCOPE[item] === "project" ? (
-                  <FormattedMessage {...messages.scopeProject} />
-                ) : (
-                  <FormattedMessage {...messages.scopeWorkspace} />
-                )}
-              </Badge>
-              {RELEASES_TAB_SCOPE[item] === "workspace" ? (
-                <TypographyP size="small" tone="subtle">
-                  <FormattedMessage {...messages.workspaceScopeNote} />
-                </TypographyP>
-              ) : null}
-            </Row>
-            {item === "distributions" ? (
-              <ReleaseDistributionsTab
+      <Box ref={page} display="contents">
+        {tab === "distributions" ? (
+          <ReleaseDistributionsTab
+            organizationSlug={organizationSlug}
+            projectId={projectId}
+            canManage={access.canManageDistributions}
+            views={views}
+          />
+        ) : (
+          <>
+            <ProjectSectionHeader section={intl.formatMessage(releasesStatesMessages.pageTitle)} />
+            {tab === "experiments" ? (
+              <ReleasesExperimentsTab {...workspaceProps} />
+            ) : tab === "audiences" ? (
+              <ReleasesAudiencesTab {...workspaceProps} />
+            ) : tab === "flags" ? (
+              <ReleasesFlagsTab {...workspaceProps} />
+            ) : (
+              <ReleasesActivityTab
                 organizationSlug={organizationSlug}
                 projectId={projectId}
-                canManage={access.canManageDistributions}
+                views={views}
               />
-            ) : item === "experiments" ? (
-              <ReleasesExperimentsTab {...workspaceProps} projectId={projectId} />
-            ) : item === "audiences" ? (
-              <ReleasesAudiencesTab {...workspaceProps} projectId={projectId} />
-            ) : item === "flags" ? (
-              <ReleasesFlagsTab {...workspaceProps} projectId={projectId} />
-            ) : (
-              <ReleasesActivityTab organizationSlug={organizationSlug} projectId={projectId} />
             )}
-          </TabsContent>
-        ))}
-      </Tabs>
+          </>
+        )}
+      </Box>
     </ProjectPageShell>
   );
 }

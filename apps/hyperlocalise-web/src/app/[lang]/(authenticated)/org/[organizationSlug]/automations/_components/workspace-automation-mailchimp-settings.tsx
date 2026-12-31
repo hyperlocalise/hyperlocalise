@@ -17,7 +17,9 @@ import { FormattedMessage } from "react-intl";
 import { Rows } from "@/components/ui/layout/rows";
 import { Text } from "@/components/ui/typography";
 import type { WorkspaceAutomationFormState } from "@/lib/agents/workspace-automation-view-model";
+import { OptionSection } from "@/components/ui/option-row";
 import { ExistingTranslationsField } from "@/packages/automations/choosing-content/existing-translations-field";
+import { choosingContentMessages } from "@/packages/automations/choosing-content/choosing-content.messages";
 
 import {
   MailchimpResourceTree,
@@ -41,10 +43,7 @@ export function WorkspaceAutomationMailchimpSettings({
 }) {
   return (
     <Rows spacing="2u">
-      <Rows spacing="1u">
-        <Text tagName="span" size="small" weight="medium">
-          <FormattedMessage {...connectorSettingsMessages.contentToTranslate} />
-        </Text>
+      <OptionSection title={<FormattedMessage {...choosingContentMessages.whatComesIn} />}>
         <MailchimpResourceTree
           organizationSlug={organizationSlug}
           enabled={form.mailchimpEnabled && mailchimpConnected}
@@ -57,26 +56,27 @@ export function WorkspaceAutomationMailchimpSettings({
           onToggle={(kind, id) => onChange(toggleMailchimpTreeSelection(form, kind, id))}
           onPruneSelection={(kind, ids) => onChange(pruneMailchimpTreeSelection(form, kind, ids))}
         />
-        <Text size="small" tone="subtle">
+        <Text size="small" tone="subtle" wrapStyle="pretty">
           <FormattedMessage {...connectorSettingsMessages.mailchimpContentHint} />
         </Text>
-      </Rows>
-
-      <ExistingTranslationsField
-        id="mailchimp-existing-translation-policy"
-        label={<FormattedMessage {...connectorSettingsMessages.existingMailchimpTranslations} />}
-        hint={
-          <FormattedMessage
-            {...connectorSettingsMessages.mailchimpExistingHint}
-            values={{
-              pattern: "{source} [locale]",
-              code: (chunks) => <code className="text-xs">{chunks}</code>,
-            }}
-          />
-        }
-        value={form.mailchimpExistingTranslationPolicy}
-        onChange={(policy) => onChange({ ...form, mailchimpExistingTranslationPolicy: policy })}
-      />
+      </OptionSection>
+      <OptionSection
+        title={<FormattedMessage {...choosingContentMessages.whenTranslationExists} />}
+      >
+        <ExistingTranslationsField
+          hint={
+            <FormattedMessage
+              {...connectorSettingsMessages.mailchimpExistingHint}
+              values={{
+                pattern: "{source} [locale]",
+                code: (chunks) => <code className="text-xs">{chunks}</code>,
+              }}
+            />
+          }
+          value={form.mailchimpExistingTranslationPolicy}
+          onChange={(policy) => onChange({ ...form, mailchimpExistingTranslationPolicy: policy })}
+        />
+      </OptionSection>
     </Rows>
   );
 }

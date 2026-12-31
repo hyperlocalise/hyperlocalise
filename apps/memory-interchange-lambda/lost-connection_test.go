@@ -1,8 +1,11 @@
 package main
 
 import (
+	"context"
 	"fmt"
+	"strconv"
 	"testing"
+	"time"
 
 	"github.com/aws/aws-lambda-go/events"
 	"github.com/hyperlocalise/hyperlocalise/internal/testenv"
@@ -25,9 +28,15 @@ func (f memoryFixture) manyUnits(t *testing.T, target string) string {
 // deliver hands the run's message to the worker, and reports whether SQS has to deliver it again.
 func (f memoryFixture) deliver(t *testing.T, attemptID string) (again bool) {
 	t.Helper()
+	return f.deliverNth(t.Context(), t, attemptID, 1)
+}
+
+// deliverNth is deliver for the message's nth delivery.
+func (f memoryFixture) deliverNth(ctx context.Context, t *testing.T, attemptID string, nth int) (again bool) {
+	t.Helper()
 	handler := &memoryInterchangeHandler{logger: discardLogger(), database: &databaseConnection{pool: f.pool}, objects: f.objects}
-	response, err := handler.Handle(t.Context(), events.SQSEvent{Records: []events.SQSMessage{
-		{MessageId: "import", Body: `{"schemaVersion":1,"attemptId":"` + attemptID + `","operation":"import"}`},
+	response, err := handler.Handle(ctx, events.SQSEvent{Records: []events.SQSMessage{
+		{MessageId: "import", Attributes: map[string]string{"ApproximateReceiveCount": strconv.Itoa(nth)}, Body: `{"schemaVersion":1,"attemptId":"` + attemptID + `","operation":"import"}`},
 	}})
 	require.NoError(t, err)
 	return len(response.BatchItemFailures) > 0
@@ -143,4 +152,49 @@ func TestMemoryImportLeftRunningIsPickedUpAgain(t *testing.T) {
 	require.False(t, f.deliver(t, attemptID))
 	require.Equal(t, "completed", f.state(t, attemptID).Status)
 	require.Equal(t, lostConnectionUnits, f.entryCount(t))
+}
+
+// Nothing delivers the message again after the last time, so the run has to end there.
+func TestMemoryImportFailsOnItsLastDelivery(t *testing.T) {
+	f := newMemoryFixture(t)
+	attemptID := f.attempt(t, "import", "apply", "csv", "memory-interchange/missing.csv", `{}`)
+
+	require.True(t, f.deliverNth(t.Context(), t, attemptID, maxReceives-1))
+	require.Equal(t, "queued", f.state(t, attemptID).Status)
+	var waits bool
+	require.NoError(t, f.pool.QueryRow(t.Context(), `select attempts = 1 and send_after between now() + interval '9 minutes' and now() + interval '10 minutes' from memory_import_attempts where id=$1`, attemptID).Scan(&waits))
+	require.True(t, waits, "the sweep looks at it again")
+
+	require.True(t, f.deliverNth(t.Context(), t, attemptID, maxReceives), "the message goes to the dead-letter queue")
+	state := f.state(t, attemptID)
+	require.Equal(t, "failed", state.Status)
+	require.Equal(t, "memory_interchange_failed", *state.FailureCode)
+	var ended bool
+	require.NoError(t, f.pool.QueryRow(t.Context(), `select completed_at is not null and processing_started_at is null from memory_import_attempts where id=$1`, attemptID).Scan(&ended))
+	require.True(t, ended)
+}
+
+// The function's own time runs out during the last delivery.
+func TestMemoryImportOutOfTimeOnItsLastDelivery(t *testing.T) {
+	f := newMemoryFixture(t)
+	attemptID := f.manyUnits(t, "Đích")
+	ctx, cancel := context.WithTimeout(t.Context(), saveFailureTime+20*time.Millisecond)
+	defer cancel()
+
+	require.True(t, f.deliverNth(ctx, t, attemptID, maxReceives))
+	require.Equal(t, "failed", f.state(t, attemptID).Status)
+	var message string
+	require.NoError(t, f.pool.QueryRow(t.Context(), `select failure_message from memory_import_attempts where id=$1`, attemptID).Scan(&message))
+	require.Equal(t, interruptedMessage, message)
+}
+
+// The import was saved on the last delivery, and only the answer to the commit was lost.
+func TestMemoryImportSavedOnItsLastDelivery(t *testing.T) {
+	f := newMemoryFixture(t)
+	attemptID := f.manyUnits(t, "Đích")
+	broken := f
+	broken.pool = testenv.PoolWithHook(t, "commit", 1, testenv.LoseCommitReply)
+
+	require.True(t, broken.deliverNth(t.Context(), t, attemptID, maxReceives))
+	require.Equal(t, "completed", f.state(t, attemptID).Status)
 }

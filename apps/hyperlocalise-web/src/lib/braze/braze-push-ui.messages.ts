@@ -48,13 +48,13 @@ export const brazePushUiMessages = defineMessages({
     description: "Explains the selected automation overwrites newer Braze copies on push",
   },
   pushPolicyKeepRemote: {
-    id: "3pH+V4sVcw",
-    defaultMessage: "Keep Braze copies that teammates edited after the last push.",
+    id: "DYx0KmJWtA",
+    defaultMessage: "Keep Braze copies that people edited after the last push.",
     description: "Explains the selected automation keeps newer Braze copies",
   },
   searchItemsLabel: {
-    id: "k0hm/w7zMc",
     defaultMessage: "Search templates",
+    id: "k0hm/w7zMc",
     description: "Accessible label for the Braze template search field",
   },
   loadingItems: {

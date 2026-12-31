@@ -8,7 +8,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/hyperlocalise/hyperlocalise/apps/go-svc/internal/tmsauth"
+	"github.com/hyperlocalise/hyperlocalise/internal/tmsauth"
 	"github.com/stretchr/testify/require"
 )
 
@@ -53,8 +53,8 @@ func TestLiveLokaliseJobs(t *testing.T) {
 	api, scope := projectTestAPI(t)
 	mustOrgTMSCredentialFor(t, scope, "lokalise", "Lokalise")
 	api.tms = &tmsImports{
-		tokens: stubTMSMinter{token: &tmsauth.AccessToken{BaseURL: server.URL, HeaderName: "X-Api-Token", HeaderValue: "token"}},
-		http:   server.Client(),
+		Tokens: stubTMSMinter{token: &tmsauth.AccessToken{BaseURL: server.URL, HeaderName: "X-Api-Token", HeaderValue: "token"}},
+		HTTP:   server.Client(),
 	}
 
 	list := projectRequest(api, scope, scope.OrgPath("/projects/ext:lokalise:p.1/jobs"))
@@ -100,8 +100,8 @@ func TestLiveCrowdinJobDueDate(t *testing.T) {
 	api, scope := projectTestAPI(t)
 	mustOrgTMSCredential(t, scope)
 	api.tms = &tmsImports{
-		tokens: stubTMSMinter{token: &tmsauth.AccessToken{BaseURL: server.URL, HeaderName: "Authorization", HeaderValue: "Bearer token"}},
-		http:   server.Client(),
+		Tokens: stubTMSMinter{token: &tmsauth.AccessToken{BaseURL: server.URL, HeaderName: "Authorization", HeaderValue: "Bearer token"}},
+		HTTP:   server.Client(),
 	}
 	path := scope.OrgPath("/jobs/ext:crowdin:7:10")
 

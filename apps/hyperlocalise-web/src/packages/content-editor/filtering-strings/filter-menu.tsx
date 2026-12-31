@@ -18,7 +18,11 @@ import {
   CheckCircleIcon,
   CircleDashedIcon,
   ClockCounterClockwiseIcon,
+  CodeIcon,
   EyeIcon,
+  HashIcon,
+  PercentIcon,
+  RepeatIcon,
   TagIcon,
   TextTIcon,
   TranslateIcon,
@@ -30,6 +34,8 @@ import { observer } from "mobx-react-lite";
 import { useEffect, useMemo, useState, type ReactNode } from "react";
 import { FormattedMessage, useIntl, type IntlShape } from "react-intl";
 
+import { hasOpenShortcutModal, useHotkeys } from "@/hooks/use-hotkeys";
+import { getCatShortcutHotkey } from "@/packages/content-editor/using-shortcuts/keyboard-shortcuts";
 import { personFilterOption } from "@/components/ui/view-toolbar-person-option";
 import { AgentAvatar } from "@/components/unicorn-icon/agent-avatar";
 import { filterNameMessages } from "./filter-names.messages";
@@ -47,9 +53,12 @@ import type { ViewToolbarExtension, ViewToolbarStore } from "@/components/ui/vie
 import { writerMessage, WriterIcon, type Writer } from "@/components/ui/written-by";
 import { UnicornIcon } from "@/components/unicorn-icon/unicorn-icon";
 import {
+  advancedQueueFilterSupportsCommentText,
   advancedQueueFilterSupportsLabels,
+  advancedQueueFilterSupportsMemoryMatch,
   advancedQueueFilterSupportsPartialStatuses,
   advancedQueueFilterSupportsScreenshots,
+  advancedQueueFilterSupportsSourceText,
   advancedQueueFilterSupportsUnreviewedScreenshots,
   browserTimeZone,
   contentEditorAdvancedQueueFilterLabelLimit,
@@ -75,16 +84,25 @@ import { contentEditorQueueFilterValues, type ContentEditorQueueFilter } from ".
 import { contentEditorQueueFilterCategoryMessages as messages } from "./filter-categories.messages";
 import {
   ANY_VALUE,
+  COMMENT_TEXT_VALUE,
   clearQueueFilterField,
   clearQueueFilters,
+  countQueueFilterFields,
   NO_LABEL_VALUE,
+  queueFilterMatch,
   selectedQueueFilterValues,
   setAdvancedQueueFilter,
+  setCommentTextFilter,
+  setMemoryMatchFilter,
+  setQueueFilterMatch,
   statusFilters,
   toggleQueueFilterValue,
   type ContentEditorQueueFilterField,
   type ContentEditorQueueFilters,
 } from "./filter-fields";
+import { CommentTextFilter } from "./comment-text-filter";
+import { MemoryMatchFilter, memoryMatchOptions } from "./memory-match-filter";
+import { memoryMatchRange } from "./memory-match-range";
 import { queueFilterMessageByValue } from "./filter-names";
 import { contentEditorTranslatedByMessages } from "./translated-by.messages";
 import type { RenderTranslatedByOptions, TranslatedByOption } from "./translated-by-options";
@@ -244,7 +262,6 @@ function buildFields({
     id: "status",
     label: text(messages.status),
     icon: <CircleDashedIcon className="size-4" aria-hidden />,
-    choice: "one",
     options: statusFilters
       .filter((filter) => available.has(filter))
       .map((filter) => ({ value: filter, label: text(queueFilterMessageByValue[filter]) })),
@@ -348,7 +365,21 @@ function buildFields({
     options: [
       { value: "with", label: text(messages.withComments) },
       ...(supportsAdvanced ? [{ value: "without", label: text(messages.withoutComments) }] : []),
+      ...(advanced.commentText
+        ? [
+            {
+              value: COMMENT_TEXT_VALUE,
+              label: text(messages.commentsContaining, { text: advanced.commentText }),
+            },
+          ]
+        : []),
     ],
+    footer: advancedQueueFilterSupportsCommentText(providerKind) ? (
+      <CommentTextFilter
+        value={advanced.commentText ?? ""}
+        onChange={(value) => onChange(setCommentTextFilter(filters, value))}
+      />
+    ) : undefined,
   });
   add(available.has("translated_by"), {
     id: "translated_by",
@@ -417,6 +448,22 @@ function buildFields({
     secondary: true,
     options: [any, ...qualifiers(Object.keys(TRANSLATION_ORIGIN_WRITERS))],
   });
+  const memoryMatch = memoryMatchRange(advanced);
+  add(advancedQueueFilterSupportsMemoryMatch(providerKind), {
+    id: "memory_match",
+    label: text(messages.memoryMatch),
+    icon: <PercentIcon className="size-4" aria-hidden />,
+    choice: "one",
+    operator: "none",
+    secondary: true,
+    options: memoryMatchOptions(intl, memoryMatch),
+    footer: (
+      <MemoryMatchFilter
+        value={memoryMatch}
+        onChange={(range) => onChange(setMemoryMatchFilter(filters, range))}
+      />
+    ),
+  });
   add(available.has("machine_translated"), {
     id: "machine_translated",
     label: text(filterNameMessages.filterMachineTranslated),
@@ -437,6 +484,42 @@ function buildFields({
       { value: "plural", label: text(advancedMessages.typePlural) },
       { value: "icu", label: text(advancedMessages.typeIcu) },
       { value: "asset", label: text(advancedMessages.typeAsset) },
+    ],
+  });
+  add(advancedQueueFilterSupportsSourceText(providerKind), {
+    id: "repetitions",
+    label: text(messages.repetitions),
+    icon: <RepeatIcon className="size-4" aria-hidden />,
+    choice: "one",
+    operator: "none",
+    secondary: true,
+    options: [
+      { value: "repeated", label: text(messages.repeated) },
+      { value: "not_repeated", label: text(messages.notRepeated) },
+    ],
+  });
+  add(advancedQueueFilterSupportsSourceText(providerKind), {
+    id: "numbers",
+    label: text(messages.numbers),
+    icon: <HashIcon className="size-4" aria-hidden />,
+    choice: "one",
+    operator: "none",
+    secondary: true,
+    options: [
+      { value: "only", label: text(messages.onlyNumbers) },
+      { value: "not_only", label: text(messages.notOnlyNumbers) },
+    ],
+  });
+  add(advancedQueueFilterSupportsSourceText(providerKind), {
+    id: "inline_tags",
+    label: text(messages.inlineTags),
+    icon: <CodeIcon className="size-4" aria-hidden />,
+    choice: "one",
+    operator: "none",
+    secondary: true,
+    options: [
+      { value: "with", label: text(messages.withInlineTags) },
+      { value: "without", label: text(messages.withoutInlineTags) },
     ],
   });
   add(supportsAdvanced && advancedQueueFilterSupportsScreenshots(providerKind), {
@@ -545,6 +628,9 @@ export const ContentEditorQueueFilterRegistration = observer(
     const extension = useMemo<ViewToolbarExtension>(() => {
       const available = new Set(availableQueueFilters);
       const selected = selectedQueueFilterValues(filters);
+      const match = isAdvancedQueueFilterSupportedForProvider(providerKind)
+        ? queueFilterMatch(filters)
+        : null;
       return {
         id: CONTENT_EDITOR_QUEUE_FILTER_EXTENSION_ID,
         order: 0,
@@ -565,6 +651,11 @@ export const ContentEditorQueueFilterRegistration = observer(
           onChange(toggleQueueFilterValue(filters, field as ContentEditorQueueFilterField, value)),
         onClearFilterField: (field) =>
           onChange(clearQueueFilterField(filters, field as ContentEditorQueueFilterField)),
+        filterMatch: () =>
+          match && {
+            value: match,
+            onChange: (value) => onChange(setQueueFilterMatch(filters, value)),
+          },
         onClearAllFilters: () => onChange(clearQueueFilters(filters)),
       };
     }, [
@@ -579,6 +670,22 @@ export const ContentEditorQueueFilterRegistration = observer(
       translatedBy,
     ]);
     useViewToolbarExtension(toolbar, extension);
+
+    const clearFilters = () => {
+      if (countQueueFilterFields(filters) > 0) onChange(clearQueueFilters(filters));
+    };
+    // Also while typing a translation. Without a filter, the key still types nothing on a Mac.
+    useHotkeys(
+      getCatShortcutHotkey("clearFilters"),
+      clearFilters,
+      {
+        enableOnFormTags: true,
+        enableOnContentEditable: true,
+        preventDefault: true,
+        ignoreEventWhen: () => hasOpenShortcutModal(),
+      },
+      [clearFilters],
+    );
 
     if (!translatedBy.wanted) return null;
     return renderTranslatedByOptions?.((options, isLoading) => (

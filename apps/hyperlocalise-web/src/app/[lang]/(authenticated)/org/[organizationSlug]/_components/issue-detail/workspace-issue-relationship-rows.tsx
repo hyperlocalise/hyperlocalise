@@ -13,7 +13,7 @@
  * Version 2.0 or later.
  */
 import { useState, type ComponentProps } from "react";
-import Link from "next/link";
+import { OrgNavLink } from "@/components/app-shell/org-nav-link";
 
 import { IssueRelationshipRows } from "@/packages/queries/answering-queries/issue-relationship-rows";
 
@@ -54,7 +54,7 @@ export function WorkspaceIssueRelationshipRows({
     <IssueRelationshipRows
       {...props}
       renderIssueLink={({ issue, ...link }) => (
-        <Link
+        <OrgNavLink
           href={buildIssueDetailHref({
             organizationSlug,
             projectId: issue.projectId,

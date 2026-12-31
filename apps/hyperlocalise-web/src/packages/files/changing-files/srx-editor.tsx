@@ -319,7 +319,7 @@ export function SrxEditor({ model, onChange, disabled }: SrxEditorProps) {
                         updateModel({ ...model, languageRules });
                       }}
                     >
-                      <TrashIcon className="size-4" />
+                      <TrashIcon />
                     </Button>
                   </Row>
                 </div>
@@ -419,7 +419,7 @@ export function SrxEditor({ model, onChange, disabled }: SrxEditorProps) {
                   })
                 }
               >
-                <TrashIcon className="size-4" />
+                <TrashIcon />
               </Button>
             </Row>
           </div>

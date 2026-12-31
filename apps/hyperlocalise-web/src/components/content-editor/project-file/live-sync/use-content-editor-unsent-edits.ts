@@ -13,13 +13,14 @@
 import { useEffect, useState } from "react";
 
 import { useHarmoniaOffOwner } from "@/lib/harmonia/harmonia-provider";
+import { hasIndexedDb } from "@/lib/harmonia/browser-database";
 import {
   HARMONIA_DATABASE,
-  hasIndexedDb,
   IndexedDbReplica,
   UNSENT_AFTER_MS,
 } from "@/lib/harmonia/indexed-db-replica";
 import type { Queue } from "@/lib/harmonia/replica";
+import { hasSignedOut } from "@/lib/harmonia/saved-rows";
 
 import { ContentEditorEditsStore } from "./content-editor-edits-store";
 import { ContentEditorSavedQueues } from "./content-editor-saved-queues";
@@ -39,7 +40,7 @@ export function useContentEditorUnsentEdits() {
     const read = async () => {
       void new ContentEditorSavedQueues(owner).clear();
       if (!(await hasIndexedDb(HARMONIA_DATABASE))) return;
-      const replica = new IndexedDbReplica();
+      const replica = new IndexedDbReplica(HARMONIA_DATABASE, { hasEnded: hasSignedOut });
       const show = (queue: Queue) => {
         if (!isOpen) return;
         const rejected = queue.rejected ?? [];

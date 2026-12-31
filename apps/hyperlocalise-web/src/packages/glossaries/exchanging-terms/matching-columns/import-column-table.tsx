@@ -67,7 +67,7 @@ export function ImportColumnTable({
   onTargetChange: (header: string, target: GlossaryImportColumnTarget) => void;
 }) {
   return (
-    <Table layout="fixed" minWidth="large" frame="outline">
+    <Table layout="fixed" minWidth="large" stackBelow="small" frame="outline">
       <TableHeader background="muted">
         <TableRow>
           <TableHead width="quarter">
@@ -201,7 +201,7 @@ function ColumnTargetPicker({
           />
         }
       >
-        {target ? null : <WarningIcon aria-hidden className="size-4 shrink-0" />}
+        {target ? null : <WarningIcon aria-hidden className="shrink-0" />}
         <Text
           tagName="span"
           minWidth="0"
@@ -212,7 +212,7 @@ function ColumnTargetPicker({
         >
           {label}
         </Text>
-        <CaretUpDownIcon aria-hidden className="size-4 shrink-0 text-muted-foreground" />
+        <CaretUpDownIcon aria-hidden className="shrink-0 text-muted-foreground" />
       </PopoverTrigger>
       <PopoverContent align="start" width="lg" padding="0" sideOffset={6}>
         <Command filter={false} query={query} onQueryChange={setQuery}>

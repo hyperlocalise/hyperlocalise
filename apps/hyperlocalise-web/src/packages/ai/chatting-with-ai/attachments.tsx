@@ -259,7 +259,7 @@ export const AttachmentPreview = ({
   const intl = useIntl();
   const { data, mediaCategory, variant } = useAttachmentContext();
 
-  const iconSize = variant === "inline" ? "size-3" : "size-4";
+  const iconSize = variant === "inline" ? "size-3.5" : "size-4";
 
   const renderIcon = (Icon: Icon) =>
     createElement(Icon, { className: cn(iconSize, "text-muted-foreground") });

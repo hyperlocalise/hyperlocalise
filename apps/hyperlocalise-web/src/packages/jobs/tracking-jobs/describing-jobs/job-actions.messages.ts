@@ -19,8 +19,8 @@ export const jobActionsMessages = defineMessages({
     description: "Button or link to open the job detail page",
   },
   openEditor: {
-    defaultMessage: "Open Editor",
-    id: "r1LA5pAcBV",
+    defaultMessage: "Open editor",
+    id: "yxNJrlSpZ6",
     description: "Button or link to open the job Content Editor",
   },
 });

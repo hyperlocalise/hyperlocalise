@@ -26,8 +26,8 @@ export const runStatusBadgeMessages = defineMessages({
     description: "Automation run status badge for running",
   },
   runStatusSucceeded: {
-    defaultMessage: "Succeeded",
-    id: "N9BYBbfFW0",
+    defaultMessage: "Done",
+    id: "g5XtMO0AiU",
     description: "Automation run status badge for succeeded",
   },
   runStatusFailed: {

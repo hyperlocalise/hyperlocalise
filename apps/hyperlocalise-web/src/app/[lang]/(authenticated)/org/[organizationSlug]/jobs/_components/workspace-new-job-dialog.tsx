@@ -23,16 +23,18 @@ import { type IntlShape, useIntl } from "react-intl";
 import { toast } from "sonner";
 
 import type { ProjectFileRecord } from "@/api/routes/project/project.schema";
+import { useCustomFields } from "@/components/custom-fields/use-custom-fields";
+import { useSetCustomFieldValues } from "@/components/custom-fields/use-set-custom-field-values";
 import { useJobTemplateAssigneeOptions } from "@/components/job-templates/use-job-template-assignee-options";
 import { organizationImages } from "@/lib/files/organization-images";
 import { useFailureNotice } from "@/components/ui/failure-notice";
-import type { PeopleMenuChoice } from "@/components/people-menu/people-menu";
 import {
   JOB_DESCRIPTION_MAX_LENGTH,
   PROVIDER_JOB_DESCRIPTION_MAX_LENGTH,
 } from "@/lib/projects/jobs/job-description-limits";
 import { operationProgressMessages } from "@/components/ui/operation-progress.messages";
 import { useBulkRun } from "@/hooks/use-bulk-run";
+import { useFileProgress } from "@/hooks/use-file-progress";
 import { ApiResponseError, readApiResponseError } from "@/lib/api-error";
 import { apiClient } from "@/lib/api-client-instance";
 import { GoSvcClientError } from "@/lib/go-svc/go-svc-client";
@@ -70,7 +72,6 @@ import {
 } from "./create-job-human-steps";
 import { WorkspaceJobTemplateSteps } from "./workspace-job-template-steps";
 import type { JobFileMeta } from "@/packages/jobs/creating-jobs/job-file-tree";
-import type { JobReviewer } from "@/packages/jobs/creating-jobs/job-properties";
 import { JobTemplateProperty } from "@/packages/jobs/creating-jobs/job-template-property";
 import {
   NewJobDialog,
@@ -86,7 +87,20 @@ import {
   scopedStringCount,
   type JobPlanFile,
 } from "@/packages/jobs/creating-jobs/job-plan";
-import { AvailabilityBadge } from "@/packages/workspace/sharing-availability/availability-badge";
+import {
+  fieldsUsedOn,
+  isEmptyValue,
+  NO_CUSTOM_FIELD_VALUES,
+  type CustomFieldValues,
+} from "@/packages/custom-fields/defining-fields/custom-field";
+import {
+  draftFromValues,
+  draftIsReady,
+  valuesFromDraft,
+  type FieldDraft,
+} from "@/packages/custom-fields/filling-in-fields/field-draft";
+import { FieldRows } from "@/packages/custom-fields/filling-in-fields/field-rows";
+import type { PersonChoice, TeamChoice } from "@/packages/workspace/choosing-people/person-choice";
 
 /** Long enough to read the count and the reason. */
 const PARTIAL_CREATE_TOAST_MS = 10_000;
@@ -124,6 +138,8 @@ type WorkspaceNewJobDialogProps = {
   defaultJobTemplateId?: string | null;
   /** When the whole project is due. A new job starts with that date while it is still ahead. */
   projectDueAt?: string | null;
+  /** The project's values of the workspace's own fields. A new job starts with those it shares. */
+  projectFieldValues?: CustomFieldValues;
   /** Runs once there are new jobs. The page says so beside its button and points them out. */
   onCreated?: (jobIds: readonly string[]) => void;
 };
@@ -216,6 +232,7 @@ export function WorkspaceNewJobDialog({
   branch = null,
   defaultJobTemplateId,
   projectDueAt = null,
+  projectFieldValues = NO_CUSTOM_FIELD_VALUES,
   onCreated,
 }: WorkspaceNewJobDialogProps) {
   const intl = useIntl();
@@ -252,6 +269,14 @@ export function WorkspaceNewJobDialog({
     Record<string, "person_required" | "audience_required">
   >({});
   // One key per opening, so a retried submit can't apply the same template twice.
+  const { fields: allFields } = useCustomFields(organizationSlug, {
+    enabled: open && !isProviderProject,
+  });
+  const jobFields = isProviderProject ? [] : fieldsUsedOn(allFields, "job");
+  const [fieldEdits, setFieldEdits] = useState<FieldDraft>({});
+  const [fieldsTried, setFieldsTried] = useState(0);
+  const fieldDraft = { ...draftFromValues(jobFields, projectFieldValues, intl), ...fieldEdits };
+  const setFieldValues = useSetCustomFieldValues(organizationSlug, "job");
   const [submissionKey, setSubmissionKey] = useState(newDraftKey);
 
   useEffect(() => {
@@ -263,6 +288,8 @@ export function WorkspaceNewJobDialog({
     setTemplateChoice(null);
     setAtApplyDrafts({});
     setAtApplyErrors({});
+    setFieldEdits({});
+    setFieldsTried(0);
     setSubmissionKey(newDraftKey());
   }, [open, startDueDate, targetLocales]);
 
@@ -417,7 +444,7 @@ export function WorkspaceNewJobDialog({
       });
   }, [isProviderProject, nativeFilesQuery.data, providerFilesQuery.data]);
 
-  const assigneeOptions = useMemo((): PeopleMenuChoice[] => {
+  const assigneeOptions = useMemo((): PersonChoice[] => {
     if (isProviderProject) {
       return (providerAssigneesQuery.data ?? []).map((member) => ({
         id: member.externalUserId,
@@ -430,8 +457,11 @@ export function WorkspaceNewJobDialog({
     return (nativeAssigneesQuery.data ?? []).map((member) => ({
       id: member.workosUserId,
       name: member.displayName || member.email,
-      description: member.email,
-      note: <AvailabilityBadge periods={member.availability} />,
+      email: member.email,
+      isCurrentUser: member.isCurrentUser,
+      languages: member.languages,
+      workload: member.workload,
+      availability: member.availability,
       userId: member.userId,
       avatarUrl: member.avatarUrl,
     }));
@@ -446,20 +476,15 @@ export function WorkspaceNewJobDialog({
   const splitByWords = canSplitByWords && form.splitByWords;
 
   // A review of whole files can also go to a team: the first of them to claim it does it.
-  const reviewerOptions = useMemo((): JobReviewer[] => {
-    if (scope !== "all" || splitByWords) {
-      return assigneeOptions;
-    }
-    return [
-      ...assigneeOptions,
-      ...(reviewTeamsQuery.data ?? []).map((team) => ({
-        id: `${REVIEW_TEAM_PREFIX}${team.id}`,
-        name: intl.formatMessage(createJobDialogMessages.reviewTeamOption, { team: team.name }),
-        isTeam: true,
-        description: intl.formatMessage(createJobDialogMessages.reviewTeamOptionHint),
-      })),
-    ];
-  }, [assigneeOptions, intl, reviewTeamsQuery.data, scope, splitByWords]);
+  const reviewTeams = useMemo((): TeamChoice[] => {
+    if (scope !== "all" || splitByWords) return [];
+    return (reviewTeamsQuery.data ?? []).map((team) => ({
+      id: `${REVIEW_TEAM_PREFIX}${team.id}`,
+      name: intl.formatMessage(createJobDialogMessages.reviewTeamOption, { team: team.name }),
+      description: intl.formatMessage(createJobDialogMessages.reviewTeamOptionHint),
+      languages: team.languages,
+    }));
+  }, [intl, reviewTeamsQuery.data, scope, splitByWords]);
 
   const filesQuery = isProviderProject ? providerFilesQuery : nativeFilesQuery;
   const assigneesLoading = isProviderProject
@@ -597,6 +622,7 @@ export function WorkspaceNewJobDialog({
 
   const failure = useFailureNotice();
   const createRun = useBulkRun<"upload" | "create" | "attach">();
+  const sendingFiles = useFileProgress<File>();
   const addReferenceFiles = useAddReferenceFiles(organizationSlug, projectId);
   /** From a toast, because the dialog is closed by then. */
   const addLeftOutFiles = async (files: File[], jobIds: string[]) => {
@@ -631,6 +657,22 @@ export function WorkspaceNewJobDialog({
       /** Null when the person stopped and nothing failed. */
       errorMessage: string | null;
     };
+  };
+  /** The jobs exist by then, so a failure offers to try again and doesn't stop anything. */
+  const saveFieldValues = async (jobIds: string[], values: CustomFieldValues) => {
+    try {
+      await setFieldValues(jobIds, values);
+    } catch (error) {
+      const title = intl.formatMessage(createJobDialogMessages.fieldsNotSaved);
+      toast.warning(title, {
+        description: error instanceof Error && error.message ? error.message : undefined,
+        duration: PARTIAL_CREATE_TOAST_MS,
+        action: {
+          label: intl.formatMessage(operationProgressMessages.retryFailed),
+          onClick: () => void saveFieldValues(jobIds, values),
+        },
+      });
+    }
   };
   /** Makes the jobs. What the button does around it is in `createJob`. */
   async function createJobs(): Promise<CreateResult> {
@@ -938,6 +980,7 @@ export function WorkspaceNewJobDialog({
     onMutate: () => {
       failure.clear();
       setStoppedNote(null);
+      sendingFiles.clear();
     },
     mutationFn: async (): Promise<CreateResult & { notAttached: File[] }> => {
       // Sent first, so that a file that can't be uploaded leaves no job without it.
@@ -948,11 +991,14 @@ export function WorkspaceNewJobDialog({
           run: async ([file]) => {
             uploads.set(
               file,
-              await uploadJobReferenceFile(goSvcClient, intl, {
-                organizationSlug,
-                projectId,
-                file,
-              }),
+              await sendingFiles.track(file, (onSent) =>
+                uploadJobReferenceFile(goSvcClient, intl, {
+                  organizationSlug,
+                  projectId,
+                  file,
+                  onSent,
+                }),
+              ),
             );
           },
         });
@@ -961,6 +1007,14 @@ export function WorkspaceNewJobDialog({
       }
       const result = await createJobs();
       const { jobIds } = result;
+      const fieldValues = Object.fromEntries(
+        Object.entries(valuesFromDraft(jobFields, fieldDraft, intl)).filter(
+          ([, value]) => !isEmptyValue(value),
+        ),
+      );
+      if (jobIds.length > 0 && Object.keys(fieldValues).length > 0) {
+        await saveFieldValues(jobIds, fieldValues);
+      }
       if (uploads.size === 0 || jobIds.length === 0) return { ...result, notAttached: [] };
       const attached = await createRun.run("attach", {
         items: [...uploads],
@@ -1135,12 +1189,23 @@ export function WorkspaceNewJobDialog({
       }}
       people={{
         options: assigneeOptions,
-        reviewers: reviewerOptions,
+        reviewTeams,
         isLoading: assigneesLoading,
         loadError: assigneesLoadError,
       }}
       agentAvailable={agentAvailable}
       canSplitByWords={canSplitByWords}
+      customFields={
+        jobFields.length > 0 ? (
+          <FieldRows
+            fields={jobFields}
+            draft={fieldDraft}
+            tried={fieldsTried}
+            disabled={createJob.isPending}
+            onChange={setFieldEdits}
+          />
+        ) : null
+      }
       templateProperty={
         canUseHumanSteps ? (
           <JobTemplateProperty
@@ -1186,11 +1251,15 @@ export function WorkspaceNewJobDialog({
         nothingToDo,
         reviewerTranslates,
       }}
+      sendingReferenceFiles={sendingFiles.progress}
       pending={createJob.isPending}
       progress={newJobProgress()}
       stoppedNote={stoppedNote}
       failure={failure.notice}
-      onSubmit={() => createJob.mutate()}
+      onSubmit={() => {
+        setFieldsTried((count) => count + 1);
+        if (draftIsReady(jobFields, fieldDraft, intl)) createJob.mutate();
+      }}
     />
   );
 }

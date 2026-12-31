@@ -48,13 +48,13 @@ export const customerIoPushUiMessages = defineMessages({
     description: "Explains the selected automation overwrites newer Customer.io locales on push",
   },
   pushPolicyKeepRemote: {
-    id: "cXxIDbMkgJ",
-    defaultMessage: "Keep Customer.io locales that teammates edited after the last push.",
+    id: "4tS6VSU6lg",
+    defaultMessage: "Keep Customer.io locales that people edited after the last push.",
     description: "Explains the selected automation keeps newer Customer.io locales",
   },
   searchItemsLabel: {
-    id: "Ea8ZaaJ1HR",
     defaultMessage: "Search messages",
+    id: "Ea8ZaaJ1HR",
     description: "Accessible label for the Customer.io message search field",
   },
   loadingItems: {

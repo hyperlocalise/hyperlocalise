@@ -18,6 +18,7 @@ import { FormattedMessage, useIntl } from "react-intl";
 import { useDoneMark } from "@/components/ui/done-mark";
 import { useFailureNotice } from "@/components/ui/failure-notice";
 import { LoadError } from "@/components/ui/load-error";
+import { LoadingRows } from "@/components/ui/loading-shapes";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { Button } from "@/components/ui/button";
 import { Box } from "@/components/ui/layout/box";
@@ -35,6 +36,7 @@ import type {
 } from "@/lib/visual-workflows/visual-workflow-run-types";
 import { followingWorkflowRunsMessages as messages } from "./following-workflow-runs.messages";
 import { editingWorkflowsMessages } from "@/packages/workflows/editing-workflows/editing-workflows.messages";
+import { formatDayAndTime } from "@/lib/time-zone/format-timestamp";
 
 /** The runs of a workflow, and what each step of the selected one took in and gave back. */
 export function WorkflowRuns({
@@ -92,9 +94,11 @@ export function WorkflowRuns({
         <ScrollArea overscroll="contain" height="fill">
           <Box>
             {!runs && !loadFailed ? (
-              <Box tagName="p" paddingX="2u" paddingY="1.5u" textSize="small" textTone="subtle">
-                <FormattedMessage {...messages.executionsLoading} />
-              </Box>
+              <LoadingRows
+                label={<FormattedMessage {...messages.executionsLoading} />}
+                rows={6}
+                density="two-lines"
+              />
             ) : !runs ? (
               <Box paddingX="2u" paddingY="0.5u">
                 <LoadError
@@ -125,12 +129,7 @@ export function WorkflowRuns({
                       <Box display="flex" width="full" flexDirection="column" spacing="0.5u">
                         <Row spacing="1u" alignX="spaceBetween" alignY="center">
                           <Text tagName="span" size="xsmall" tone="subtle">
-                            {intl.formatDate(new Date(run.createdAt), {
-                              month: "short",
-                              day: "numeric",
-                              hour: "numeric",
-                              minute: "2-digit",
-                            })}
+                            {formatDayAndTime(run.createdAt, intl)}
                           </Text>
                           <AutomationRunStatusBadge status={run.status} />
                         </Row>
@@ -153,9 +152,13 @@ export function WorkflowRuns({
               <FormattedMessage {...messages.executionsSelectRun} />
             </Text>
           ) : !selectedRun && !selectedRunFailed ? (
-            <Text size="small" tone="subtle">
-              <FormattedMessage {...messages.executionsLoading} />
-            </Text>
+            <LoadingRows
+              label={<FormattedMessage {...messages.executionsLoading} />}
+              rows={4}
+              density="two-lines"
+              icon
+              flush
+            />
           ) : selectedRun ? (
             <Rows spacing="2u">
               <WorkflowRunDetails run={selectedRun} onAct={onAct} />
@@ -220,7 +223,7 @@ export function WorkflowRuns({
                                 <TooltipTrigger
                                   render={<span className="ms-1.5 inline-flex text-warning" />}
                                 >
-                                  <BroadcastIcon weight="bold" className="size-3" />
+                                  <BroadcastIcon weight="bold" className="size-3.5" />
                                   <VisuallyHidden>
                                     {intl.formatMessage(messages.executionRanForReal)}
                                   </VisuallyHidden>

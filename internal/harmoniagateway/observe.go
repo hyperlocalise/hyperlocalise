@@ -85,6 +85,11 @@ func (s *snapshotSize) add(snapshot *harmoniav1.Snapshot) {
 	s.bytes += proto.Size(snapshot)
 }
 
+func (s *snapshotSize) addPage(page *snapshotPage) {
+	s.rows += page.rows
+	s.bytes += len(page.encoded)
+}
+
 func (g *Gateway) measureSnapshot(size snapshotSize) {
 	g.cfg.Metrics.Histogram("harmonia.snapshot.rows", float64(size.rows))
 	g.cfg.Metrics.Histogram("harmonia.snapshot.bytes", float64(size.bytes))

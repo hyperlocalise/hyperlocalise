@@ -25,6 +25,7 @@ import {
   type DateFilterRange,
 } from "./view-toolbar-filter-values";
 import { viewToolbarMessages as messages } from "./view-toolbar.messages";
+import { FULL_DAY, formatFullDay } from "@/lib/time-zone/format-timestamp";
 
 const PERIOD_MESSAGES = {
   today: messages.today,
@@ -33,14 +34,14 @@ const PERIOD_MESSAGES = {
 };
 
 /** The chosen days as text, such as "1 – 20 Nov 2026". The days have no time zone of their own. */
-function dateRangeLabel(intl: IntlShape, range: DateFilterRange) {
+export function dateRangeLabel(intl: IntlShape, range: DateFilterRange) {
   const { to } = range;
   const from = firstDayOf(range.from);
-  const format = { dateStyle: "medium", timeZone: "UTC" } as const;
+  const format = { ...FULL_DAY, timeZone: "UTC" };
   if (from && to) return intl.formatDateTimeRange(new Date(from), new Date(to), format);
   return from
-    ? intl.formatMessage(messages.sinceDate, { date: intl.formatDate(from, format) })
-    : intl.formatMessage(messages.untilDate, { date: intl.formatDate(to, format) });
+    ? intl.formatMessage(messages.sinceDate, { date: formatFullDay(from, intl) })
+    : intl.formatMessage(messages.untilDate, { date: formatFullDay(to!, intl) });
 }
 
 /**

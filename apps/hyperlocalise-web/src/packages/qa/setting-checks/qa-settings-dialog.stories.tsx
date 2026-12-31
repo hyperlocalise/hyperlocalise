@@ -12,7 +12,7 @@
  */
 import type { Meta, StoryObj } from "@storybook/nextjs-vite";
 import { useState, type ComponentProps } from "react";
-import { fn } from "storybook/test";
+import { expect, fn, screen, userEvent, waitFor } from "storybook/test";
 
 import { qaProjectSettings } from "./qa-settings.fixture";
 import { QaSettingsDialog } from "./qa-settings-dialog";
@@ -51,6 +51,35 @@ type Story = StoryObj<typeof meta>;
 
 /** How strict each check is. The numbers are what the latest scan found. */
 export const Checks: Story = {};
+
+/** The check for what an AI model left in by mistake is on as a warning until someone changes it. */
+export const StrayText: Story = {
+  play: async () => {
+    const help = await screen.findByText(/Letters from another writing system/);
+    help.scrollIntoView({ block: "center" });
+    await waitFor(() => expect(help).toBeVisible());
+  },
+};
+
+/** The check for spaces around tags is on as a warning until someone changes it. */
+export const SpacesAroundTags: Story = {
+  play: async () => {
+    const help = await screen.findByText(/A space beside a tag/);
+    help.scrollIntoView({ block: "center" });
+    await waitFor(() => expect(help).toBeVisible());
+  },
+};
+
+/** AI reads the spelling of Chinese and Japanese only when someone turns it on. */
+export const AiSpelling: Story = {
+  play: async () => {
+    const choice = await screen.findByRole("checkbox", { name: "Check with AI" });
+    await expect(choice).not.toBeChecked();
+    await userEvent.click(choice);
+    await expect(choice).toBeChecked();
+    await expect(screen.getByText("1 unsaved change")).toBeVisible();
+  },
+};
 
 /** The points each error costs, and the score a translation needs. */
 export const QualityScore: Story = { args: { tab: "score" } };

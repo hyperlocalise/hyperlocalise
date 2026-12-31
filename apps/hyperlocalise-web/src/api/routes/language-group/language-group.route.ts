@@ -10,7 +10,6 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
-import { and, count, eq } from "drizzle-orm";
 import { Hono } from "hono";
 import { createMiddleware } from "hono/factory";
 import { validator } from "hono/validator";
@@ -23,24 +22,30 @@ import {
   forbiddenResponse,
   notFoundResponse,
 } from "@/api/response.schema";
-import { db, schema } from "@/lib/database/client";
+import { isErr } from "@/lib/primitives/result/results";
+import {
+  createLanguageGroup,
+  deleteLanguageGroup,
+  listLanguageGroups,
+  updateLanguageGroup,
+  type LanguageGroupError,
+} from "@/lib/visual-workflows/language-groups";
 
 import {
   createLanguageGroupBodySchema,
   languageGroupIdParamSchema,
-  MAX_LANGUAGE_GROUPS,
   updateLanguageGroupBodySchema,
 } from "./language-group.schema";
 
-const groups = schema.workspaceLanguageGroups;
-const groupFields = { id: groups.id, name: groups.name, locales: groups.locales };
-
-/** Postgres reports a second group of the same name in a workspace as a unique violation. */
-function isUniqueViolation(error: unknown): boolean {
-  for (let current: unknown = error; current instanceof Error; current = current.cause) {
-    if ((current as { code?: unknown }).code === "23505") return true;
+function groupErrorResponse(
+  c: Parameters<typeof badRequestResponse>[0],
+  error: LanguageGroupError,
+) {
+  if (error.code === "language_group_not_found") return notFoundResponse(c, error.code);
+  if (error.code === "language_group_name_taken") {
+    return conflictResponse(c, error.code, error.message);
   }
-  return false;
+  return badRequestResponse(c, error.code, error.message);
 }
 
 const requireWorkspaceOperator = createMiddleware<{ Variables: AuthVariables }>(async (c, next) => {
@@ -63,11 +68,7 @@ export function createLanguageGroupRoutes() {
   return new Hono<{ Variables: AuthVariables }>()
     .use("*", workosAuthMiddleware)
     .get("/", async (c) => {
-      const languageGroups = await db
-        .select(groupFields)
-        .from(groups)
-        .where(eq(groups.organizationId, c.var.auth.organization.localOrganizationId))
-        .orderBy(groups.name);
+      const languageGroups = await listLanguageGroups(c.var.auth.organization.localOrganizationId);
       return c.json({ languageGroups }, 200);
     })
     .post(
@@ -85,35 +86,13 @@ export function createLanguageGroupRoutes() {
             );
       }),
       async (c) => {
-        const body = c.req.valid("json");
-        const organizationId = c.var.auth.organization.localOrganizationId;
-        const [existing] = await db
-          .select({ value: count() })
-          .from(groups)
-          .where(eq(groups.organizationId, organizationId));
-        if ((existing?.value ?? 0) >= MAX_LANGUAGE_GROUPS) {
-          return badRequestResponse(
-            c,
-            "language_group_limit_reached",
-            `A workspace keeps at most ${MAX_LANGUAGE_GROUPS} language groups.`,
-          );
-        }
-        try {
-          const [languageGroup] = await db
-            .insert(groups)
-            .values({ organizationId, name: body.name, locales: body.locales })
-            .returning(groupFields);
-          return c.json({ languageGroup: languageGroup! }, 201);
-        } catch (error) {
-          if (isUniqueViolation(error)) {
-            return conflictResponse(
-              c,
-              "language_group_name_taken",
-              "A language group with this name already exists.",
-            );
-          }
-          throw error;
-        }
+        const result = await createLanguageGroup(
+          c.var.auth.organization.localOrganizationId,
+          c.req.valid("json"),
+        );
+        return isErr(result)
+          ? groupErrorResponse(c, result.error)
+          : c.json({ languageGroup: result.value }, 201);
       },
     )
     .patch(
@@ -132,47 +111,22 @@ export function createLanguageGroupRoutes() {
             );
       }),
       async (c) => {
-        const body = c.req.valid("json");
-        try {
-          const [languageGroup] = await db
-            .update(groups)
-            .set({
-              ...(body.name !== undefined ? { name: body.name } : {}),
-              ...(body.locales !== undefined ? { locales: body.locales } : {}),
-              updatedAt: new Date(),
-            })
-            .where(
-              and(
-                eq(groups.id, c.req.valid("param").groupId),
-                eq(groups.organizationId, c.var.auth.organization.localOrganizationId),
-              ),
-            )
-            .returning(groupFields);
-          if (!languageGroup) return notFoundResponse(c, "language_group_not_found");
-          return c.json({ languageGroup }, 200);
-        } catch (error) {
-          if (isUniqueViolation(error)) {
-            return conflictResponse(
-              c,
-              "language_group_name_taken",
-              "A language group with this name already exists.",
-            );
-          }
-          throw error;
-        }
+        const result = await updateLanguageGroup(
+          c.var.auth.organization.localOrganizationId,
+          c.req.valid("param").groupId,
+          c.req.valid("json"),
+        );
+        return isErr(result)
+          ? groupErrorResponse(c, result.error)
+          : c.json({ languageGroup: result.value }, 200);
       },
     )
     .delete("/:groupId", requireWorkspaceOperator, validateGroupParams, async (c) => {
-      const [deleted] = await db
-        .delete(groups)
-        .where(
-          and(
-            eq(groups.id, c.req.valid("param").groupId),
-            eq(groups.organizationId, c.var.auth.organization.localOrganizationId),
-          ),
-        )
-        .returning({ id: groups.id });
-      if (!deleted) return notFoundResponse(c, "language_group_not_found");
+      const result = await deleteLanguageGroup(
+        c.var.auth.organization.localOrganizationId,
+        c.req.valid("param").groupId,
+      );
+      if (isErr(result)) return groupErrorResponse(c, result.error);
       return c.body(null, 204);
     });
 }

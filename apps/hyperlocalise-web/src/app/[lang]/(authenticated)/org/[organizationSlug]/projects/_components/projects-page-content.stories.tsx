@@ -10,6 +10,8 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { ALL_WORKSPACE_FEATURE_FLAGS } from "@/components/app-shell/app-shell.stories.fixture";
+import { AppShellStoreProvider } from "@/components/app-shell/store/app-shell-store-context";
 import type { Meta, StoryObj } from "@storybook/nextjs-vite";
 import { http, HttpResponse } from "msw";
 import { expect, screen, waitFor, within } from "storybook/test";
@@ -147,17 +149,29 @@ export const FirstVisitReadOnly: Story = {
   },
 };
 export const SearchAndFilter: Story = {
+  decorators: [
+    // With external TMS turned on for the workspace.
+    (Story) => (
+      <AppShellStoreProvider
+        defaultNavigationGroups={[]}
+        workspaceFeatureFlags={ALL_WORKSPACE_FEATURE_FLAGS}
+      >
+        <Story />
+      </AppShellStoreProvider>
+    ),
+  ],
   play: async ({ canvas, userEvent }) => {
     const table = within(await canvas.findByRole("table", { name: "Projects" }));
     await expect(await table.findByRole("link", { name: "Mobile App" })).toBeInTheDocument();
-    await userEvent.click(canvas.getByRole("tab", { name: "Hyperlocalise" }));
+    await userEvent.click(canvas.getByRole("button", { name: "Hyperlocalise" }));
     await expect(table.queryByRole("link", { name: "Mobile App" })).not.toBeInTheDocument();
     await expect(table.getByRole("link", { name: "Marketing Site" })).toBeInTheDocument();
+    await userEvent.click(canvas.getByRole("button", { name: "Search" }));
     await userEvent.type(canvas.getByRole("searchbox", { name: "Search" }), "Product");
     await expect(table.getByRole("link", { name: "Product Docs" })).toBeInTheDocument();
     await expect(table.queryByRole("link", { name: "Marketing Site" })).not.toBeInTheDocument();
     await userEvent.clear(canvas.getByRole("searchbox", { name: "Search" }));
-    await userEvent.click(canvas.getByRole("tab", { name: "All" }));
+    await userEvent.click(canvas.getByRole("button", { name: "All" }));
   },
 };
 

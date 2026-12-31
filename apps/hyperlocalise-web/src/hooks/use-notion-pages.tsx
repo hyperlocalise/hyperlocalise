@@ -14,7 +14,7 @@
  */
 import { useState } from "react";
 import { useInfiniteQuery } from "@tanstack/react-query";
-import Link from "next/link";
+import { OrgNavLink } from "@/components/app-shell/org-nav-link";
 
 import { buildOrganizationPath } from "@/components/app-shell/navigation-config";
 import { GoSvcClientError } from "@/lib/go-svc/go-svc-request";
@@ -67,6 +67,6 @@ export function useNotionPages({
     connection: connectionOf(query.error),
     found,
     onSearchChange,
-    integrationsLink: <Link href={buildOrganizationPath(organizationSlug, "integrations")} />,
+    integrationsLink: <OrgNavLink href={buildOrganizationPath(organizationSlug, "integrations")} />,
   };
 }

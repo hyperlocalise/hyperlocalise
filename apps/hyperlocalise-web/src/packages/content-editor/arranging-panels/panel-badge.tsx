@@ -25,7 +25,7 @@ const TONE_CLASS_NAMES: Record<ContentEditorPanelCount["tone"], string> = {
   alert: "bg-destructive-solid text-white",
   warning: "bg-warning-solid text-warning-foreground",
   success: "bg-success-solid text-success-foreground",
-  count: "bg-foreground text-background",
+  count: "bg-count text-foreground",
 };
 
 /**

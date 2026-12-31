@@ -36,6 +36,21 @@ describe("github repository automation settings", () => {
     });
   });
 
+  it("keeps a commit message that is left out, and goes back to ours when it is empty", () => {
+    const merge = (
+      base: typeof DEFAULT_GITHUB_REPOSITORY_AUTOMATION_SETTINGS,
+      commitMessage?: string,
+    ) =>
+      mergeGithubRepositoryAutomationSettings(base, {
+        workflows: { pullTranslations: { enabled: true, commitMessage } },
+      });
+
+    const saved = merge(DEFAULT_GITHUB_REPOSITORY_AUTOMATION_SETTINGS, "WEB-12 Texts");
+    expect(saved.workflows.pullTranslations.commitMessage).toBe("WEB-12 Texts");
+    expect(merge(saved).workflows.pullTranslations.commitMessage).toBe("WEB-12 Texts");
+    expect(merge(saved, "").workflows.pullTranslations.commitMessage).toBeUndefined();
+  });
+
   it("requires a trigger when any workflow is enabled", () => {
     expect(
       validateGithubRepositoryAutomationSettings({

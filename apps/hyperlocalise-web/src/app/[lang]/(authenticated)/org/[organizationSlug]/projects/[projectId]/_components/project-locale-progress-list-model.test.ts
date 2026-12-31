@@ -13,6 +13,7 @@
 import { describe, expect, it } from "vite-plus/test";
 
 import {
+  buildFileWorkHref,
   buildLocaleEditorHref,
   withBranchParam,
   filterAndSortLocaleProgress,
@@ -105,5 +106,39 @@ describe("withBranchParam", () => {
     expect(withBranchParam("/org/acme/projects/p1/strings", null)).toBe(
       "/org/acme/projects/p1/strings",
     );
+  });
+});
+
+describe("buildFileWorkHref", () => {
+  const target = {
+    organizationSlug: "acme",
+    projectId: "p1",
+    locale: "zh-CN",
+    queueFilter: "needs_review",
+  } as const;
+
+  it("opens one file on the strings that need work, on the branch people look at", () => {
+    const href = buildFileWorkHref({
+      ...target,
+      file: { sourcePath: "docs/a & b.md" },
+      branch: "release/2.0",
+    });
+    const url = new URL(href, "https://example.com");
+    expect(url.pathname).toBe("/org/acme/projects/p1/files/content-editor");
+    expect(Object.fromEntries(url.searchParams)).toEqual({
+      sourcePath: "docs/a & b.md",
+      locale: "zh-CN",
+      branch: "release/2.0",
+      queueFilter: "needs_review",
+    });
+  });
+
+  it("names the file of a connected TMS by its own id too", () => {
+    const href = buildFileWorkHref({
+      ...target,
+      file: { sourcePath: "home.json", externalResourceId: "42" },
+      branch: null,
+    });
+    expect(new URL(href, "https://example.com").searchParams.get("externalResourceId")).toBe("42");
   });
 });

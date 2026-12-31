@@ -14,7 +14,7 @@
  */
 import { useEffect, useId, useRef, useState } from "react";
 import Image from "next/image";
-import Link from "next/link";
+import { OrgNavLink } from "@/components/app-shell/org-nav-link";
 import { XIcon } from "@phosphor-icons/react";
 import { FormattedMessage, useIntl, type MessageDescriptor } from "react-intl";
 
@@ -167,7 +167,7 @@ export function UpdateAnnouncer({
       data-leaving={leaving || undefined}
       inert={leaving}
       className={cn(
-        "fixed end-4 top-[calc(var(--app-shell-header-height)+0.5rem)] z-notice w-[min(22rem,calc(100vw-2rem))] overflow-hidden rounded-2xl bg-popover text-popover-foreground shadow-floating ring-1 ring-border sm:end-6 lg:end-8",
+        "above-view-transitions fixed end-4 top-[calc(var(--app-shell-header-height)+0.5rem)] z-notice w-[min(22rem,calc(100vw-2rem))] overflow-hidden rounded-2xl bg-popover text-popover-foreground shadow-floating ring-1 ring-border sm:end-6 lg:end-8",
         // Enters from the top edge and leaves through it. Transitions, not keyframes, so a dismiss
         // during the entrance reverses from where the card is.
         "transition-[opacity,translate] duration-enter ease-out-quint starting:-translate-y-2 starting:opacity-0 motion-reduce:transition-opacity",
@@ -260,8 +260,8 @@ function AnnouncementCta({
   }
 
   return (
-    <Link className={className} href={href} onClick={onClick}>
+    <OrgNavLink className={className} href={href} onClick={onClick}>
       {label}
-    </Link>
+    </OrgNavLink>
   );
 }

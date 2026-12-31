@@ -61,8 +61,8 @@ export const qaProjectMessages = defineMessages({
     description: "Project QA zero findings",
   },
   segments: {
-    defaultMessage: "Segments scanned",
-    id: "0tbfPe4rk/",
+    defaultMessage: "Strings scanned",
+    id: "nZSEzNGZY8",
     description: "Project QA segment count label",
   },
   errors: {
@@ -81,13 +81,13 @@ export const qaProjectMessages = defineMessages({
     description: "Project QA last run label",
   },
   locale: {
-    defaultMessage: "Locale",
-    id: "nBr337kZJ1",
+    defaultMessage: "Language",
+    id: "IwHA+SltnY",
     description: "Project QA locale filter",
   },
   allLocales: {
-    defaultMessage: "All locales",
-    id: "adTqYP7Vjb",
+    defaultMessage: "All languages",
+    id: "f9/8SZeLVB",
     description: "Project QA all locales filter",
   },
   check: {
@@ -136,8 +136,8 @@ export const qaProjectMessages = defineMessages({
     description: "Project QA run success toast",
   },
   scanInProgress: {
-    defaultMessage: "Scan in progress. Findings appear when it finishes.",
-    id: "qg9c/jOJZY",
+    defaultMessage: "Scan in progress. Issues appear when it finishes.",
+    id: "jCABz+2p2V",
     description: "Project QA in-progress empty findings",
   },
   scheduleSaved: {
@@ -198,8 +198,8 @@ export const qaProjectMessages = defineMessages({
   },
   qualityScoreHelp: {
     defaultMessage:
-      "Score each scan out of 100 with MQM. Every finding is an error with a type and a severity, and costs points per source word: neutral 0, minor 1, major 5, critical 25. Reviewers can mark errors in a translation themselves and change a finding's type or severity; the score updates at once. A language passes when it reaches the threshold and has no critical error. Run QA steps in workflows pass or fail on this score.",
-    id: "TwmdWkBj1D",
+      "Score each scan out of 100 with MQM. Every issue is an error with a type and a severity, and costs points per source word: neutral 0, minor 1, major 5, critical 25. Reviewers can mark errors in a translation themselves and change an issue's type or severity; the score updates at once. A language passes when it reaches the threshold and has no critical error. Run QA steps in workflows pass or fail on this score.",
+    id: "AMx14xbxn4",
     description: "Project QA settings: help text for MQM quality scoring",
   },
   qualityDomainHelp: {

@@ -48,7 +48,7 @@ func TestListQueriesFiltersAndOrder(t *testing.T) {
 	key := f.createString(t, "locales/en.json", "cart.title", "Your cart", nil)
 	f.addQuery(t, f.project, "mine", 1, `assignee_user_id = reporter_user_id, translation_key_id = '`+key.ID+`', target_locale = 'fr', source_path = 'locales/en.json'`)
 	urgent := f.addQuery(t, f.project, "urgent", 2, `status = 'in_progress', issue_type = 'source_mistake', assignee_user_id = '`+colleague.UserID+`'`)
-	low := f.addQuery(t, f.project, "low", 3, `status = 'resolved', resolved_at = now()`)
+	low := f.addQuery(t, f.project, "low", 3, `status = 'resolved', resolved_at = now(), translation_key_id = '`+key.ID+`'`)
 	f.addQuery(t, f.project, "100% off", 4, `status = 'wont_fix', description = 'a_b'`)
 	f.addQuery(t, second, "elsewhere", 5, ``)
 	f.setPriority(t, urgent, "P0")
@@ -81,7 +81,8 @@ func TestListQueriesFiltersAndOrder(t *testing.T) {
 		"status":                 {queryFilters{Status: "resolved"}, []string{"low"}},
 		"type":                   {queryFilters{IssueType: "source_mistake"}, []string{"urgent"}},
 		"priority":               {queryFilters{Priority: "P2"}, []string{"low"}},
-		"language":               {queryFilters{Locale: "fr"}, []string{"mine"}},
+		"language":               {queryFilters{Locale: "fr"}, []string{"mine", "low"}}, // "low" is about its string in every language
+		"another language":       {queryFilters{Locale: "de"}, []string{"low"}},
 		"assigned to me":         {queryFilters{Assignee: "me"}, []string{"mine"}},
 		"assigned to a person":   {queryFilters{Assignee: colleague.UserID}, []string{"urgent"}},
 		"assigned to no one":     {queryFilters{Assignee: "unassigned"}, []string{"low", "100% off", "elsewhere"}},

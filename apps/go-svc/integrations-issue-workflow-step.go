@@ -126,8 +126,7 @@ func (api *pipesAPI) createWorkflowIssue(r *http.Request) (*trackerIssue, error)
 		return nil, err
 	}
 	issue, err := create(ctx, draft)
-	var unreachable *trackerUnreachableError
-	if errors.As(err, &unreachable) {
+	if _, ok := errors.AsType[*trackerUnreachableError](err); ok {
 		return nil, pipesFailure(http.StatusServiceUnavailable, "issue_outcome_unknown", "The answer did not arrive, so the issue may exist.")
 	}
 	if err != nil {

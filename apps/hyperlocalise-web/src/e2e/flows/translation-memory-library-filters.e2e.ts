@@ -24,7 +24,9 @@ import { memoryLibraryFiltersMessages as filterMessages } from "@/packages/memor
 import { memoryLibraryTotalsMessages as totalsMessages } from "@/packages/memories/browsing-memories/totalling-memories/memory-library-totals.messages";
 import { translationMemoriesPageViewMessages as pageMessages } from "@/packages/memories/browsing-memories/translation-memories-page-view.messages";
 import { groupedTableMessages } from "@/components/ui/grouped-table.messages";
-import { workspaceListHeaderMessages } from "@/components/workspace-list-header.messages";
+import { nothingFoundTitles } from "@/components/ui/nothing-found.messages";
+import { viewToolbarMessages } from "@/components/ui/view-toolbar.messages";
+import { listToolbarMessages } from "@/components/ui/list-toolbar.messages";
 import { db, schema } from "@/lib/database/client";
 
 import { organizationPath } from "../constants";
@@ -117,7 +119,7 @@ function library(page: Page) {
 
 function searchBox(page: Page) {
   return library(page).getByRole("searchbox", {
-    name: uiText(workspaceListHeaderMessages.search),
+    name: uiText(listToolbarMessages.search),
   });
 }
 
@@ -157,9 +159,13 @@ async function expectText(page: Page, text: string) {
 }
 
 function clearFilters(page: Page) {
-  return library(page)
-    .getByRole("button", { name: uiText(pageMessages.clearFilters), exact: true })
-    .click();
+  return (
+    library(page)
+      .getByRole("button", { name: uiText(viewToolbarMessages.clearFilters), exact: true })
+      // The one in the row of active filters clears the search too. An empty list has its own.
+      .first()
+      .click()
+  );
 }
 
 describe("the totals and filters of the translation memory library", () => {
@@ -222,7 +228,7 @@ describe("the totals and filters of the translation memory library", () => {
 
       // A draft in French does not exist, so the page says that nothing matches, and goes back.
       await searchBox(page).fill("fr-FR");
-      await expectText(page, uiText(pageMessages.noFilterMatches));
+      await expectText(page, uiText(nothingFoundTitles.memories, { query: "fr-FR" }));
       await clearFilters(page);
       await expectListed(page, all, [product.name, support.name, synced.name]);
       expect(await searchBox(page).inputValue()).toBe("");

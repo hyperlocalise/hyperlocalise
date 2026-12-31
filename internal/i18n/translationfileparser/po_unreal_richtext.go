@@ -282,7 +282,7 @@ func decodeUnrealRichTextLiteralHex(hex string) (string, bool) {
 		return "", false
 	}
 	out := make([]byte, len(hex)/2)
-	for i := 0; i < len(out); i++ {
+	for i := range out {
 		hi, ok := unhexUnrealRichTextNibble(hex[i*2])
 		if !ok {
 			return "", false

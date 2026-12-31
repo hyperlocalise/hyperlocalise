@@ -169,6 +169,45 @@ export const Entries: Story = {
   ),
 };
 
+/** A checkbox above others stands for all of them. It shows a line while only some are ticked. */
+export const CheckboxGroup: Story = {
+  render: function Checkboxes() {
+    const names = ["App", "Emails"];
+    const [chosen, setChosen] = useState<readonly string[]>(["App"]);
+    return (
+      <div className="max-w-lg">
+        <OptionRow label="Sheets">
+          <div className="flex w-full flex-col gap-1">
+            <OptionCheckbox
+              checked={chosen.length === names.length ? true : chosen.length > 0 && "indeterminate"}
+              onCheckedChange={(checked) => setChosen(checked ? names : [])}
+            >
+              All sheets
+            </OptionCheckbox>
+            {names.map((name) => (
+              <OptionCheckbox
+                key={name}
+                checked={chosen.includes(name)}
+                onCheckedChange={(checked) =>
+                  setChosen(checked ? [...chosen, name] : chosen.filter((other) => other !== name))
+                }
+              >
+                {name}
+              </OptionCheckbox>
+            ))}
+          </div>
+        </OptionRow>
+      </div>
+    );
+  },
+  play: async ({ canvas }) => {
+    const all = canvas.getByRole("checkbox", { name: "All sheets" });
+    await expect(all).toBePartiallyChecked();
+    await userEvent.click(all);
+    await expect(canvas.getByRole("checkbox", { name: "Emails" })).toBeChecked();
+  },
+};
+
 /** For a dialog that sets up many things. A section can have a value and buttons of its own. */
 export const Sections: Story = {
   render: () => (

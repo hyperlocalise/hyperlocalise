@@ -34,7 +34,6 @@ import {
 } from "../helpers/project-files";
 import {
   readTargetLocales,
-  saveLocalesButton,
   toggleTargetLocale,
   waitForLocalesSaved,
 } from "../helpers/project-locales";
@@ -100,7 +99,6 @@ describe("project languages", () => {
       };
 
       await toggleTargetLocale(page, project, "fr-FR");
-      await saveLocalesButton(page).click();
       const confirm = page.getByRole("alertdialog", {
         name: uiText(projectTargetLocaleRemovalDialogMessages.title, { count: 1 }),
       });
@@ -111,11 +109,10 @@ describe("project languages", () => {
         })
         .click({ timeout: UI_TIMEOUT_MS });
       await confirm.waitFor({ state: "hidden", timeout: UI_TIMEOUT_MS });
-      // The change still waits to be saved.
-      expect(await saveLocalesButton(page).isEnabled()).toBe(true);
+      // Nothing changed, on the page or in the project.
       expect(await readTargetLocales(projectId)).toEqual(["de-DE", "fr-FR"]);
 
-      await saveLocalesButton(page).click();
+      await toggleTargetLocale(page, project, "fr-FR");
       await confirm
         .getByRole("button", {
           name: uiText(projectTargetLocaleRemovalDialogMessages.confirm),
@@ -144,8 +141,7 @@ describe("project languages", () => {
       expect(await locales.filter({ hasText: "fr-FR" }).count()).toBe(0);
 
       await toggleTargetLocale(page, project, "fr-FR");
-      // Only removing a language asks first, so this click saves.
-      await saveLocalesButton(page).click();
+      // Only removing a language asks first, so this one is saved once the list closes.
       await vi.waitFor(async () => {
         expect(await readTargetLocales(projectId)).toEqual(["de-DE", "fr-FR"]);
       }, SAVED);

@@ -80,10 +80,10 @@ describe("the status panel of an agent's job", () => {
 
     expect(row("Hyperlocalise agent").textContent).toContain("Translating");
     expect(row("Job running").dataset.status).toBe("working");
-    expect(row("Next step").textContent).toContain("2 tasks");
-    expect(row("Locales").textContent).toContain("1 of 3");
+    expect(row("Next step").textContent).toContain("2 jobs");
+    expect(row("Languages").textContent).toContain("1 of 3");
     expect(
-      within(row("Locales")).getByRole("img", {
+      within(row("Languages")).getByRole("img", {
         name: "1 done, 0 failed, 1 in progress, 1 waiting",
       }),
     ).toBeTruthy();
@@ -100,11 +100,11 @@ describe("the status panel of an agent's job", () => {
     const { row } = renderPanel({ events: timedOutJobEvents, jobStatus: "failed" });
 
     expect(row("Job failed").dataset.status).toBe("failed");
-    expect(row("Locales").dataset.status).toBe("failed");
-    expect(within(row("Locales")).getByText("de-DE")).toBeTruthy();
+    expect(row("Languages").dataset.status).toBe("failed");
+    expect(within(row("Languages")).getByText("de-DE")).toBeTruthy();
     // The failed one comes first.
-    expect(row("Locales").textContent).toMatch(/de-DE.*fr-FR/);
-    expect(row("Locales").textContent).toMatch(/strings? left/);
+    expect(row("Languages").textContent).toMatch(/de-DE.*fr-FR/);
+    expect(row("Languages").textContent).toMatch(/strings? left/);
   });
 
   it("does not show an old run as the current one after a retry", () => {
@@ -119,22 +119,24 @@ describe("the status panel of an agent's job", () => {
     });
 
     expect(row("Hyperlocalise agent").textContent).toContain("Waiting to start");
-    expect(row("Locales").textContent).toContain("0 of 2");
+    expect(row("Languages").textContent).toContain("0 of 2");
     expect(screen.queryByText("Glossary")).toBeNull();
   });
 
   it("knows the locales before the first events load", () => {
     const { row } = renderPanel({ events: null });
-    expect(row("Locales").textContent).toContain("0 of 2");
+    expect(row("Languages").textContent).toContain("0 of 2");
   });
 
   it("keeps a long list of locales short until someone asks for the rest", async () => {
     const targetLocales = ["fr", "de", "ja", "ko", "it", "es", "pt"];
     const { row } = renderPanel({ events: null, targetLocales });
-    expect(within(row("Locales")).queryByText("es")).toBeNull();
+    expect(within(row("Languages")).queryByText("es")).toBeNull();
 
-    await userEvent.click(within(row("Locales")).getByRole("button", { name: "2 more locales" }));
-    expect(within(row("Locales")).getByText("pt")).toBeTruthy();
+    await userEvent.click(
+      within(row("Languages")).getByRole("button", { name: "2 more languages" }),
+    );
+    expect(within(row("Languages")).getByText("pt")).toBeTruthy();
   });
 
   it("changes the status from the status itself", async () => {

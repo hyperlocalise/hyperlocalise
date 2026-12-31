@@ -15,6 +15,10 @@ import { useState } from "react";
 import { expect, fn, screen, userEvent, waitFor } from "storybook/test";
 
 import { ViewToolbarStore } from "@/components/ui/view-toolbar-store";
+import {
+  contentEditorQueueSortValues,
+  type ContentEditorQueueSort,
+} from "@/packages/content-editor/filtering-strings/queue-filter";
 
 import { ContentEditorMoreMenu } from "./more-menu";
 import { ContentEditorStringsToolbar } from "./strings-toolbar";
@@ -26,13 +30,17 @@ type Args = {
   oneTask: boolean;
   isSearching: boolean;
   isImporting: boolean;
+  copyTranslationProgress?: { completed: number; total?: number };
   onFindReplace: () => void;
 };
 
 function Toolbar({ selecting, oneTask, isImporting, onFindReplace, ...toolbar }: Args) {
   const [store] = useState(() => new ViewToolbarStore());
   const [search, setSearch] = useState("");
+  const [wholeWord, setWholeWord] = useState(false);
+  const [regex, setRegex] = useState(false);
   const [selectionMode, setSelectionMode] = useState(selecting);
+  const [sort, setSort] = useState<ContentEditorQueueSort>("file_order");
   const [filesShown, setFilesShown] = useState(true);
   const [preference, setPreference] = useState<ContentEditorGroupingViewMode | null>(null);
   return (
@@ -40,6 +48,10 @@ function Toolbar({ selecting, oneTask, isImporting, onFindReplace, ...toolbar }:
       {...toolbar}
       search={search}
       onSearchChange={setSearch}
+      wholeWord={wholeWord}
+      onWholeWordChange={setWholeWord}
+      regex={regex}
+      onRegexChange={setRegex}
       selectionMode={selectionMode}
       onSelectionModeChange={setSelectionMode}
       visibleCount={48}
@@ -52,8 +64,9 @@ function Toolbar({ selecting, oneTask, isImporting, onFindReplace, ...toolbar }:
       viewMenu={
         <ContentEditorDisplayMenu
           toolbar={store}
-          availableQueueSorts={["file_order", "key_asc"]}
-          onQueueSortChange={fn()}
+          queueSort={sort}
+          availableQueueSorts={contentEditorQueueSortValues}
+          onQueueSortChange={setSort}
           grouping={{ view: preference ?? "individual", preference, changeView: setPreference }}
           filesPanelShown={filesShown}
           onFilesPanelShownChange={setFilesShown}
@@ -63,6 +76,8 @@ function Toolbar({ selecting, oneTask, isImporting, onFindReplace, ...toolbar }:
         <ContentEditorMoreMenu
           onFindReplace={onFindReplace}
           onExport={fn()}
+          onCopyTranslation={fn()}
+          isCopyingTranslation={Boolean(toolbar.copyTranslationProgress)}
           onImport={fn()}
           isImporting={isImporting}
           onShowActivity={fn()}
@@ -99,12 +114,52 @@ export const Default: Story = {
   },
 };
 
+/** Once there is something to search for, it can be a whole word. */
+export const WholeWords: Story = {
+  play: async ({ canvas }) => {
+    await userEvent.type(canvas.getByRole("searchbox"), "cat");
+    await userEvent.click(canvas.getByRole("button", { name: "Whole words only" }));
+    await expect(canvas.getByRole("button", { name: "Whole words only" })).toHaveAttribute(
+      "aria-pressed",
+      "true",
+    );
+  },
+};
+
+/** The search can be a regular expression, here one that finds "color" and "colour". */
+export const RegularExpression: Story = {
+  play: async ({ canvas }) => {
+    await userEvent.type(canvas.getByRole("searchbox"), "colou?r");
+    await userEvent.click(canvas.getByRole("button", { name: "Regular expression" }));
+    await expect(canvas.getByRole("button", { name: "Regular expression" })).toHaveAttribute(
+      "aria-pressed",
+      "true",
+    );
+    await expect(canvas.queryByRole("alert")).not.toBeInTheDocument();
+  },
+};
+
+/** An expression that can't be read says so while the search box is in use. */
+export const InvalidRegularExpression: Story = {
+  play: async ({ canvas }) => {
+    const search = canvas.getByRole("searchbox");
+    await userEvent.type(search, "(colour");
+    await userEvent.click(canvas.getByRole("button", { name: "Regular expression" }));
+    await userEvent.click(search);
+    await expect(canvas.getByRole("alert")).toBeVisible();
+    await expect(search).toHaveAttribute("aria-invalid", "true");
+  },
+};
+
 /** Sort, merging identical strings, and the files panel. */
 export const ViewOptions: Story = {
   play: async ({ canvas }) => {
     await userEvent.click(canvas.getByRole("button", { name: "View options" }));
     const files = await screen.findByText(/^Files panel/);
     await waitFor(() => expect(files).toBeVisible());
+    const ordering = screen.getByRole("combobox", { name: "Ordering" });
+    await userEvent.selectOptions(ordering, "Longest translation first");
+    await expect(ordering).toHaveValue("target_length_desc");
   },
 };
 
@@ -118,3 +173,8 @@ export const NewTask: Story = { args: { selecting: true } };
 export const StringsSelected: Story = { args: { selecting: true, selectedCount: 3 } };
 
 export const Importing: Story = { args: { isImporting: true, isSearching: true } };
+
+/** Reading a long file takes a moment, so the toolbar says how far it is. */
+export const CopyingTranslation: Story = {
+  args: { copyTranslationProgress: { completed: 300, total: 1240 } },
+};

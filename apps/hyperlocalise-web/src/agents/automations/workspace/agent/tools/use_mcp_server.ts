@@ -118,6 +118,7 @@ export function createUseMcpServerTool(session: WorkspaceOrchestratorSession) {
             agent_surface: "mcp_server",
             connection_id: connection.id,
           },
+          meter: { lineItemId: "ai.agent.tokens" },
           extractTokenUsage: extractGenerateResultTokenUsage,
           aiCreditModelId: model,
           run: () =>

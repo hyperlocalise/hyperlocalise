@@ -21,8 +21,8 @@ export const translationMemoriesPageViewMessages = defineMessages({
     description: "Translation memories page heading",
   },
   createMemory: {
-    defaultMessage: "Create memory",
-    id: "elDbGHn1Tb",
+    defaultMessage: "Create translation memory",
+    id: "xbQm33DNMy",
     description: "Button to open the create translation memory dialog",
   },
   importMemory: {
@@ -32,20 +32,20 @@ export const translationMemoriesPageViewMessages = defineMessages({
       "Button to create a translation memory by uploading a TMX, XLIFF, XLSX, or CSV file",
   },
   searchPlaceholder: {
-    defaultMessage: "Search by memory, language, or project...",
-    id: "eaIdGesZIS",
+    defaultMessage: "Search by name, language, or project...",
+    id: "S9urT+pLa8",
     description: "Placeholder for the translation memories search field",
   },
   nativeEmptyDescription: {
     defaultMessage:
-      "Hyperlocalise memories created here stay available to every project you attach.",
-    id: "pj3dDbWu7o",
+      "Translation memories you create here stay available to every project you attach.",
+    id: "QDJUYz7c+0",
     description: "Empty state description for workspace translation memories",
   },
-  sourceAll: {
-    defaultMessage: "All sources",
-    id: "WWNLOhw0a6",
-    description: "Source filter option for all translation memory sources",
+  sourceLabel: {
+    defaultMessage: "Source",
+    id: "qIC08sXsoR",
+    description: "Name of the filter for where translation memories come from",
   },
   sourceNative: {
     defaultMessage: "Workspace",
@@ -53,8 +53,8 @@ export const translationMemoriesPageViewMessages = defineMessages({
     description: "Source filter option for workspace-native translation memories",
   },
   sourceExternalTms: {
-    defaultMessage: "Provider",
-    id: "pT9uAzxhrd",
+    defaultMessage: "TMS",
+    id: "lF0AcMdvlI",
     description: "Source filter option for provider translation memories",
   },
   providerLabel: {
@@ -87,16 +87,6 @@ export const translationMemoriesPageViewMessages = defineMessages({
     id: "TKS/jcVkYV",
     description: "Sync filter option for translation memories with sync errors",
   },
-  clearFilters: {
-    defaultMessage: "Clear filters",
-    id: "pWWasO8LM0",
-    description: "Button to reset translation memory list filters",
-  },
-  noFilterMatches: {
-    defaultMessage: "No translation memories match your filters.",
-    id: "OG18YpAMTM",
-    description: "Shown above a clear-filters button when filters hide every translation memory",
-  },
   chooseTmsProjectTitle: {
     defaultMessage: "Choose a TMS project",
     id: "P1Kmf2k4/K",
@@ -120,8 +110,8 @@ export const translationMemoriesPageViewMessages = defineMessages({
   },
   emptyDescriptionCreate: {
     defaultMessage:
-      "Create a workspace memory, upload a TMX, XLIFF, XLSX, or CSV file, then assign it to the projects that should use it.",
-    id: "mqyHWf8x9m",
+      "Create a translation memory, upload a TMX, XLIFF, XLSX, or CSV file, then assign it to the projects that should use it.",
+    id: "634fP/rmeX",
     description: "Empty state description when the user can create translation memories",
   },
   emptyStepCreate: {
@@ -130,8 +120,9 @@ export const translationMemoriesPageViewMessages = defineMessages({
     description: "First translation memory onboarding step",
   },
   emptyStepCreateHint: {
-    defaultMessage: "Start with an empty memory or bring in a TMX, XLIFF, XLSX, or CSV export.",
-    id: "X8QPn33JB7",
+    defaultMessage:
+      "Start with an empty translation memory or bring in a TMX, XLIFF, XLSX, or CSV export.",
+    id: "wImZSue2oI",
     description: "How to create the first translation memory",
   },
   emptyStepAssign: {
@@ -150,8 +141,8 @@ export const translationMemoriesPageViewMessages = defineMessages({
     description: "Third translation memory onboarding step",
   },
   emptyStepMaintainHint: {
-    defaultMessage: "Search entries, filter by locale or status, and remove outdated matches.",
-    id: "tEm/CL8qqn",
+    defaultMessage: "Search entries, filter by language or status, and remove outdated matches.",
+    id: "bvZZMQ5nx2",
     description: "How to maintain a translation memory",
   },
   emptyDescriptionWithProvider: {
@@ -160,20 +151,14 @@ export const translationMemoriesPageViewMessages = defineMessages({
     id: "CkyeuxhCTF",
     description: "Empty state description when a TMS provider is connected but no memories exist",
   },
-  emptyDescriptionWithoutProvider: {
-    defaultMessage:
-      "Connect Crowdin, Phrase, Smartling, or Lokalise from Integrations to sync translation memories into this workspace.",
-    id: "w+rjynq1UP",
-    description: "Empty state description when no TMS provider is connected",
-  },
   importDialogTitle: {
-    defaultMessage: "Create a memory from a file",
-    id: "ZYNrL7KDKc",
+    defaultMessage: "Create a translation memory from a file",
+    id: "aAuaJq6WAs",
     description: "Title of the dialog that creates a translation memory by importing a file",
   },
   importDialogDescription: {
-    defaultMessage: "You check the entries before they are added to the new memory.",
-    id: "d76B/bVeBI",
+    defaultMessage: "You check the entries before they are added to the new TM.",
+    id: "pX+cxXAr/7",
     description: "Description of the dialog that creates a translation memory by importing a file",
   },
   importNote: {
@@ -197,8 +182,8 @@ export const translationMemoriesPageViewMessages = defineMessages({
     description: "Label for the translation memory name field",
   },
   namePlaceholder: {
-    defaultMessage: "Marketing launch memory",
-    id: "z5UyTwc582",
+    defaultMessage: "Marketing launch TM",
+    id: "xZRf7PronW",
     description: "Placeholder for the translation memory name field",
   },
   descriptionLabel: {
@@ -207,8 +192,8 @@ export const translationMemoriesPageViewMessages = defineMessages({
     description: "Label for the translation memory description field",
   },
   descriptionPlaceholder: {
-    defaultMessage: "When this memory should be used",
-    id: "FMJWoiFuqB",
+    defaultMessage: "When this translation memory should be used",
+    id: "KB3T6Rocka",
     description: "Placeholder for the translation memory description field",
   },
 });

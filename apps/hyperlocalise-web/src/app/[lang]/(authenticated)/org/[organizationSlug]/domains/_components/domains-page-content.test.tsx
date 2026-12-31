@@ -176,8 +176,12 @@ describe("domains page content", () => {
         },
       ],
     });
+    const user = userEvent.setup();
     renderPage();
-    expect(await screen.findByRole("button", { name: "Edit locales" })).toBeInTheDocument();
+    await user.click(
+      await screen.findByRole("button", { name: `Actions for ${domain.domainKey}` }),
+    );
+    expect(await screen.findByRole("menuitem", { name: "Edit languages" })).toBeInTheDocument();
   });
 
   it("opens the dialog on the locales of the chosen domain, and empty for a new one", async () => {
@@ -199,8 +203,11 @@ describe("domains page content", () => {
     });
     renderPage();
 
-    await user.click(await screen.findByRole("button", { name: "Edit locales" }));
-    const editing = await screen.findByRole("dialog", { name: "Edit locales" });
+    await user.click(
+      await screen.findByRole("button", { name: `Actions for ${domain.domainKey}` }),
+    );
+    await user.click(await screen.findByRole("menuitem", { name: "Edit languages" }));
+    const editing = await screen.findByRole("dialog", { name: "Edit languages" });
     expect(within(editing).getByRole("checkbox", { name: /France/ })).toBeChecked();
     await user.click(within(editing).getByRole("button", { name: "Cancel" }));
     await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument());

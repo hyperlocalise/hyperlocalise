@@ -109,9 +109,7 @@ describe("ContentEditorOfficeSegmentFieldsPane", () => {
     expect(onSaveDrafts).toHaveBeenCalledWith(["b"], {
       b: `Lisez les ${OPEN}conditions${CLOSE}`,
     });
-    expect(
-      await screen.findByRole("button", { name: "Save 0 drafts" }, SAVE_TIMEOUT),
-    ).toBeDisabled();
+    expect(await screen.findByRole("button", { name: "Save drafts" }, SAVE_TIMEOUT)).toBeDisabled();
   });
 
   it("takes the space typed after a word, and saves without one at the end", async () => {
@@ -145,7 +143,7 @@ describe("ContentEditorOfficeSegmentFieldsPane", () => {
 
     expect(screen.getByLabelText("B3")).not.toHaveAttribute("readonly");
     expect(screen.getByLabelText("B4")).toHaveAttribute("readonly");
-    expect(screen.getAllByText("Not in your task")).toHaveLength(1);
+    expect(screen.getAllByText("Not in your job")).toHaveLength(1);
   });
 
   it("reports fields that are still unsaved after a save", async () => {

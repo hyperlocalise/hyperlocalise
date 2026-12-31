@@ -12,33 +12,20 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
-import { PersonAvatar } from "@/components/ui/person-avatar";
-import { useDoneMark } from "@/components/ui/done-mark";
-import { doneMarkMessages } from "@/components/ui/done-mark.messages";
-import { DeleteDialog } from "@/components/ui/delete-dialog";
-import { FailureNotice } from "@/components/ui/failure-notice";
-import { useState, type ReactNode } from "react";
+import { type ReactNode } from "react";
 import { FormattedMessage, useIntl } from "react-intl";
-import { PencilSimpleIcon, TrashIcon } from "@phosphor-icons/react";
 
-import { MarkdownPreview } from "@/packages/documents/editing-markdown/markdown-content";
-import { MarkdownEditor } from "@/packages/documents/editing-markdown/markdown-editor";
-import { extractMentionIdsFromMarkdown } from "@/packages/documents/editing-markdown/mention-links";
-import { AgentAvatar } from "@/components/unicorn-icon/agent-avatar";
 import { Button } from "@/components/ui/button";
+import { CommentEvent, CommentList } from "@/components/ui/comment";
 import { Box } from "@/components/ui/layout/box";
-import { Column } from "@/components/ui/layout/column";
 import { Row } from "@/components/ui/layout/row";
-import { Rows } from "@/components/ui/layout/rows";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Text, TypographyP } from "@/components/ui/typography";
 import { assertNever } from "@/lib/primitives/assert-never/assert-never";
-import { cn } from "@/lib/primitives/cn";
 import { useRemovedRow } from "@/hooks/use-removed-row";
-import { RelativeTime } from "@/components/ui/relative-time";
 
-import { IssueAgentReplyStatus } from "./commenting/issue-agent-reply-status";
 import { IssueCommentComposer } from "./commenting/issue-comment-composer";
+import { IssueThread } from "./commenting/issue-thread";
 import { issueCommentMessages as messages } from "./issue-comment.messages";
 import {
   issuePriorityLabel,
@@ -48,9 +35,8 @@ import {
 import { IssueRelationshipKindIcon } from "./linking/issue-relationship-kind";
 import { IssueStatusIcon } from "@/packages/queries/tracking-queries/issue-status-icon";
 import type { IssueRelationshipPresentedKind } from "./issue-relationship";
-import type { IssueActivity, IssueComment, IssueFeedItem } from "./issue-feed";
+import type { IssueActivity, IssueFeedItem } from "./issue-feed";
 import type { IssueCommentActions } from "./issue-comment-actions";
-import { useAction } from "@/hooks/use-action";
 
 function isPresentedRelationshipKind(kind: string): kind is IssueRelationshipPresentedKind {
   return (
@@ -62,358 +48,11 @@ function isPresentedRelationshipKind(kind: string): kind is IssueRelationshipPre
   );
 }
 
-/** A picture and what stands beside it, set in under the comment it answers. */
-function IssueCommentRow({
-  testId,
-  depth,
-  children,
-}: {
-  testId: string;
-  depth: number;
-  children: ReactNode;
-}) {
-  return (
-    <div
-      className="flex items-start gap-2"
-      data-testid={testId}
-      style={{ marginInlineStart: Math.min(depth, 4) * 12 }}
-    >
-      {children}
-    </div>
-  );
-}
-
-function IssueCommentBody({
-  comment,
-  replyCount,
-  actions,
-  deletedMark,
-  onDeleted,
-}: {
-  comment: IssueComment;
-  /** Its own replies and theirs, which are deleted with it. */
-  replyCount: number;
-  actions: IssueCommentActions;
-  /** The `markAt()` of `useRemovedRow`: the comment is gone and stays for a moment to say so. */
-  deletedMark: ReactNode;
-  onDeleted: (comment: IssueComment) => void;
-}) {
-  const intl = useIntl();
-  const [isSaving, setIsSaving] = useState(false);
-  const [deleteError, setDeleteError] = useState<Error | null>(null);
-  const deleteComment = useAction({
-    onStart: () => setDeleteError(null),
-    run: () =>
-      actions.onDelete(comment.id, () => {
-        setIsDeleteOpen(false);
-        onDeleted(comment);
-      }),
-    onFail: (_, error) => setDeleteError(error as Error),
-  });
-  const saved = useDoneMark();
-  const [isEditing, setIsEditing] = useState(false);
-  const [draft, setDraft] = useState(comment.body);
-  const [isDeleteOpen, setIsDeleteOpen] = useState(false);
-  const authorName = comment.author?.displayName ?? intl.formatMessage(messages.unknownAuthor);
-
-  const saveEdit = async () => {
-    const trimmed = draft.trim();
-    if (!trimmed) {
-      return;
-    }
-    const mentions = extractMentionIdsFromMarkdown(trimmed);
-    setIsSaving(true);
-    try {
-      await actions.onEdit({
-        commentId: comment.id,
-        body: trimmed,
-        mentionedUserIds: mentions.mentionedUserIds,
-        mentionedIssueIds: mentions.mentionedIssueIds,
-      });
-    } finally {
-      setIsSaving(false);
-    }
-    setIsEditing(false);
-    saved.show(intl.formatMessage(doneMarkMessages.saved));
-  };
-
-  return (
-    <IssueCommentRow testId="issue-comment" depth={comment.depth}>
-      {comment.author?.kind === "agent" ? (
-        <AgentAvatar />
-      ) : (
-        <PersonAvatar
-          userId={comment.author?.userId}
-          name={authorName}
-          avatarUrl={comment.author?.avatarUrl}
-        />
-      )}
-      <Column alignY="start">
-        <Row spacing="1u" spacingY="0.25u" alignY="center" wrap="wrap" constrainChildren={false}>
-          <Text tagName="span" size="small" weight="medium" tone="content">
-            {authorName}
-          </Text>
-          <Text tagName="span" size="xsmall" tone="subtle">
-            <RelativeTime value={comment.createdAt} />
-          </Text>
-          {deletedMark ?? saved.markAt()}
-        </Row>
-
-        {isEditing ? (
-          <Box display="grid" spacing="1u" paddingTop="0.5u">
-            <MarkdownEditor
-              value={draft}
-              onChange={setDraft}
-              variant="compact"
-              mentions={{ search: actions.searchMentions, onOpen: actions.onOpenMention }}
-              images={actions.images}
-              placeholder={intl.formatMessage(messages.editPlaceholder)}
-              disabled={isSaving}
-            />
-            <Row spacing="1u" width="auto">
-              <Button
-                type="button"
-                size="sm"
-                onClick={() => void saveEdit()}
-                disabled={isSaving || !draft.trim()}
-              >
-                <FormattedMessage {...messages.save} />
-              </Button>
-              <Button
-                type="button"
-                size="sm"
-                variant="ghost"
-                onClick={() => {
-                  setDraft(comment.body);
-                  setIsEditing(false);
-                }}
-                disabled={isSaving}
-              >
-                <FormattedMessage {...messages.cancel} />
-              </Button>
-            </Row>
-          </Box>
-        ) : (
-          <MarkdownPreview
-            value={comment.body}
-            variant="minimal"
-            className="mt-0.5 text-sm"
-            onOpenMention={actions.onOpenMention}
-          />
-        )}
-
-        {!isEditing && !deletedMark && (comment.canEdit || comment.canDelete) ? (
-          <Box display="flex" alignY="center" spacing="0.25u" paddingTop="0.5u">
-            {comment.canEdit ? (
-              <Button
-                type="button"
-                variant="quiet"
-                size="icon-compact"
-
-                aria-label={intl.formatMessage(messages.edit)}
-                onClick={() => {
-                  setDraft(comment.body);
-                  setIsEditing(true);
-                }}
-              >
-                <PencilSimpleIcon className="size-3.5" />
-              </Button>
-            ) : null}
-            {comment.canDelete ? (
-              <Button
-                type="button"
-                variant="ghost"
-                size="icon-compact"
-                tone="critical-on-hover"
-                aria-label={intl.formatMessage(messages.delete)}
-                disabled={deleteComment.isPending}
-                onClick={() => setIsDeleteOpen(true)}
-              >
-                <TrashIcon className="size-3.5" />
-              </Button>
-            ) : null}
-          </Box>
-        ) : null}
-      </Column>
-
-      <DeleteDialog
-        open={isDeleteOpen}
-        onOpenChange={(open) => {
-          setIsDeleteOpen(open);
-          if (!open) setDeleteError(null);
-        }}
-        title={
-          <FormattedMessage {...messages.deleteConfirmTitle} values={{ author: authorName }} />
-        }
-        description={
-          <FormattedMessage {...messages.deleteConfirmDescription} values={{ count: replyCount }} />
-        }
-        confirmLabel={<FormattedMessage {...messages.deleteConfirmAction} />}
-        pending={deleteComment.isPending}
-        failure={
-          deleteError ? (
-            <FailureNotice
-              title={intl.formatMessage(messages.deleteFailed)}
-              reason={deleteError.message}
-            />
-          ) : null
-        }
-        onConfirm={() => deleteComment.start(undefined)}
-      />
-    </IssueCommentRow>
-  );
-}
-
-/**
- * The thread in reading order, with the state of each unfinished agent reply where the reply will
- * be: after everything already said under the comment that asked.
- */
-function threadRows(root: IssueComment, replies: readonly IssueComment[]) {
-  const comments = [root, ...replies];
-  const rows: { comment: IssueComment; part: "comment" | "agentReply" }[] = [];
-  comments.forEach((comment, index) => {
-    rows.push({ comment, part: "comment" });
-    const next = comments[index + 1];
-    // Innermost first, so a reply to a reply closes before the comment around it.
-    for (const asking of comments.slice(0, index + 1).toReversed()) {
-      const ends =
-        isWithin(comment, asking) && !(next && isWithin(next, asking)) && asking.agentReply;
-      if (ends && ends.status !== "done") rows.push({ comment: asking, part: "agentReply" });
-    }
-  });
-  return rows;
-}
-
-const commentKey = (comment: IssueComment) => comment.id;
-
-function isWithin(comment: IssueComment, ancestor: IssueComment) {
-  return comment.id === ancestor.id || comment.path.startsWith(`${ancestor.path}.`);
-}
-
-function IssueCommentThreadCard({
-  root,
-  replies,
-  issueId,
-  actions,
-  deletedMark,
-  onDeleted,
-}: {
-  root: IssueComment;
-  replies: IssueComment[];
-  issueId: string;
-  actions: IssueCommentActions;
-  /** For the first comment, which `IssueCommentThread` keeps for a moment once it is deleted. */
-  deletedMark: ReactNode;
-  onDeleted: (root: IssueComment) => void;
-}) {
-  const intl = useIntl();
-  const shownReplies = useRemovedRow(replies, commentKey);
-  return (
-    <Box
-      tagName="article"
-      overflow="hidden"
-      borderRadius="medium"
-      border="standard"
-      background="surface"
-      shadow="resting"
-    >
-      <Box display="grid" spacing="1u" padding="1.5u">
-        {threadRows(root, shownReplies.rows).map(({ comment, part }) =>
-          part === "agentReply" ? (
-            <IssueCommentRow
-              key={`agent:${comment.id}`}
-              testId="issue-agent-reply-status"
-              depth={comment.depth + 1}
-            >
-              <IssueAgentReplyStatus
-                comment={comment}
-                onAskAgentAgain={actions.onAskAgentAgain}
-                repositorySettingsLink={actions.repositorySettingsLink}
-              />
-            </IssueCommentRow>
-          ) : (
-            <IssueCommentBody
-              key={comment.id}
-              comment={comment}
-              replyCount={
-                replies.filter((reply) => reply.id !== comment.id && isWithin(reply, comment))
-                  .length
-              }
-              actions={actions}
-              deletedMark={comment.id === root.id ? deletedMark : shownReplies.markAt(comment.id)}
-              onDeleted={(deleted) =>
-                deleted.id === root.id
-                  ? onDeleted(deleted)
-                  : shownReplies.remove(deleted, intl.formatMessage(messages.deleted))
-              }
-            />
-          ),
-        )}
-      </Box>
-      <Box border="top" paddingX="1.5u" paddingY="1u">
-        <IssueCommentComposer
-          actions={actions}
-          issueId={issueId}
-          parentId={root.id}
-          variant="inline"
-        />
-      </Box>
-    </Box>
-  );
-}
-
 function activityName(name: string) {
   return (
     <Text tagName="span" weight="medium" tone="content" size="inherit">
       {name}
     </Text>
-  );
-}
-
-function IssueFeedActivityRow({
-  actorName,
-  actorId,
-  actorAvatar,
-  createdAt,
-  connectAbove = false,
-  connectBelow = false,
-  icon,
-  children,
-}: {
-  actorName: string;
-  actorId: string | null;
-  actorAvatar: string | null;
-  createdAt: string;
-  connectAbove?: boolean;
-  connectBelow?: boolean;
-  /** Event-type glyph shown instead of the actor avatar (relationship/status events). */
-  icon?: ReactNode;
-  children: ReactNode;
-}) {
-  return (
-    <Box position="relative" display="flex" alignY="center" spacing="1.5u" paddingY="1u">
-      <div
-        aria-hidden
-        className={cn(
-          "pointer-events-none absolute start-[7px] w-px bg-border",
-          connectAbove ? "top-0" : "top-1",
-          connectBelow ? "bottom-0" : "bottom-1",
-        )}
-      />
-      <span
-        aria-hidden
-        className="relative z-10 flex size-4 shrink-0 items-center justify-center rounded-full bg-background ring-2 ring-background"
-      >
-        {icon ?? (
-          <PersonAvatar userId={actorId} name={actorName} avatarUrl={actorAvatar} size="2xs" />
-        )}
-      </span>
-      <Text minWidth="0" flexSize="grow" lineClamp={1} size="xsmall" tone="subtle">
-        {children}
-        {" · "}
-        <RelativeTime value={createdAt} />
-      </Text>
-    </Box>
   );
 }
 
@@ -509,18 +148,9 @@ function relationshipRemovedCopy(
   }
 }
 
-function IssueActivityRow({
-  activity,
-  connectAbove = false,
-  connectBelow = false,
-}: {
-  activity: IssueActivity;
-  connectAbove?: boolean;
-  connectBelow?: boolean;
-}) {
+function IssueActivityRow({ activity }: { activity: IssueActivity }) {
   const intl = useIntl();
   const actorName = activity.actor?.displayName ?? intl.formatMessage(messages.unknownActor);
-  const actorAvatar = activity.actor?.avatarUrl ?? null;
   const actor = activityName(actorName);
 
   let copy: ReactNode;
@@ -612,17 +242,17 @@ function IssueActivityRow({
   }
 
   return (
-    <IssueFeedActivityRow
-      actorName={actorName}
-      actorId={activity.actor?.userId ?? null}
-      actorAvatar={actorAvatar}
-      createdAt={activity.createdAt}
-      connectAbove={connectAbove}
-      connectBelow={connectBelow}
+    <CommentEvent
+      author={{
+        userId: activity.actor?.userId,
+        name: actorName,
+        avatarUrl: activity.actor?.avatarUrl,
+      }}
       icon={icon}
+      at={activity.createdAt}
     >
       {copy}
-    </IssueFeedActivityRow>
+    </CommentEvent>
   );
 }
 
@@ -659,7 +289,7 @@ export function IssueCommentThread({
 
   return (
     <Box paddingTop="1u">
-      <Box tagName="section" display="grid" spacing="1.5u" border="top" paddingTop="2u">
+      <Box tagName="section" display="grid" spacing="2u" border="top" paddingTop="2u">
         <TypographyP size="small" weight="medium" tone="content">
           <FormattedMessage {...messages.sectionTitle} />
         </TypographyP>
@@ -684,25 +314,13 @@ export function IssueCommentThread({
         ) : null}
 
         {shownItems.rows.length > 0 ? (
-          <Rows spacing="1u">
-            {shownItems.rows.map((item, index) => {
-              if (item.kind === "activity") {
-                const connectAbove = shownItems.rows[index - 1]?.kind === "activity";
-                const connectBelow = shownItems.rows[index + 1]?.kind === "activity";
-                return (
-                  <div key={`activity:${item.activity.id}`} className={cn(connectBelow && "-mb-2")}>
-                    <IssueActivityRow
-                      activity={item.activity}
-                      connectAbove={connectAbove}
-                      connectBelow={connectBelow}
-                    />
-                  </div>
-                );
-              }
-
-              return (
-                <IssueCommentThreadCard
-                  key={`comment:${item.root.id}`}
+          <CommentList separator="space">
+            {shownItems.rows.map((item) =>
+              item.kind === "activity" ? (
+                <IssueActivityRow key={feedItemKey(item)} activity={item.activity} />
+              ) : (
+                <IssueThread
+                  key={feedItemKey(item)}
                   root={item.root}
                   replies={item.replies}
                   issueId={issueId}
@@ -710,9 +328,9 @@ export function IssueCommentThread({
                   deletedMark={shownItems.markAt(feedItemKey(item))}
                   onDeleted={() => shownItems.remove(item, intl.formatMessage(messages.deleted))}
                 />
-              );
-            })}
-          </Rows>
+              ),
+            )}
+          </CommentList>
         ) : null}
 
         {hasMore ? (

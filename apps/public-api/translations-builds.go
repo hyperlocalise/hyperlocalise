@@ -27,11 +27,12 @@ const (
 var translationBuildDownloadHeaders = []string{"Content-Type", "Content-Disposition", "Content-Length"}
 
 func projectPlatformPath(template, projectID string, rest ...string) string {
-	path := fmtProjectPath(template, projectID)
+	var path strings.Builder
+	path.WriteString(fmtProjectPath(template, projectID))
 	for _, part := range rest {
-		path += "/" + url.PathEscape(part)
+		path.WriteString("/" + url.PathEscape(part))
 	}
-	return path
+	return path.String()
 }
 
 func fmtProjectPath(template, projectID string) string {

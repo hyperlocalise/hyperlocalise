@@ -16,6 +16,7 @@ import { hasCapability, isWorkspaceOperatorRole } from "@/api/auth/policy";
 import { isInVendorTeam } from "@/api/auth/vendor-access";
 import { AppShellClient } from "@/components/app-shell/app-shell-client";
 import { ConnectionProvider } from "@/components/app-shell/connection/connection-provider";
+import { FollowedUploadsProvider } from "./uploads/followed-uploads";
 import { SyncedLists } from "@/components/app-shell/synced-lists";
 import { VendorShellClient } from "@/components/app-shell/vendor-shell-client";
 import {
@@ -65,7 +66,9 @@ export async function AppShell({
       sessionUserId={auth.sessionUser.id}
       organizationId={auth.activeOrganization.localOrganizationId}
     >
-      <ConnectionProvider>{shell}</ConnectionProvider>
+      <ConnectionProvider>
+        <FollowedUploadsProvider>{shell}</FollowedUploadsProvider>
+      </ConnectionProvider>
     </HarmoniaProvider>
   );
 
@@ -96,19 +99,17 @@ export async function AppShell({
     );
   }
 
-  const workspaceFeatureFlagsPromise = evaluateWorkspaceFeatureFlags(auth);
-  const tmsUserConnectCtaPromise: Promise<TmsUserConnectCta> = hasCapability(
-    auth.membership.role,
-    "jobs:read",
-  )
-    ? getTmsUserConnectCtaState({
-        organizationId: auth.activeOrganization.localOrganizationId,
-        userId: auth.user.localUserId,
-      })
-    : Promise.resolve({ showConnectCta: false });
+  const workspaceFeatureFlags = await evaluateWorkspaceFeatureFlags(auth);
+  const tmsUserConnectCtaPromise: Promise<TmsUserConnectCta> =
+    workspaceFeatureFlags.externalTms && hasCapability(auth.membership.role, "jobs:read")
+      ? getTmsUserConnectCtaState({
+          organizationId: auth.activeOrganization.localOrganizationId,
+          userId: auth.user.localUserId,
+        })
+      : Promise.resolve({ showConnectCta: false });
   const providerConnectionPromise = (async (): Promise<ActiveTmsProviderConnection | null> => {
     // The same check as GET /tms-provider/connection: members read the provider's projects too.
-    if (hasCapability(auth.membership.role, "projects:read")) {
+    if (workspaceFeatureFlags.externalTms && hasCapability(auth.membership.role, "projects:read")) {
       try {
         return await getTmsProviderConnection(auth.activeOrganization.localOrganizationId);
       } catch (error) {
@@ -123,19 +124,13 @@ export async function AppShell({
   const queryAgentRepliesPromise = hasCapability(auth.membership.role, "ai_actions:run")
     ? getWorkspaceFeatureFlagEnabled(workspaceQueryAgentRepliesFlag, auth)
     : Promise.resolve(false);
-  const [
-    workspaceFeatureFlags,
-    tmsUserConnectCta,
-    initialTmsProviderConnection,
-    harmoniaReads,
-    queryAgentReplies,
-  ] = await Promise.all([
-    workspaceFeatureFlagsPromise,
-    tmsUserConnectCtaPromise,
-    providerConnectionPromise,
-    harmoniaReadsPromise,
-    queryAgentRepliesPromise,
-  ]);
+  const [tmsUserConnectCta, initialTmsProviderConnection, harmoniaReads, queryAgentReplies] =
+    await Promise.all([
+      tmsUserConnectCtaPromise,
+      providerConnectionPromise,
+      harmoniaReadsPromise,
+      queryAgentRepliesPromise,
+    ]);
 
   return withHarmonia(
     <AppShellClient
@@ -150,6 +145,7 @@ export async function AppShell({
       canWriteProjects={hasCapability(auth.membership.role, "projects:write")}
       canManageGuidelines={hasCapability(auth.membership.role, "workspace:update")}
       capabilities={auth.capabilities}
+      role={auth.membership.role}
       canAskAgentInQueries={
         queryAgentReplies && workspaceFeatureFlags.aiFeatures && !workspaceFeatureFlags.aiDisabled
       }

@@ -15,7 +15,7 @@ import { makeAutoObservable } from "mobx";
 import type { GlossaryProject, GlossaryProjectChanges } from "../glossary-project";
 
 export type AssignableProject = { id: string; name: string };
-export type GlossaryInOrder = { glossaryId: string; name: string };
+export type GlossaryInOrder = GlossaryProject["glossaries"][number];
 
 export type ProjectDraft = {
   projectId: string;
@@ -55,7 +55,7 @@ export class GlossaryProjectsDialogStore {
       projectName: project.projectName,
       isNew: false,
       targetLocales: project.targetLocales,
-      order: project.glossaries.map(({ glossaryId, name }) => ({ glossaryId, name })),
+      order: project.glossaries.map(({ glossaryId, name, icon }) => ({ glossaryId, name, icon })),
     }));
     this.saved = new Map(this.projects.map((project) => [project.projectId, project]));
     makeAutoObservable<this, "saved">(this, { saved: false }, { autoBind: true });
@@ -128,14 +128,5 @@ export class GlossaryProjectsDialogStore {
     this.projects = this.projects.map((project) =>
       project.projectId === projectId ? { ...project, order } : project,
     );
-  }
-
-  move(projectId: string, glossaryId: string, offset: -1 | 1) {
-    const order = this.projects.find((project) => project.projectId === projectId)?.order;
-    const from = order?.findIndex((glossary) => glossary.glossaryId === glossaryId) ?? -1;
-    if (!order || from < 0 || from + offset < 0 || from + offset >= order.length) return;
-    const next = [...order];
-    [next[from], next[from + offset]] = [next[from + offset]!, next[from]!];
-    this.setOrder(projectId, next);
   }
 }

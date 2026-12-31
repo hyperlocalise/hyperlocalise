@@ -10,6 +10,7 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import type { ProjectIcon } from "@/packages/projects/choosing-project-icons/project-icon";
 import type { ReactElement, ReactNode } from "react";
 
 /** One glossary in the list. */
@@ -18,6 +19,8 @@ export type GlossaryListRow = {
   /** Null for a glossary that can't be opened here. */
   detailId: string | null;
   name: string;
+  /** The icon people picked. Null while it keeps the automatic one of its id. */
+  icon: ProjectIcon | null;
   description: string;
   source: "native" | "external_tms";
   externalProviderKind: string | null;
@@ -70,8 +73,6 @@ export type GlossaryListLinks = {
   glossary: (props: { glossaryId: string; children: ReactNode }) => ReactNode;
   /** An empty link to a project, which the list fills. */
   project: (projectId: string) => ReactElement;
-  /** An empty link to the page where people connect a TMS. */
-  integrations: ReactElement;
 };
 
 /** How loading one of the lists goes. */

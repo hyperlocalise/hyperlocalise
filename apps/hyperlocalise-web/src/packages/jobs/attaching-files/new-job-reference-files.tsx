@@ -16,6 +16,7 @@ import { PaperclipIcon } from "@phosphor-icons/react";
 import { FormattedMessage } from "react-intl";
 
 import { FilePickerButton, FileRow } from "@/components/ui/file-drop-area";
+import type { FileProgress } from "@/components/ui/file-progress";
 import { Box } from "@/components/ui/layout/box";
 import { Rows } from "@/components/ui/layout/rows";
 
@@ -24,14 +25,29 @@ import { Text } from "@/components/ui/typography";
 import { JOB_REFERENCE_FILE_MAX_BYTES, JOB_REFERENCE_FILES_MAX } from "./job-reference-file-limits";
 import { jobReferenceFilesMessages as messages } from "./job-reference-files.messages";
 
+/** Once the upload has ended, only a file that failed still says so. The rest are sent again. */
+function fileProgress(
+  sending: ReadonlyMap<File, FileProgress> | undefined,
+  file: File,
+  busy: boolean,
+): FileProgress {
+  const progress = sending?.get(file);
+  if (progress?.state === "failed") return progress;
+  if (!busy || !sending?.size) return { state: "picked" };
+  return progress ?? { state: "waiting" };
+}
+
 /** The files that every new job gets for people to read. They upload when the jobs are made. */
 export function NewJobReferenceFiles({
   files,
   onFilesChange,
+  sending,
   disabled,
 }: {
   files: File[];
   onFilesChange: (files: File[]) => void;
+  /** How far each file is, once they upload. */
+  sending?: ReadonlyMap<File, FileProgress>;
   disabled: boolean;
 }) {
   const room = JOB_REFERENCE_FILES_MAX - files.length;
@@ -51,6 +67,7 @@ export function NewJobReferenceFiles({
             <FileRow
               key={`${index}:${file.name}`}
               file={file}
+              progress={fileProgress(sending, file, disabled)}
               disabled={disabled}
               onRemove={() => onFilesChange(files.filter((_, other) => other !== index))}
             />

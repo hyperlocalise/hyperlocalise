@@ -127,6 +127,11 @@
               "id": "guide.check.assistant",
               "title": "An AI assistant checks copy against it",
               "who": "Anyone"
+            },
+            {
+              "id": "guide.check.why",
+              "title": "Ask why a guideline finding was flagged, and read the passage",
+              "who": "Reviewer"
             }
           ]
         }

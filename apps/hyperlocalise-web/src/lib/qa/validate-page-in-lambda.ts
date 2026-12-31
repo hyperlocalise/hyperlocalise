@@ -156,11 +156,13 @@ export async function validateQaPageInLambda(input: {
   logContext: { organizationId: string; projectId: string; runId: string; page?: number };
 }): Promise<QaSegmentResult[]> {
   const startedAt = Date.now();
-  // The scan's estimate phase runs `quality_estimate`, and go-svc `custom_check`; the Lambda has
-  // neither.
+  // The scan's estimate phase runs `quality_estimate` and `grammar`, go-svc `custom_check`, and the
+  // scan itself `unedited_match`; the Lambda has none of them.
   const {
     quality_estimate: _qualityEstimate,
     custom_check: _customCheck,
+    grammar: _grammar,
+    unedited_match: _uneditedMatch,
     ...checks
   } = input.policy;
   const checkLevels = Object.fromEntries(

@@ -16,7 +16,7 @@ import { createDefaultConfig } from "../catalog/node-catalog";
 import type { VisualNodeConfig, VisualWorkflowDefinition } from "../schema/types";
 import { runVisualWorkflowInterpreter } from "./interpreter";
 
-/** A Job changed trigger followed by an Assign task step, run with the given outputs. */
+/** A Job changed trigger followed by an Assign job step, run with the given outputs. */
 function run(outputs: { trigger: Record<string, unknown>; task: Record<string, unknown> }) {
   const definition: VisualWorkflowDefinition = {
     schemaVersion: 2,
@@ -88,7 +88,7 @@ describe("optional step outputs", () => {
     expect(result.ok ? {} : { node: result.failedNodeId, code: result.error.code }).toEqual({});
   });
 
-  it("accepts an Assign task step with no due date", async () => {
+  it("accepts an Assign job step with no due date", async () => {
     const result = await run({
       trigger: { ...jobChanged, projectId: "project_zh", assigneeType: "user" },
       task: { ...task, dueAt: null },

@@ -12,7 +12,7 @@
  */
 import type { Meta, StoryObj } from "@storybook/nextjs-vite";
 import { http, HttpResponse } from "msw";
-import { expect, fn, screen } from "storybook/test";
+import { expect, fn, screen, waitFor } from "storybook/test";
 
 import { createJobDialogMswHandlers } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/jobs/_components/create-job-dialog-msw-handlers";
 
@@ -63,10 +63,11 @@ type Story = StoryObj<typeof meta>;
 
 export const NewTask: Story = {
   play: async ({ userEvent }) => {
-    const create = await screen.findByRole("button", { name: "Create task" });
-    await expect(create).toBeDisabled();
+    const create = await screen.findByRole("button", { name: "Create job" });
+    await userEvent.click(create);
+    await waitFor(() => expect(screen.getByText("Enter a title.")).toBeVisible());
     await userEvent.type(screen.getByLabelText("Title"), "Review checkout");
-    await expect(create).toBeEnabled();
+    await expect(screen.queryByText("Enter a title.")).not.toBeInTheDocument();
     await expect(screen.getByText("24 strings. Hidden ones are left out.")).toBeInTheDocument();
   },
 };
@@ -76,7 +77,7 @@ export const AiTranslation: Story = {
   play: async ({ userEvent }) => {
     await userEvent.click(await screen.findByRole("radio", { name: "AI translation" }));
     await expect(
-      await screen.findByRole("button", { name: "Target locales: German (Germany)" }),
+      await screen.findByRole("button", { name: "Target languages: German (Germany)" }),
     ).toBeInTheDocument();
     await expect(
       await screen.findByRole("combobox", { name: /Model for this job/ }),
@@ -86,9 +87,9 @@ export const AiTranslation: Story = {
 
 export const OpenTask: Story = {
   play: async ({ userEvent }) => {
-    await userEvent.click(await screen.findByRole("radio", { name: "Open task" }));
-    await userEvent.click(await screen.findByRole("button", { name: "Task: Choose a task" }));
+    await userEvent.click(await screen.findByRole("radio", { name: "Open job" }));
+    await userEvent.click(await screen.findByRole("button", { name: "Job: Choose a job" }));
     await userEvent.click(await screen.findByRole("option", { name: /Release 12/ }));
-    await expect(screen.getByRole("button", { name: "Add to task" })).toBeEnabled();
+    await expect(screen.getByRole("button", { name: "Add to job" })).toBeEnabled();
   },
 };

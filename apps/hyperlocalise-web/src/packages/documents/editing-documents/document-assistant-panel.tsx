@@ -13,6 +13,7 @@
  * Version 2.0 or later.
  */
 import { List } from "@/components/ui/list";
+import { LoadingRows } from "@/components/ui/loading-shapes";
 import { MatchScore } from "@/components/ui/match-score";
 import { ArrowClockwiseIcon, ProhibitIcon, WarningIcon, XIcon } from "@phosphor-icons/react";
 import { UnicornIcon } from "@/components/unicorn-icon/unicorn-icon";
@@ -26,7 +27,6 @@ import { Row } from "@/components/ui/layout/row";
 import { Column } from "@/components/ui/layout/column";
 import { Box } from "@/components/ui/layout/box";
 import { Text, Title } from "@/components/ui/typography";
-import { Spinner } from "@/components/ui/spinner";
 import { SearchField } from "@/components/ui/search-field";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { cn } from "@/lib/primitives/cn";
@@ -85,7 +85,7 @@ function Section({
 function SectionStatus({ state, empty }: { state: Loadable<unknown>; empty?: boolean }) {
   const intl = useIntl();
   if (state.status === "loading") {
-    return <Spinner tone="subtle" />;
+    return <LoadingRows rows={3} flush />;
   }
   if (state.status === "error") {
     return (

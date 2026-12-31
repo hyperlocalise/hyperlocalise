@@ -124,8 +124,8 @@ export const WorstCase: Story = {
     await waitFor(() =>
       expect(download.getBoundingClientRect().bottom).toBeLessThanOrEqual(window.innerHeight),
     );
-    await userEvent.click(screen.getByRole("button", { name: /^Target locale:/ }));
-    await userEvent.click(await screen.findByRole("option", { name: /^All 45 target locales/ }));
+    await userEvent.click(screen.getByRole("button", { name: /^Target language:/ }));
+    await userEvent.click(await screen.findByRole("option", { name: /^All 45 target languages/ }));
     await userEvent.click(screen.getByRole("button", { name: /^Source files:/ }));
     // Typing finds a file by its end, and the numbers follow what is chosen.
     await userEvent.keyboard("module-200");
@@ -140,10 +140,10 @@ export const NoLanguages: Story = { args: { targetLocales: [] } };
 /** Changed source text for testing layouts, in one of four pseudo-locales. */
 export const PseudoTranslation: Story = {
   play: async ({ args, userEvent }) => {
-    await userEvent.click(await screen.findByRole("button", { name: /^Target locale:/ }));
+    await userEvent.click(await screen.findByRole("button", { name: /^Target language:/ }));
     await userEvent.click(await screen.findByRole("option", { name: /^en-XC/ }));
     await expect(
-      screen.getByRole("button", { name: "Target locale: Pseudo-translation (en-XC)" }),
+      screen.getByRole("button", { name: "Target language: Pseudo-translation (en-XC)" }),
     ).toBeInTheDocument();
     await userEvent.click(screen.getByRole("button", { name: "Download" }));
     await expect(args.onDownload).toHaveBeenCalledWith(

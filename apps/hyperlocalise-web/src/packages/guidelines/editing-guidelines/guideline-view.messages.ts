@@ -15,19 +15,14 @@
 import { defineMessages } from "react-intl";
 
 export const guidelineViewMessages = defineMessages({
-  backToGuideline: {
-    defaultMessage: "Back to Guideline",
-    id: "APcdnMv7h1",
-    description: "Link back to the Guideline page",
-  },
   loadFailed: {
     defaultMessage: "Couldn't load this guideline document.",
     id: "6d60a2Dz4m",
     description: "Error when a guideline document fails to load",
   },
   allLocales: {
-    defaultMessage: "All locales",
-    id: "vnzJD4KSDt",
+    defaultMessage: "All languages",
+    id: "0qXPcjwNDR",
     description: "Label when a guideline document applies to every locale",
   },
   characters: {

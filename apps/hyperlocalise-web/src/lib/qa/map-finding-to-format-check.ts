@@ -15,7 +15,15 @@ import type {
   ContentEditorFormatCheckCategory,
 } from "@/packages/strings/describing-strings/string-types";
 
-import { QA_CUSTOM_CHECK_ID_PREFIX } from "@/packages/qa/setting-checks/qa-policy";
+import {
+  AI_SPELLING_FORMAT_CHECK_PREFIX,
+  GRAMMAR_FORMAT_CHECK_PREFIX,
+} from "@/packages/content-editor/showing-checks/grammar-check-rules";
+import {
+  aiChecksSpelling,
+  QA_CUSTOM_CHECK_ID_PREFIX,
+} from "@/packages/qa/setting-checks/qa-policy";
+import { UNEDITED_MATCH_CHECK_ID } from "@/lib/qa/unedited-match";
 import type {
   TranslationQaCheckType,
   TranslationQaSeverity,
@@ -28,6 +36,8 @@ const CHECK_LABELS: Record<TranslationQaCheckType, string> = {
   punctuation_mismatch: "Punctuation",
   character_case_mismatch: "Capitalization",
   unreachable_plural_case: "Plural cases",
+  stray_text: "Stray text",
+  tag_spaces: "Spaces around tags",
   not_localized: "Translation",
   whitespace_only: "Whitespace",
   same_as_source: "Same as source",
@@ -39,6 +49,8 @@ const CHECK_LABELS: Record<TranslationQaCheckType, string> = {
   quality_estimate: "Estimated quality",
   whitespace_mismatch: "Leading & trailing spaces",
   custom_check: "Custom check",
+  grammar: "Grammar",
+  unedited_match: "Unedited TM match",
 };
 
 const CHECK_CATEGORIES: Record<TranslationQaCheckType, ContentEditorFormatCheckCategory> = {
@@ -48,6 +60,8 @@ const CHECK_CATEGORIES: Record<TranslationQaCheckType, ContentEditorFormatCheckC
   punctuation_mismatch: "qa",
   character_case_mismatch: "qa",
   unreachable_plural_case: "qa",
+  stray_text: "qa",
+  tag_spaces: "qa",
   not_localized: "qa",
   whitespace_only: "qa",
   same_as_source: "qa",
@@ -59,6 +73,8 @@ const CHECK_CATEGORIES: Record<TranslationQaCheckType, ContentEditorFormatCheckC
   quality_estimate: "qa",
   whitespace_mismatch: "syntax",
   custom_check: "qa",
+  grammar: "qa",
+  unedited_match: "qa",
 };
 
 /** IDs that match go-svc so CAT can dedupe live and scan rows. */
@@ -69,6 +85,8 @@ export const SCAN_FORMAT_CHECK_IDS: Record<TranslationQaCheckType, string> = {
   punctuation_mismatch: "qa-punctuation-mismatch",
   character_case_mismatch: "qa-character-case-mismatch",
   unreachable_plural_case: "qa-unreachable-plural-case",
+  stray_text: "qa-stray-text",
+  tag_spaces: "qa-tag-spaces",
   not_localized: "qa-not-localized",
   whitespace_only: "qa-whitespace-only",
   same_as_source: "qa-same-as-source",
@@ -80,6 +98,8 @@ export const SCAN_FORMAT_CHECK_IDS: Record<TranslationQaCheckType, string> = {
   quality_estimate: "scan-quality-estimate",
   whitespace_mismatch: "format-whitespace-profile",
   custom_check: "qa-custom-check",
+  grammar: "qa-grammar",
+  unedited_match: UNEDITED_MATCH_CHECK_ID,
 };
 
 export type TranslationQaFindingLike = {
@@ -108,11 +128,16 @@ export function mapQaFindingToFormatCheck(
   }
 
   return {
-    // A string can fail several of the project's own rules; the message names the rule.
+    // A string can fail several of the project's own rules, or have several mistakes that AI
+    // found; the message tells them apart.
     id:
       finding.checkType === "custom_check"
         ? `${QA_CUSTOM_CHECK_ID_PREFIX}${finding.message}`
-        : SCAN_FORMAT_CHECK_IDS[finding.checkType],
+        : finding.checkType === "grammar"
+          ? `${GRAMMAR_FORMAT_CHECK_PREFIX}${finding.message}`
+          : finding.checkType === "spelling" && aiChecksSpelling(finding.targetLocale)
+            ? `${AI_SPELLING_FORMAT_CHECK_PREFIX}${finding.message}`
+            : SCAN_FORMAT_CHECK_IDS[finding.checkType],
     label: CHECK_LABELS[finding.checkType],
     status: finding.severity === "error" ? "fail" : "warn",
     message: finding.message,

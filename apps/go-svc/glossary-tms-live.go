@@ -9,7 +9,8 @@ import (
 	"strings"
 	"time"
 
-	"github.com/hyperlocalise/hyperlocalise/apps/go-svc/internal/tmscatalog"
+	"github.com/hyperlocalise/hyperlocalise/internal/tmscatalog"
+	"github.com/hyperlocalise/hyperlocalise/internal/tmsconnect"
 )
 
 // Live TMS glossaries are read from the connected Crowdin account in place,
@@ -58,14 +59,14 @@ func (api *glossaryAPI) serveLiveGlossary(r *http.Request, actor glossaryActor, 
 }
 
 func (api *glossaryAPI) loadLiveGlossary(ctx context.Context, actor glossaryActor, externalID string) (liveGlossary, error) {
-	conn, err := activeTMSConnection(ctx, api.pool, actor.organizationID)
+	conn, err := tmsconnect.Active(ctx, api.pool, actor.organizationID)
 	if err != nil {
 		return liveGlossary{}, err
 	}
 	if conn == nil || !strings.EqualFold(conn.ProviderKind, "crowdin") {
 		return liveGlossary{}, missingGlossary()
 	}
-	provider, err := api.tms.provider(ctx, api.pool, *conn, actor.organizationID, actor.userID)
+	provider, err := api.tms.Provider(ctx, api.pool, *conn, actor.organizationID, actor.userID)
 	if err != nil {
 		return liveGlossary{}, asGlossaryFailure(err)
 	}
@@ -93,7 +94,7 @@ func liveGlossaryFailure(conn tmsConnection, err error) error {
 	if errors.Is(err, context.DeadlineExceeded) {
 		return glossaryFailure(http.StatusGatewayTimeout, "tms_timeout", conn.DisplayName+" took too long to answer")
 	}
-	return asGlossaryFailure(tmsProviderFailure(conn, err))
+	return asGlossaryFailure(tmsconnect.ProviderFailure(conn, err))
 }
 
 func liveGlossaryRecord(organizationID string, glossary tmscatalog.LiveGlossary) glossaryRecord {

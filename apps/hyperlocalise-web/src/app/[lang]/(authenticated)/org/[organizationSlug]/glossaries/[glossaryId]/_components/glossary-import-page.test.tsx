@@ -19,6 +19,8 @@ import type { ReactNode } from "react";
 import { IntlProvider } from "react-intl";
 import { beforeEach, describe, expect, it, vi } from "vite-plus/test";
 
+import { stubUploadRequests } from "@/test/mocks/stub-upload-requests";
+
 import { GoSvcClientError } from "@/lib/go-svc/go-svc-client";
 import type { GlossaryRunReport as Report } from "@/packages/glossaries/exchanging-terms/glossary-exchange.fixture";
 
@@ -40,6 +42,11 @@ const mocks = vi.hoisted(() => ({
   importCommit: vi.fn(),
   tmsGlossaries: vi.fn(),
   report: vi.fn(),
+  connectedTms: { providerKind: "phrase" } as { providerKind: string } | null,
+}));
+
+vi.mock("../../../_hooks/use-active-tms-provider", () => ({
+  useActiveTmsProvider: () => ({ data: mocks.connectedTms }),
 }));
 
 vi.mock("next/navigation", () => ({
@@ -101,7 +108,8 @@ function renderReview(report: Report) {
 
 beforeEach(() => {
   vi.resetAllMocks();
-  vi.stubGlobal("fetch", vi.fn().mockResolvedValue(new Response(null, { status: 200 })));
+  mocks.connectedTms = { providerKind: "phrase" };
+  stubUploadRequests();
   mocks.importUpload.mockResolvedValue({
     reportId: "run-upload",
     upload: { url: "https://storage.example.test/put", method: "PUT", headers: {} },
@@ -173,6 +181,17 @@ describe("GlossaryImportPage", () => {
     expect(screen.getByRole<HTMLButtonElement>("button", { name: "Preview import" }).disabled).toBe(
       false,
     );
+  });
+
+  it("asks for a file right away when no TMS is connected", async () => {
+    mocks.connectedTms = null;
+    renderPage(
+      <GlossaryImportPage organizationSlug="acme" glossaryId="glossary-1" canManageGlossaries />,
+    );
+
+    expect(await screen.findByRole("heading", { name: "Import glossary" })).toBeInTheDocument();
+    expect(screen.queryByRole("radio", { name: /TMS/ })).not.toBeInTheDocument();
+    expect(screen.queryByText("Import from")).not.toBeInTheDocument();
   });
 
   it("previews a glossary of the connected TMS", async () => {

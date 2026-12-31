@@ -14,8 +14,9 @@
  */
 import { FormattedMessage, type MessageDescriptor } from "react-intl";
 import { useState } from "react";
-import { CaretRightIcon, FileIcon, FolderIcon } from "@phosphor-icons/react";
+import { FileIcon, FolderIcon } from "@phosphor-icons/react";
 
+import { DisclosureIcon } from "@/components/ui/app-icons";
 import { List, ListItem } from "@/components/ui/list";
 import { Rows } from "@/components/ui/layout/rows";
 import { ScrollArea } from "@/components/ui/scroll-area";
@@ -87,11 +88,11 @@ function MailchimpContentGroup({
     <Box paddingY="0.5u">
       <button
         type="button"
-        className="flex w-full items-center gap-2 px-2 py-1.5 text-start text-sm font-medium hover:bg-accent-muted"
+        className="flex w-full items-center gap-2 px-2 py-1.5 text-start text-sm font-medium pointer-coarse:min-h-11 hover:bg-accent-muted"
         onClick={() => setOpen((value) => !value)}
         disabled={!connected}
       >
-        <CaretRightIcon className={cn(TREE_ICON_CLASS, open ? "rotate-90" : "")} />
+        <DisclosureIcon open={open} className={TREE_ICON_CLASS} />
         <FolderIcon className={cn(TREE_ICON_CLASS, "text-muted-foreground")} />
         <Text tagName="span" size="inherit">
           <FormattedMessage {...group.label} />

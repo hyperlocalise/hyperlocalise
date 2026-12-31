@@ -50,6 +50,16 @@ export const Default: Story = {
   },
 };
 
+/** An upload reports the bytes sent. */
+export const Bytes: Story = {
+  args: { label: "Uploading 3 files", completed: 7_864_320, total: 11_534_336, unit: "bytes" },
+  play: async ({ canvas }) => {
+    await waitFor(async () =>
+      expect(await canvas.findByText("7.5 MB of 11 MB · 68%")).toBeVisible(),
+    );
+  },
+};
+
 /** `failed` counts what went wrong while the rest goes on. */
 export const SomeFailed: Story = {
   args: { completed: 41, total: 50, failed: 2, onStop: () => undefined },
@@ -89,7 +99,7 @@ export const SlowOperation: Story = {
 
 /** `layout="inline"` fits the row of a toolbar. */
 export const InToolbar: Story = {
-  args: { layout: "inline", label: "Ignoring findings", completed: 300, total: 840, failed: 100 },
+  args: { layout: "inline", label: "Ignoring QA issues", completed: 300, total: 840, failed: 100 },
   render: (args) => (
     <Box border="standard" borderRadius="medium" background="surface" padding="1u">
       <Row spacing="1u" wrap="wrap" alignY="center">

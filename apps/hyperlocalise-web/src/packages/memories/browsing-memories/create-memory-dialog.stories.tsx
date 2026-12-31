@@ -40,9 +40,9 @@ export const FilledIn: Story = {
   play: async ({ userEvent }) => {
     const field = (name: RegExp) => screen.findByRole("button", { name });
     await userEvent.type(await screen.findByRole("textbox", { name: "Name" }), "Onboarding emails");
-    await userEvent.click(await field(/^Source locale:/));
+    await userEvent.click(await field(/^Source language:/));
     await userEvent.click(await screen.findByRole("option", { name: /en-US$/ }));
-    await userEvent.click(await field(/^Target locales:/));
+    await userEvent.click(await field(/^Target languages:/));
     for (const locale of [/fr-FR$/, /de-DE$/, /ja-JP$/]) {
       await userEvent.click(await screen.findByRole("option", { name: locale }));
     }
@@ -58,8 +58,8 @@ export const FilledIn: Story = {
 
 export const MissingFields: Story = {
   play: async ({ userEvent }) => {
-    await userEvent.click(await screen.findByRole("button", { name: "Create memory" }));
-    await screen.findByText("Choose a source locale.");
+    await userEvent.click(await screen.findByRole("button", { name: "Create translation memory" }));
+    await screen.findByText("Choose a source language.");
   },
 };
 
@@ -71,7 +71,9 @@ export const NotCreated: Story = {
   },
   play: async (context) => {
     await FilledIn.play?.(context);
-    await context.userEvent.click(await screen.findByRole("button", { name: "Create memory" }));
+    await context.userEvent.click(
+      await screen.findByRole("button", { name: "Create translation memory" }),
+    );
     await screen.findByText("A memory with this name already exists.");
   },
 };

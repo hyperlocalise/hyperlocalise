@@ -13,9 +13,10 @@
  * Version 2.0 or later.
  */
 import { useEffect, useId, useState, type ReactNode } from "react";
-import { FormattedMessage } from "react-intl";
+import { FormattedMessage, useIntl } from "react-intl";
 
 import { Button } from "@/components/ui/button";
+import { formatFileSize } from "@/components/ui/format-file-size";
 import { Box } from "@/components/ui/layout/box";
 import { Row } from "@/components/ui/layout/row";
 import { Rows } from "@/components/ui/layout/rows";
@@ -23,6 +24,7 @@ import { operationProgressMessages as messages } from "@/components/ui/operation
 import { Progress } from "@/components/ui/progress";
 import { Spinner } from "@/components/ui/spinner";
 import { Text } from "@/components/ui/typography";
+import { formatPercentDone, percentOf } from "@/lib/primitives/percent-done";
 
 /** A run this short needs no count: showing one would only flash. */
 export const OPERATION_PROGRESS_DELAY_MS = 400;
@@ -36,6 +38,8 @@ export type OperationProgressProps = {
   completed?: number;
   /** All items. A bar shows only with a total, so never pass an estimate. */
   total?: number;
+  /** What `completed` and `total` count. Bytes read as sizes, with the percent. */
+  unit?: "items" | "bytes";
   failed?: number;
   /**
    * The line shown after ten seconds. Say what the person can do meanwhile. Work without a count
@@ -76,12 +80,14 @@ export function OperationProgress({
   label,
   completed,
   total,
+  unit = "items",
   failed = 0,
   slowHint,
   onStop,
   isStopping = false,
   layout = "block",
 }: OperationProgressProps) {
+  const intl = useIntl();
   const labelId = useId();
   const showsDetail = useElapsed(OPERATION_PROGRESS_DELAY_MS);
   const isSlow = useElapsed(OPERATION_PROGRESS_SLOW_MS);
@@ -106,7 +112,16 @@ export function OperationProgress({
         {showsDetail && completed !== undefined ? (
           <Box flexSize="fixed">
             <Text tagName="span" size="small" tone="subtle" numeric="tabular">
-              {hasTotal ? (
+              {hasTotal && unit === "bytes" ? (
+                <FormattedMessage
+                  {...messages.bytes}
+                  values={{
+                    completed: formatFileSize(intl, completed),
+                    total: formatFileSize(intl, total),
+                    percent: formatPercentDone(intl, percentOf(completed, total)),
+                  }}
+                />
+              ) : hasTotal ? (
                 <FormattedMessage {...messages.count} values={{ completed, total }} />
               ) : (
                 <FormattedMessage {...messages.countSoFar} values={{ completed }} />

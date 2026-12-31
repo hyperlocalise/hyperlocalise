@@ -528,7 +528,11 @@ func (api *glossaryAPI) createConcept(r *http.Request, actor glossaryActor, g gl
 		}
 	}
 
-	c, err := scanGlossaryConcept(tx.QueryRow(ctx, `insert into glossary_concepts as c (glossary_id, primary_term, subject, definition, translatable, note, url, figure, created_by_user_id, modified_by_user_id, review_status) values ($1,$2,$3,$4,$5,$6,$7,$8,$9,$9,$10) returning `+glossaryConceptColumns, g.ID, primary, subject, definition, translatable, note, emptyToNil(payload.URL.Value), emptyToNil(payload.Figure.Value), actor.userID, glossaryReviewStatusFor(proposal)))
+	figure := emptyToNil(payload.Figure.Value)
+	if err := checkGlossaryFigure(ctx, tx, g, figure); err != nil {
+		return nil, 0, err
+	}
+	c, err := scanGlossaryConcept(tx.QueryRow(ctx, `insert into glossary_concepts as c (glossary_id, primary_term, subject, definition, translatable, note, url, figure, created_by_user_id, modified_by_user_id, review_status) values ($1,$2,$3,$4,$5,$6,$7,$8,$9,$9,$10) returning `+glossaryConceptColumns, g.ID, primary, subject, definition, translatable, note, emptyToNil(payload.URL.Value), figure, actor.userID, glossaryReviewStatusFor(proposal)))
 	if err != nil {
 		return nil, 0, err
 	}
@@ -755,6 +759,11 @@ func (api *glossaryAPI) patchConcept(r *http.Request, actor glossaryActor, g glo
 	}
 	nextURL := resolveNullableStringUpdate(payload.URL, current.URL)
 	nextFigure := resolveNullableStringUpdate(payload.Figure, current.Figure)
+	if stringOrEmpty(nextFigure) != stringOrEmpty(current.Figure) {
+		if err := checkGlossaryFigure(ctx, tx, g, nextFigure); err != nil {
+			return nil, 0, err
+		}
+	}
 
 	nextConceptPreview := current
 	nextConceptPreview.PrimaryTerm = nextPrimary
@@ -955,6 +964,9 @@ func updateReconciledGlossaryTerm(
 		return existing, nil, nil
 	}
 	updated, err := scanGlossaryTerm(db.QueryRow(ctx, `update glossary_terms as t set locale=$4, term=$5, source_term=$5, target_term=$5, description=$6, note=$7, part_of_speech=$8, gender=$9, term_type=$10, url=$11, lemma=$12, pronunciation=$13, status=$14, case_sensitive=$15, forbidden=$16, modified_by_user_id=$17, include_word_forms=$18, version=version+1, updated_at=now() where id=$1 and concept_id=$2 and glossary_id=$3 and archived_at is null returning `+glossaryTermColumns, existing.ID, existing.ConceptID, g.ID, locale, text, description, note, pos, gender, termType, urlVal, lemma, pronunciation, status, caseSensitive, forbidden, userID, includeWordForms), g.SourceLocale)
+	if isUniqueViolation(err) {
+		return existing, nil, glossaryFailure(409, "duplicate_glossary_concept_term", "This concept already has this term in this language")
+	}
 	return updated, changes, err
 }
 

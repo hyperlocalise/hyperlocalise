@@ -17,6 +17,7 @@ import { FormattedMessage, useIntl, type MessageDescriptor } from "react-intl";
 import { Badge } from "@/components/ui/badge";
 import { StatusBadge, type StatusKind } from "@/components/ui/status-badge";
 import { Text } from "@/components/ui/typography";
+import { formatRelativeTimestamp } from "@/lib/time-zone/format-timestamp";
 
 import { storageProvider } from "../destination-form";
 import { cdnDestinationFormMessages as formMessages } from "../destination-form.messages";
@@ -48,9 +49,8 @@ export function DestinationStatus({ destination }: { destination: StorageDestina
           <FormattedMessage
             {...messages.lastChecked}
             values={{
-              date: intl.formatDate(destination.lastValidatedAt, {
-                dateStyle: "medium",
-                timeStyle: "short",
+              date: formatRelativeTimestamp(destination.lastValidatedAt, intl, undefined, {
+                inSentence: true,
               }),
             }}
           />

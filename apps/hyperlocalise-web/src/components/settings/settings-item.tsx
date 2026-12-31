@@ -20,11 +20,13 @@ const CONTROL_CLASS_NAMES = {
   inline: "flex shrink-0 items-center gap-2",
   // A long value is cut off before it squeezes the label.
   select: "flex min-w-0 items-center gap-2 sm:max-w-1/2 sm:shrink-0",
-  field: "flex w-full min-w-0 items-center gap-2 sm:w-80 sm:shrink-0",
+  field:
+    "flex w-full min-w-0 items-center gap-2 sm:w-auto sm:max-w-full sm:shrink-0 sm:grow sm:basis-80",
   below: "w-full min-w-0",
 } as const;
 
 export function SettingsItem({
+  start,
   label,
   done,
   description,
@@ -34,6 +36,8 @@ export function SettingsItem({
   children,
   className,
 }: {
+  /** Before the label, such as the `SortableHandle` of a list that people put in order. */
+  start?: ReactNode;
   label: ReactNode;
   /** The `markAt()` of `useDoneMark`, beside the label so that the control keeps its width. */
   done?: ReactNode;
@@ -57,11 +61,13 @@ export function SettingsItem({
         control === "inline" && "items-center gap-6",
         control === "below" && "flex-col gap-3",
         (control === "select" || control === "field") &&
-          "flex-col gap-3 sm:flex-row sm:items-center sm:gap-6",
+          "flex-col gap-3 sm:flex-row sm:items-center sm:gap-x-6",
+        // The field goes under its label where both don't fit, such as beside an open side panel.
+        control === "field" && "sm:flex-wrap sm:*:first:grow-999 sm:*:first:basis-60",
         className,
       )}
     >
-      <Box display="flex" minWidth="0" flexSize="grow" flexDirection="column" spacing="0.5u">
+      <SettingsItemText start={start}>
         <Box display="flex" flexWrap="wrap" alignY="center" spacing="1u">
           {htmlFor ? (
             <label htmlFor={htmlFor} className="text-sm font-medium text-foreground">
@@ -80,8 +86,23 @@ export function SettingsItem({
           </Text>
         ) : null}
         {note ? <Box paddingTop="0.5u">{note}</Box> : null}
-      </Box>
+      </SettingsItemText>
       {children ? <div className={CONTROL_CLASS_NAMES[control]}>{children}</div> : null}
     </div>
+  );
+}
+
+function SettingsItemText({ start, children }: { start: ReactNode; children: ReactNode }) {
+  const text = (
+    <Box display="flex" minWidth="0" flexSize="grow" flexDirection="column" spacing="0.5u">
+      {children}
+    </Box>
+  );
+  if (!start) return text;
+  return (
+    <Box display="flex" minWidth="0" flexSize="grow" alignY="center" spacing="1u">
+      {start}
+      {text}
+    </Box>
   );
 }

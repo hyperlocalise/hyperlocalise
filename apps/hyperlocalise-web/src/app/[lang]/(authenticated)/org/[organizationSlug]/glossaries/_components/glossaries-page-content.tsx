@@ -12,6 +12,7 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { useKeptFilters } from "@/components/app-shell/store/use-kept-filters";
 import { useOpenCreateFromUrl } from "@/hooks/use-open-create-from-url";
 import { useEffect, useMemo } from "react";
 import { observer } from "mobx-react-lite";
@@ -20,6 +21,7 @@ import { useInfiniteQuery, useMutation, useQuery, useQueryClient } from "@tansta
 import { useIntl } from "react-intl";
 
 import { useFailureNotice } from "@/components/ui/failure-notice";
+import { matchesWords } from "@/components/ui/search-match-ranges";
 
 import { apiClient } from "@/lib/api-client-instance";
 import { GoSvcClientError, type GoSvcClient } from "@/lib/go-svc/go-svc-client";
@@ -49,8 +51,8 @@ import type {
   GlossaryListLinks,
   GlossarySort,
 } from "@/packages/glossaries/browsing-glossaries/glossary-list";
+import { useExternalTmsEnabled } from "@/components/app-shell/store/app-shell-store-context";
 import { OrgNavLink } from "@/components/app-shell/org-nav-link";
-import { TmsProviderGroupIcon } from "@/lib/providers/shared/tms-provider-group-icon";
 
 import { TmsLiveProjectPicker } from "../../_components/tms-live-project-picker";
 import { glossariesPageContentMessages } from "./glossaries-page-content.messages";
@@ -161,6 +163,7 @@ const GlossariesPageContentView = observer(function GlossariesPageContentView({
   const createForm = pageStore.createForm;
   const createErrors = pageStore.createErrors;
   const selectedExternalProjectId = pageStore.selectedExternalProjectId;
+  const externalTmsEnabled = useExternalTmsEnabled();
   const { data: activeTmsProvider } = useActiveTmsProvider(organizationSlug);
   const useLiveProviderGlossaries = Boolean(activeTmsProvider);
   const useLiveCrowdinGlossaries = activeTmsProvider?.providerKind === "crowdin";
@@ -169,6 +172,7 @@ const GlossariesPageContentView = observer(function GlossariesPageContentView({
   const filters = pageStore.filters;
   const searchQuery = pageStore.searchQuery;
   const hasActiveFilters = pageStore.hasActiveFilters;
+  useKeptFilters("glossaries", { ...filters, sort }, (kept) => pageStore.restoreFilters(kept));
 
   const projectsQuery = useQuery({
     queryKey: projectsQueryKey(organizationSlug),
@@ -190,7 +194,7 @@ const GlossariesPageContentView = observer(function GlossariesPageContentView({
 
   const credentialsQuery = useQuery({
     queryKey: credentialsQueryKey(organizationSlug),
-    enabled: !useLiveProviderGlossaries,
+    enabled: externalTmsEnabled && !useLiveProviderGlossaries,
     queryFn: async () => {
       const response = await apiClient.api.orgs[":organizationSlug"][
         "external-tms-provider-credential"
@@ -233,7 +237,7 @@ const GlossariesPageContentView = observer(function GlossariesPageContentView({
   const persistedExternalGlossariesQuery = useInfiniteQuery({
     queryKey: ["external-glossaries", organizationSlug, searchQuery, projectId, locale, sort],
     initialPageParam: 1,
-    enabled: !useLiveProviderGlossaries,
+    enabled: externalTmsEnabled && !useLiveProviderGlossaries,
     queryFn: ({ pageParam }) =>
       fetchWorkspaceGlossaries(
         goSvcClient,
@@ -279,14 +283,9 @@ const GlossariesPageContentView = observer(function GlossariesPageContentView({
       const rows = body.glossaries.map((glossary: TmsProviderLiveGlossary) =>
         mapLiveTmsProviderGlossaryToListRow(glossary, activeTmsProvider!.providerKind, intl),
       );
-      const normalizedSearch = filters.searchQuery.trim().toLowerCase();
-      const filtered = rows.filter((row) => {
-        if (normalizedSearch) {
-          const haystack = [row.name, row.description, row.id].join(" ").toLowerCase();
-          if (!haystack.includes(normalizedSearch)) return false;
-        }
-        return true;
-      });
+      const filtered = rows.filter((row) =>
+        matchesWords(filters.searchQuery, [row.name, row.description, row.id]),
+      );
 
       return {
         liveRows: filtered,
@@ -466,7 +465,7 @@ const GlossariesPageContentView = observer(function GlossariesPageContentView({
       : {
           isLoading: persistedExternalGlossariesQuery.isLoading,
           isError: persistedExternalGlossariesQuery.isError,
-          isSuccess: persistedExternalGlossariesQuery.isSuccess,
+          isSuccess: !externalTmsEnabled || persistedExternalGlossariesQuery.isSuccess,
           error: persistedExternalGlossariesQuery.error,
           refetch: () => {
             void persistedExternalGlossariesQuery.refetch();
@@ -498,7 +497,6 @@ const GlossariesPageContentView = observer(function GlossariesPageContentView({
         className="underline-offset-2 hover:text-foreground hover:underline"
       />
     ),
-    integrations: <OrgNavLink href={`/org/${organizationSlug}/integrations`} />,
   };
 
   return (
@@ -511,14 +509,10 @@ const GlossariesPageContentView = observer(function GlossariesPageContentView({
       nativeQuery={nativeQueryState}
       externalQuery={externalQueryState}
       allowCreateGlossaries={allowCreateGlossaries}
+      externalTmsEnabled={externalTmsEnabled}
       hasConnectedProvider={hasConnectedProvider}
       useLiveProviderGlossaries={useLiveProviderGlossaries}
       useLiveCrowdinGlossaries={useLiveCrowdinGlossaries}
-      connectedProviderKinds={
-        useLiveProviderGlossaries && activeTmsProvider
-          ? [activeTmsProvider.providerKind]
-          : [...new Set(connectedCredentials.map((credential) => credential.providerKind))]
-      }
       isProviderProjectChosen={Boolean(selectedExternalProjectId)}
       providerProjectPicker={
         useLiveProviderGlossaries ? (
@@ -530,11 +524,10 @@ const GlossariesPageContentView = observer(function GlossariesPageContentView({
           />
         ) : null
       }
-      renderProviderIcon={(providerKind) => <TmsProviderGroupIcon providerKind={providerKind} />}
       searchQuery={searchQuery}
       onSearchQueryChange={(value) => pageStore.setSearchQuery(value)}
       hasActiveFilters={hasActiveFilters}
-      onClearFilters={() => pageStore.clearFilters()}
+      onClearFilters={(options) => pageStore.clearFilters(options)}
       nativeHasMore={Boolean(nativeGlossariesQuery.hasNextPage)}
       nativeIsLoadingMore={nativeGlossariesQuery.isFetchingNextPage}
       onNativeLoadMore={() => {

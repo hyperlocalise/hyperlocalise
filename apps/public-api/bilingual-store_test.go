@@ -12,7 +12,7 @@ func TestBilingualRoundTripDatabase(t *testing.T) {
 	ctx := t.Context()
 	f.sourceFile(t, "en.json")
 	title := f.createString(t, "en.json", "home.title", "Home", nil)
-	short := f.createString(t, "en.json", "home.cta", "Go", ptr(3))
+	short := f.createString(t, "en.json", "home.cta", "Go", new(3))
 	locked := f.createString(t, "en.json", "home.locked", "Locked", nil)
 	loose := f.createString(t, "", "loose", "Loose", nil)
 	_, err := f.store.putTranslation(ctx, f.actor, f.project, title.ID, "fr", translationWrite{Text: "Maison", Status: "draft"})
@@ -29,7 +29,7 @@ func TestBilingualRoundTripDatabase(t *testing.T) {
 		{Key: "home.title", SourceText: "Home", TargetText: "Maison", SourceLocale: "en", TargetLocale: "fr", SourcePath: "en.json", Origin: "human"},
 	}, rows)
 
-	rows, err = f.store.exportBilingualRows(ctx, f.actor, f.project, bilingualExportQuery{Locale: "fr", FilePath: ptr("en.json")})
+	rows, err = f.store.exportBilingualRows(ctx, f.actor, f.project, bilingualExportQuery{Locale: "fr", FilePath: new("en.json")})
 	require.NoError(t, err)
 	require.Len(t, rows, 3)
 
@@ -86,7 +86,7 @@ func TestBilingualRoundTripDatabase(t *testing.T) {
 	// The same file again changes nothing and records no revision.
 	counts, err = f.store.importBilingualRows(ctx, f.actor, f.project, bilingualImportInput{
 		Locale:   "fr",
-		FilePath: ptr("en.json"),
+		FilePath: new("en.json"),
 		Rows:     []editor_export.Row{{Key: "home.title", TargetText: "Accueil"}},
 	})
 	require.NoError(t, err)
@@ -96,7 +96,7 @@ func TestBilingualRoundTripDatabase(t *testing.T) {
 
 	_, err = f.store.importBilingualRows(ctx, f.actor, f.project, bilingualImportInput{
 		Locale:   "fr",
-		FilePath: ptr("nope.json"),
+		FilePath: new("nope.json"),
 		Rows:     []editor_export.Row{{Key: "home.title", TargetText: "Accueil"}},
 	})
 	require.ErrorIs(t, err, errSourceFileNotFound)
@@ -117,7 +117,7 @@ func TestBilingualImportLeavesUnchangedRowsAlone(t *testing.T) {
 
 	counts, err := f.store.importBilingualRows(ctx, f.actor, f.project, bilingualImportInput{
 		Locale:   "fr",
-		FilePath: ptr("en.json"),
+		FilePath: new("en.json"),
 		Rows: []editor_export.Row{
 			{Key: "home.title", TargetText: "Maison"},
 			{Key: "home.cta", TargetText: "Commencer"},
@@ -150,7 +150,7 @@ func TestBilingualImportKeepsWindowsLineBreaks(t *testing.T) {
 		t.Helper()
 		counts, err := f.store.importBilingualRows(ctx, f.actor, f.project, bilingualImportInput{
 			Locale:   "fr",
-			FilePath: ptr("en.json"),
+			FilePath: new("en.json"),
 			Status:   status,
 			Rows:     []editor_export.Row{{Key: "home.title", TargetText: text}},
 		})
@@ -182,14 +182,14 @@ func TestBilingualImportStatusModesAndMaxLengthOverride(t *testing.T) {
 	ctx := t.Context()
 	f.sourceFile(t, "en.json")
 	title := f.createString(t, "en.json", "home.title", "Home", nil)
-	short := f.createString(t, "en.json", "home.cta", "Go", ptr(3))
+	short := f.createString(t, "en.json", "home.cta", "Go", new(3))
 	_, err := f.store.putTranslation(ctx, f.actor, f.project, title.ID, "fr", translationWrite{Text: "Maison", Status: "needs_review"})
 	require.NoError(t, err)
 
 	// status=needs_review saves changed rows as needs_review (no reviewer) and allows maxLength override.
 	counts, err := f.store.importBilingualRows(ctx, f.actor, f.project, bilingualImportInput{
 		Locale:               "fr",
-		FilePath:             ptr("en.json"),
+		FilePath:             new("en.json"),
 		Status:               bilingualImportStatusNeedsReview,
 		AllowExceedMaxLength: true,
 		Rows: []editor_export.Row{
@@ -209,7 +209,7 @@ func TestBilingualImportStatusModesAndMaxLengthOverride(t *testing.T) {
 	// status=approved promotes unchanged needs_review rows to approved, and re-running leaves approved rows unchanged.
 	counts, err = f.store.importBilingualRows(ctx, f.actor, f.project, bilingualImportInput{
 		Locale:               "fr",
-		FilePath:             ptr("en.json"),
+		FilePath:             new("en.json"),
 		Status:               bilingualImportStatusApproved,
 		AllowExceedMaxLength: true,
 		Rows: []editor_export.Row{
@@ -227,7 +227,7 @@ func TestBilingualImportStatusModesAndMaxLengthOverride(t *testing.T) {
 
 	counts, err = f.store.importBilingualRows(ctx, f.actor, f.project, bilingualImportInput{
 		Locale:               "fr",
-		FilePath:             ptr("en.json"),
+		FilePath:             new("en.json"),
 		Status:               bilingualImportStatusApproved,
 		AllowExceedMaxLength: true,
 		Rows: []editor_export.Row{
@@ -285,7 +285,7 @@ func TestBilingualImportStaysOnNamedBranch(t *testing.T) {
 
 	counts, err = f.store.importBilingualRows(ctx, f.actor, f.project, bilingualImportInput{
 		Locale:   "fr",
-		FilePath: ptr("en.json"),
+		FilePath: new("en.json"),
 		Rows:     []editor_export.Row{{Key: "home.title", TargetText: "Maison"}},
 	})
 	require.NoError(t, err)
@@ -300,7 +300,7 @@ func TestBilingualImportStaysOnNamedBranch(t *testing.T) {
 
 	_, err = f.store.importBilingualRows(ctx, f.actor, f.project, bilingualImportInput{
 		Locale:   "fr",
-		FilePath: ptr("en.json"),
+		FilePath: new("en.json"),
 		Branch:   "missing-branch",
 		Rows:     []editor_export.Row{{Key: "home.title", TargetText: "Accueil"}},
 	})

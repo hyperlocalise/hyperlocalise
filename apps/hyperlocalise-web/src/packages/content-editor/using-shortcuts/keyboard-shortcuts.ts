@@ -34,6 +34,8 @@ type ContentEditorShortcutDefinition = {
   /** `useHotkeys` binding. Matches the character typed, whatever the keyboard layout. */
   hotkey: string;
   keys: readonly ShortcutKeyToken[];
+  /** The keys shown on Apple keyboards, when others are easier there. */
+  macKeys?: readonly ShortcutKeyToken[];
   label: MessageDescriptor;
   group: ContentEditorShortcutGroup;
   /** Keys shown in the dialog when one row stands for several bindings. */
@@ -74,6 +76,36 @@ export const CONTENT_EDITOR_SHORTCUTS = {
     label: messages.clearTarget,
     group: "editing",
   },
+  // The keys of Word, Phrase and memoQ. On a Mac, F3 opens Mission Control unless you hold Fn.
+  // Cmd, not Mod: Ctrl+Shift+U types a character by its code on Linux.
+  switchLetterCase: {
+    hotkey: "shift+f3, meta+shift+u",
+    keys: ["shift", "F3"],
+    macKeys: ["mod", "shift", "U"],
+    label: messages.switchLetterCase,
+    group: "editing",
+  },
+  // On a Mac, F8 is Play/Pause unless you hold Fn. Chrome on Windows moves to its
+  // toolbar with Alt+Shift+T, so only Macs show it.
+  insertNextTag: {
+    hotkey: "f8, alt+shift+t",
+    keys: ["F8"],
+    macKeys: ["alt", "shift", "T"],
+    label: messages.insertNextTag,
+    group: "editing",
+  },
+  insertAllTags: {
+    hotkey: "mod+shift+f8",
+    keys: ["mod", "shift", "F8"],
+    label: messages.insertAllTags,
+    group: "editing",
+  },
+  removeAllTags: {
+    hotkey: "mod+f8",
+    keys: ["mod", "F8"],
+    label: messages.removeAllTags,
+    group: "editing",
+  },
   // Alt+Shift: the browser keeps ⌘D for bookmarks.
   dictate: {
     hotkey: "alt+shift+d",
@@ -101,6 +133,13 @@ export const CONTENT_EDITOR_SHORTCUTS = {
     label: messages.useSuggestion,
     group: "editing",
     hiddenFromDialog: true,
+  },
+  // Beside Alt+1 to 3, which use a match. Pressed once it asks, pressed again it uses the answer.
+  aiSuggestion: {
+    hotkey: "alt+0",
+    keys: ["alt", "0"],
+    label: messages.aiSuggestion,
+    group: "editing",
   },
   findContext: {
     hotkey: "mod+k",
@@ -169,6 +208,13 @@ export const CONTENT_EDITOR_SHORTCUTS = {
     label: messages.searchStrings,
     group: "workspace",
   },
+  // Not Ctrl+Shift+F, which searches translations.
+  clearFilters: {
+    hotkey: "alt+shift+f",
+    keys: ["alt", "shift", "F"],
+    label: messages.clearFilters,
+    group: "workspace",
+  },
   findReplace: {
     // Not Mod+H: Cmd+H hides the browser on macOS before the page sees it.
     hotkey: "mod+shift+h",
@@ -217,6 +263,20 @@ export const CONTENT_EDITOR_SHORTCUTS = {
     group: "workspace",
     dockingOnly: true,
   },
+  // As in Google Docs. Ctrl/⌘ with + and - stays the browser's zoom. A colon and a semicolon are
+  // what Shift types on these two keys of a German or Nordic keyboard.
+  largerText: {
+    hotkey: "mod+shift+period, mod+shift+colon",
+    keys: ["mod", "shift", "."],
+    label: messages.largerText,
+    group: "workspace",
+  },
+  smallerText: {
+    hotkey: "mod+shift+comma, mod+shift+semicolon",
+    keys: ["mod", "shift", ","],
+    label: messages.smallerText,
+    group: "workspace",
+  },
   openShortcuts: {
     hotkey: "mod+slash",
     keys: ["mod", "/"],
@@ -236,12 +296,16 @@ export const CONTENT_EDITOR_SHORTCUT_GROUPS: readonly ContentEditorShortcutGroup
   "workspace",
 ];
 
+function shownKeys(definition: ContentEditorShortcutDefinition, isMac: boolean) {
+  return (isMac && definition.macKeys) || definition.keys;
+}
+
 export function getModKeyLabel(isMac: boolean): string {
   return formatKeyCaps(["mod"], isMac)[0]!;
 }
 
 export function getCatShortcutKeys(isMac: boolean, shortcut: ContentEditorShortcutId): string[] {
-  return formatKeyCaps(CONTENT_EDITOR_SHORTCUTS[shortcut].keys, isMac);
+  return formatKeyCaps(shownKeys(CONTENT_EDITOR_SHORTCUTS[shortcut], isMac), isMac);
 }
 
 export function getCatShortcutLabel(isMac: boolean, shortcut: ContentEditorShortcutId): string {
@@ -250,8 +314,8 @@ export function getCatShortcutLabel(isMac: boolean, shortcut: ContentEditorShort
 }
 
 /** The keys in the form the shared shortcut components read, such as `"mod+shift+V"`. */
-export function getCatShortcutBinding(shortcut: ContentEditorShortcutId): string {
-  return CONTENT_EDITOR_SHORTCUTS[shortcut].keys.join("+");
+export function getCatShortcutBinding(isMac: boolean, shortcut: ContentEditorShortcutId): string {
+  return shownKeys(CONTENT_EDITOR_SHORTCUTS[shortcut], isMac).join("+");
 }
 
 const ARIA_KEY_NAMES: Record<string, string> = {
@@ -268,7 +332,7 @@ const ARIA_KEY_NAMES: Record<string, string> = {
 
 /** Value for `aria-keyshortcuts`. */
 export function getCatShortcutAriaKeys(isMac: boolean, shortcut: ContentEditorShortcutId): string {
-  return CONTENT_EDITOR_SHORTCUTS[shortcut].keys
+  return shownKeys(CONTENT_EDITOR_SHORTCUTS[shortcut], isMac)
     .map((key) => (key === "mod" ? (isMac ? "Meta" : "Control") : (ARIA_KEY_NAMES[key] ?? key)))
     .join("+");
 }
@@ -305,11 +369,14 @@ export function getCatShortcutDialogRows(
       {
         id,
         label: definition.label,
-        binding: [definition.dialogKeys ?? definition.keys, definition.alternateKeys ?? []]
+        binding: [
+          definition.dialogKeys ?? shownKeys(definition, isMac),
+          definition.alternateKeys ?? [],
+        ]
           .filter((keys) => keys.length > 0)
           .map((keys) => keys.join("+"))
           .join(" "),
-        keys: formatKeyCaps(definition.dialogKeys ?? definition.keys, isMac),
+        keys: formatKeyCaps(definition.dialogKeys ?? shownKeys(definition, isMac), isMac),
         alternateKeys: definition.alternateKeys
           ? formatKeyCaps(definition.alternateKeys, isMac)
           : undefined,

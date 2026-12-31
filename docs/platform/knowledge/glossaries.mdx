@@ -10,7 +10,7 @@ A glossary lists your brand names, product terms, and industry words, and says h
 
 A glossary groups terms by meaning:
 
-- A **concept** is one idea, such as "the button that saves a document". It has an optional **Subject**, **Definition**, **Note**, and **URL**. Turn off **Translatable** for names that stay the same in every language.
+- A **concept** is one idea, such as "the button that saves a document". It has an optional **Subject**, **Definition**, **Picture**, **Note**, and **URL**. Turn off **Translatable** for names that stay the same in every language.
 - Each concept holds **terms**: one or more words for that idea in each locale. The source term and its translations live in the same concept.
 
 Each term can carry:
@@ -25,6 +25,33 @@ Each term can carry:
 | **Include word forms** | Also match inflected forms, such as "labels" for "label". |
 | **Case-sensitive** | Match only the same capitalization. |
 | **Pronunciation** | How voice-overs should say it, for example `hyper-LOW-ka-lize`. |
+| **Note** | How to use this one word, such as "lower case in the middle of a sentence". |
+
+Translators see the definition and the notes in the **Glossary** panel of the Content Editor, beside the string that uses the term. Vendors, who can't open the glossary, see the concept's definition, picture and note but not the notes on single terms.
+
+## Add a picture to a concept
+
+A picture can say what a word can't, such as which part of a machine or a watch you mean.
+
+1. Open the glossary, then the concept.
+2. Under **Picture**, drop a PNG, JPEG or WebP file of up to 5 MB, or select **Choose file**.
+3. Select **Save changes**.
+
+The picture belongs to the concept, so it shows for every language. Translators see it in the **Glossary** panel of the Content Editor, beside the string, and select it to see it at full size. To change it, open the concept and select **Replace** or **Remove**. **History** can bring an earlier picture back.
+
+The picture is stored in Hyperlocalise. Only people who can open the glossary see it, and people with an open task in a project that uses the glossary, vendors included. When an imported concept names a picture on another website, the concept's page shows the address as text. Hyperlocalise never loads it, so that website doesn't learn who works on the term.
+
+Pictures travel with the glossary in TBX files. See [Glossary import and export](/platform/glossary-import-export#pictures).
+
+## Change a term while you translate
+
+1. In the Content Editor, open the string and the **Glossary** panel.
+2. Select the pencil beside the term.
+3. Change the term, its status, gender, type, part of speech or note, and select **Save**. To remove the term, select **Delete term**.
+
+The change applies wherever the glossary is used. It doesn't change the string you have open. You can restore a deleted term from the concept's **History**. A concept needs a term in the glossary's source language, so for the last one the button says **Delete concept** and deletes the whole concept, which you can't undo.
+
+Admins and localization managers have the pencil on every glossary kept in Hyperlocalise, and translators on the glossaries of their own teams. Terms from a connected TMS are changed in that TMS.
 
 ## Create a glossary
 
@@ -34,6 +61,14 @@ You need the **Admin** or **Localization manager** role.
 2. Enter a name and the source and target locales.
 3. Optionally pick the projects that should use it. You can attach projects later.
 4. Add concepts and terms by hand, or import a TBX, CSV, or XLSX file. See [Glossary import and export](/platform/glossary-import-export).
+
+## Pick an icon and color
+
+Each glossary has an icon on a colored tile. It stands beside the glossary's name in the **Glossary** panel of the Content Editor, in the glossary list and where you order a project's glossaries, so your team can see at a glance which glossary a term comes from.
+
+A new glossary gets an icon and color by itself, and keeps them when you rename it. To pick your own, open the glossary and select the icon beside its name. Choose an icon or an emoji and one of ten colors. **Reset to default** brings the first one back.
+
+The color belongs to the glossary, not to the term. Whether a term is preferred or not recommended still shows in the term's own label.
 
 ## Use a glossary in projects
 
@@ -63,7 +98,7 @@ The **Find terms** tab lists words and phrases that come back often in your sour
 2. Narrow the search if you need to: pick one project and file, how often a term must appear, and how many words it may have.
 3. Read the example sentences, then select **Add** or **Ignore**. Tick several terms to handle them together.
 
-Each term you add becomes a new concept with its source term. Add its translations on the **Concepts** tab. If a manager reviews your terms, the ones you add go to the **Proposals** tab first.
+Each term you add becomes a new concept with its source term. Add its translations on the **Concepts** tab. If a manager reviews your terms, the ones you add go to the **Suggestions** tab first.
 
 Ignored terms stay out of the search for everyone. To see them again, select **Ignored terms**, then **Bring back**.
 
@@ -86,11 +121,13 @@ Contributors who cannot manage a glossary propose terms instead of adding them:
 1. Select **Propose term** on the glossary page, or add a term from the Content Editor.
 2. Enter the source term, its translation, and optionally why it is needed.
 
-Proposed terms are not used in AI translation, the Content Editor, or QA until someone approves them. Admins and localization managers review them on the **Proposals** tab, one at a time or several at once. When you reject a term, pick a reason or write a note. The person who proposed it sees the decision and the reason in their inbox.
+Proposed terms are not used in AI translation, the Content Editor, or QA until someone approves them. Admins and localization managers review them on the **Suggestions** tab, one at a time or several at once. When you reject a term, pick a reason or write a note. The person who proposed it sees the decision and the reason in their inbox.
 
 ## Find and edit terms
 
 Search concepts, then open **Filter** to narrow them by status, language, author, last modified date, part of speech, type, or gender. Each filter applies as soon as you pick it and stays in a row above the list, where you can change or remove it. **Forbidden** shows the terms translations must avoid.
+
+Press a heading to sort every concept in the glossary, not only the ones on the page. Press a language to sort by its terms: concepts that have no term in it come last. Open **Columns** to hide or move columns and to choose between one-line and two-line rows, and the languages menu beside it to pick which languages have a column.
 
 In the glossary list, filter by project, language, or source, and sort by name or by when glossaries were last updated.
 

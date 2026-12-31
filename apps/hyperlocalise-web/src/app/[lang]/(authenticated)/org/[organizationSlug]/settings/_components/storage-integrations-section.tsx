@@ -12,7 +12,7 @@
  */
 "use client";
 
-import Link from "next/link";
+import { OrgNavLink } from "@/components/app-shell/org-nav-link";
 import { CloudIcon, DatabaseIcon } from "@phosphor-icons/react";
 import { useQuery } from "@tanstack/react-query";
 import { FormattedMessage, useIntl } from "react-intl";
@@ -105,7 +105,7 @@ export function StorageIntegrationsSection({
                   size="sm"
                   variant="outline"
                   render={
-                    <Link
+                    <OrgNavLink
                       href={storageSettingsPath(
                         organizationSlug,
                         isConnect ? { add: provider } : {},

@@ -16,6 +16,7 @@ import { useIntl } from "react-intl";
 import type { ContentEditorFailures } from "@/packages/content-editor/showing-failures/failures";
 import type { ContentEditorQueueFilter } from "@/packages/content-editor/filtering-strings/queue-filter";
 import {
+  advancedQueueFilterScope,
   serializeAdvancedQueueFilter,
   type ContentEditorAdvancedQueueFilter,
 } from "@/lib/projects/content-editor/content-editor-advanced-queue-filter";
@@ -70,13 +71,6 @@ export function nextLinkedSegmentSeekStep(input: {
   return "show_hidden";
 }
 
-/** The part of the advanced filter that is a scope, not a filter: a key job's strings. */
-function scopeOnly(
-  advanced: ContentEditorAdvancedQueueFilter | undefined,
-): ContentEditorAdvancedQueueFilter | undefined {
-  return advanced?.jobId ? { jobId: advanced.jobId } : undefined;
-}
-
 /** Whether a search, a quick filter or an advanced filter (beyond a job's scope) narrows the list. */
 export function isLinkedSegmentListFiltered(input: {
   queueFilter: ContentEditorQueueFilter;
@@ -89,7 +83,7 @@ export function isLinkedSegmentListFiltered(input: {
     input.search.trim().length > 0 ||
     Boolean(input.queueFilterQualifier) ||
     serializeAdvancedQueueFilter(input.queueAdvanced) !==
-      serializeAdvancedQueueFilter(scopeOnly(input.queueAdvanced))
+      serializeAdvancedQueueFilter(advancedQueueFilterScope(input.queueAdvanced))
   );
 }
 
@@ -292,7 +286,7 @@ export function useContentEditorLinkedSegmentSeek(input: {
         return;
       case "clear_filters": {
         state.clearedFilters = true;
-        const scope = scopeOnly(queueAdvanced);
+        const scope = advancedQueueFilterScope(queueAdvanced);
         state.signature = filterSignature({
           queueFilter: "all",
           search: "",
@@ -308,7 +302,7 @@ export function useContentEditorLinkedSegmentSeek(input: {
       case "show_hidden": {
         state.triedHidden = true;
         const hidden: ContentEditorAdvancedQueueFilter = {
-          ...scopeOnly(queueAdvanced),
+          ...advancedQueueFilterScope(queueAdvanced),
           visibility: "hidden",
         };
         state.signature = filterSignature({
@@ -326,7 +320,7 @@ export function useContentEditorLinkedSegmentSeek(input: {
       case "not_found": {
         settle(null, "");
         // Leave the full list, not the empty Hidden list the last try left.
-        if (state.triedHidden) setQueueAdvanced(scopeOnly(queueAdvanced));
+        if (state.triedHidden) setQueueAdvanced(advancedQueueFilterScope(queueAdvanced));
         failures.showOnPage({
           title: intl.formatMessage(projectFileCatWorkspaceMessages.linkedStringNotOpened),
           reason: intl.formatMessage(projectFileCatWorkspaceMessages.linkedStringNotFound),

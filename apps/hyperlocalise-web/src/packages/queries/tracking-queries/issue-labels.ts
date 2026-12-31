@@ -46,6 +46,15 @@ function formatUnknownLabel(value: string) {
   return value.replace(/_/g, " ").replace(/\b\w/g, (letter) => letter.toUpperCase());
 }
 
+/** A query about a string that names no language is about the string in every language. */
+export function isForAllLanguages(issue: {
+  targetLocale: string | null;
+  key?: string | null;
+  translationKeyId?: string | null;
+}) {
+  return !issue.targetLocale && Boolean(issue.key || issue.translationKeyId);
+}
+
 export function issueStatusLabel(intl: IntlShape, status: string) {
   switch (status as IssueStatusValue) {
     case "open":

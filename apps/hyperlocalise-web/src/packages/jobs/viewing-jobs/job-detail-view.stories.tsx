@@ -29,14 +29,14 @@ const meta = {
     jobId: "job-101",
     title: "Translate the checkout",
     metrics: [
-      { icon: FileIcon, label: "checkout.json" },
-      { icon: CalendarBlankIcon, label: "Updated Jun 15, 2026" },
+      { id: "files", icon: FileIcon, label: "checkout.json" },
+      { id: "updated", icon: CalendarBlankIcon, label: "Updated Jun 15" },
     ],
     properties: [
       { id: "kind", icon: TagIcon, label: "Kind", value: "Translation" },
       { id: "due", icon: CalendarBlankIcon, label: "Due date", value: "Jun 20, 2026" },
     ],
-    headerActions: <Button size="sm">Open Editor</Button>,
+    headerActions: <Button size="sm">Open editor</Button>,
     renderMain: () => <Text>The work itself goes here.</Text>,
   },
 } satisfies Meta<typeof JobDetailView>;

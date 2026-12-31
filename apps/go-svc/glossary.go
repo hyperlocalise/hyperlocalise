@@ -12,6 +12,7 @@ import (
 	"github.com/google/uuid"
 	"github.com/hyperlocalise/hyperlocalise/internal/languagelog"
 	"github.com/hyperlocalise/hyperlocalise/internal/objectstore"
+	"github.com/hyperlocalise/hyperlocalise/internal/operations"
 	"github.com/jackc/pgx/v5"
 )
 
@@ -26,8 +27,10 @@ type glossaryAPI struct {
 	readCache   glossaryReadCache
 	activityLog activityLogPublisher
 	interchange glossaryInterchangePublisher
-	objects     *objectstore.Registry
-	tms         *tmsImports
+	// operations is nil without an operations queue. Then nothing sends a lost run again.
+	operations operations.Publisher
+	objects    *objectstore.Registry
+	tms        *tmsImports
 }
 
 type glossaryActor struct{ userID, organizationID, role string }
@@ -133,6 +136,7 @@ func (api *glossaryAPI) register(mux *http.ServeMux, verifier SessionVerifier) {
 	route("GET "+g+"/{glossaryId}/import-reports/{reportId}/download", owned((*glossaryAPI).getGlossaryInterchangeDownloadHandler))
 	route("GET "+g+"/{glossaryId}/concepts", ownedOrLive((*glossaryAPI).listConceptsHandler, (*glossaryAPI).listLiveConceptsHandler))
 	route("POST "+g+"/{glossaryId}/concepts", owned((*glossaryAPI).createConceptHandler))
+	route("POST "+g+"/{glossaryId}/pictures", owned((*glossaryAPI).uploadGlossaryPicture))
 	route("GET "+g+"/{glossaryId}/concepts/page", owned((*glossaryAPI).pageGlossaryConceptsHandler))
 	route("GET "+g+"/{glossaryId}/concepts/authors", owned((*glossaryAPI).listGlossaryConceptAuthorsHandler))
 	route("GET "+g+"/{glossaryId}/concepts/history", bindActor(api, (*glossaryAPI).pageGlossaryHistoryRoute))
@@ -140,6 +144,7 @@ func (api *glossaryAPI) register(mux *http.ServeMux, verifier SessionVerifier) {
 	route("GET "+g+"/{glossaryId}/concepts/history/export", bindActor(api, (*glossaryAPI).exportGlossaryHistoryRoute))
 	route("GET "+g+"/{glossaryId}/concepts/{conceptId}/history/{eventId}/snapshot", owned((*glossaryAPI).glossaryConceptSnapshotHandler))
 	route("POST "+g+"/{glossaryId}/concepts/{conceptId}/history/{eventId}/restore", owned((*glossaryAPI).restoreGlossaryHistoryHandler))
+	route("POST "+g+"/{glossaryId}/concepts/{conceptId}/history/{eventId}/restore-version", owned((*glossaryAPI).restoreGlossaryVersionHandler))
 	route("GET "+g+"/{glossaryId}/proposals", owned((*glossaryAPI).listGlossaryProposals))
 	route("POST "+g+"/{glossaryId}/proposals", owned((*glossaryAPI).createGlossaryProposal))
 	route("POST "+g+"/{glossaryId}/proposals/review", owned((*glossaryAPI).reviewGlossaryProposals))
@@ -266,6 +271,8 @@ type glossaryRecord struct {
 	RequiredLocales []string `json:"requiredLocales"`
 	// AllowProposals lets members who cannot edit the glossary propose terms for review.
 	AllowProposals bool `json:"allowProposals"`
+	// Icon is the icon people picked for the glossary, or nil for the one apps pick from its ID.
+	Icon *projectIcon `json:"icon"`
 	// UpdatedByUserID is who last changed the glossary or its content; nil for provider syncs.
 	UpdatedByUserID *string `json:"updatedByUserId"`
 	UpdatedByName   *string `json:"updatedByName"`
@@ -279,20 +286,20 @@ type glossaryRecord struct {
 // glossaryUserNameSQL is a users row's (alias u) display name.
 const glossaryUserNameSQL = `coalesce(nullif(trim(concat(coalesce(u.first_name,''),' ',coalesce(u.last_name,''))),''), u.email, u.id::text)`
 
-const glossaryColumns = `g.id, g.organization_id, g.created_by_user_id, g.name, g.description, g.source_locale, g.target_locale, g.status, g.source, g.control_level, g.team_id, g.external_provider_kind, g.external_project_id, g.external_resource_type, g.external_glossary_id, g.locale_coverage, g.term_count, g.sync_state, g.term_capabilities, g.external_url, g.last_synced_at, g.last_sync_error_at, g.last_sync_error_message, g.default_include_word_forms, g.default_case_sensitive, g.required_locales, g.allow_proposals, g.updated_by_user_id, (select ` + glossaryUserNameSQL + ` from users u where u.id=g.updated_by_user_id), g.created_at, g.updated_at`
+const glossaryColumns = `g.id, g.organization_id, g.created_by_user_id, g.name, g.description, g.source_locale, g.target_locale, g.status, g.source, g.control_level, g.team_id, g.external_provider_kind, g.external_project_id, g.external_resource_type, g.external_glossary_id, g.locale_coverage, g.term_count, g.sync_state, g.term_capabilities, g.external_url, g.last_synced_at, g.last_sync_error_at, g.last_sync_error_message, g.default_include_word_forms, g.default_case_sensitive, g.required_locales, g.allow_proposals, g.icon, g.updated_by_user_id, (select ` + glossaryUserNameSQL + ` from users u where u.id=g.updated_by_user_id), g.created_at, g.updated_at`
 
 func scanGlossary(row pgx.Row) (glossaryRecord, error) {
 	var g glossaryRecord
 	var created, updated time.Time
 	var coverage, requiredLocales []byte
-	var caps []byte
+	var caps, icon []byte
 	var lastSynced, lastSyncErr *time.Time
 	err := row.Scan(
 		&g.ID, &g.OrganizationID, &g.CreatedByUserID, &g.Name, &g.Description, &g.SourceLocale, &g.TargetLocale,
 		&g.Status, &g.Source, &g.ControlLevel, &g.TeamID, &g.ExternalProviderKind, &g.ExternalProjectID,
 		&g.ExternalResourceType, &g.ExternalGlossaryID, &coverage, &g.TermCount, &g.SyncState, &caps,
 		&g.ExternalURL, &lastSynced, &lastSyncErr, &g.LastSyncErrorMessage,
-		&g.DefaultIncludeWordForms, &g.DefaultCaseSensitive, &requiredLocales, &g.AllowProposals, &g.UpdatedByUserID, &g.UpdatedByName,
+		&g.DefaultIncludeWordForms, &g.DefaultCaseSensitive, &requiredLocales, &g.AllowProposals, &icon, &g.UpdatedByUserID, &g.UpdatedByName,
 		&created, &updated,
 	)
 	if err != nil {
@@ -311,6 +318,7 @@ func scanGlossary(row pgx.Row) (glossaryRecord, error) {
 	} else {
 		g.TermCapabilities = json.RawMessage(caps)
 	}
+	g.Icon = storedProjectIcon(icon)
 	g.LastSyncedAt = formatGlossaryTimePtr(lastSynced)
 	g.LastSyncErrorAt = formatGlossaryTimePtr(lastSyncErr)
 	g.CreatedAt = formatGlossaryTime(created)
@@ -404,7 +412,7 @@ func readGlossaryBody(r *http.Request, allowed []string, target any) error {
 	selected := map[string]json.RawMessage{}
 	for _, key := range allowed {
 		if value, ok := fields[key]; ok {
-			if string(value) == "null" && key != "teamId" && key != "description" && key != "gender" && key != "termType" && key != "url" && key != "lemma" && key != "figure" && key != "pronunciation" {
+			if string(value) == "null" && key != "teamId" && key != "icon" && key != "description" && key != "gender" && key != "termType" && key != "url" && key != "lemma" && key != "figure" && key != "pronunciation" {
 				return invalidGlossary()
 			}
 			selected[key] = value

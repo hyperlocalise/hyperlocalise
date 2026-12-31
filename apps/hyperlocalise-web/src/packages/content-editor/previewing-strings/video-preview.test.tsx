@@ -43,7 +43,10 @@ function view(overrides: Partial<Parameters<typeof ContentEditorVideoPreview>[0]
 }
 
 async function player() {
-  return (await screen.findByLabelText("Recording: Product tour")) as HTMLVideoElement;
+  const video = (await screen.findByLabelText("Recording: Product tour")) as HTMLVideoElement;
+  // The effects that go to the string's place run after the video appears.
+  await act(async () => {});
+  return video;
 }
 
 function moveTo(video: HTMLVideoElement, seconds: number) {

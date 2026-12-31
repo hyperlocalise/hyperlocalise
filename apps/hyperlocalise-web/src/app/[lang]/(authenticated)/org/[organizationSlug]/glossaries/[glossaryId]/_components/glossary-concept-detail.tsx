@@ -13,7 +13,13 @@
  * Version 2.0 or later.
  */
 import { useEffect, useState } from "react";
-import { useQuery, useQueryClient } from "@tanstack/react-query";
+import {
+  keepPreviousData,
+  useInfiniteQuery,
+  useQuery,
+  useQueryClient,
+  type InfiniteData,
+} from "@tanstack/react-query";
 import { observer } from "mobx-react-lite";
 import { FormattedMessage, useIntl } from "react-intl";
 import { toast } from "sonner";
@@ -27,6 +33,7 @@ import type {
   GlossaryConceptRecord,
   GlossaryTermPageResponse,
 } from "@/lib/glossary/glossary-api.schema";
+import { glossaryPictureUrl } from "@/packages/glossaries/showing-pictures/glossary-picture";
 import { GoSvcClientError } from "@/lib/go-svc/go-svc-client";
 import { goSvcErrorMessage } from "@/lib/go-svc/go-svc-error";
 import { useGoSvcClient } from "@/lib/go-svc/use-go-svc-client";
@@ -49,6 +56,11 @@ type GlossaryConceptDetailProps = {
   conceptId: string;
   canManageGlossaries: boolean;
 };
+
+/** The terms of every page so far. It stays out here, so that the same pages give the same list. */
+function loadedTerms({ pages }: InfiniteData<GlossaryTermPageResponse>) {
+  return { terms: pages.flatMap((page) => page.terms), total: pages.at(-1)?.total ?? 0 };
+}
 
 /** `GlossaryConceptEditor` with one concept of a glossary, which it loads and saves. */
 export function GlossaryConceptDetail(props: GlossaryConceptDetailProps) {
@@ -102,19 +114,19 @@ const ConceptDetail = observer(function ConceptDetail({
     },
   });
   const conceptRecord = conceptQuery.data ?? null;
-  const termsQuery = useQuery({
+  const termLocale = store.resolvedTermLocaleFilter(locales);
+  const termsQuery = useInfiniteQuery({
     queryKey: [
       "glossary-concept-terms-page",
       organizationSlug,
       glossaryId,
       conceptId,
-      store.termCursor,
-      store.languageFilter,
+      termLocale ?? null,
     ],
     enabled: Boolean(conceptRecord) && !isCreatingConcept,
-    queryFn: async ({ signal }) => {
-      const locale = store.resolvedTermLocaleFilter(locales);
-      return (await goSvcClient.glossary.terms.page(
+    initialPageParam: null as string | null,
+    queryFn: async ({ pageParam, signal }) =>
+      (await goSvcClient.glossary.terms.page(
         organizationSlug,
         glossaryId,
         conceptId,
@@ -123,13 +135,14 @@ const ConceptDetail = observer(function ConceptDetail({
           sort: "locale",
           sortDir: "asc",
           includeArchived: false,
-          ...(store.termCursor ? { cursor: store.termCursor } : {}),
-          ...(locale ? { locale } : {}),
+          ...(pageParam ? { cursor: pageParam } : {}),
+          ...(termLocale ? { locale: termLocale } : {}),
         },
         { signal },
-      )) as unknown as GlossaryTermPageResponse;
-    },
-    placeholderData: (previous) => previous,
+      )) as unknown as GlossaryTermPageResponse,
+    getNextPageParam: (page) => (page.pagination.hasMore ? page.nextCursor : null),
+    select: loadedTerms,
+    placeholderData: keepPreviousData,
   });
   const selectedConcept = store.selectedConcept;
   useEffect(() => {
@@ -190,6 +203,15 @@ const ConceptDetail = observer(function ConceptDetail({
     leaveTo(conceptHref(saved.id));
     // oxlint-disable-next-line hyperlocalise/no-success-toast -- The new page shows the concept, not that a manager must approve it.
     if (!canReview) toast.success(intl.formatMessage(editorMessages.conceptSentForReview));
+  };
+
+  const uploadPicture = async (picture: File) => {
+    try {
+      return await goSvcClient.glossary.uploadPicture(organizationSlug, glossaryId, picture);
+    } catch (error) {
+      const fallback = intl.formatMessage(editorMessages.addPictureFailed);
+      throw new Error(goSvcErrorMessage(error, fallback), { cause: error });
+    }
   };
 
   const deleteConcept = async () => {
@@ -262,13 +284,14 @@ const ConceptDetail = observer(function ConceptDetail({
         }
         termsPage={
           termsPage && {
-            returned: termsPage.pagination.returned,
+            shown: termsPage.terms.length,
             total: termsPage.total,
-            hasMore: termsPage.pagination.hasMore,
-            nextCursor: termsPage.nextCursor ?? null,
-            loading: termsQuery.isFetching,
+            onShowMore: termsQuery.hasNextPage ? () => void termsQuery.fetchNextPage() : undefined,
+            isLoadingMore: termsQuery.isFetchingNextPage,
           }
         }
+        pictureUrl={(fileId) => glossaryPictureUrl(organizationSlug, fileId)}
+        onUploadPicture={isNative ? uploadPicture : undefined}
         onCancel={() => router.push(glossaryHref)}
         onSave={saveConcept}
         onDelete={deleteConcept}

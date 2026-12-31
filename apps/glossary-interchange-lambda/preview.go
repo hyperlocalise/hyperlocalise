@@ -34,7 +34,9 @@ const (
 type importPreview struct {
 	Rows    []previewRow     `json:"rows"`
 	Skipped []previewSkipped `json:"skipped"`
-	// Truncated reports that the file has more changes or skipped rows than are listed.
+	// Pictures are the pictures the import leaves out. Their concepts are imported without them.
+	Pictures []previewSkipped `json:"pictures"`
+	// Truncated reports that the file has more changes, skipped rows or pictures than are listed.
 	Truncated bool `json:"truncated"`
 	// ReplaceBlocked reports that Replace all would refuse this file because of its errors.
 	ReplaceBlocked bool `json:"replaceBlocked"`
@@ -149,8 +151,12 @@ func previewImport(ctx context.Context, pool *pgxpool.Pool, runID, glossaryID, m
 	if err != nil {
 		return err
 	}
+	pictures := picturesLeftOut(diagnostics)
+	if len(pictures) > maxPreviewRows {
+		pictures, changes.truncated = pictures[:maxPreviewRows], true
+	}
 	preview, err := json.Marshal(importPreview{
-		Rows: changes.rows, Skipped: changes.skipped, Truncated: changes.truncated,
+		Rows: changes.rows, Skipped: changes.skipped, Pictures: pictures, Truncated: changes.truncated,
 		ReplaceBlocked: mode == "replace" && interchangeImportHasErrors(diagnostics),
 	})
 	if err != nil {
@@ -168,11 +174,26 @@ func skippedByDiagnostics(diagnostics []interchangeImportDiagnostic) []previewSk
 		if diagnostic.Severity != "error" || diagnostic.Code == "concept_has_no_valid_terms" {
 			continue
 		}
-		skipped = append(skipped, previewSkipped{
-			SourceRow: sourceRowPointer(diagnostic.SourceRow), Term: previewText(diagnostic.TermText), Code: diagnostic.Code, Message: diagnostic.Message,
-		})
+		skipped = append(skipped, skippedByDiagnostic(diagnostic))
 	}
 	return skipped
+}
+
+// picturesLeftOut lists the pictures resolvePictures left out.
+func picturesLeftOut(diagnostics []interchangeImportDiagnostic) []previewSkipped {
+	pictures := []previewSkipped{}
+	for _, diagnostic := range diagnostics {
+		if diagnostic.Field == "figure" {
+			pictures = append(pictures, skippedByDiagnostic(diagnostic))
+		}
+	}
+	return pictures
+}
+
+func skippedByDiagnostic(diagnostic interchangeImportDiagnostic) previewSkipped {
+	return previewSkipped{
+		SourceRow: sourceRowPointer(diagnostic.SourceRow), Term: previewText(diagnostic.TermText), Code: diagnostic.Code, Message: diagnostic.Message,
+	}
 }
 
 func skippedByMode(concept interchangeConcept, code string) previewSkipped {

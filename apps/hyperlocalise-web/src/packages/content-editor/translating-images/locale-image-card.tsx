@@ -15,11 +15,11 @@
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { useState, type ReactNode } from "react";
 import { observer } from "mobx-react-lite";
-import { CheckIcon, ImageIcon } from "@phosphor-icons/react";
+import { ImageIcon } from "@phosphor-icons/react";
 import { UnicornIcon } from "@/components/unicorn-icon/unicorn-icon";
 import { useIntl } from "react-intl";
 
-import { Badge } from "@/components/ui/badge";
+import { StatusBadge } from "@/components/ui/status-badge";
 import { Button } from "@/components/ui/button";
 import { ImageGenerationLoadingCard } from "@/components/ui/image-generation-loading-card";
 import { Box } from "@/components/ui/layout/box";
@@ -37,6 +37,7 @@ import { ContentEditorImageEditActions } from "@/packages/content-editor/editing
 import { ContentEditorImageEditOverlay } from "@/packages/content-editor/editing-images/image-edit-overlay";
 import { ContentEditorImageEditStore } from "@/packages/content-editor/editing-images/image-edit-store";
 import { imageEditMessages } from "@/packages/content-editor/editing-images/image-edit.messages";
+import { AskReviewerNote } from "@/packages/content-editor/translating-media/ask-reviewer-note";
 import { multilingualImageGalleryMessages as messages } from "./image-gallery.messages";
 import type { ImageEditDrawing } from "@/packages/content-editor/editing-images/image-edit-drawing";
 import type { ContentEditorImageGenerationStore } from "./image-generation-store";
@@ -72,6 +73,8 @@ export interface ContentEditorLocaleImageNeeds {
   onGenerate?: (options?: { force?: boolean }) => void;
   /** Runs an AI edit on the locale's current image (`imageSrc`). */
   onEdit?: (imageSrc: string, drawing: ImageEditDrawing, options?: { force?: boolean }) => void;
+  /** Without it, an approved image stays as it is and the card says to ask a reviewer. */
+  canReplaceApproved?: boolean;
   onOpenTranslation?: () => void;
 }
 
@@ -83,8 +86,9 @@ export const ContentEditorLocaleImageCard = observer(function ContentEditorLocal
   sourceSize,
   generations,
   editStore,
-  onGenerate,
-  onEdit,
+  onGenerate: generate,
+  onEdit: edit,
+  canReplaceApproved = true,
   onOpenTranslation,
   saved,
   aiCreditExhaustedText,
@@ -111,6 +115,9 @@ export const ContentEditorLocaleImageCard = observer(function ContentEditorLocal
     failed: generation?.status === "failed",
   });
   const isApproved = Boolean(target?.isApproved);
+  const needsReviewer = isApproved && !canReplaceApproved;
+  const onGenerate = needsReviewer ? undefined : generate;
+  const onEdit = needsReviewer ? undefined : edit;
   const drawingTool = editStore.toolFor(segment.id, locale);
 
   const runGenerate = (options?: { force?: boolean }) => {
@@ -210,10 +217,9 @@ export const ContentEditorLocaleImageCard = observer(function ContentEditorLocal
               <Row spacing="0.5u" alignY="center" width="auto">
                 {target?.sourceOutdated ? <ContentEditorSourceChangedBadge file /> : null}
                 {isApproved ? (
-                  <Badge variant="outline" weight="regular">
-                    <CheckIcon className="size-3 text-primary" aria-hidden />
+                  <StatusBadge status="done">
                     {intl.formatMessage(savedStatusMessages.approved)}
-                  </Badge>
+                  </StatusBadge>
                 ) : null}
               </Row>
             ) : null
@@ -250,6 +256,7 @@ export const ContentEditorLocaleImageCard = observer(function ContentEditorLocal
           }
         >
           {body}
+          {needsReviewer && (generate || edit) ? <AskReviewerNote /> : null}
           {generation?.status === "failed" ? (
             <Text role="alert" size="xsmall" tone="critical">
               {generation.aiCreditExhausted

@@ -12,7 +12,6 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
-import { ArrowRightIcon } from "@phosphor-icons/react";
 import Link from "next/link";
 import { FormattedMessage } from "react-intl";
 
@@ -22,6 +21,7 @@ import { HeroFrameMeshStage } from "@/components/marketing/hero-frame-mesh-stage
 import { MarketingFooter } from "@/components/marketing/marketing-footer";
 import { footerColumns } from "@/components/marketing/marketing-page-content";
 import { REQUEST_DEMO_URL } from "@/components/marketing/request-demo";
+import { ForwardIcon } from "@/components/ui/app-icons";
 import { Button } from "@/components/ui/button";
 import { rewriteAppLocalePath } from "@/lib/app-i18n/rewrite-app-locale-path";
 import { useAppLocale } from "@/lib/app-i18n/use-app-locale";
@@ -85,7 +85,7 @@ function ProductHero({ content }: ProductPageProps) {
   //         render={<a href={REQUEST_DEMO_URL} target="_blank" rel="noopener noreferrer" />}
   //       >
   //         <ProductMessage messageKey="ctaJoinWaitlist" />
-  //         <ArrowRightIcon data-icon="inline-end" className="size-4" />
+  //         <ForwardIcon data-icon="inline-end" className="size-4" />
   //       </Button>
   //     </div>
   //   );
@@ -114,7 +114,7 @@ function ProductHero({ content }: ProductPageProps) {
               render={<a href={REQUEST_DEMO_URL} target="_blank" rel="noopener noreferrer" />}
             >
               <ProductMessage messageKey="ctaJoinWaitlist" />
-              <ArrowRightIcon data-icon="inline-end" className="size-4" />
+              <ForwardIcon data-icon="inline-end" className="size-4" />
             </Button>
           </div>
         </div>
@@ -233,7 +233,7 @@ function ProductDetailsSection({ content }: ProductPageProps) {
                 render={<Link href={rewriteAppLocalePath(link.href, locale)} />}
               >
                 <ProductMessage messageKey={link.labelKey} />
-                <ArrowRightIcon data-icon="inline-end" className="size-3.5" />
+                <ForwardIcon data-icon="inline-end" className="size-3.5" />
               </Button>
             ))}
           </Row>

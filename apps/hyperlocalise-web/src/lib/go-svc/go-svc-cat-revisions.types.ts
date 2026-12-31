@@ -10,6 +10,7 @@
  * use of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import type { ActivityHistoryLimit } from "@/lib/activity-log/activity-history-limit";
 import type { ProjectFileContentEditorTranslationResponse } from "@/api/routes/project/project.schema";
 import type { TranslationOrigin } from "@/lib/projects/translations/translation-origin-rule";
 
@@ -45,7 +46,7 @@ export interface CatSegmentRevisionsQuery {
   cursor?: string;
 }
 
-export interface CatSegmentRevisionsResponse {
+export interface CatSegmentRevisionsResponse extends ActivityHistoryLimit {
   revisions: CatSegmentRevision[];
   nextCursor: string | null;
 }
@@ -69,4 +70,21 @@ export interface CatUndoOperationResponse {
   skippedLockedCount: number;
   /** Strings whose source text waits for approval. */
   skippedSourceReviewCount: number;
+  /** The first 50 translations left alone. Missing from an older server. */
+  skippedStrings?: {
+    externalStringId: string;
+    key: string;
+    sourceText: string;
+    targetLocale: string;
+    reason: "changed" | "locked" | "source_review";
+  }[];
+}
+
+/** What an operation wrote, and what an undo would still put back. Only for managers. */
+export interface CatOperationResponse {
+  operationId: string;
+  translationCount: number;
+  undoableCount: number;
+  /** It wrote more than can be undone at once. The counts then stop at that many. */
+  tooLarge: boolean;
 }

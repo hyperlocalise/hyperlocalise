@@ -131,7 +131,7 @@ export const AcceptedTooLate: Story = {
   play: async () => {
     await userEvent.click(await screen.findByRole("button", { name: "Accept" }));
     await expect(
-      (await screen.findByText("Couldn't accept this task")).closest("[role=alert]"),
+      (await screen.findByText("Couldn't accept this job")).closest("[role=alert]"),
     ).toBeVisible();
   },
 };
@@ -238,7 +238,7 @@ export const ChangesSaved: Story = {
     await userEvent.click(await screen.findByRole("menuitem", { name: "Cancel job" }));
     const dialog = await screen.findByRole("alertdialog");
     await userEvent.click(within(dialog).getByRole("button", { name: "Cancel job" }));
-    await waitFor(() => expect(screen.getByText("Job cancelled, with 1 later task")).toBeVisible());
+    await waitFor(() => expect(screen.getByText("Job cancelled, with 1 later job")).toBeVisible());
     await expect(document.querySelector("[data-sonner-toast]")).toBeNull();
   },
 };

@@ -13,6 +13,9 @@
 
 export type DueUrgency = "overdue" | "soon" | "upcoming";
 
+/** The first due day people can pick. Catches a year typed one digit short. */
+export const FIRST_DUE_DAY = "2000-01-01";
+
 /** Work due within a day is due soon. */
 export const DUE_SOON_WINDOW_MS = 24 * 60 * 60 * 1000;
 

@@ -95,7 +95,7 @@ function InputGroup({
       className={cn(
         "group/input-group relative flex min-w-0 items-center transition-colors outline-none has-[>[data-align=block-end]]:h-auto has-[>[data-align=block-end]]:flex-col has-[>[data-align=block-start]]:h-auto has-[>[data-align=block-start]]:flex-col has-[>textarea]:h-auto has-[>[data-align=block-end]]:[&>input]:pt-3 has-[>[data-align=block-start]]:[&>input]:pb-3 has-[>[data-align=inline-end]]:[&>input]:pe-1.5 has-[>[data-align=inline-start]]:[&>input]:ps-1.5",
         CONTROL_SIZES[size].height,
-        size === "compact" && "[&>input]:px-2.5 md:[&>input]:text-xs",
+        size === "compact" && "pointer-coarse:h-8 [&>input]:px-2.5 md:[&>input]:text-xs",
         size === "lg" && "md:[&>input]:text-sm",
         VARIANTS[variant],
         WIDTHS[width],
@@ -132,11 +132,14 @@ const inputGroupAddonVariants = cva(
 function InputGroupAddon({
   align = "inline-start",
   overflow = "visible",
+  keepsRoom = false,
   ...props
 }: WithoutStyling<React.ComponentProps<"div">> &
   VariantProps<typeof inputGroupAddonVariants> & {
     /** `scroll` leaves room for the text and scrolls sideways, for chosen values before the text. */
     overflow?: "visible" | "scroll";
+    /** For a bar of buttons that come and go, so that the group keeps its height without them. */
+    keepsRoom?: boolean;
   }) {
   const viewOnly = useViewOnly();
   if (viewOnly) {
@@ -145,7 +148,7 @@ function InputGroupAddon({
         {...withoutLayoutOverrides(props)}
         data-slot="input-group-addon"
         className={cn(
-          "flex shrink-0 items-center text-sm text-muted-foreground [&_svg:not([class*=size-])]:size-3.5",
+          "flex shrink-0 items-center text-sm text-muted-foreground [&_svg:not([class*=size-])]:size-4",
           align === "inline-start" && "order-first",
         )}
       />
@@ -161,11 +164,12 @@ function InputGroupAddon({
         if ((e.target as HTMLElement).closest("button")) {
           return;
         }
-        e.currentTarget.parentElement?.querySelector("input")?.focus();
+        e.currentTarget.parentElement?.querySelector<HTMLElement>("input, textarea")?.focus();
       }}
       {...withoutLayoutOverrides(props)}
       className={cn(
         inputGroupAddonVariants({ align }),
+        keepsRoom && "min-h-11 px-2 pb-2",
         overflow === "scroll" &&
           "max-w-[60%] justify-start gap-1 overflow-x-auto py-0 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden",
       )}
@@ -199,7 +203,6 @@ function InputGroupButton({
       data-size={size}
       variant={variant}
       size={INPUT_GROUP_BUTTON_SIZES[size ?? "sm"]}
-      iconSize={size === "icon-xs" ? "medium" : undefined}
     />
   );
 }

@@ -26,13 +26,13 @@ export const slackAgentViewModelMessages = defineMessages({
     description: "Slack integration badge when no workspace is linked yet",
   },
   enabledStatus: {
-    defaultMessage: "Enabled",
-    id: "gq9Z4S47VX",
+    defaultMessage: "Turned on",
+    id: "Svkw7rjVfO",
     description: "Slack agent status title when connected and enabled",
   },
   disabledStatus: {
-    defaultMessage: "Disabled",
-    id: "8nYNjmNA8P",
+    defaultMessage: "Turned off",
+    id: "wtYJyQnMMj",
     description: "Slack agent status title when connected but disabled",
   },
   notConnectedStatus: {

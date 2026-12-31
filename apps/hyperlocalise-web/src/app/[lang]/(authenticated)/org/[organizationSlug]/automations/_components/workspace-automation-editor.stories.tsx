@@ -10,6 +10,8 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { ALL_WORKSPACE_FEATURE_FLAGS } from "@/components/app-shell/app-shell.stories.fixture";
+import { AppShellStoreProvider } from "@/components/app-shell/store/app-shell-store-context";
 import { useRef, useState, type ReactNode } from "react";
 import { PlayIcon, FloppyDiskIcon } from "@phosphor-icons/react/ssr";
 import type { Meta, StoryObj } from "@storybook/nextjs-vite";
@@ -18,6 +20,7 @@ import { expect, fireEvent, fn, waitFor, within } from "storybook/test";
 import { Button } from "@/components/ui/button";
 import { addSkillToWorkspaceAutomationForm } from "@/lib/agents/workspace-automation-skill-form";
 import {
+  changedWorkspaceAutomationFormParts,
   workspaceAutomationUndoStackOptions,
   type WorkspaceAutomationFormChange,
 } from "@/lib/agents/workspace-automation-undo";
@@ -57,6 +60,7 @@ function WorkspaceAutomationEditorStory({
   mode,
   organizationSlug = "acme",
   onRefreshRunHistory,
+  onSave,
   runHistory,
   runHistoryRefreshing,
 }: {
@@ -67,6 +71,8 @@ function WorkspaceAutomationEditorStory({
   knowledgeAvailable?: boolean;
   mode: "create" | "detail";
   onRefreshRunHistory?: () => void;
+  /** Makes it a saved automation, with the bar that saves its changes. */
+  onSave?: () => void;
   organizationSlug?: string;
   runHistory?: typeof automationRunsFixture;
   runHistoryRefreshing?: boolean;
@@ -94,6 +100,8 @@ function WorkspaceAutomationEditorStory({
         onRefreshRunHistory={onRefreshRunHistory}
         runHistory={runHistory}
         runHistoryRefreshing={runHistoryRefreshing}
+        saveForm={onSave ? { onSave, onDiscard: () => setForm(initialForm) } : undefined}
+        unsaved={onSave ? changedWorkspaceAutomationFormParts(form, initialForm) : undefined}
       />
     </PageShell>
   );
@@ -213,7 +221,7 @@ export const CreateEmpty: Story = {
     await expect(canvas.queryByRole("tablist")).not.toBeInTheDocument();
     await expect(canvas.getByRole("heading", { name: "Trigger" })).toBeInTheDocument();
     await expect(
-      canvas.getByText("Add at least one supported tool to activate this automation."),
+      canvas.getByText("Add at least one supported tool to turn on this automation."),
     ).toBeInTheDocument();
     await expect(canvas.getByRole("button", { name: /^Model:/ })).toBeInTheDocument();
     await expect(canvas.getByRole("button", { name: /^Model:/ })).toHaveTextContent("GPT-6 Luna");
@@ -277,18 +285,25 @@ export const CreateModelOptions: Story = {
 };
 
 export const CreateCrowdinToolConnected: Story = {
+  decorators: [
+    // With external TMS turned on for the workspace.
+    (Story) => (
+      <AppShellStoreProvider
+        defaultNavigationGroups={[]}
+        workspaceFeatureFlags={ALL_WORKSPACE_FEATURE_FLAGS}
+      >
+        <Story />
+      </AppShellStoreProvider>
+    ),
+  ],
   play: async ({ canvas, canvasElement, userEvent }) => {
     const body = within(canvasElement.ownerDocument.body);
     await userEvent.click(await canvas.findByRole("button", { name: "Add Tool" }));
-    const crowdinItem = await body.findByRole("menuitem", { name: /^Crowdin$/ });
-    await expect(crowdinItem).toBeEnabled();
+    await userEvent.type(await body.findByRole("combobox"), "crowdin");
+    const crowdinItem = await body.findByRole("option", { name: /^Crowdin/ });
+    await waitFor(() => expect(crowdinItem).not.toHaveAttribute("aria-disabled", "true"));
     await userEvent.click(crowdinItem);
-    await expect(
-      await canvas.findByText(
-        "Search concordance, load style guidance, and recommend translations for strings under review.",
-      ),
-    ).toBeInTheDocument();
-    await userEvent.click(await canvas.findByRole("combobox", { name: "Select project" }));
+    await userEvent.click(await canvas.findByRole("button", { name: /^Project:/ }));
     await expect(
       await body.findByRole("option", { name: "Marketing Crowdin" }),
     ).toBeInTheDocument();
@@ -296,6 +311,17 @@ export const CreateCrowdinToolConnected: Story = {
 };
 
 export const CreateCrowdinToolDisconnected: Story = {
+  decorators: [
+    // With external TMS turned on for the workspace.
+    (Story) => (
+      <AppShellStoreProvider
+        defaultNavigationGroups={[]}
+        workspaceFeatureFlags={ALL_WORKSPACE_FEATURE_FLAGS}
+      >
+        <Story />
+      </AppShellStoreProvider>
+    ),
+  ],
   parameters: {
     msw: {
       handlers: automationEditorDisconnectedMswHandlers,
@@ -304,9 +330,10 @@ export const CreateCrowdinToolDisconnected: Story = {
   play: async ({ canvas, canvasElement, userEvent }) => {
     const body = within(canvasElement.ownerDocument.body);
     await userEvent.click(await canvas.findByRole("button", { name: "Add Tool" }));
-    const crowdinItem = await body.findByRole("menuitem", { name: /Crowdin Connect first/i });
-    await expect(crowdinItem).toHaveAttribute("data-disabled");
-    await expect(crowdinItem).toHaveTextContent("Connect first");
+    // It stays in the list, and goes to where Crowdin is connected.
+    await expect(
+      await body.findByRole("option", { name: /^Crowdin.*Connect$/ }),
+    ).toBeInTheDocument();
   },
 };
 
@@ -338,22 +365,56 @@ export const CreateFromIntercomTemplate: Story = {
   args: {
     form: createIntercomAutomationFormFixture(),
   },
-  play: async ({ canvas }) => {
+  play: async ({ canvas, canvasElement, userEvent }) => {
     await expect(
       canvas.getByDisplayValue("Translate Intercom Help Center articles"),
     ).toBeInTheDocument();
     await expect(canvas.getByText("Intercom Help Center")).toBeInTheDocument();
-    await waitFor(() =>
-      expect(canvas.getByRole("combobox", { name: "Help Center" })).toHaveTextContent(
-        "Customer Support",
-      ),
+    await expect(
+      await canvas.findByRole("button", { name: "Help Center: Customer Support" }),
+    ).toBeInTheDocument();
+    await expect(
+      await canvas.findByRole("button", { name: "Collections: Getting started" }),
+    ).toBeInTheDocument();
+    await userEvent.click(canvas.getByRole("button", { name: "Settings of Intercom Help Center" }));
+    const sheet = within(await within(canvasElement.ownerDocument.body).findByRole("dialog"));
+    await expect(sheet.getByRole("combobox", { name: "Source language" })).toHaveTextContent(
+      "English (en)",
     );
-    await expect(canvas.queryByText(/^Locales:/)).not.toBeInTheDocument();
-    await expect(canvas.getByLabelText("Intercom source locale")).toHaveTextContent("English (en)");
-    await expect(canvas.getByLabelText("Collections (optional)")).toHaveTextContent(
-      "Getting started",
-    );
-    await expect(canvas.getByText("Include draft articles on import")).toBeInTheDocument();
+    await expect(sheet.getByText("Include draft articles on import")).toBeInTheDocument();
+  },
+};
+
+/** Every group, a missing connection, values that are too long for one line. */
+export const Tools: Story = {
+  args: {
+    form: {
+      ...createIntercomAutomationFormFixture(),
+      projectId: "project_mobile",
+      knowledgeEnabled: true,
+      webSearchEnabled: true,
+      mcpEnabled: true,
+      contentfulEnabled: true,
+      contentfulTargetLocales: ["de-DE", "fr-FR", "ja-JP", "pt-BR", "zh-Hant-TW", "ar-SA"],
+      slackEnabled: true,
+      slackChannelId: "C01234567",
+      emailEnabled: true,
+      emailFrom: "digest@acme.com",
+      emailRecipients: ["ops@acme.com", "localisation@acme.com", "ana@acme.com"],
+    },
+  },
+  play: async ({ canvas, canvasElement, userEvent }) => {
+    const body = within(canvasElement.ownerDocument.body);
+    const tools = within(canvas.getByRole("list", { name: "Looks things up" }));
+    await expect(tools.getAllByRole("listitem")).toHaveLength(3);
+    await expect(
+      await canvas.findByRole("button", { name: "Channel: localization" }),
+    ).toBeInTheDocument();
+    await expect(await canvas.findByText("2 need a connection")).toBeInTheDocument();
+    const contentful = within(canvas.getByRole("listitem", { name: "Contentful translate" }));
+    await userEvent.click(contentful.getByRole("button", { name: /^Connection:/ }));
+    await userEvent.click(await body.findByRole("option", { name: "Marketing space" }));
+    await expect(await canvas.findByText("1 needs a connection")).toBeInTheDocument();
   },
 };
 
@@ -367,17 +428,20 @@ export const CreateIntercomAutopicksHelpCenter: Story = {
       intercomCollectionIds: [],
     },
   },
-  play: async ({ canvas }) => {
-    await waitFor(() =>
-      expect(canvas.getByRole("combobox", { name: "Help Center" })).toHaveTextContent(
-        "Customer Support",
-      ),
-    );
-    await expect(canvas.queryByText(/^Locales:/)).not.toBeInTheDocument();
-    await expect(canvas.getByLabelText("Intercom source locale")).toHaveTextContent("English (en)");
+  play: async ({ canvas, canvasElement, userEvent }) => {
+    // The settings are closed, and the help center is chosen all the same.
     await expect(
-      await canvas.findByText("Spanish (Spain) (es-ES) → Unmapped, skipped"),
+      await canvas.findByRole("button", { name: "Help Center: Customer Support" }),
     ).toBeInTheDocument();
+    await userEvent.click(canvas.getByRole("button", { name: "Settings of Intercom Help Center" }));
+    const sheet = within(await within(canvasElement.ownerDocument.body).findByRole("dialog"));
+    await expect(sheet.getByRole("combobox", { name: "Source language" })).toHaveTextContent(
+      "English (en)",
+    );
+    const languages = within(await sheet.findByRole("list", { name: "Translations" }));
+    await expect(
+      languages.getAllByRole("listitem").find((item) => item.textContent?.includes("es-ES")),
+    ).toHaveTextContent("Unmapped, skipped");
   },
 };
 
@@ -406,14 +470,16 @@ export const AddSkillEnablesTools: Story = {
   play: async ({ canvas, canvasElement, userEvent }) => {
     const body = within(canvasElement.ownerDocument.body);
     await expect(
-      canvas.getByText("Pick what this automation should do. Each skill adds the tools it needs."),
+      canvas.getByText(
+        "Choose what this automation should do. Each skill adds the tools it needs.",
+      ),
     ).toBeInTheDocument();
     await openSkillCategory(canvas, body, userEvent, "Research");
     await fireEvent.click(await body.findByRole("menuitem", { name: /^Research the web/ }));
     await expect(
       canvas.getByText(/Searches the public web\. Changes nothing\./),
     ).toBeInTheDocument();
-    await expect(canvas.getByText("Required for skill")).toBeInTheDocument();
+    await expect(canvas.getByText("From a skill")).toBeInTheDocument();
     await expect(canvas.getByText("1 tool")).toBeInTheDocument();
   },
 };
@@ -439,7 +505,7 @@ export const SuggestsFromInstructions: Story = {
     ).toBeTruthy();
     await expect(ahrefsChip.parentElement).toHaveClass("animate-suggestion-flash");
     await userEvent.click(await canvas.findByRole("button", { name: "Add Research the web" }));
-    await expect(await canvas.findByText("Required for skill")).toBeInTheDocument();
+    await expect(await canvas.findByText("From a skill")).toBeInTheDocument();
     await expect(
       canvas.queryByRole("button", { name: "Add Research the web" }),
     ).not.toBeInTheDocument();
@@ -461,9 +527,9 @@ export const RiskySkillAsksFirst: Story = {
       await body.findByRole("alertdialog", { name: "Add Email results?" }),
     ).toBeInTheDocument();
     await expect(body.getByText(/cannot be recalled/)).toBeInTheDocument();
-    await expect(canvas.queryByText("Required for skill")).not.toBeInTheDocument();
+    await expect(canvas.queryByText("From a skill")).not.toBeInTheDocument();
     await userEvent.click(body.getByRole("button", { name: "Add skill" }));
-    await expect(await canvas.findByText("Required for skill")).toBeInTheDocument();
+    await expect(await canvas.findByText("From a skill")).toBeInTheDocument();
   },
 };
 
@@ -503,11 +569,11 @@ export const CreateWithSkills: Story = {
   },
   play: async ({ canvas, userEvent }) => {
     await expect(canvas.getByText("Review translation changes")).toBeInTheDocument();
-    await expect(canvas.getAllByText("Required for skill")).toHaveLength(2);
+    await expect(canvas.getAllByText("From a skill")).toHaveLength(2);
     await userEvent.click(
       canvas.getByRole("button", { name: "Remove skill Post results to Slack" }),
     );
-    await expect(canvas.getAllByText("Required for skill")).toHaveLength(1);
+    await expect(canvas.getAllByText("From a skill")).toHaveLength(1);
     await expect(canvas.getByText("1 tool")).toBeInTheDocument();
   },
 };
@@ -518,7 +584,7 @@ export const CreateWithMemories: Story = {
   },
   play: async ({ canvas }) => {
     await expect(await canvas.findByText("Use workspace guideline")).toBeInTheDocument();
-    await expect(await canvas.findByRole("button", { name: "Manage" })).toBeInTheDocument();
+    await expect(await canvas.findByRole("link", { name: "Open Guideline" })).toBeInTheDocument();
     await expect(await canvas.findByText("3 tools")).toBeInTheDocument();
   },
 };
@@ -634,7 +700,7 @@ export const DetailPaused: Story = {
     ),
   },
   play: async ({ canvas }) => {
-    await expect(canvas.getByText("Paused")).toBeInTheDocument();
+    await expect(canvas.getByRole("checkbox", { name: "Active" })).not.toBeChecked();
   },
 };
 
@@ -655,7 +721,7 @@ export const DetailRunHistory: Story = {
     await userEvent.click(canvas.getByRole("tab", { name: "Run History" }));
     await userEvent.click(canvas.getByRole("button", { name: "Refresh" }));
     await expect(args.onRefreshRunHistory).toHaveBeenCalledOnce();
-    await expect(canvas.getByText("Succeeded")).toBeInTheDocument();
+    await expect(canvas.getByText("Done")).toBeInTheDocument();
     await expect(canvas.getByText("Failed")).toBeInTheDocument();
     await expect(canvas.getByText("Running")).toBeInTheDocument();
     // The summary reads as a sentence when collapsed and in full, by field, when opened.
@@ -688,11 +754,9 @@ export const DetailIntercomRunHistory: Story = {
     ),
   },
   play: async ({ canvas, userEvent }) => {
-    await waitFor(() =>
-      expect(canvas.getByRole("combobox", { name: "Help Center" })).toHaveTextContent(
-        "Customer Support",
-      ),
-    );
+    await expect(
+      await canvas.findByRole("button", { name: "Help Center: Customer Support" }),
+    ).toBeInTheDocument();
     await userEvent.click(canvas.getByRole("tab", { name: "Run History" }));
     await expect(
       canvas.getByText(/Imported 2 published articles from Customer Support/),
@@ -775,14 +839,14 @@ export const UndoTyping: Story = {
   },
 };
 
-export const UndoSwitch: Story = {
+export const UndoActive: Story = {
   args: {
     mode: "detail",
     form: createScheduledAutomationFormFixture(),
   },
   render: (args) => <WorkspaceAutomationUndoStory form={args.form} mode={args.mode} />,
   play: async ({ canvas, userEvent }) => {
-    const status = await canvas.findByRole("switch", { name: "Active" });
+    const status = await canvas.findByRole("checkbox", { name: "Active" });
     const wasChecked = status.getAttribute("aria-checked");
 
     await userEvent.click(status);
@@ -792,5 +856,22 @@ export const UndoSwitch: Story = {
     await waitFor(() => expect(status).toHaveAttribute("aria-checked", wasChecked));
     // The toolbar has one Redo, and the message about the undo has another.
     await expect((await canvas.findAllByRole("button", { name: "Redo" }))[0]).toBeEnabled();
+  },
+};
+
+/** Changed parts say "Not saved", and one bar saves them all. */
+export const NotSaved: Story = {
+  args: {
+    mode: "detail",
+    form: createScheduledAutomationFormFixture(),
+    actions: undefined,
+    onSave: fn(),
+  },
+  play: async ({ args, canvas, userEvent }) => {
+    await userEvent.type(await canvas.findByPlaceholderText("Untitled automation"), " 2");
+    await userEvent.click(canvas.getByRole("checkbox", { name: "Active" }));
+    await expect(canvas.getAllByText("Not saved")).toHaveLength(2);
+    await userEvent.click(canvas.getByRole("button", { name: "Save changes" }));
+    await expect(args.onSave).toHaveBeenCalled();
   },
 };

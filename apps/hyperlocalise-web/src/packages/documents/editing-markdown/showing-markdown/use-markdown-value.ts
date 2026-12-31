@@ -16,7 +16,8 @@ import type { Editor } from "@tiptap/core";
 /** Shows a new `value` from the app, without reporting it as an edit. */
 export function useMarkdownValue(editor: Editor | null, value: string) {
   useEffect(() => {
-    if (!editor || editor.getMarkdown() === value) {
+    // In a panel that was hidden and shows again, the old editor is gone and a new one is on its way.
+    if (!editor || editor.isDestroyed || editor.getMarkdown() === value) {
       return;
     }
 

@@ -267,7 +267,9 @@ func TestProjectJobReadsShape(t *testing.T) {
 	f := newProjectJobsFixture(t, "admin")
 	created := time.Date(2026, 1, 2, 3, 4, 5, 123456000, time.UTC)
 	jobID := "job_" + uuid.NewString()
-	_, err := f.scope.Pool.Exec(t.Context(), `
+	_, err := f.scope.Pool.Exec(t.Context(), `update users set first_name = 'Rita', last_name = 'Lopez' where id = $1`, f.scope.UserID)
+	require.NoError(t, err)
+	_, err = f.scope.Pool.Exec(t.Context(), `
         insert into jobs (id, organization_id, project_id, created_by_user_id, owner_user_id, assignee_type, kind, status,
             input_payload, outcome_payload, last_error, workflow_run_id, context_snapshot, created_at, updated_at, completed_at, generation_provenance)
         values ($1, $2, $3, $4, $4, 'user', 'translation', 'failed', '{"sourceText": "Hi", "targetLocales": ["fr"]}',
@@ -294,7 +296,7 @@ func TestProjectJobReadsShape(t *testing.T) {
         "externalProviderKind":null,"externalJobId":null,"externalTaskId":null,"externalStatus":null,"externalTitle":null,
         "externalDueDate":null,"externalTargetLocales":null,"externalAssignedUsers":null,"externalUrl":null,
         "externalSyncState":null,"externalProviderPayload":null,"linkedJobId":null,"afterJobId":null,"assignmentMode":"direct","audience":[],
-        "createdAt":"2026-01-02T03:04:05.123Z","updatedAt":"2026-01-02T03:04:05.123Z","completedAt":"2026-01-02T03:04:05.123Z","dueAt":null,"urgent":false,"urgentFileCount":0,
+        "createdAt":"2026-01-02T03:04:05.123Z","updatedAt":"2026-01-02T03:04:05.123Z","completedAt":"2026-01-02T03:04:05.123Z","dueAt":null,"urgent":false,"urgentFileCount":0,"failureSettled":false,
         "generationModel":{"provider":"lara","model":"lara","credentialSource":"gateway"},
         "sourceFilename":null,"sourcePath":null`
 
@@ -305,7 +307,7 @@ func TestProjectJobReadsShape(t *testing.T) {
 
 	rec = f.get(t, f.projectPath(f.scope.ProjectID, ""))
 	require.Equal(t, http.StatusOK, rec.Code, rec.Body.String())
-	require.JSONEq(t, `{"jobs":[{`+record+`,"projectName":"Project"}]}`, rec.Body.String())
+	require.JSONEq(t, `{"jobs":[{`+record+`,"projectName":"Project","ownerName":"Rita Lopez"}]}`, rec.Body.String())
 
 	rec = f.get(t, f.projectPath(f.scope.ProjectID, "/"+jobID+"/status"))
 	require.Equal(t, http.StatusOK, rec.Code, rec.Body.String())
@@ -591,7 +593,7 @@ func TestOrgJobReadsShape(t *testing.T) {
 	require.Equal(t, float64(0), detail.Job["laterOpenJobCount"])
 	require.Contains(t, detail.Job, "ownerAcceptedAt")
 	require.Nil(t, detail.Job["ownerAcceptedAt"])
-	require.Len(t, detail.Job, 53)
+	require.Len(t, detail.Job, 54)
 
 	requireProjectJobsError(t, f.get(t, "/jobs/"+url.PathEscape(mirrorID)), http.StatusNotFound, "job_not_found", "Job not found")
 }
@@ -809,6 +811,127 @@ func TestOrgJobsListSearch(t *testing.T) {
 	_, err = f.scope.Pool.Exec(t.Context(), `update jobs set updated_at = now() - interval '1 year' where id = $1`, titled)
 	require.NoError(t, err)
 	require.Equal(t, []string{titled}, search("spring", "&limit=1"))
+}
+
+func TestOrgJobsListSort(t *testing.T) {
+	f := newProjectJobsFixture(t, "admin")
+	at := time.Now().Add(-time.Hour)
+	names := map[string]string{}
+	job := func(name, kind, status, payload string, dueInDays int) string {
+		at = at.Add(time.Minute)
+		id := mustProjectJob(t, f.scope, projectJobSeed{kind: kind, status: status, inputPayload: payload, updatedAt: at})
+		names[id] = name
+		if dueInDays != 0 {
+			_, err := f.scope.Pool.Exec(t.Context(), `update jobs set due_at = now() + $2 * interval '1 day' where id = $1`, id, dueInDays)
+			require.NoError(t, err)
+		}
+		return id
+	}
+	job("banner", "translation", "succeeded", `{"metadata":{"title":"Banner"}}`, -30)
+	job("checkout", "translation", "queued", `{"sourceText":"checkout text"}`, 3)
+	review := job("review", "review", "waiting_for_review", `{}`, 1)
+	_, err := f.scope.Pool.Exec(t.Context(), `insert into review_job_details (job_id, criteria, target_locale, config) values ($1, 'brand tone', 'fr', '{}')`, review)
+	require.NoError(t, err)
+	stored := mustJobSourceStoredFile(t, f.scope, "pricing.json", `{}`)
+	job("pricing", "translation", "failed", `{"sourceFileId":"`+stored+`"}`, 0)
+
+	for sort, want := range map[string][]string{
+		"":         {"pricing", "review", "checkout", "banner"},
+		"name":     {"banner", "checkout", "pricing", "review"},
+		"-name":    {"review", "pricing", "checkout", "banner"},
+		"status":   {"review", "pricing", "checkout", "banner"},
+		"-status":  {"banner", "checkout", "pricing", "review"},
+		"due":      {"review", "checkout", "pricing", "banner"},
+		"-due":     {"checkout", "review", "pricing", "banner"},
+		"updated":  {"banner", "checkout", "review", "pricing"},
+		"-updated": {"pricing", "review", "checkout", "banner"},
+		"project":  {"pricing", "review", "checkout", "banner"},
+	} {
+		for _, path := range []string{"/jobs", "/projects/" + f.scope.ProjectID + "/jobs"} {
+			var got []string
+			for _, id := range decodeProjectJobIDs(t, f.get(t, path+"?sortField="+sort)) {
+				got = append(got, names[id])
+			}
+			require.Equal(t, want, got, "%s by %q", path, sort)
+		}
+	}
+	first := decodeProjectJobIDs(t, f.get(t, "/jobs?sortField=due&limit=1"))
+	require.Equal(t, []string{review}, first, "sorted before the list is cut")
+
+	order, args := jobListOrder(projectActor{role: "translator", vendor: true}, jobListQuery{sort: &jobSort{column: "name"}}, nil)
+	require.Equal(t, jobListOrderSQL(false), order)
+	require.Empty(t, args)
+}
+
+// A download reads every job in steps, however many there are.
+func TestJobsListReadsEveryJobInSteps(t *testing.T) {
+	f := newProjectJobsFixture(t, "admin")
+	seeded := make([]string, 0, 7)
+	for range 7 {
+		seeded = append(seeded, mustProjectJob(t, f.scope, projectJobSeed{status: "succeeded"}))
+	}
+	mustProjectJob(t, f.scope, projectJobSeed{status: "queued"})
+
+	for _, path := range []string{"/jobs", "/projects/" + f.scope.ProjectID + "/jobs"} {
+		var read []string
+		after := ""
+		for {
+			// A sort does not change the steps.
+			step := decodeProjectJobIDs(t, f.get(t, path+"?status=succeeded&sortField=name&limit=3&after="+after))
+			read = append(read, step...)
+			// Saved between two steps: it is neither skipped nor read twice.
+			_, err := f.scope.Pool.Exec(t.Context(), `update jobs set updated_at = now() where id = $1`, seeded[len(read)%len(seeded)])
+			require.NoError(t, err)
+			if len(step) < 3 {
+				break
+			}
+			after = step[len(step)-1]
+		}
+		require.Len(t, read, len(seeded), path)
+		require.ElementsMatch(t, seeded, read, path)
+	}
+
+	_, err := parseJobListQuery(url.Values{"after": {"job_1", "job_2"}})
+	requireJobQueryIssues(t, err, []jobQueryIssue{{Path: []any{"after"}, Message: "Expected one job id"}})
+}
+
+func TestJobsListNamesTheOwner(t *testing.T) {
+	owners := func(t *testing.T, f projectJobsFixture, path string) map[string]string {
+		t.Helper()
+		rec := f.get(t, path)
+		require.Equal(t, http.StatusOK, rec.Code, rec.Body.String())
+		var body struct {
+			Jobs []struct {
+				ID        string `json:"id"`
+				OwnerName string `json:"ownerName"`
+			} `json:"jobs"`
+		}
+		require.NoError(t, json.Unmarshal(rec.Body.Bytes(), &body))
+		names := map[string]string{}
+		for _, job := range body.Jobs {
+			names[job.ID] = job.OwnerName
+		}
+		return names
+	}
+	seed := func(t *testing.T, f projectJobsFixture) (owned, free string) {
+		t.Helper()
+		_, err := f.scope.Pool.Exec(t.Context(), `update users set first_name = 'Rita', last_name = 'Lopez' where id = $1`, f.scope.UserID)
+		require.NoError(t, err)
+		return mustProjectJob(t, f.scope, projectJobSeed{ownerUserID: &f.scope.UserID}), mustProjectJob(t, f.scope, projectJobSeed{})
+	}
+
+	f := newProjectJobsFixture(t, "admin")
+	owned, free := seed(t, f)
+	for _, path := range []string{"/jobs", "/projects/" + f.scope.ProjectID + "/jobs"} {
+		require.Equal(t, map[string]string{owned: "Rita Lopez", free: ""}, owners(t, f, path), path)
+	}
+
+	// Someone who sees a job only because they have it, not through its project, gets no name.
+	f = newProjectJobsFixture(t, "member")
+	owned, _ = seed(t, f)
+	_, err := f.scope.Pool.Exec(t.Context(), `delete from team_memberships where user_id = $1`, f.scope.UserID)
+	require.NoError(t, err)
+	require.Equal(t, map[string]string{owned: ""}, owners(t, f, "/jobs?relationship=assigned"))
 }
 
 func TestOrgJobsListSearchHidesFieldsFromVendors(t *testing.T) {

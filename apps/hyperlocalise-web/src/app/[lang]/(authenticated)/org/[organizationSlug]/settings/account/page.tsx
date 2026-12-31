@@ -17,6 +17,9 @@ import { requireAppAuthContext } from "@/lib/workos/app-auth";
 import { generateAuthenticatedPageMetadata } from "@/lib/seo/authenticated-page-metadata";
 import { AccountSettingsPageContent } from "../_components/settings-pages";
 
+// The name is read here, so the browser must not show an earlier copy.
+export const unstable_dynamicStaleTime = 0;
+
 export async function generateMetadata({ params }: { params: Promise<{ lang: string }> }) {
   return generateAuthenticatedPageMetadata(params, "settingsAccount");
 }

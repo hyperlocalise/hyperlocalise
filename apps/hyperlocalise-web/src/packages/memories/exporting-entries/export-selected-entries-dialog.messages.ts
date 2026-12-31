@@ -20,13 +20,13 @@ export const exportSelectedEntriesDialogMessages = defineMessages({
   },
   description: {
     defaultMessage:
-      "{count, plural, one {Downloads a file with the # selected entry. Nothing in the memory changes.} other {Downloads a file with the # selected entries. Nothing in the memory changes.}}",
-    id: "je61xXeeTb",
+      "{count, plural, one {Downloads a file with the # selected entry. Nothing in the TM changes.} other {Downloads a file with the # selected entries. Nothing in the TM changes.}}",
+    id: "k1zkMupv7f",
     description: "Explains an export of selected translation memory entries",
   },
   xliffNote: {
-    defaultMessage: "XLIFF 2.0, for the one pair of locales that these entries share.",
-    id: "stpt4tmbI4",
+    defaultMessage: "XLIFF 2.0, for the one pair of languages that these entries share.",
+    id: "EFfuWHQ6ye",
     description:
       "Explains the XLIFF format for an export of selected entries, which all have one source and one target locale",
   },

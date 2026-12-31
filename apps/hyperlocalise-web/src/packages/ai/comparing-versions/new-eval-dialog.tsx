@@ -28,17 +28,21 @@ import {
   type ProjectIcon,
 } from "@/packages/projects/choosing-project-icons/project-icon";
 import { ProjectIconTile } from "@/packages/projects/choosing-project-icons/project-icon-tile";
+import { formatFullDay } from "@/lib/time-zone/format-timestamp";
 
-import type { EvalTestSet, EvalVersion, NewEval } from "./eval";
+import { isTranslationEngine, type EvalTestSet, type EvalVersion, type NewEval } from "./eval";
 import { newEvalDialogMessages as messages } from "./new-eval-dialog.messages";
 import {
   EMPTY_PROMPT,
   expectedCalls,
   findModel,
   isSameVersion,
+  languagesOf,
+  modelsOf,
   newEvalFrom,
   SAMPLE_SIZES,
   promptProblems,
+  sharedModelInUse,
   versionsOf,
   type EvalDraft,
   type EvalSubject,
@@ -65,8 +69,15 @@ export type NewEvalDialogProps = {
   versions: readonly EvalVersion[];
   /** Keyed by the ID of the AI Gateway. */
   models: ModelGroup[];
+  /** Translation engines, keyed the same way. They take no prompt, so only models can be compared. */
+  engines?: ModelGroup[];
   /** The keys of the models that the two versions start with. */
   startModels: { baseline: string; candidate: string };
+  /**
+   * The key of the model that translates a language today. The current version starts with it when
+   * all chosen languages share it. Undefined while that isn't known.
+   */
+  modelInUse?: (locale: string) => string | undefined;
   /** The name of a language in the app's language. */
   languageName: (locale: string) => string;
   /** Creates what is new and starts the eval. */
@@ -93,24 +104,43 @@ function NewEvalForm({
   projectsFailed,
   testSets,
   versions,
-  models,
+  models: aiModels,
+  engines = [],
   startModels,
+  modelInUse,
   languageName,
   onStart,
 }: NewEvalDialogProps) {
   const intl = useIntl();
-  const [draft, setDraft] = useState<EvalDraft>(() => ({
+  const [chosen, setDraft] = useState<
+    Omit<EvalDraft, "models"> & { models: Partial<EvalDraft["models"]> }
+  >(() => ({
     projectId: null,
     testSetId: null,
-    targetLocale: null,
+    targetLocales: [],
     size: "300",
     subject: "models",
-    models: startModels,
+    models: {},
     prompts: { baseline: EMPTY_PROMPT, candidate: EMPTY_PROMPT },
   }));
   const [submitted, setSubmitted] = useState(false);
   const [pending, setPending] = useState(false);
   const [failureReason, setFailureReason] = useState<string | null>(null);
+  const inUse = modelInUse && sharedModelInUse(languagesOf(chosen, testSets), modelInUse);
+  const models = chosen.subject === "models" ? [...aiModels, ...engines] : aiModels;
+  const listed = (key: string | undefined) => (key && findModel(models, key) ? key : undefined);
+  const draft: EvalDraft = {
+    ...chosen,
+    models: modelsOf(
+      { baseline: listed(chosen.models.baseline), candidate: listed(chosen.models.candidate) },
+      startModels,
+      listed(inUse),
+    ),
+  };
+  // The models that read the prompt which both versions share. An engine reads none.
+  const promptReaders = [draft.models.baseline, draft.models.candidate].filter(
+    (model) => !isTranslationEngine(model),
+  );
   const change = (changes: Partial<EvalDraft>) => setDraft((now) => ({ ...now, ...changes }));
 
   const project = projects?.find(({ id }) => id === draft.projectId);
@@ -121,7 +151,6 @@ function NewEvalForm({
     const parts = [
       findModel(models, model)?.name ?? model,
       exampleCount > 0 && intl.formatMessage(messages.nameExamples, { count: exampleCount }),
-      prompt.hasOwnPrompt && intl.formatMessage(messages.nameOwnPrompt),
       prompt.instructions.trim() && intl.formatMessage(messages.nameInstructions),
     ];
     return intl.formatList(
@@ -130,16 +159,19 @@ function NewEvalForm({
     );
   };
 
+  const { targetLocales } = draft;
+  const hasLanguage = targetLocales.length > 0;
   const comparesPrompts = draft.subject === "prompts";
   const drafted = versionsOf(draft);
   const newEval = newEvalFrom(
     draft,
     {
-      testSet: intl.formatMessage(messages.testSetName, {
-        project: project?.name ?? "",
-        language: languageName(draft.targetLocale ?? "en"),
-        date: intl.formatDate(new Date(), { dateStyle: "medium" }),
-      }),
+      testSet: (locale) =>
+        intl.formatMessage(messages.testSetName, {
+          project: project?.name ?? "",
+          language: languageName(locale),
+          date: formatFullDay(new Date(), intl),
+        }),
       version: versionName,
       second: (name) => intl.formatMessage(messages.nameSecond, { name }),
     },
@@ -218,7 +250,13 @@ function NewEvalForm({
       <OptionRow
         label={<FormattedMessage {...messages.compare} />}
         help={
-          <FormattedMessage {...(comparesPrompts ? messages.promptsHelp : messages.modelsHelp)} />
+          <FormattedMessage
+            {...(comparesPrompts
+              ? messages.promptsHelp
+              : promptReaders.length === 2
+                ? messages.modelsHelp
+                : messages.enginesHelp)}
+          />
         }
       >
         <Box paddingStart="1u" paddingBottom="0.5u">
@@ -276,8 +314,7 @@ function NewEvalForm({
                     change({
                       projectId: option.id,
                       testSetId: null,
-                      targetLocale:
-                        option.targetLocales.length === 1 ? option.targetLocales[0]! : null,
+                      targetLocales: option.targetLocales.length === 1 ? option.targetLocales : [],
                     }),
                 })),
               },
@@ -309,22 +346,36 @@ function NewEvalForm({
         {project && !draft.testSetId ? (
           <>
             <OptionRow
-              label={<FormattedMessage {...messages.language} />}
+              label={<FormattedMessage {...messages.languages} />}
+              help={<FormattedMessage {...messages.languagesHelp} />}
               error={
-                submitted && !draft.targetLocale ? (
+                submitted && !hasLanguage ? (
                   <FormattedMessage {...messages.chooseLanguage} />
                 ) : undefined
               }
             >
               <PropertyMenu
-                name={intl.formatMessage(messages.language)}
+                multiple
+                name={intl.formatMessage(messages.languages)}
                 value={
-                  draft.targetLocale
-                    ? languageName(draft.targetLocale)
-                    : intl.formatMessage(messages.chooseLanguage)
+                  !hasLanguage
+                    ? intl.formatMessage(messages.chooseLanguage)
+                    : targetLocales.length === 1
+                      ? languageName(targetLocales[0]!)
+                      : intl.formatMessage(messages.languageCount, { count: targetLocales.length })
                 }
-                icon={draft.targetLocale ? <LanguageFlag locale={draft.targetLocale} /> : undefined}
-                empty={!draft.targetLocale}
+                icon={
+                  targetLocales.length === 1 ? (
+                    <LanguageFlag locale={targetLocales[0]!} />
+                  ) : undefined
+                }
+                empty={!hasLanguage}
+                onSelectAll={
+                  targetLocales.length < project.targetLocales.length
+                    ? () => change({ targetLocales: project.targetLocales })
+                    : undefined
+                }
+                onClear={hasLanguage ? () => change({ targetLocales: [] }) : undefined}
                 searchPlaceholder={intl.formatMessage(messages.searchLanguages)}
                 showCaret
                 groups={[
@@ -335,8 +386,13 @@ function NewEvalForm({
                       label: languageName(locale),
                       keywords: [locale],
                       icon: <LanguageFlag locale={locale} />,
-                      checked: locale === draft.targetLocale,
-                      onSelect: () => change({ targetLocale: locale }),
+                      checked: targetLocales.includes(locale),
+                      onSelect: () =>
+                        change({
+                          targetLocales: targetLocales.includes(locale)
+                            ? targetLocales.filter((other) => other !== locale)
+                            : [...targetLocales, locale],
+                        }),
                     })),
                   },
                 ]}
@@ -374,7 +430,6 @@ function NewEvalForm({
               onChange={(changes) => changePrompt(role, changes)}
               versions={versions}
               generatedName={versionName(drafted[role])}
-              showProblems={submitted}
             />
           ))}
         </>
@@ -384,13 +439,20 @@ function NewEvalForm({
             {modelRow("baseline", intl.formatMessage(messages.currentModel))}
             {modelRow("candidate", intl.formatMessage(messages.newModel))}
           </OptionSection>
-          <PromptFields
-            title={intl.formatMessage(messages.sharedPrompt)}
-            draft={draft.prompts.baseline}
-            onChange={(changes) => changePrompt("baseline", changes)}
-            versions={versions}
-            showProblems={submitted}
-          />
+          {promptReaders.length > 0 ? (
+            <PromptFields
+              title={
+                promptReaders.length === 2
+                  ? intl.formatMessage(messages.sharedPrompt)
+                  : intl.formatMessage(messages.promptOf, {
+                      model: findModel(models, promptReaders[0]!)?.name ?? promptReaders[0]!,
+                    })
+              }
+              draft={draft.prompts.baseline}
+              onChange={(changes) => changePrompt("baseline", changes)}
+              versions={versions}
+            />
+          ) : null}
         </>
       )}
     </FormDialog>

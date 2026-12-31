@@ -57,13 +57,13 @@ export const Default: Story = {
     await expect(await screen.findByRole("dialog", { name: "New job" })).toBeInTheDocument();
     await expect(await screen.findByLabelText("Title")).toBeInTheDocument();
     await expect(await screen.findByLabelText("Description")).toBeInTheDocument();
-    await expect(screen.queryByLabelText("Source locale")).not.toBeInTheDocument();
-    await expect(await screen.findByRole("button", { name: /^Task type:/ })).toHaveTextContent(
+    await expect(screen.queryByLabelText("Source language")).not.toBeInTheDocument();
+    await expect(await screen.findByRole("button", { name: /^Job type:/ })).toHaveTextContent(
       "Translation",
     );
-    await expect(await screen.findByRole("button", { name: /^Target locales:/ })).toHaveTextContent(
-      "All 3 locales",
-    );
+    await expect(
+      await screen.findByRole("button", { name: /^Target languages:/ }),
+    ).toHaveTextContent("All 3 languages");
     await expect(await screen.findByRole("button", { name: /^Assignees:/ })).toHaveTextContent(
       "Hyperlocalise agent",
     );
@@ -350,7 +350,8 @@ export const ProofreaderTranslates: Story = {
     await userEvent.click(screen.getByRole("button", { name: /^Proofreader:/ }));
     await userEvent.click(await screen.findByRole("option", { name: /Mina Chen/ }));
     await expect(await screen.findByRole("alert")).toHaveTextContent(/review their own work/);
-    await expect(screen.getByRole("button", { name: "Create job" })).toBeDisabled();
+    await userEvent.click(screen.getByRole("button", { name: "Create job" }));
+    await expect(await screen.findByText(/^\d+ fields? to fix$/)).toBeInTheDocument();
   },
 };
 

@@ -54,6 +54,11 @@ const nextConfig: NextConfig = {
     // 10 MB. Our own largest limit is 25 MB (maxProjectFileUploadBytes), so a larger upload still
     // reaches the check that says it is too large.
     proxyClientMaxBodySize: "30mb",
+    // Seconds that the browser keeps a page: `dynamic` after it was opened, `static` after
+    // `OrgNavLink` fetched it ahead (5 minutes by default). Within them the page opens at once,
+    // without its `loading.tsx`. Our pages hold who may do what, and read their data in the browser.
+    // For a page that reads data on the server, see `isReadOnServer`.
+    staleTimes: { dynamic: 60, static: 60 },
     ...(isE2eImage
       ? {
           // Limits the memory the image build uses.

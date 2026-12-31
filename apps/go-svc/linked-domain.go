@@ -23,6 +23,7 @@ import (
 	"github.com/google/uuid"
 	"github.com/hyperlocalise/hyperlocalise/internal/autumn"
 	"github.com/hyperlocalise/hyperlocalise/internal/dataforseo"
+	"github.com/hyperlocalise/hyperlocalise/internal/publicnet"
 	"github.com/jackc/pgx/v5/pgconn"
 )
 
@@ -368,14 +369,14 @@ func resolveLinkedDomainIdentity(raw string) (domainKey, slug, source string, er
 	digest := sha256.Sum256([]byte(host))
 	base := regexp.MustCompile(`[^a-z]+`).ReplaceAllString(host, "-")
 	base = strings.Trim(base, "-")
-	suffix := ""
+	var suffix strings.Builder
 	for _, b := range digest[:] {
-		suffix += string(rune('a' + int(b)%26))
-		if len(suffix) == 6 {
+		suffix.WriteString(string(rune('a' + int(b)%26)))
+		if len(suffix.String()) == 6 {
 			break
 		}
 	}
-	slug = base + "-" + suffix
+	slug = base + "-" + suffix.String()
 	if base == "" {
 		return "", "", "", errors.New("empty_slug")
 	}
@@ -385,25 +386,10 @@ func resolveLinkedDomainIdentity(raw string) (domainKey, slug, source string, er
 func isPublicHostname(host string) bool {
 	ip, err := netip.ParseAddr(host)
 	if err == nil {
-		return isRoutableLinkedDomainIP(ip)
+		return publicnet.Routable(ip)
 	}
 	if strings.Contains(host, "localhost") || !strings.Contains(host, ".") {
 		return false
-	}
-	return true
-}
-
-func isRoutableLinkedDomainIP(ip netip.Addr) bool {
-	ip = ip.Unmap()
-	if !ip.IsGlobalUnicast() || ip.IsPrivate() || ip.IsLoopback() || ip.IsLinkLocalUnicast() || ip.IsUnspecified() || ip.IsMulticast() {
-		return false
-	}
-	blocked := []string{"100.64.0.0/10", "192.0.0.0/24", "192.0.2.0/24", "198.18.0.0/15", "198.51.100.0/24", "203.0.113.0/24", "2001:db8::/32", "2001:2::/48", "64:ff9b::/96"}
-	for _, raw := range blocked {
-		prefix, _ := netip.ParsePrefix(raw)
-		if prefix.Contains(ip) {
-			return false
-		}
 	}
 	return true
 }
@@ -584,7 +570,7 @@ func fetchPublicPage(ctx context.Context, raw string) (string, string, int, erro
 		}
 		for _, ip := range ips {
 			parsed, ok := netip.AddrFromSlice(ip.IP)
-			if ok && isRoutableLinkedDomainIP(parsed) {
+			if ok && publicnet.Routable(parsed) {
 				return (&net.Dialer{Timeout: 5 * time.Second}).DialContext(ctx, network, net.JoinHostPort(parsed.String(), port))
 			}
 		}
@@ -671,10 +657,7 @@ func linkedDomainProjectIdentifierCandidate(attempt int, base string) string {
 		return base
 	}
 	suffix := fmt.Sprint(attempt)
-	maxBase := 10 - len(suffix)
-	if maxBase < 1 {
-		maxBase = 1
-	}
+	maxBase := max(10-len(suffix), 1)
 	if len(base) > maxBase {
 		base = base[:maxBase]
 	}
@@ -1005,12 +988,7 @@ func (api *linkedDomainAPI) suggestMarkets(ctx context.Context, a workspaceActor
 }
 
 func containsResearchMarketID(ids []string, id string) bool {
-	for _, candidate := range ids {
-		if candidate == id {
-			return true
-		}
-	}
-	return false
+	return slices.Contains(ids, id)
 }
 
 func (api *linkedDomainAPI) researchMarket(ctx context.Context, domain string, market researchMarket) (researchMarketVisibilityResponse, error) {
@@ -1031,7 +1009,7 @@ func localeLanguage(value string) string {
 	if value == "" || value == "x-default" {
 		return ""
 	}
-	part := strings.Split(value, "-")[0]
+	part, _, _ := strings.Cut(value, "-")
 	if regexp.MustCompile(`^[a-z]{2,3}$`).MatchString(part) {
 		return part
 	}

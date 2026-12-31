@@ -15,30 +15,15 @@
 import { defineMessages } from "react-intl";
 
 export const memoryImportReportMessages = defineMessages({
-  back: {
-    defaultMessage: "Back to translation memory",
-    id: "fhVxnd1XfU",
-    description: "Link from an import report to its translation memory",
-  },
   title: {
     defaultMessage: "Import report",
     id: "WgTwa4eiEE",
     description: "Translation memory import report page title",
   },
-  subtitle: {
-    defaultMessage: "A durable record of this translation memory import.",
-    id: "BsHGinE5HI",
-    description: "Translation memory import report page description",
-  },
   exportTitle: {
     defaultMessage: "Export report",
     id: "QsPTtPId+V",
     description: "Translation memory export report page title",
-  },
-  exportSubtitle: {
-    defaultMessage: "A durable record of this translation memory export.",
-    id: "WsYxB1sDR5",
-    description: "Translation memory export report page description",
   },
   loading: {
     defaultMessage: "Loading import report",
@@ -92,20 +77,18 @@ export const memoryImportReportMessages = defineMessages({
   },
   previewReadyBanner: {
     defaultMessage:
-      "Preview is ready. Review the counts below, then import entries to write them to this translation memory.",
-    id: "HVlJ+nwIfE",
+      "Nothing is saved yet. Import the entries to add them to this translation memory.",
+    id: "fmKwtexyfm",
     description: "Prompt to confirm a translation memory import after preview completes",
   },
   failedNextStep: {
-    defaultMessage:
-      "No entries were imported. Check the failure reason and diagnostics below, then correct the source file and start a new import.",
-    id: "LvI5qsNKSD",
+    defaultMessage: "No entries were imported. Correct the file, then import it again.",
+    id: "yG7hDYM589",
     description: "Next steps after a translation memory import fails",
   },
   partialNextStep: {
-    defaultMessage:
-      "Some entries were skipped or failed. Review diagnostics for details, or download the report to inspect row-level results.",
-    id: "tivB1N1GWC",
+    defaultMessage: "Some entries were skipped or failed. The JSON report has every one.",
+    id: "wW5znowUB3",
     description: "Next steps after a partially successful translation memory import",
   },
   importEntriesFailed: {
@@ -113,20 +96,16 @@ export const memoryImportReportMessages = defineMessages({
     id: "+dYxumBf2P",
     description: "Error when confirming a translation memory import from preview",
   },
-  overview: {
-    defaultMessage: "Overview",
-    id: "bsU0qqr6A2",
-    description: "Import report overview heading",
-  },
   results: {
     defaultMessage: "Results",
     id: "Qcms/Q8NFk",
     description: "Import report counts heading",
   },
   diagnostics: {
-    defaultMessage: "Diagnostics",
-    id: "uERqNSE1ZH",
-    description: "Import report diagnostics heading",
+    defaultMessage: "Notes about the file",
+    id: "VoEtiIw4GD",
+    description:
+      "Heading of the errors and warnings that came up while a translation memory file was read",
   },
   sampleEntries: {
     defaultMessage: "Sample entries",
@@ -134,8 +113,8 @@ export const memoryImportReportMessages = defineMessages({
     description: "Heading for representative translations on a completed import report",
   },
   translationMemory: {
-    defaultMessage: "Translation memory",
-    id: "jt4oiRYF1R",
+    defaultMessage: "TM",
+    id: "Xb50swTTqn",
     description: "Translation memory field label",
   },
   actor: {
@@ -158,50 +137,10 @@ export const memoryImportReportMessages = defineMessages({
     id: "Edsl8Xaam8",
     description: "Import completion time field label",
   },
-  filename: {
-    defaultMessage: "Filename",
-    id: "xcHOCv8Mg0",
-    description: "Import filename field label",
-  },
-  byteSize: {
-    defaultMessage: "File size",
-    id: "7VGSvXfUx3",
-    description: "Import byte size field label",
-  },
-  sha256: {
-    defaultMessage: "SHA-256",
-    id: "wNYRvbmf7+",
-    description: "Import file hash field label",
-  },
-  format: {
-    defaultMessage: "Format",
-    id: "AQrXctSpNJ",
-    description: "Import format field label",
-  },
-  options: {
-    defaultMessage: "Options",
-    id: "Ixg0Dg3icx",
-    description: "Import options field label",
-  },
-  status: {
-    defaultMessage: "Status",
-    id: "NB0UTxsGrq",
-    description: "Import status field label",
-  },
-  failureCode: {
-    defaultMessage: "Failure code",
-    id: "P95tFJIvcW",
-    description: "Import failure code field label",
-  },
-  failureMessage: {
-    defaultMessage: "Failure reason",
-    id: "Rgp/V+Ndcw",
-    description: "Label for a recorded translation memory export failure message",
-  },
   sourceLanguage: {
-    defaultMessage: "Header source language",
-    id: "gZjFsvipta",
-    description: "TMX source language field label",
+    defaultMessage: "Source language",
+    id: "RXosJyALg4",
+    description: "The source language that an imported TMX file names",
   },
   unknown: {
     defaultMessage: "Unavailable",
@@ -298,34 +237,96 @@ export const memoryImportReportMessages = defineMessages({
     id: "Ir8kybD8uF",
     description: "Message while export counts are unavailable",
   },
-  noDiagnostics: {
-    defaultMessage: "No diagnostics were recorded for this import.",
-    id: "aOX2RX5VUD",
-    description: "Message when an import has no diagnostics",
-  },
   diagnosticsExpiredTitle: {
-    defaultMessage: "Diagnostics are no longer available",
-    id: "nf1dYK5Obp",
+    defaultMessage: "Notes about the file are no longer kept",
+    id: "bZtKelQR4m",
     description: "Expired import diagnostics title",
   },
   diagnosticsExpiredDescription: {
-    defaultMessage: "Summary counts and import metadata remain available.",
-    id: "/DcDBSwhiD",
+    defaultMessage: "The counts and the details of the import are still here.",
+    id: "pDcGehRDC7",
     description: "Expired import diagnostics explanation",
   },
-  diagnosticsTruncatedTitle: {
-    defaultMessage: "Diagnostics truncated",
-    id: "bFPuquyHxu",
-    description: "Truncated import diagnostics title",
-  },
   diagnosticsTruncatedDescription: {
-    defaultMessage: "Only the retained diagnostic subset is shown.",
-    id: "WLgh/s7xnt",
+    defaultMessage: "Only the first ones are shown.",
+    id: "rlR4//5uYO",
     description: "Truncated import diagnostics explanation",
   },
   diagnosticUnit: {
     defaultMessage: "Unit {unit, number}",
     id: "Nfp+W4SY/c",
     description: "Import diagnostic unit index",
+  },
+  details: {
+    defaultMessage: "Details",
+    id: "b0s2ed8Glp",
+    description:
+      "Heading of the facts about an import or export: who ran it, when and on which file",
+  },
+  file: {
+    defaultMessage: "File",
+    id: "L9C7r6cXAk",
+    description: "Label of the type and size of an imported or exported file, such as TMX, 471 KB",
+  },
+  languages: {
+    defaultMessage: "Languages",
+    id: "/7/xDW6EGm",
+    description: "Label of the languages that an import brought into a translation memory",
+  },
+  languageFrom: {
+    defaultMessage: "from {code}",
+    id: "sbINm6m7Ke",
+    description:
+      "Below the name of a language in the translation memory. Code is what the imported file calls it, such as en",
+  },
+  languageLeftOut: {
+    defaultMessage: "Not imported",
+    id: "HlTReJRfPj",
+    description: "Below the name of a language in the file that the person chose to leave out",
+  },
+  existingEntries: {
+    defaultMessage: "Existing entries",
+    id: "L/sTKI8LHW",
+    description: "Label of what an import did with entries that the translation memory already had",
+  },
+  existingKept: {
+    defaultMessage: "Kept",
+    id: "ADXpFMZlt4",
+    description: "The import kept the entries that the translation memory already had",
+  },
+  existingReplaced: {
+    defaultMessage: "Overwritten",
+    id: "M0JWeuR+6K",
+    description: "The import replaced the entries that the translation memory already had",
+  },
+  importFailedTitle: {
+    defaultMessage: "Import failed",
+    id: "hZHzvLEx8C",
+    description: "Title above the reason why an import failed",
+  },
+  exportFailedTitle: {
+    defaultMessage: "Export failed",
+    id: "2xve9xGusM",
+    description: "Title above the reason why an export failed",
+  },
+  failedWithoutReason: {
+    defaultMessage: "No reason was recorded. Try again.",
+    id: "NXnQ/B7LWW",
+    description: "Shown when an import or export failed and nothing says why",
+  },
+  isError: {
+    defaultMessage: "Error",
+    id: "k0qWfQBBfS",
+    description: "A note about an imported file that is an error",
+  },
+  isWarning: {
+    defaultMessage: "Warning",
+    id: "tsno11+PYl",
+    description: "A note about an imported file that is a warning",
+  },
+  unitName: {
+    defaultMessage: "ID {name}",
+    id: "5aglMpEhYv",
+    description: "The ID that a TMX file gives to the unit a note is about",
   },
 });

@@ -12,6 +12,7 @@ import (
 	"time"
 
 	"github.com/hyperlocalise/hyperlocalise/internal/authz"
+	"github.com/hyperlocalise/hyperlocalise/internal/textextract"
 )
 
 const (
@@ -39,6 +40,9 @@ type automationAPI struct {
 	pool        dictionaryPool
 	membership  organizationMembershipLookup
 	activityLog activityLogPublisher
+	storedFiles *storedFileService
+	// knowledgeText reads the text of the files an automation looks things up in.
+	knowledgeText *textextract.Extractor
 }
 
 type automationActor struct {
@@ -126,9 +130,28 @@ func (api *automationAPI) register(mux *http.ServeMux, verifier SessionVerifier)
 	route("GET "+visual+"/{visualWorkflowId}/runs", bindActor(api, (*automationAPI).listVisualWorkflowRuns))
 	route("POST "+visual+"/{visualWorkflowId}/runs", bindActor(api, (*automationAPI).createVisualWorkflowRun))
 	route("GET "+visual+"/{visualWorkflowId}/runs/{runId}", bindActor(api, (*automationAPI).getVisualWorkflowRun))
+	api.registerWorkflowEditor(route)
+	api.registerKnowledgeFiles(route)
+	api.registerAssistant(mux, verifier)
 }
 
 func (api *automationAPI) handle(fn func(*http.Request, automationActor) (any, int, error)) http.Handler {
+	return api.authorized(automationRequestTimeout, func(w http.ResponseWriter, r *http.Request, actor automationActor) {
+		value, status, err := fn(r, actor)
+		if err != nil {
+			writeAutomationError(w, r, "handle", err)
+			return
+		}
+		if status == http.StatusNoContent {
+			w.WriteHeader(status)
+			return
+		}
+		automationJSON(r.Context(), w, status, value)
+	})
+}
+
+// authorized runs fn for someone who may manage automations, and gives them the time it may take.
+func (api *automationAPI) authorized(timeout time.Duration, fn func(http.ResponseWriter, *http.Request, automationActor)) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		w.Header().Set("Cache-Control", "no-store")
 		if denyBrowserMutation(r) {
@@ -139,7 +162,7 @@ func (api *automationAPI) handle(fn func(*http.Request, automationActor) (any, i
 			writeAutomationError(w, r, "availability", automationFailure(503, "automations_unavailable", "Automations service unavailable"))
 			return
 		}
-		ctx, cancel := context.WithTimeout(r.Context(), automationRequestTimeout)
+		ctx, cancel := context.WithTimeout(r.Context(), timeout)
 		defer cancel()
 		r = r.WithContext(ctx)
 		claims, ok := ctx.Value(authContextKey{}).(AuthClaims)
@@ -160,16 +183,7 @@ func (api *automationAPI) handle(fn func(*http.Request, automationActor) (any, i
 		case http.MethodPost, http.MethodPatch, http.MethodPut:
 			r.Body = http.MaxBytesReader(w, r.Body, automationBodyLimit)
 		}
-		value, status, err := fn(r, actor)
-		if err != nil {
-			writeAutomationError(w, r, "handle", err)
-			return
-		}
-		if status == http.StatusNoContent {
-			w.WriteHeader(status)
-			return
-		}
-		automationJSON(ctx, w, status, value)
+		fn(w, r, actor)
 	})
 }
 
@@ -187,28 +201,7 @@ func (api *automationAPI) actor(ctx context.Context, claims AuthClaims, slug str
 }
 
 func (api *automationAPI) publishActivity(ctx context.Context, input activityLogEventInput) {
-	if api.activityLog == nil {
-		slog.WarnContext(ctx, "automation_activity_log_publish_skipped",
-			"reason", "publisher_disabled",
-			"environment_variable", activityLogQueueURLEnv,
-			"event_type", input.EventType,
-			"organization_id", input.OrganizationID,
-			"target_id", input.TargetID,
-			"target_kind", input.TargetKind,
-		)
-		return
-	}
-	publishCtx, cancel := context.WithTimeout(context.WithoutCancel(ctx), activityLogPublishTimeout)
-	defer cancel()
-	if err := api.activityLog.Publish(publishCtx, input); err != nil {
-		slog.ErrorContext(ctx, "automation_activity_log_publish_failed",
-			"event_type", input.EventType,
-			"organization_id", input.OrganizationID,
-			"target_id", input.TargetID,
-			"target_kind", input.TargetKind,
-			"error", err,
-		)
-	}
+	publishActivityEvent(ctx, api.activityLog, "automation", input)
 }
 
 func automationIDParam(r *http.Request, name, code string) (string, error) {
@@ -222,8 +215,7 @@ func automationIDParam(r *http.Request, name, code string) (string, error) {
 func readJSONObject(r *http.Request) (map[string]json.RawMessage, error) {
 	body, err := io.ReadAll(r.Body)
 	if err != nil {
-		var maxBytes *http.MaxBytesError
-		if errors.As(err, &maxBytes) {
+		if _, ok := errors.AsType[*http.MaxBytesError](err); ok {
 			return nil, automationFailure(http.StatusRequestEntityTooLarge, "payload_too_large", "Request payload is too large")
 		}
 		return nil, automationFailure(http.StatusBadRequest, "invalid_payload", "Request payload is invalid")
@@ -355,8 +347,7 @@ func parseAutomationRunsQuery(r *http.Request, defaultLimit int) (limit, offset 
 func readAutomationJSONMap(r *http.Request) (map[string]any, error) {
 	body, err := io.ReadAll(r.Body)
 	if err != nil {
-		var maxBytes *http.MaxBytesError
-		if errors.As(err, &maxBytes) {
+		if _, ok := errors.AsType[*http.MaxBytesError](err); ok {
 			return nil, automationFailure(http.StatusRequestEntityTooLarge, "payload_too_large", "Request payload is too large")
 		}
 		return nil, automationFailure(http.StatusBadRequest, "invalid_payload", "Request payload is invalid")

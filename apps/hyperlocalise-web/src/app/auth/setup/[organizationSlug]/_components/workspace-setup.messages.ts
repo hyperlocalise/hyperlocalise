@@ -61,8 +61,8 @@ export const workspaceSetupMessages = defineMessages({
     description: "Headline of the create project step",
   },
   projectDetail: {
-    defaultMessage: "Name it and pick its languages.",
-    id: "PQo7Zus640",
+    defaultMessage: "Name it and choose its languages.",
+    id: "ZVNeaVQYvt",
     description: "Muted second line of the create project step headline",
   },
   projectNameLabel: {
@@ -81,8 +81,8 @@ export const workspaceSetupMessages = defineMessages({
     description: "Error when the project name is empty",
   },
   targetLocalesRequired: {
-    defaultMessage: "Pick at least one language to translate into.",
-    id: "8F18ywW5tc",
+    defaultMessage: "Choose at least one language to translate into.",
+    id: "l1YrGk1mlX",
     description: "Error when no target language is picked",
   },
   sourceLanguageLabel: {
@@ -101,8 +101,8 @@ export const workspaceSetupMessages = defineMessages({
     description: "Label for the languages the project is translated into",
   },
   targetLanguagesSearch: {
-    defaultMessage: "Search or type a locale code",
-    id: "5t0b0ajNEx",
+    defaultMessage: "Search or type a language code",
+    id: "fN/xjg++kP",
     description: "Placeholder of the search field for target languages",
   },
   noMatchingLanguages: {
@@ -167,13 +167,8 @@ export const workspaceSetupMessages = defineMessages({
   },
   uploading: {
     defaultMessage: "Uploading…",
-    id: "ciGhVXtgfL",
-    description: "Shown beside a source file and on the button while files upload during setup",
-  },
-  uploaded: {
-    defaultMessage: "Uploaded",
-    id: "IBtoE7y+LH",
-    description: "Shown beside a source file that is in the project",
+    id: "wvOifINuuu",
+    description: "Shown on the button while files upload during setup",
   },
   checkingFile: {
     defaultMessage: "Reading…",
@@ -383,8 +378,8 @@ export const workspaceSetupMessages = defineMessages({
   },
   languagesHint: {
     defaultMessage:
-      "To limit someone to certain languages, share a project with them and pick their languages there.",
-    id: "rnFbFJyZso",
+      "To limit someone to certain languages, share a project with them and choose their languages there.",
+    id: "jLQ6wnTNGt",
     description: "Hint on the invite step about limiting people to certain languages",
   },
   inviteSending: {
@@ -471,8 +466,8 @@ export const workspaceSetupMessages = defineMessages({
     description: "Next step in the setup summary once the project has content",
   },
   nextJobDescription: {
-    defaultMessage: "Pick the files and languages, and who translates them.",
-    id: "uSe9C1WTL3",
+    defaultMessage: "Choose the files and languages, and who translates them.",
+    id: "4ZTAU98Cfk",
     description: "Describes the next step Start your first job",
   },
   previewFilesSection: {
@@ -551,8 +546,8 @@ export const workspaceSetupMessages = defineMessages({
     description: "Shown in the workspace preview when nothing is picked",
   },
   previewKnowledgeSection: {
-    defaultMessage: "Glossaries & memories",
-    id: "Tn9Flp7WaQ",
+    defaultMessage: "Glossaries & translation memories",
+    id: "2is0YhoQ5h",
     description: "Breadcrumb and heading in the workspace preview on the glossary step",
   },
   previewKnowledgeEmpty: {

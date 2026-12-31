@@ -23,6 +23,7 @@ import { ContentEditorEditorIssuesSection } from "./content-editor-editor-issues
 import { ContentEditorStringQueriesPanel } from "./content-editor-string-queries-panel";
 
 vi.mock("next/navigation", () => ({
+  usePathname: () => null,
   useRouter: () => ({ push: vi.fn() }),
 }));
 

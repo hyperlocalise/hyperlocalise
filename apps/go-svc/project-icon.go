@@ -5,7 +5,7 @@ import (
 	"regexp"
 )
 
-// Project icons: an icon or an emoji on a pastel color. Saved views have one too. Keep the color keys and limits in step
+// Project icons: an icon or an emoji on a pastel color. Glossaries and saved views have one too. Keep the color keys and limits in step
 // with apps/hyperlocalise-web/src/packages/projects/choosing-project-icons/project-icon.ts.
 
 const maxProjectIconValueLength = 32
@@ -32,7 +32,7 @@ type projectIcon struct {
 	Color string `json:"color"`
 }
 
-// decodeProjectIcon reads the icon field of a project or saved view update. It returns nil for JSON null,
+// decodeProjectIcon reads the icon field of a project, glossary or saved view update. It returns nil for JSON null,
 // which clears the icon, and false when the value is not a valid icon.
 func decodeProjectIcon(raw json.RawMessage) (*projectIcon, bool) {
 	var icon *projectIcon
@@ -58,4 +58,13 @@ func decodeProjectIcon(raw json.RawMessage) (*projectIcon, bool) {
 		return nil, false
 	}
 	return icon, true
+}
+
+// storedProjectIcon reads an icon column. It returns nil for one that is empty or not valid.
+func storedProjectIcon(raw []byte) *projectIcon {
+	if len(raw) == 0 {
+		return nil
+	}
+	icon, _ := decodeProjectIcon(raw)
+	return icon
 }

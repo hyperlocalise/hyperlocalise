@@ -10,7 +10,13 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
-import { FilePdfIcon, PaperclipIcon, ShieldCheckIcon } from "@phosphor-icons/react/ssr";
+import {
+  FilePdfIcon,
+  NoteIcon,
+  PaperclipIcon,
+  ShieldCheckIcon,
+  TextboxIcon,
+} from "@phosphor-icons/react/ssr";
 import type { MessageDescriptor } from "react-intl";
 
 import { vendorHomePath } from "@/api/auth/vendor-access";
@@ -33,7 +39,14 @@ import { buildOrganizationPath, buildProjectPath } from "../navigation-config";
 import { productUpdatesMessages as messages } from "./product-updates.messages";
 
 /** Where an update can be used. The pages of a project open in the project the reader is in. */
-type UpdatePlace = "contentEditor" | "myJobs" | "jobs" | "sync" | "files" | "projectSettings";
+type UpdatePlace =
+  | "contentEditor"
+  | "customFields"
+  | "myJobs"
+  | "jobs"
+  | "sync"
+  | "files"
+  | "projectSettings";
 
 export type WorkspaceUpdate = ProductUpdate & {
   place: UpdatePlace;
@@ -51,6 +64,26 @@ const PROJECT_OWNERS = ["manager", "developer"] as const;
  * out what is older than about two months: the release notes keep everything.
  */
 export const PRODUCT_UPDATES: readonly WorkspaceUpdate[] = [
+  {
+    id: "custom-fields",
+    publishedAt: "2026-12-26",
+    icon: TextboxIcon,
+    tone: "category-3",
+    title: messages.customFieldsTitle,
+    text: messages.customFieldsText,
+    place: "customFields",
+    audiences: ["manager"],
+  },
+  {
+    id: "sample-checks",
+    publishedAt: "2026-12-26",
+    icon: QaIcon,
+    tone: "category-3",
+    title: messages.sampleCheckTitle,
+    text: messages.sampleCheckText,
+    place: "jobs",
+    audiences: ["manager"],
+  },
   {
     id: "sync-services",
     publishedAt: "2026-12-26",
@@ -111,6 +144,16 @@ export const PRODUCT_UPDATES: readonly WorkspaceUpdate[] = [
     text: messages.scannedPdfsText,
     place: "files",
     audiences: PROJECT_OWNERS,
+  },
+  {
+    id: "manager-notes",
+    publishedAt: "2026-12-26",
+    icon: NoteIcon,
+    tone: "category-4",
+    title: messages.managerNotesTitle,
+    text: messages.managerNotesText,
+    place: "jobs",
+    audiences: ["manager"],
   },
   {
     id: "urgent-jobs",
@@ -181,6 +224,12 @@ export function linkOfUpdate(
   if (place === "myJobs") return myJobs;
   if (place === "jobs") {
     return { href: buildOrganizationPath(organizationSlug, "jobs"), action: messages.openJobs };
+  }
+  if (place === "customFields") {
+    return {
+      href: buildOrganizationPath(organizationSlug, "settings/custom-fields"),
+      action: messages.openCustomFields,
+    };
   }
 
   const provider = projectId ? (parseProviderProjectId(projectId)?.providerKind ?? null) : null;

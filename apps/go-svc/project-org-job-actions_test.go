@@ -127,11 +127,17 @@ func TestMarkJobDoneOpenQueriesGate(t *testing.T) {
 			id, query.status, query.locale)
 		require.NoError(t, err)
 	}
+	// A query about a string in every language counts too. One about no string and no language doesn't.
+	everyLanguage, _ := mustIssueSheetIssue(t, f.scope, 5, "Query")
+	mustIssueSheetIssue(t, f.scope, 6, "Query")
+	_, err := f.scope.Pool.Exec(t.Context(), `update issue_sheet_issues set translation_key_id = $2, target_locale = null where id = $1`,
+		everyLanguage, f.keyID)
+	require.NoError(t, err)
 	actor := orgActor(f.scope, "translator")
 
-	_, _, err := f.jobs.orgJobMarkDoneHandler(orgJobRequest(task, ""), actor)
+	_, _, err = f.jobs.orgJobMarkDoneHandler(orgJobRequest(task, ""), actor)
 	requireWorkflowFailure(t, err, http.StatusConflict, "open_queries")
-	requireFailureCount(t, err, 2)
+	requireFailureCount(t, err, 3)
 	require.Equal(t, "waiting_for_review", jobStatusOf(t, f.scope, task))
 
 	_, status, err := f.jobs.orgJobMarkDoneHandler(orgJobRequest(task, "acknowledgeOpenQueries=true"), actor)
@@ -453,6 +459,88 @@ func TestRetryJob(t *testing.T) {
 		requireWorkflowFailure(t, err, http.StatusBadRequest, "invalid_retry_scope")
 		require.Equal(t, "failed", jobStatusOf(t, scope, job))
 		require.Empty(t, calls.all())
+	})
+
+	// partialJob succeeded in French and left German.
+	partialJob := func(jobType, outcome string) string {
+		job := mustProjectJob(t, scope, projectJobSeed{status: "succeeded", jobType: jobType, inputPayload: `{"targetLocales":["fr-FR","de-DE"]}`})
+		fileID := "file_" + job
+		_, err := scope.Pool.Exec(t.Context(), `insert into stored_files (id, organization_id, project_id, role, source_kind, source_job_id,
+                storage_provider, storage_key, storage_url, filename, content_type, byte_size, sha256)
+            values ($1, $2, $3, 'output', 'job_output', $4, 'vercel_blob', $1, $1, 'messages.fr-FR.json', 'application/json', 2, 'x')`,
+			fileID, scope.OrganizationID, scope.ProjectID, job)
+		require.NoError(t, err)
+		_, err = scope.Pool.Exec(t.Context(), `insert into job_events (job_id, organization_id, workflow_run_id, type, locale, payload)
+            values ($1, $2, 'run_1', 'locale_completed', 'fr-FR', jsonb_build_object('fileId', $3::text))`, job, scope.OrganizationID, fileID)
+		require.NoError(t, err)
+		localeEvent(job, "locale_failed", "de-DE")
+		_, err = scope.Pool.Exec(t.Context(), `update jobs set outcome_payload = $2::jsonb where id = $1`, job, outcome)
+		require.NoError(t, err)
+		return job
+	}
+	const germanLeft = `{"outputFiles":[],"failedLocales":["de-DE"]}`
+
+	t.Run("retries the languages a succeeded file job left", func(t *testing.T) {
+		calls, job := captureJobActions(t, nil), partialJob("file", germanLeft)
+		body, _, err := api.orgJobRetryHandler(orgJobRequest(job, "scope=remaining"), actor)
+		require.NoError(t, err)
+		require.Equal(t, []string{"de-DE"}, body.(map[string]any)["retriedLocales"])
+		require.Equal(t, "queued", jobStatusOf(t, scope, job))
+		require.Equal(t, []any{"de-DE"}, jobActionPayload(t, calls.all()[0])["targetLocales"])
+		require.JSONEq(t, `{"targetLocales":["de-DE"],"previousStatus":"succeeded"}`, retriedPayload(job))
+
+		// Its workflow never began. Starting it again leaves French alone, also if that fails.
+		body, _, err = api.orgJobRetryHandler(orgJobRequest(job, ""), actor)
+		require.NoError(t, err)
+		require.Equal(t, []string{"de-DE"}, body.(map[string]any)["retriedLocales"])
+		var kept int
+		require.NoError(t, scope.Pool.QueryRow(t.Context(), `select count(*) from job_events
+            where job_id = $1 and type = 'job_retried' and payload->>'previousStatus' = 'succeeded'`, job).Scan(&kept))
+		require.Equal(t, 2, kept)
+	})
+
+	t.Run("keeps the files a succeeded job had when its retry is cancelled", func(t *testing.T) {
+		captureJobActions(t, nil)
+		job := partialJob("file", germanLeft)
+		_, _, err := api.orgJobRetryHandler(orgJobRequest(job, "scope=remaining"), actor)
+		require.NoError(t, err)
+		_, _, err = api.orgJobCancelHandler(orgJobRequest(job, ""), actor)
+		require.NoError(t, err)
+		require.Equal(t, "cancelled", jobStatusOf(t, scope, job))
+		var outcome, kind string
+		require.NoError(t, scope.Pool.QueryRow(t.Context(), `select j.outcome_payload::text, d.outcome_kind::text
+            from jobs j join translation_job_details d on d.job_id = j.id where j.id = $1`, job).Scan(&outcome, &kind))
+		require.JSONEq(t, `{"code":"cancelled_by_user","message":"Cancelled by user",
+            "outputFiles":[{"fileId":"file_`+job+`","locale":"fr-FR","filename":"messages.fr-FR.json"}]}`, outcome)
+		require.Equal(t, "file_result", kind)
+	})
+
+	t.Run("refuses a succeeded job with nothing of its own to retry", func(t *testing.T) {
+		calls := captureJobActions(t, nil)
+		for _, refused := range []struct{ job, query string }{
+			{partialJob("file", germanLeft), ""},
+			{partialJob("keys", germanLeft), "scope=remaining"},
+			{partialJob("file", `{"outputFiles":[]}`), "scope=remaining"},
+			{partialJob("file", `{"failedLocales":[]}`), "scope=remaining"},
+			{partialJob("file", `{"failedLocales":["de-DE"],"followUpJobId":"job_next"}`), "scope=remaining"},
+		} {
+			_, _, err := api.orgJobRetryHandler(orgJobRequest(refused.job, refused.query), actor)
+			requireWorkflowFailure(t, err, http.StatusConflict, "job_action_unavailable")
+			require.Equal(t, "succeeded", jobStatusOf(t, scope, refused.job))
+		}
+		require.Empty(t, calls.all())
+	})
+
+	t.Run("gives a succeeded job its languages back when its workflow did not start", func(t *testing.T) {
+		answerJobActions(t, http.StatusServiceUnavailable, workflowQueueUnavailable)
+		job := partialJob("file", germanLeft)
+		_, _, err := api.orgJobRetryHandler(orgJobRequest(job, "scope=remaining"), actor)
+		requireWorkflowFailure(t, err, http.StatusServiceUnavailable, "job_queue_unavailable")
+		require.Equal(t, "succeeded", jobStatusOf(t, scope, job))
+		var outcome string
+		require.NoError(t, scope.Pool.QueryRow(t.Context(), `select outcome_payload::text from jobs where id = $1`, job).Scan(&outcome))
+		require.JSONEq(t, `{"outputFiles":[{"fileId":"file_`+job+`","locale":"fr-FR","filename":"messages.fr-FR.json"}],
+            "failedLocales":["de-DE"],"code":"queue_unavailable","message":"translation job queue unavailable"}`, outcome)
 	})
 
 	t.Run("fails the job again when its workflow did not start", func(t *testing.T) {

@@ -14,6 +14,7 @@
  */
 import { SettingsSection } from "@/components/settings/settings-section";
 import { SettingsItem } from "@/components/settings/settings-item";
+import { LoadingValue } from "@/components/ui/loading-shapes";
 import { LockedNote } from "@/components/ui/locked";
 import { useDoneMark } from "@/components/ui/done-mark";
 import { doneMarkMessages } from "@/components/ui/done-mark.messages";
@@ -32,7 +33,6 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import { Spinner } from "@/components/ui/spinner";
 import { Switch, SwitchValue } from "@/components/ui/switch";
 import { Text } from "@/components/ui/typography";
 import { useAction } from "@/hooks/use-action";
@@ -223,7 +223,7 @@ export function EditorBehaviorSettings({
         note={renderFailure("automaticallyGroupIdenticalStrings")}
       >
         {isLoading ? (
-          <Spinner />
+          <LoadingValue width="sm" />
         ) : !canManage && !isError ? (
           <SwitchValue checked={behavior?.automaticallyGroupIdenticalStrings ?? false} />
         ) : (
@@ -244,7 +244,7 @@ export function EditorBehaviorSettings({
         note={renderFailure("approvedTranslationsOnSourceChange")}
       >
         {isLoading ? (
-          <Spinner />
+          <LoadingValue width="sm" />
         ) : !canManage && !isError ? (
           <Text size="small" weight="medium">
             {sourceChangeOptions.find((option) => option.value === sourceChange)?.label}
@@ -293,7 +293,7 @@ export function EditorBehaviorSettings({
         }
       >
         {isLoading ? (
-          <Spinner />
+          <LoadingValue width="sm" />
         ) : !canManage && !isError ? (
           <Text size="small" weight="medium">
             {deliveryOptions.find((option) => option.value === delivery)?.label}
@@ -337,7 +337,7 @@ export function EditorBehaviorSettings({
         note={renderFailure("sourceReviewRequired")}
       >
         {isLoading ? (
-          <Spinner />
+          <LoadingValue width="sm" />
         ) : !canManage && !isError ? (
           <SwitchValue checked={behavior?.sourceReviewRequired ?? false} />
         ) : (
@@ -357,7 +357,7 @@ export function EditorBehaviorSettings({
         note={renderFailure("sourceTextEditable")}
       >
         {isLoading ? (
-          <Spinner />
+          <LoadingValue width="sm" />
         ) : !canManage && !isError ? (
           <SwitchValue checked={behavior?.sourceTextEditable ?? false} />
         ) : (

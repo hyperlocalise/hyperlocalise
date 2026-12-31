@@ -21,9 +21,11 @@ import { languagePickerMessages } from "../../packages/content-editor/opening-fi
 import { contentEditorAdvancedFilterMessages as filterMessages } from "@/packages/content-editor/filtering-strings/advanced-filter.messages";
 import { contentEditorOverflowMenuMessages } from "../../packages/content-editor/using-toolbar/more-menu.messages";
 import { contentEditorExportDialogMessages } from "../../packages/content-editor/importing-and-exporting/export-dialog.messages";
+import { contentEditorViewMenuMessages } from "../../packages/content-editor/using-toolbar/view-menu.messages";
 import { stringsToolbarMessages } from "../../packages/content-editor/using-toolbar/strings-toolbar.messages";
 import { stringListMessages } from "../../packages/content-editor/browsing-strings/string-list.messages";
 import { filterNameMessages } from "../../packages/content-editor/filtering-strings/filter-names.messages";
+import { viewToolbarMessages } from "@/components/ui/view-toolbar.messages";
 import { db } from "@/lib/database/client";
 import { formatLocaleDisplayName } from "@/lib/i18n/locale-display-names.messages";
 import {
@@ -207,6 +209,14 @@ async function signIn() {
   const identity = await loginWithRole(page, "localization_manager");
   browserZone = await page.evaluate(() => Intl.DateTimeFormat().resolvedOptions().timeZone);
   return { page, identity };
+}
+
+/** Plain strings with these source texts, in this order. */
+function withTexts(prefix: string, texts: readonly string[]): FilterSeedString[] {
+  return plainStrings(prefix, texts.length).map((string, index) => ({
+    ...string,
+    sourceText: texts[index]!,
+  }));
 }
 
 /** Opens a seeded file in the editor and waits for its first, unfiltered page. */
@@ -861,6 +871,116 @@ describe("advanced filter in the editor", () => {
         waitUntil: "domcontentloaded",
       });
       await expectShown(page, await broken, seed.map((string) => string.key).sort());
+    },
+    TIMEOUT,
+  );
+
+  // @journey editor.find.repetitions
+  // @journey editor.find.numbers
+  it(
+    "finds strings that repeat, and strings that are only numbers",
+    async () => {
+      const { page, identity } = await signIn();
+      const strings = withTexts("texts", [
+        "Save",
+        "Save",
+        "save",
+        "Cancel",
+        "1,200.50",
+        "25%",
+        "25%",
+        "10 kg",
+        "{0}",
+      ]);
+      const { project, file } = await provisionFilterFixture(identity, strings);
+      // Cancel is in another file too, which only the list of all files counts.
+      await seedFilterFile(project, "locales/other.json", withTexts("other", ["Cancel"]));
+      const api = await editorApi(page, () => openEditor(page, project, file.sourcePath));
+
+      const saves = ["texts.s1", "texts.s2"];
+      const [lower, cancel, price, percent, percentAgain, weight, placeholder] = [
+        "texts.s3",
+        "texts.s4",
+        "texts.s5",
+        "texts.s6",
+        "texts.s7",
+        "texts.s8",
+        "texts.s9",
+      ] as const;
+      const cases: [ContentEditorAdvancedQueueFilter, string[]][] = [
+        // Every copy, the first one too.
+        [{ repetitions: "repeated" }, [...saves, percent, percentAgain]],
+        [{ repetitions: "not_repeated" }, [lower, cancel, price, weight, placeholder]],
+        [{ numbers: "only" }, [price, percent, percentAgain]],
+        [{ numbers: "not_only" }, [...saves, lower, cancel, weight, placeholder]],
+        [
+          { repetitions: "not_repeated", numbers: "not_only" },
+          [lower, cancel, weight, placeholder],
+        ],
+      ];
+      for (const [filter, expected] of cases) {
+        await expectShown(page, await applyFilter(page, filter), expected);
+        expect(advancedInUrl(page)).toEqual(filter);
+      }
+
+      expect(
+        await apiKeys(api, {
+          sourcePath: "*",
+          queueAdvanced: JSON.stringify({ repetitions: "repeated" }),
+        }),
+      ).toEqual(["other.s1", ...saves, cancel, percent, percentAgain]);
+    },
+    TIMEOUT,
+  );
+
+  // @journey editor.find.inline-tags
+  // @journey editor.find.sort.inline-tags
+  it(
+    "finds strings with tags in their text, and sorts by how many there are",
+    async () => {
+      const { page, identity } = await signIn();
+      const strings = withTexts("texts", [
+        "Save",
+        "<b>Save</b> now",
+        "Dear {name}, 1 < 2",
+        'Read <a href="/guide">the <i>guide</i></a>',
+        "One<br/>two",
+        "\u001eHLHTPH_AB12_0\u001fHidden\u001eHLHTPH_AB12_1\u001f",
+      ]);
+      const [plain, bold, placeholder, link, lineBreak, formatting] = strings.map(({ key }) => key);
+      const { project, file } = await provisionFilterFixture(identity, strings);
+      await openEditor(page, project, file.sourcePath);
+
+      const tagged = [bold!, link!, lineBreak!, formatting!];
+      for (const [inlineTags, expected] of [
+        ["without", [plain!, placeholder!]],
+        ["with", tagged],
+      ] as const) {
+        await expectShown(page, await applyFilter(page, { inlineTags }), expected.toSorted());
+        expect(advancedInUrl(page)).toEqual({ inlineTags });
+      }
+
+      // The order goes on inside the filter, and strings with as many tags keep the file's order.
+      const sortBy = async (sort: "inline_tags_desc" | "inline_tags_asc") => {
+        await page
+          .getByRole("button", { name: uiText(contentEditorViewMenuMessages.triggerAria) })
+          .click({ timeout: UI_TIMEOUT });
+        const [response] = await Promise.all([
+          page.waitForResponse(
+            (candidate) =>
+              queueRequestMatches(candidate.url(), { advanced: { inlineTags: "with" } }) &&
+              new URL(candidate.url()).searchParams.get("queueSort") === sort,
+            { timeout: UI_TIMEOUT },
+          ),
+          page
+            .getByRole("combobox", { name: uiText(viewToolbarMessages.orderingLabel) })
+            .selectOption(sort),
+        ]);
+        await page.keyboard.press("Escape");
+        return (await readWholeQueue(page, response)).segments.map(({ key }) => key);
+      };
+      expect(await sortBy("inline_tags_desc")).toEqual([link, bold, formatting, lineBreak]);
+      expect(await sortBy("inline_tags_asc")).toEqual([lineBreak, bold, formatting, link]);
     },
     TIMEOUT,
   );

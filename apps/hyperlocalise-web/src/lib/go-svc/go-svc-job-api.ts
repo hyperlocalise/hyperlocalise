@@ -10,11 +10,40 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
-import type { JobEventRecord } from "@/lib/job-events/job-events-contract";
+import type { JobEventNames, JobEventRecord } from "@/lib/job-events/job-events-contract";
+
+import type { Person } from "@/components/ui/person-avatar";
+import type {
+  Sample,
+  SampleError,
+  SampleRules,
+  SampleString,
+  StartSampleValues,
+} from "@/packages/qa/checking-samples/sample";
+import type { SampleAction } from "@/packages/qa/checking-samples/sample-card";
+import type { SampleChoice } from "@/packages/qa/checking-samples/start-sample-dialog";
+
+import type { JobNumbers } from "@/packages/jobs/tracking-jobs/tracked-job";
 
 import type { GoSvcRequestOptions } from "./go-svc-client.types";
 import type { GoSvcStoredFileDownload } from "./go-svc-stored-file-api";
+import { runOperation, type RunOperationOptions } from "./go-svc-operation";
 import { orgPath, type GoSvcRequest } from "./go-svc-request";
+
+/** The numbers of one job of a list. */
+export type GoSvcJobNumbers = JobNumbers & { jobId: string };
+
+/** What an undo of a job's translations did, in translations. */
+export type GoSvcUndoneTranslations = {
+  operationId: string;
+  restoredCount: number;
+  /** Changed after the job saved them. */
+  skippedChangedCount: number;
+  /** Locked by a person. */
+  skippedLockedCount: number;
+  /** The source text waits for review. */
+  skippedSourceReviewCount: number;
+};
 
 export type GoSvcJobListQuery = {
   /** Every word must be in the job's name, file or id. Jobs that live in a TMS ignore it. */
@@ -26,6 +55,42 @@ export type GoSvcJobListQuery = {
   triage?: boolean;
   relationship?: "assigned" | "created" | "available";
   limit?: number;
+  /**
+   * Reads every native job in steps of `limit`: the ones after this job ID, in the order of their
+   * IDs. Empty for the first step.
+   */
+  after?: string;
+  /** `<field ID>:<value>`, for native jobs: an option ID, true, false or none. */
+  field?: string[];
+  /** The ID of the custom field that native jobs are sorted by, with a minus for descending. */
+  sortField?: string;
+  /** Target languages. Several values of one of these four widen the list. */
+  locale?: string[];
+  /** User ids, or `me`, `agent` or `none`. */
+  assignee?: string[];
+  /** `overdue`, `none`, or `<from>..<to>` as ISO times: from is in, to is out, either may be empty. */
+  due?: string[];
+  /** `not_started`, `translating`, `to_review` or `done`. Native jobs with strings only. */
+  progress?: string[];
+};
+
+/** A sample with its rules, and what the reader may do with it. */
+export type GoSvcQualitySample = Sample &
+  Required<SampleRules> & {
+    /** The finished job its strings are from. */
+    checkedJobId: string;
+    checkedJobTitle: string;
+    canCheck: boolean;
+    canManage: boolean;
+  };
+
+/** The samples of a finished job, the newest of each language, and what can be started. */
+export type GoSvcQualitySamples = {
+  samples: GoSvcQualitySample[];
+  choices: SampleChoice[];
+  reviewers: Person[];
+  translator: Person | null;
+  canManage: boolean;
 };
 
 export type GoSvcBulkJobActionBody =
@@ -119,6 +184,29 @@ export type GoSvcJobReferenceFile = {
   /** Null for a vendor, and when the person has left. */
   addedBy: { userId: string; name: string; avatarUrl: string | null } | null;
   canRemove: boolean;
+  /**
+   * The people on the job who haven't opened the file, then everyone who has, the latest first.
+   * Null for people who may not manage the job. An older go-svc leaves it out.
+   */
+  opens?:
+    | {
+        userId: string;
+        name: string;
+        avatarUrl: string | null;
+        onJob: boolean;
+        openedAt: string | null;
+      }[]
+    | null;
+};
+
+/** What managers tell each other about a job. Only managers may ask for it. */
+export type GoSvcJobManagerNote = {
+  /** Empty when the job has no note. */
+  text: string;
+  /** What the next save sends as `baseVersion`. */
+  version: number;
+  updatedAt: string | null;
+  updatedBy: { userId: string; name: string; avatarUrl: string | null } | null;
 };
 
 export class GoSvcJobApi {
@@ -170,6 +258,17 @@ export class GoSvcJobApi {
     return this.request.json<{ jobs: T[] }>(
       orgPath(organizationSlug, "projects", projectId, "jobs"),
       { query, ...options },
+    );
+  }
+
+  /**
+   * The words, progress and open comments of up to 100 jobs. Jobs of a TMS, jobs without strings and
+   * jobs the reader can't open are left out.
+   */
+  numbers(organizationSlug: string, jobIds: readonly string[], options: GoSvcRequestOptions = {}) {
+    return this.request.json<{ numbers: GoSvcJobNumbers[] }>(
+      orgPath(organizationSlug, "jobs", "numbers"),
+      { ...options, query: { job: [...jobIds] } },
     );
   }
 
@@ -250,6 +349,26 @@ export class GoSvcJobApi {
   }
 
   /**
+   * Puts back the translations that a finished native job saved, in all its languages or in one, and
+   * waits until it is done. Refused with `job_active` while the job runs, and with `nothing_to_undo`
+   * when it saved none. One that failed part way may have put some back, and can be run again.
+   */
+  undoTranslationsAndWait(
+    organizationSlug: string,
+    jobId: string,
+    body: { targetLocale?: string } = {},
+    options: RunOperationOptions = {},
+  ) {
+    return runOperation<GoSvcUndoneTranslations>(
+      this.request,
+      organizationSlug,
+      orgPath(organizationSlug, "jobs", jobId, "undo-translations"),
+      body,
+      options,
+    );
+  }
+
+  /**
    * Puts a task that was marked done back to open, for a manager or the job's creator. An opened
    * step after it waits again (`requeuedLaterJobIds`); one that is finished or cancelled refuses
    * the reopen with `later_step_finished`.
@@ -297,6 +416,107 @@ export class GoSvcJobApi {
     });
   }
 
+  /** A native job's note for managers. Refused for everyone else. */
+  managerNote(organizationSlug: string, jobId: string, options: GoSvcRequestOptions = {}) {
+    return this.request.json<{ note: GoSvcJobManagerNote }>(
+      orgPath(organizationSlug, "jobs", jobId, "manager-note"),
+      options,
+    );
+  }
+
+  /**
+   * Saves the note for managers; an empty text removes it. Refused with `manager_note_changed`
+   * when another manager saved after `baseVersion`.
+   */
+  saveManagerNote(
+    organizationSlug: string,
+    jobId: string,
+    body: { text: string; baseVersion: number },
+  ) {
+    return this.request.json<{ note: GoSvcJobManagerNote }>(
+      orgPath(organizationSlug, "jobs", jobId, "manager-note"),
+      { method: "PUT", body },
+    );
+  }
+
+  /** The quality checks of a finished job. For a check's own job, that one check. */
+  qualitySamples(organizationSlug: string, jobId: string, options: GoSvcRequestOptions = {}) {
+    return this.request.json<GoSvcQualitySamples>(
+      orgPath(organizationSlug, "jobs", jobId, "quality-samples"),
+      options,
+    );
+  }
+
+  /** `title` names the reviewer's job; `jobTitle` is what the page calls the checked one. */
+  startQualitySample(
+    organizationSlug: string,
+    jobId: string,
+    body: StartSampleValues & { title: string; jobTitle: string },
+  ) {
+    return this.request.json<GoSvcQualitySamples>(
+      orgPath(organizationSlug, "jobs", jobId, "quality-samples"),
+      { method: "POST", body },
+    );
+  }
+
+  /** One check with its strings. Here and below, `jobId` is the check's own job. */
+  qualitySample(organizationSlug: string, jobId: string, options: GoSvcRequestOptions = {}) {
+    return this.request.json<{ sample: GoSvcQualitySample; strings: SampleString[] }>(
+      orgPath(organizationSlug, "jobs", jobId, "quality-sample"),
+      options,
+    );
+  }
+
+  async checkSampleString(organizationSlug: string, jobId: string, stringId: string) {
+    await this.request.json<{ checked: true }>(
+      orgPath(organizationSlug, "jobs", jobId, "quality-sample", "strings", stringId, "checked"),
+      { method: "POST" },
+    );
+  }
+
+  async markSampleError(
+    organizationSlug: string,
+    jobId: string,
+    stringId: string,
+    body: Omit<SampleError, "id" | "spanStart" | "spanEnd"> & {
+      spanStart?: number;
+      spanEnd?: number;
+    },
+  ) {
+    const { error } = await this.request.json<{ error: SampleError }>(
+      orgPath(organizationSlug, "jobs", jobId, "quality-sample", "strings", stringId, "errors"),
+      { method: "POST", body },
+    );
+    return error;
+  }
+
+  async removeSampleError(organizationSlug: string, jobId: string, errorId: string) {
+    await this.request.json<{ deleted: true }>(
+      orgPath(organizationSlug, "jobs", jobId, "quality-sample", "errors", errorId),
+      { method: "DELETE" },
+    );
+  }
+
+  /** Refused with `quality_sample_unchecked` while strings are left and it can still pass. */
+  async finishQualitySample(organizationSlug: string, jobId: string) {
+    await this.request.json<{ finished: true }>(
+      orgPath(organizationSlug, "jobs", jobId, "quality-sample", "finish"),
+      { method: "POST" },
+    );
+  }
+
+  /** `title` names the proofread task that `rest` makes. */
+  async actOnQualitySample(
+    organizationSlug: string,
+    jobId: string,
+    body: { action: SampleAction; title?: string },
+  ) {
+    await this.request.json<GoSvcQualitySamples>(
+      orgPath(organizationSlug, "jobs", jobId, "quality-sample", "actions"),
+      { method: "POST", body },
+    );
+  }
+
   /** Who the job can be given to: any active member for a task on a file (`job-owner.ts`). */
   assignableOwners<T>(organizationSlug: string, jobId: string, options: GoSvcRequestOptions = {}) {
     return this.request.json<{ members: T[] }>(
@@ -305,16 +525,19 @@ export class GoSvcJobApi {
     );
   }
 
-  /** A job's progress log. `includeDetails` adds the changes people made to its fields. */
+  /** A job's progress log. `includeDetails` adds the changes people made to its fields, and undos. */
   listEvents(
     organizationSlug: string,
     jobId: string,
     options: GoSvcRequestOptions & { includeDetails?: boolean } = {},
   ) {
     const { includeDetails, ...requestOptions } = options;
-    return this.request.json<{ events: JobEventRecord[] }>(
+    return this.request.json<{ events: JobEventRecord[]; names?: JobEventNames }>(
       orgPath(organizationSlug, "jobs", jobId, "events"),
-      { ...(includeDetails ? { query: { include: "details" } } : {}), ...requestOptions },
+      {
+        ...(includeDetails ? { query: { include: ["details", "undone"] } } : {}),
+        ...requestOptions,
+      },
     );
   }
 
@@ -396,6 +619,22 @@ export class GoSvcJobApi {
       body,
       ...options,
     });
+  }
+
+  /**
+   * Takes failed jobs off "Needs your attention" for the whole workspace, or brings them back, for
+   * a manager or the job's creator. The jobs stay failed, and a retry that fails shows again.
+   */
+  setFailuresDismissed(
+    organizationSlug: string,
+    jobIds: string[],
+    dismissed: boolean,
+    options: GoSvcRequestOptions = {},
+  ) {
+    return this.request.json<{ jobs: GoSvcBulkJobActionResult[] }>(
+      orgPath(organizationSlug, "jobs", "failures", "dismissed"),
+      { method: "PUT", body: { jobIds, dismissed }, ...options },
+    );
   }
 
   /** The open jobs of the task's project it may come after, without loops. */

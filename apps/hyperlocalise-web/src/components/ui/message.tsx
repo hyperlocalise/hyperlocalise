@@ -62,7 +62,7 @@ export function MessageContent(props: DivProps) {
     <div
       {...withoutLayoutOverrides(props)}
       data-slot="message-content"
-      className="flex w-full min-w-0 flex-col gap-2.5 leading-6 wrap-break-word group-data-[align=end]/message:items-end"
+      className="flex w-full min-w-0 flex-col gap-2.5 leading-6 wrap-break-word group-data-[align=end]/message:w-auto group-data-[align=end]/message:items-end"
     />
   );
 }
@@ -88,12 +88,13 @@ export function MessageHeader(props: DivProps) {
   );
 }
 
+/** Under the message: when it was sent, and before that a `MessageReaction` on the bubble's edge. */
 export function MessageFooter(props: DivProps) {
   return (
     <div
       {...withoutLayoutOverrides(props)}
       data-slot="message-footer"
-      className="flex max-w-full min-w-0 items-center text-xs font-medium wrap-anywhere text-muted-foreground group-data-[align=end]/message:justify-end"
+      className="flex max-w-full min-w-0 items-center gap-2 text-xs font-medium wrap-anywhere text-muted-foreground group-data-[align=end]/message:w-full group-data-[align=end]/message:justify-end *:data-[slot=message-reaction]:ms-3 *:data-[slot=message-reaction]:me-auto *:data-[slot=message-reaction]:-mt-4.5 *:data-[slot=message-reaction]:self-start"
     />
   );
 }

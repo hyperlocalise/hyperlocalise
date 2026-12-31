@@ -16,7 +16,7 @@ import { assertNever } from "@/lib/primitives/assert-never/assert-never";
 import type {
   AutomationToolSettings,
   ConnectedAutomationTool,
-} from "@/packages/automations/setting-up-automations/automation-editor";
+} from "@/packages/automations/setting-up-automations/automation-tool";
 
 import { SlackChannelSelect } from "./slack-channel-select";
 import type { useAutomationConnections } from "./use-automation-connections";

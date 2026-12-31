@@ -42,7 +42,7 @@ func usdAmountDot(value string) (dot int, ok bool) {
 		return -1, false
 	}
 	dot = -1
-	for i := 0; i < n; i++ {
+	for i := range n {
 		c := value[i]
 		if c == '.' {
 			if dot >= 0 || i == 0 {

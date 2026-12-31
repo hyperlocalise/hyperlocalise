@@ -25,6 +25,7 @@ import { automationDetailPageContentMessages as detailMessages } from "@/app/[la
 import { automationEditorMessages as formMessages } from "@/packages/automations/setting-up-automations/automation-editor.messages";
 import { choosingTriggersMessages } from "@/packages/automations/choosing-triggers/choosing-triggers.messages";
 import { viewToolbarMessages } from "@/components/ui/view-toolbar.messages";
+import { saveFormMessages } from "@/components/ui/save-form.messages";
 import { db, schema } from "@/lib/database/client";
 import { automationListMessages } from "@/packages/automations/tracking-automations/automation-list.messages";
 import { runHistoryMessages } from "@/packages/automations/following-runs/run-history.messages";
@@ -41,6 +42,7 @@ import {
   waitForSettledPage,
 } from "../fixtures/browser";
 import {
+  addTool,
   chooseFormMenuItem,
   createAutomation,
   formButton,
@@ -103,12 +105,7 @@ describe("automations", () => {
       const name = `Weekly questions ${randomUUID().slice(0, 8)}`;
 
       await startNewAutomation(page, project, name);
-      await chooseFormMenuItem(
-        page,
-        uiText(formMessages.addTool),
-        uiText(formMessages.issuesToolsMenu),
-        uiText(formMessages.createIssue),
-      );
+      await addTool(page, uiText(formMessages.createIssue));
       const id = await createAutomation(page);
       expect(await readAutomation(id)).toMatchObject({
         name,
@@ -340,7 +337,7 @@ describe("automations", () => {
       expect(theirs.status).toBe(200);
 
       // The owner's save is refused, and the form takes up the teammate's version.
-      const save = formButton(page, uiText(detailMessages.saveChanges));
+      const save = formButton(page, uiText(saveFormMessages.saveChanges));
       await save.click();
       const notice = page
         .locator('[data-slot="failure-notice"]')

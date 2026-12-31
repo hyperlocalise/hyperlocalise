@@ -138,8 +138,8 @@ export const captureVideoDialogMessages = defineMessages({
   },
   captionsHelp: {
     defaultMessage:
-      "Pick an SRT or WebVTT file of this project. Its cues play over the recording with the translation being edited.",
-    id: "WVoMin71HH",
+      "Choose an SRT or WebVTT file of this project. Its cues play over the recording with the translation being edited.",
+    id: "4RCW6wagpv",
     description: "Help under the subtitle file picker in the video capture dialog",
   },
   captionsSearch: {

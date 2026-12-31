@@ -9,6 +9,7 @@ import (
 	"github.com/hyperlocalise/hyperlocalise/internal/i18n/qaenforce"
 	"github.com/hyperlocalise/hyperlocalise/internal/i18n/segmentvalidate"
 	"github.com/hyperlocalise/hyperlocalise/internal/qapolicy"
+	"github.com/hyperlocalise/hyperlocalise/internal/straytext"
 )
 
 const (
@@ -55,6 +56,8 @@ var defaultEditorCatQaModes = map[string]bool{
 	segmentvalidate.QAModePunctuation:       false,
 	segmentvalidate.QAModeCharacterCase:     false,
 	segmentvalidate.QAModeUnreachablePlural: true,
+	segmentvalidate.QAModeStrayText:         true,
+	segmentvalidate.QAModeTagSpaces:         true,
 }
 
 // QaModes is the segment QA modes the project's policy enables for a locale.
@@ -76,9 +79,12 @@ func QaModes(policy []byte, targetLocale string) []string {
 	return modes
 }
 
+// QaPolicySQL reads a project's QA policy by project and organization.
+const QaPolicySQL = `select qa_check_policy from projects where id=$1 and organization_id=$2`
+
 func LoadQaPolicy(ctx context.Context, db DB, organizationID, projectID string) ([]byte, error) {
 	var policy []byte
-	err := db.QueryRow(ctx, `select qa_check_policy from projects where id=$1 and organization_id=$2`, projectID, organizationID).Scan(&policy)
+	err := db.QueryRow(ctx, QaPolicySQL, projectID, organizationID).Scan(&policy)
 	return policy, err
 }
 
@@ -128,6 +134,8 @@ func RunQaCheck(input QaCheckInput) RevisionQaCheck {
 		TargetLocale:        input.Validation.TargetLocale,
 		MessageFormat:       segmentvalidate.ParseMessageFormat(input.Validation.MessageFormat),
 		PlaceholderPatterns: input.Validation.PlaceholderPatterns,
+		AllowedTerms:        input.Validation.Allowed.Terms,
+		Instructions:        input.Validation.Allowed.Instructions,
 		Modes:               modes,
 		CustomChecks:        qapolicy.CustomChecks(input.Policy, input.Validation.TargetLocale),
 	}) {
@@ -182,6 +190,8 @@ func RejectMustFix(policy []byte, input ValidationInput) error {
 		TargetLocale:        input.TargetLocale,
 		MessageFormat:       segmentvalidate.ParseMessageFormat(input.MessageFormat),
 		PlaceholderPatterns: input.PlaceholderPatterns,
+		AllowedTerms:        input.Allowed.Terms,
+		Instructions:        input.Allowed.Instructions,
 	})
 	if len(violations) == 0 {
 		return nil
@@ -200,5 +210,9 @@ func loadEditorCatValidationInput(ctx context.Context, db DB, organizationID, pr
         where k.organization_id=$1 and k.project_id=$2 and k.id=$3`,
 		organizationID, projectID, keyID, fallbackSourcePath,
 	).Scan(&input.SourceText, &input.SourcePath, &input.MaxLength, &input.MessageFormat, &input.PlaceholderPatterns)
+	if err != nil {
+		return input, err
+	}
+	input.Allowed, err = straytext.ForProject(db, organizationID, projectID).For(ctx, targetLocale, input.SourceText, targetText)
 	return input, err
 }

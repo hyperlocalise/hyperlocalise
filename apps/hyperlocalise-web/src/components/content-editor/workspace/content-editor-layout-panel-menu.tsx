@@ -10,6 +10,7 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { FilesPageLink } from "@/components/app-shell/files-and-editor-transition";
 import { observer } from "mobx-react-lite";
 
 import { ContentEditorPanelMenu } from "@/packages/content-editor/arranging-panels/panel-menu";
@@ -29,7 +30,8 @@ export const ContentEditorLayoutPanelMenu = observer(function ContentEditorLayou
   view: ContentEditorViewDefinition;
   tabsetId: string;
 }) {
-  const layout = useContentEditorWorkspace().layout;
+  const { layout, viewInputs } = useContentEditorWorkspace();
+  const filesHref = viewInputs.pageActions?.filesHref;
   const tabset = layout.tabsetOf(tabsetId);
   // A popout window's panels aren't in the main layout, so they can't move from here.
   const inMainWindow = Boolean(tabset);
@@ -38,6 +40,7 @@ export const ContentEditorLayoutPanelMenu = observer(function ContentEditorLayou
     <ContentEditorPanelMenu
       view={view}
       slot={layout.slotOf(tabsetId)}
+      pageLink={view.id === "files" && filesHref ? <FilesPageLink href={filesHref} /> : undefined}
       canMove={inMainWindow}
       canCollapse={Boolean(tabset?.collapsible && !tabset.collapsed)}
       canHide={inMainWindow && layout.canHide(view.id)}

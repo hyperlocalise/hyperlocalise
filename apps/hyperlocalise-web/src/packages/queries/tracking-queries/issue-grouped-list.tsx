@@ -12,13 +12,14 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { ListEnd } from "@/components/ui/list-end";
+import { ForwardIcon } from "@/components/ui/app-icons";
 import { NoValue } from "@/components/ui/no-value";
 import { createElement, useState, type ReactNode, type SyntheticEvent } from "react";
-import { CaretDownIcon, ArrowRightIcon } from "@phosphor-icons/react";
-import { useIntl } from "react-intl";
+import { CaretDownIcon } from "@phosphor-icons/react";
+import { FormattedMessage, useIntl } from "react-intl";
 
 import { useFailureNotice, type FailureNoticeState } from "@/components/ui/failure-notice";
-import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Rows } from "@/components/ui/layout/rows";
 import { Box } from "@/components/ui/layout/box";
@@ -32,13 +33,27 @@ import {
   RecordLineTime,
 } from "@/components/ui/record-line";
 import { Skeleton } from "@/components/ui/skeleton";
+import {
+  ROW_MENU_OPEN_CLASS_NAME,
+  RowMenu,
+  RowMenuButton,
+  type RowMenuContent,
+} from "@/components/ui/row-menu";
 import { useRangeSelection } from "@/hooks/use-range-selection";
 import { cn } from "@/lib/primitives/cn";
 import { RelativeTime } from "@/components/ui/relative-time";
+import { SearchMatch } from "@/components/ui/search-match";
+import { StringMatchPlace } from "@/packages/strings/describing-strings/match-place";
 
 import { IssuePriorityIcon } from "./issue-priority-icon";
+import {
+  useIssueRowMenu,
+  type IssueMenuEditing,
+  type IssueMenuLinkRenderer,
+} from "./issue-row-menu";
 import { IssueStatusIcon } from "./issue-status-icon";
-import { issueStatusLabel } from "./issue-labels";
+import { isForAllLanguages, issueStatusLabel } from "./issue-labels";
+import { issueLabelMessages } from "./issue-labels.messages";
 import {
   groupIssuesByStatus,
   type IssueListSummaryCounts,
@@ -53,10 +68,19 @@ export type IssueGroupedListItem = {
   title: string;
   status: string;
   targetLocale: string | null;
+  /** The string it is about. Without a language, it is then about the string in all of them. */
+  key?: string | null;
   assignee: string | null;
   assigneeUserId: string | null;
   updatedAt: string;
   priority?: string | null;
+  issueType?: string;
+  /** What it asks, for a search that found it there. */
+  description?: string | null;
+  /** Where its string is. */
+  sourcePath?: string | null;
+  segmentId?: string | null;
+  translationKeyId?: string | null;
   projectName?: string;
 };
 
@@ -80,6 +104,8 @@ export type IssueRowRenderers = {
     /** Shown under the row, because the cell has room for one icon. */
     failure: FailureNoticeState;
   }) => ReactNode;
+  /** The pages that the menu of a row opens. */
+  renderMenuLink?: IssueMenuLinkRenderer;
 };
 
 function IssueRowSkeleton() {
@@ -90,6 +116,8 @@ function IssueRowSkeleton() {
       <Skeleton height={4} width={16} align="end" />
       <Skeleton shape="round" size={6} />
       <Skeleton height={4} width={10} />
+      {/* Where the "..." button of a row will be. */}
+      <Skeleton shape="round" size={6} />
     </Box>
   );
 }
@@ -107,7 +135,7 @@ function StatusGroupHeader({
 }) {
   const intl = useIntl();
   const label = issueStatusLabel(intl, status);
-  const chevron = collapsed ? ArrowRightIcon : CaretDownIcon;
+  const chevron = collapsed ? ForwardIcon : CaretDownIcon;
 
   return (
     <button
@@ -116,7 +144,7 @@ function StatusGroupHeader({
       aria-expanded={!collapsed}
       onClick={onToggle}
     >
-      {createElement(chevron, { className: "size-3 text-muted-foreground" })}
+      {createElement(chevron, { className: "size-3.5 text-muted-foreground" })}
       <IssueStatusIcon status={status} className="size-3.5" />
       <Text tagName="span" size="inherit">
         {label}
@@ -134,6 +162,7 @@ function issueRowKey(issue: IssueGroupedListItem) {
 
 function IssueListRow({
   issue,
+  menu,
   renderIssueLink,
   renderProjectLink,
   renderAssignee,
@@ -145,8 +174,9 @@ function IssueListRow({
   isNew = false,
   isStacked = false,
   onSelectionChange,
-}: IssueRowRenderers & {
+}: Omit<IssueRowRenderers, "renderMenuLink"> & {
   issue: IssueGroupedListItem;
+  menu: RowMenuContent;
   onActivate: (issue: IssueGroupedListItem) => void;
   selectionEnabled?: boolean;
   selected?: boolean;
@@ -173,115 +203,157 @@ function IssueListRow({
 
   return (
     <>
-      <div
-        data-selected={selected || undefined}
-        className={cn(
-          "flex border-t border-border-faint px-3 text-sm first:border-t-0",
-          isStacked
-            ? "cursor-pointer flex-col gap-1 py-2"
-            : "h-9 items-center gap-2.5 max-sm:h-auto max-sm:items-start max-sm:py-2.5",
-          selected ? "bg-primary-muted/40" : "hover:bg-accent-muted",
-          isNew && "animate-suggestion-flash motion-reduce:animate-none",
-        )}
-        {...(isStacked ? openOnPress : {})}
-      >
-        {isStacked ? (
-          <>
-            {renderIssueLink({
-              issue,
-              className: "line-clamp-3 text-foreground hover:underline",
-              onClick: stopPropagation,
-              onKeyDown: stopPropagation,
-              children: issue.title,
-            })}
-            <Box display="flex" alignY="center" spacing="1u" textSize="xsmall" textTone="subtle">
-              <IssuePriorityIcon priority={issue.priority} size="sm" className="shrink-0" />
-              <Text tagName="span" font="mono" size="inherit" numeric="tabular">
-                {issue.identifier}
-              </Text>
-              <RelativeTime value={issue.updatedAt} format="compact" />
-              <Box pushToEnd>{assignee}</Box>
-            </Box>
-          </>
-        ) : (
-          <>
-            {selectionEnabled ? (
-              <Checkbox
-                checked={selected}
-                disabled={selectionDisabled}
-                aria-label={intl.formatMessage(messages.rowSelectAria, { title: issue.title })}
-                onCheckedChange={(checked, { shiftKey }) =>
-                  onSelectionChange?.(issue, checked === true, shiftKey)
-                }
-                onClick={stopPropagation}
-              />
-            ) : null}
-            <RecordLine {...openOnPress}>
-              <IssuePriorityIcon
-                priority={issue.priority}
-                size="sm"
-                className="shrink-0 max-sm:mt-0.5"
-              />
-              <Box minWidth="0" flexSize="grow" overflow="hidden">
-                {renderIssueLink({
-                  issue,
-                  className:
-                    "text-foreground hover:underline max-sm:line-clamp-2 max-sm:font-medium sm:block sm:truncate",
-                  onClick: stopPropagation,
-                  onKeyDown: stopPropagation,
-                  children: (
-                    <>
-                      <Box tagName="span" paddingEnd="1u" hideBelow="small">
-                        <Text
-                          tagName="span"
-                          font="mono"
-                          size="xsmall"
-                          numeric="tabular"
-                          tone="subtle"
-                        >
-                          {issue.identifier}
-                        </Text>
-                      </Box>
-                      {issue.title}
-                    </>
-                  ),
-                })}
+      <RowMenu {...menu}>
+        <div
+          data-list-row={issue.id}
+          data-selected={selected || undefined}
+          className={cn(
+            ROW_MENU_OPEN_CLASS_NAME,
+            "flex border-t border-border-faint px-3 text-sm first:border-t-0",
+            isStacked
+              ? "cursor-pointer flex-col gap-1 py-2"
+              : "h-9 items-center gap-2.5 max-sm:h-auto max-sm:items-start max-sm:py-2.5",
+            selected ? "bg-primary-muted/40" : "hover:bg-accent-muted",
+            isNew && "animate-suggestion-flash motion-reduce:animate-none",
+          )}
+          {...(isStacked ? openOnPress : {})}
+        >
+          {isStacked ? (
+            <>
+              {renderIssueLink({
+                issue,
+                className: "line-clamp-3 text-foreground hover:underline",
+                onClick: stopPropagation,
+                onKeyDown: stopPropagation,
+                children: <SearchMatch text={issue.title} />,
+              })}
+              <Box display="flex" alignY="center" spacing="1u" textSize="xsmall" textTone="subtle">
+                <IssuePriorityIcon priority={issue.priority} size="sm" className="shrink-0" />
+                <Text tagName="span" font="mono" size="inherit" numeric="tabular">
+                  <SearchMatch text={issue.identifier} />
+                </Text>
+                {/* The narrow panel lists one language's queries, so only these need a mark. */}
+                {isForAllLanguages(issue) ? (
+                  <Text tagName="span" size="inherit" lineClamp={1}>
+                    <FormattedMessage {...issueLabelMessages.allLanguages} />
+                  </Text>
+                ) : null}
+                <RelativeTime value={issue.updatedAt} format="compact" />
+                <Box pushToEnd>{assignee}</Box>
+                {/* A click beside the button opens the query, one on it must not. */}
+                <Box onClick={stopPropagation} onKeyDown={stopPropagation}>
+                  <RowMenuButton />
+                </Box>
               </Box>
-              <RecordLineDetails>
-                <RecordLineFacts>
-                  <Box hideAbove="small">
-                    <Text tagName="span" font="mono" size="xsmall" numeric="tabular" tone="subtle">
-                      {issue.identifier}
-                    </Text>
-                  </Box>
-                  {issue.targetLocale ? (
-                    <Box hideAbove="small">
-                      <Language locale={issue.targetLocale} show="code" />
-                    </Box>
-                  ) : null}
-                  {issue.projectName
-                    ? renderProjectLink?.({
+            </>
+          ) : (
+            <>
+              {selectionEnabled ? (
+                <Checkbox
+                  checked={selected}
+                  disabled={selectionDisabled}
+                  aria-label={intl.formatMessage(messages.rowSelectAria, { title: issue.title })}
+                  onCheckedChange={(checked, { shiftKey }) =>
+                    onSelectionChange?.(issue, checked === true, shiftKey)
+                  }
+                  onClick={stopPropagation}
+                />
+              ) : null}
+              <RecordLine {...openOnPress}>
+                <IssuePriorityIcon
+                  priority={issue.priority}
+                  size="sm"
+                  className="shrink-0 max-sm:mt-0.5"
+                />
+                <Box minWidth="0" flexSize="grow" overflow="hidden">
+                  <Row spacing="1u" alignY="center" collapseBelow="small">
+                    <Box minWidth="0">
+                      {renderIssueLink({
                         issue,
                         className:
-                          "min-w-0 truncate text-muted-foreground hover:text-foreground hover:underline sm:hidden md:inline md:max-w-[7rem]",
+                          "text-foreground hover:underline max-sm:line-clamp-2 max-sm:font-medium sm:block sm:truncate",
                         onClick: stopPropagation,
                         onKeyDown: stopPropagation,
-                        children: issue.projectName,
-                      })
-                    : null}
-                </RecordLineFacts>
-                <span className="hidden w-14 shrink-0 truncate text-muted-foreground sm:inline">
-                  {issue.targetLocale ?? <NoValue />}
-                </span>
-                {assignee}
-                <RecordLineTime>
-                  <RelativeTime value={issue.updatedAt} format="compact" />
-                </RecordLineTime>
-              </RecordLineDetails>
-            </RecordLine>
-          </>
-        )}
-      </div>
+                        children: (
+                          <>
+                            <Box tagName="span" paddingEnd="1u" hideBelow="small">
+                              <Text
+                                tagName="span"
+                                font="mono"
+                                size="xsmall"
+                                numeric="tabular"
+                                tone="subtle"
+                              >
+                                <SearchMatch text={issue.identifier} />
+                              </Text>
+                            </Box>
+                            <SearchMatch text={issue.title} />
+                          </>
+                        ),
+                      })}
+                    </Box>
+                    <StringMatchPlace
+                      shown={[issue.identifier, issue.title, issue.projectName ?? ""]}
+                      hidden={{
+                        description: issue.description ?? undefined,
+                        path: issue.sourcePath ?? undefined,
+                      }}
+                    />
+                  </Row>
+                </Box>
+                <RecordLineDetails>
+                  <RecordLineFacts>
+                    <Box hideAbove="small">
+                      <Text
+                        tagName="span"
+                        font="mono"
+                        size="xsmall"
+                        numeric="tabular"
+                        tone="subtle"
+                      >
+                        <SearchMatch text={issue.identifier} />
+                      </Text>
+                    </Box>
+                    {issue.targetLocale ? (
+                      <Box hideAbove="small">
+                        <Language locale={issue.targetLocale} show="code" />
+                      </Box>
+                    ) : isForAllLanguages(issue) ? (
+                      <Box hideAbove="small">
+                        <FormattedMessage {...issueLabelMessages.allLanguages} />
+                      </Box>
+                    ) : null}
+                    {issue.projectName
+                      ? renderProjectLink?.({
+                          issue,
+                          className:
+                            "min-w-0 truncate text-muted-foreground hover:text-foreground hover:underline sm:hidden md:inline md:max-w-[7rem]",
+                          onClick: stopPropagation,
+                          onKeyDown: stopPropagation,
+                          children: <SearchMatch text={issue.projectName} />,
+                        })
+                      : null}
+                  </RecordLineFacts>
+                  <span className="hidden w-24 shrink-0 truncate sm:inline">
+                    {issue.targetLocale ? (
+                      <Language locale={issue.targetLocale} show="code" />
+                    ) : isForAllLanguages(issue) ? (
+                      <FormattedMessage {...issueLabelMessages.allLanguages} />
+                    ) : (
+                      <NoValue />
+                    )}
+                  </span>
+                  {assignee}
+                  <RecordLineTime>
+                    <RelativeTime value={issue.updatedAt} format="compact" />
+                  </RecordLineTime>
+                </RecordLineDetails>
+              </RecordLine>
+              <RowMenuButton />
+            </>
+          )}
+        </div>
+      </RowMenu>
       {failure.notice ? (
         <Box paddingX="1.5u" paddingBottom="1u">
           {failure.notice}
@@ -299,14 +371,15 @@ export function IssueGroupedList<T extends IssueGroupedListItem>({
   renderIssueLink,
   renderProjectLink,
   renderAssignee,
+  renderMenuLink,
+  editing,
   isLoading,
   isError,
   isFetchingMore,
   hasMore,
   empty,
   error,
-  loadMoreLabel,
-  loadingMoreLabel,
+  total = null,
   onLoadMore,
   onIssueActivate,
   className,
@@ -318,6 +391,8 @@ export function IssueGroupedList<T extends IssueGroupedListItem>({
   onIssueSelectionChange,
   newIssueId,
 }: IssueRowRenderers & {
+  /** What the menu of a query can change. */
+  editing?: (issue: IssueGroupedListItem) => IssueMenuEditing | null;
   issues: T[];
   summary?: IssueListSummaryCounts;
   activeStatus?: string;
@@ -327,8 +402,8 @@ export function IssueGroupedList<T extends IssueGroupedListItem>({
   hasMore?: boolean;
   empty: ReactNode;
   error: ReactNode;
-  loadMoreLabel?: ReactNode;
-  loadingMoreLabel?: ReactNode;
+  /** Every query the filters keep, when that is known. */
+  total?: number | null;
   onLoadMore?: () => void;
   onIssueActivate: (issue: T) => void;
   className?: string;
@@ -343,6 +418,7 @@ export function IssueGroupedList<T extends IssueGroupedListItem>({
   newIssueId?: string | null;
 }) {
   const intl = useIntl();
+  const menuOf = useIssueRowMenu({ renderMenuLink, editing });
   const [collapsed, setCollapsed] = useState<Record<string, boolean>>({});
   const groups = groupIssuesByStatus(issues, { activeStatus, hasMore, summary });
   // Only a single-status filter hides headers. Do not use groups.length —
@@ -443,6 +519,7 @@ export function IssueGroupedList<T extends IssueGroupedListItem>({
                     <IssueListRow
                       key={issueRowKey(issue)}
                       issue={issue}
+                      menu={menuOf(issue)}
                       renderIssueLink={renderIssueLink}
                       renderProjectLink={renderProjectLink}
                       renderAssignee={renderAssignee}
@@ -468,20 +545,13 @@ export function IssueGroupedList<T extends IssueGroupedListItem>({
           : null}
       </div>
 
-      {hasMore && onLoadMore ? (
-        <Row spacing="0" alignX="center">
-          <Button
-            type="button"
-            variant="outline"
-            onClick={onLoadMore}
-            pending={isFetchingMore}
-            pendingLabel={loadingMoreLabel ?? intl.formatMessage(messages.loadingMore)}
-            shape="pill"
-          >
-            {loadMoreLabel ?? intl.formatMessage(messages.loadMore)}
-          </Button>
-        </Row>
-      ) : null}
+      <ListEnd
+        things="queries"
+        shown={issues.length}
+        total={hasMore ? total : issues.length}
+        onShowMore={hasMore ? onLoadMore : undefined}
+        isLoadingMore={isFetchingMore}
+      />
     </Rows>
   );
 }

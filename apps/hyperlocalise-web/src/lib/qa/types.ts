@@ -91,6 +91,8 @@ export type TranslationQaSummary = {
   estimation?: TranslationQaEstimationSummary;
   /** The estimator failed or skipped segments, so older estimate findings stay open. */
   estimationIncomplete?: boolean;
+  /** The grammar check did not reach every string, so older grammar findings stay open. */
+  grammarIncomplete?: boolean;
   /** The project's content domain when it is not general. */
   qualityDomain?: QaDomain;
   /**

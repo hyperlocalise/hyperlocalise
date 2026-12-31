@@ -12,7 +12,7 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
-import Link from "next/link";
+import { OrgNavLink } from "@/components/app-shell/org-nav-link";
 import { useState } from "react";
 
 import { HyperlabExperimentsPage as ExperimentsPage } from "@/packages/hyperlab/browsing-experiments/experiments-page";
@@ -77,7 +77,9 @@ export function HyperlabExperimentsPage({
       filters={filters}
       onFiltersChange={updateFilters}
       createLink={
-        canWrite ? <Link href={buildHyperlabPath(organizationSlug, "experiments/new")} /> : null
+        canWrite ? (
+          <OrgNavLink href={buildHyperlabPath(organizationSlug, "experiments/new")} />
+        ) : null
       }
       renderExperimentLink={hyperlabLinks(organizationSlug).renderExperimentLink}
     />

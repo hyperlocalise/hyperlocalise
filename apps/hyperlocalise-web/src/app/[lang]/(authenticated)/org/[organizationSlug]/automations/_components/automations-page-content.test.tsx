@@ -164,6 +164,7 @@ describe("AutomationsPageContent", () => {
     renderPage();
     await screen.findByText("Marketing Site");
 
+    await userEvent.click(screen.getByRole("button", { name: "Search automations" }));
     await userEvent.type(screen.getByRole("searchbox", { name: "Search automations" }), "market");
 
     expect(screen.getByRole("link", { name: /Scoped agent/ })).toBeTruthy();
@@ -249,10 +250,15 @@ describe("AutomationsPageContent", () => {
     expect(screen.getByText("Weekly sync")).toBeTruthy();
     expect(screen.queryByText("Validate localisation on push")).toBeNull();
 
+    await user.click(screen.getByRole("button", { name: "Search automations" }));
     await user.type(screen.getByRole("searchbox", { name: "Search automations" }), "release");
-    expect(screen.getByText("No automations match these filters.")).toBeTruthy();
+    expect(screen.getByText("No automations match “release”")).toBeTruthy();
 
+    // The search has a match among the automations that aren't paused.
     await user.click(screen.getByRole("button", { name: "Clear filters" }));
+    expect(screen.queryByText("Weekly sync")).toBeNull();
+    expect(screen.getByRole("searchbox", { name: "Search automations" })).toHaveValue("release");
+    await user.clear(screen.getByRole("searchbox", { name: "Search automations" }));
     expect(screen.getByText("Weekly sync")).toBeTruthy();
     expect(screen.getByText("Validate localisation on push")).toBeTruthy();
   });

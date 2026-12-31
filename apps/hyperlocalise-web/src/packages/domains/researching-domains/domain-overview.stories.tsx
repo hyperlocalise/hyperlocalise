@@ -45,7 +45,7 @@ type Story = StoryObj<typeof meta>;
 /** A captured market, with the button that captures it again. */
 export const Default: Story = {
   play: async ({ args, canvas, userEvent }) => {
-    await userEvent.click(canvas.getByRole("button", { name: "Refresh data" }));
+    await userEvent.click(canvas.getByRole("button", { name: "Refresh" }));
     await expect(args.onRefresh).toHaveBeenCalledOnce();
   },
 };

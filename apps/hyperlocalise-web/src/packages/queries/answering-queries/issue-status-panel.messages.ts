@@ -75,8 +75,8 @@ export const issueStatusPanelMessages = defineMessages({
     description: "Placeholder of the search over query types",
   },
   searchLocale: {
-    defaultMessage: "Change locale…",
-    id: "m0rd2oc+2E",
+    defaultMessage: "Change language…",
+    id: "+Ir4TfbIjD",
     description: "Placeholder of the search over a query's target locales",
   },
   setPriority: {
@@ -85,13 +85,13 @@ export const issueStatusPanelMessages = defineMessages({
     description: "Shown in grey where a query's priority would be. Opens the list of priorities",
   },
   addLocale: {
-    defaultMessage: "Add locale",
-    id: "la/4b3XRFX",
+    defaultMessage: "Add language",
+    id: "9e7c/hWcrp",
     description: "Shown in grey where a query's target locale would be. Opens the list of locales",
   },
   noLocale: {
-    defaultMessage: "No locale",
-    id: "2MknFGh21L",
+    defaultMessage: "No language",
+    id: "j9wU2BCeqT",
     description: "Row in the list of locales that clears a query's target locale",
   },
   fromTemplate: {

@@ -62,6 +62,17 @@ function auditLogger(input: { auditId: string; attemptNumber: number }) {
   return stepLogger({ auditId: input.auditId, attemptNumber: input.attemptNumber });
 }
 
+/**
+ * Clears the kept report once more when a run ends, in case a page kept the old one while the run
+ * was starting. The module loads the logger, so it must load inside the step too.
+ */
+async function clearReportCache(audit: { domainSlug: string } | null) {
+  if (!audit) return;
+  const { clearLocalisationAuditReportCache } =
+    await import("@/lib/localisation-audit/report-cache-clear");
+  clearLocalisationAuditReportCache(audit.domainSlug);
+}
+
 export async function prepareLocalisationAuditStep(input: {
   auditId: string;
   attemptNumber: number;
@@ -189,6 +200,7 @@ export async function analyzeLocalisationAuditStep(input: {
       log.info("localisation audit analyze: stale attempt while blocking");
       return { ok: false as const, code: "stale_attempt" as const };
     }
+    await clearReportCache(blocked);
     serverAnalytics.track(LOCALISATION_AUDIT_ANALYTICS_EVENTS.blocked, {
       status: "blocked",
       outcome: input.blockedReason,
@@ -201,7 +213,7 @@ export async function analyzeLocalisationAuditStep(input: {
       pageCount: input.pages.length,
       statusCounts: auditStatusCounts(input.pages),
     });
-    await failLocalisationAudit({
+    const failed = await failLocalisationAudit({
       auditId: input.auditId,
       attemptNumber: input.attemptNumber,
       errorCode: "crawl_failed",
@@ -210,6 +222,7 @@ export async function analyzeLocalisationAuditStep(input: {
           ? "No pages could be crawled for this domain."
           : "None of the sampled pages loaded successfully, so we could not score this domain.",
     });
+    await clearReportCache(failed);
     serverAnalytics.track(LOCALISATION_AUDIT_ANALYTICS_EVENTS.failed, {
       status: "failed",
       outcome: "crawl_failed",
@@ -316,6 +329,7 @@ export async function analyzeLocalisationAuditStep(input: {
     log.info("localisation audit analyze: stale attempt while completing");
     return { ok: false as const, code: "stale_attempt" as const };
   }
+  await clearReportCache(completed);
   log.info("localisation audit completed", { score });
 
   serverAnalytics.track(LOCALISATION_AUDIT_ANALYTICS_EVENTS.completed, {
@@ -337,7 +351,7 @@ export async function failLocalisationAuditStep(input: {
     errorCode: input.errorCode,
     errorMessage: redactAuditErrorText(input.errorMessage),
   });
-  await failLocalisationAudit(input);
+  await clearReportCache(await failLocalisationAudit(input));
   serverAnalytics.track(LOCALISATION_AUDIT_ANALYTICS_EVENTS.failed, {
     status: "failed",
     outcome: input.errorCode,

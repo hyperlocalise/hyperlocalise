@@ -54,7 +54,7 @@ func TestParseGlossaryConceptPageFilters(t *testing.T) {
 	require.NoError(t, err)
 	require.Equal(t, glossaryConceptPageFilters{
 		Search: "Checkout", Locale: "fr-FR", ReviewStatus: "proposed", TermReviewStatus: "approved",
-		LinguisticStatus: "preferred", UsageStatus: "deprecated", Provenance: "manual", CaseSensitive: &trueValue, Forbidden: boolPtr(false),
+		LinguisticStatus: "preferred", UsageStatus: "deprecated", Provenance: "manual", CaseSensitive: &trueValue, Forbidden: new(false),
 		CreatedByUserID: testGlossaryID, ReviewedByUserID: testGlossaryID, ImportBatchID: testGlossaryID,
 		PartOfSpeech: "noun", TermType: "full form", Gender: "feminine",
 		ModifiedFrom: "2026-01-01T00:00:00Z", ModifiedTo: "2026-01-02T00:00:00.123456Z",
@@ -95,7 +95,7 @@ func TestGlossaryConceptPageWhere(t *testing.T) {
 	trueValue := true
 	where, args = glossaryConceptPageWhere(glossaryRecord{ID: testGlossaryID}, glossaryConceptPageFilters{
 		Locale: "fr-FR", ReviewStatus: "proposed", TermReviewStatus: "approved", LinguisticStatus: "preferred",
-		Provenance: "manual", CaseSensitive: &trueValue, Forbidden: boolPtr(false), CreatedByUserID: testGlossaryID,
+		Provenance: "manual", CaseSensitive: &trueValue, Forbidden: new(false), CreatedByUserID: testGlossaryID,
 		PartOfSpeech: "noun", TermType: "phrase", Gender: "feminine", ModifiedFrom: "2026-01-01T00:00:00Z",
 		ModifiedTo: "2026-01-02T00:00:00Z", IncludeArchived: true, Sort: "primary_term", SortDir: "asc",
 		Search: "Checkout",
@@ -138,7 +138,8 @@ func TestGlossaryConceptSearchWhere(t *testing.T) {
 
 func TestGlossaryConceptPageCursorRoundTrip(t *testing.T) {
 	filters := glossaryConceptDefaultFilters()
-	encoded := encodeGlossaryConceptPageCursor(filters, "2026-01-01T00:00:00.000000Z", testGlossaryID)
+	updated := "2026-01-01T00:00:00.000000Z"
+	encoded := encodeGlossaryConceptPageCursor(filters, &updated, testGlossaryID)
 	payload, err := decodeGlossaryConceptPageCursor(encoded, filters)
 	require.NoError(t, err)
 	require.Equal(t, "updated_at", payload.Sort)
@@ -170,5 +171,3 @@ func httptestRequest(path string) *http.Request {
 	}
 	return req
 }
-
-func boolPtr(value bool) *bool { return &value }

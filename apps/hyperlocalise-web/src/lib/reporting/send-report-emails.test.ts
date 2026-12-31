@@ -94,7 +94,7 @@ describe("sendDueReportEmails", () => {
     expect(message).toMatchObject({
       from: "Hyperlocalise <reports@example.com>",
       to: ["mina@example.com"],
-      subject: "Activity for Acme: 14 Dec 2026 to 20 Dec 2026",
+      subject: "Activity for Acme: Dec 14, 2026 to Dec 20, 2026",
       attachments: [{ filename: "activity-2026-12-14-to-2026-12-20.csv" }],
     });
     expect(message.attachments[0].content.toString()).toBe("a,b\n1,2\n");
@@ -105,6 +105,16 @@ describe("sendDueReportEmails", () => {
     expect(message.html).toContain("Web app");
     expect(options).toEqual({ idempotencyKey: "report-email/email_1/2026-12-21T07:00:00Z" });
     expect(finished()).toEqual([{ outcome: "sent" }]);
+  });
+
+  it("counts weeks from the day its owner chose", async () => {
+    mocks.reports.claimEmails
+      .mockReset()
+      .mockResolvedValueOnce([{ ...due, weekStart: "sunday" }])
+      .mockResolvedValue([]);
+    await run();
+    const [, body] = mocks.reports.internal.mock.calls[0];
+    expect(body.query).toMatchObject({ weekStart: "sunday" });
   });
 
   it("takes nothing while email is not set up, so nothing due is lost", async () => {

@@ -28,7 +28,10 @@ import { resolveCatFileIdentity } from "@/components/content-editor/project-file
 import { useContentEditorLiveSync } from "@/components/content-editor/project-file/live-sync/content-editor-live-sync-context";
 import type { ContentEditorCell } from "@/packages/content-editor/working-together/conflicts-store";
 import type { ContentEditorSegmentFileIdentityLookupRef } from "@/components/content-editor/project-file/use-content-editor-mutations";
-import { useContentEditorSegmentCommentsQueryOptionsFactory } from "@/components/content-editor/project-file/use-content-editor-segment-comments";
+import {
+  createSegmentCommentsQuerySource,
+  useContentEditorSegmentCommentsQueryOptionsFactory,
+} from "@/components/content-editor/project-file/use-content-editor-segment-comments";
 import {
   createSegmentTargetQuerySource,
   useContentEditorSegmentTargetQueryOptionsFactory,
@@ -145,18 +148,48 @@ export function ContentEditorWorkspaceLazySegmentSync({
     retainedSegmentIdentityRef,
   ]);
 
+  const { externalResourceId: fileResourceId, resourceType: fileResourceType } =
+    resolveCatFileIdentity({ externalResourceId, resourceType, contentEditorFile });
+  // Each row's query key uses the row's own file in All Files, else the file's.
+  const identityFor = useMemo(
+    () => (segmentId: string) =>
+      segmentTargetQueryIdentity(
+        // The store keeps the selected row after its queue page is evicted.
+        queueSegmentsById(contentEditorFile)?.get(segmentId) ??
+          store.queue.segmentMeta.get(segmentId),
+        { sourcePath, externalResourceId: fileResourceId, resourceType: fileResourceType },
+      ),
+    [contentEditorFile, fileResourceId, fileResourceType, sourcePath, store],
+  );
+  // Attached again for another file: the store then reads every row's comments under its new key.
+  useLayoutEffect(
+    () =>
+      store.attachServerCommentsSource(
+        createSegmentCommentsQuerySource(queryClient, {
+          organizationSlug,
+          projectId,
+          targetLocale,
+          identityFor: (segmentId) =>
+            segmentTargetQueryIdentity(store.queue.segmentMeta.get(segmentId), {
+              sourcePath,
+              externalResourceId: fileResourceId,
+              resourceType: fileResourceType,
+            }),
+        }),
+      ),
+    [
+      fileResourceId,
+      fileResourceType,
+      organizationSlug,
+      projectId,
+      queryClient,
+      sourcePath,
+      store,
+      targetLocale,
+    ],
+  );
+
   const ports = useMemo<ContentEditorSegmentQueryPorts>(() => {
-    const fileIdentity = resolveCatFileIdentity({
-      externalResourceId,
-      resourceType,
-      contentEditorFile,
-    });
-    // Each row's query key uses the row's own file in All Files, else the file's.
-    const identityFor = (segmentId: string) =>
-      segmentTargetQueryIdentity(queueSegmentsById(contentEditorFile)?.get(segmentId), {
-        sourcePath,
-        ...fileIdentity,
-      });
     const scope = { organizationSlug, projectId, targetLocale };
 
     return {
@@ -185,13 +218,11 @@ export function ContentEditorWorkspaceLazySegmentSync({
     commentsQueryOptions,
     contentEditorFile,
     enabled,
-    externalResourceId,
     fileScopeKey,
+    identityFor,
     organizationSlug,
     projectId,
     queryClient,
-    resourceType,
-    sourcePath,
     targetLocale,
     targetQueryOptions,
   ]);

@@ -14,6 +14,7 @@ import type { ReportQuery } from "@/lib/go-svc/go-svc-reports-api";
 
 import { reportDates, type ReportView } from "@/packages/reports/filtering-reports/report-dates";
 import { defaultReportStep } from "@/packages/reports/filtering-reports/reports-url-state";
+import type { ReportWeekStart } from "@/packages/reports/measuring-work/report-units";
 
 /** What each section of the Reports page asks go-svc for, from the page's state. */
 
@@ -29,7 +30,11 @@ export function compact(query: Query): ReportQuery {
 export const optional = (value: string | null) => value ?? undefined;
 
 /** What a section is filtered by: the page's state, in one workspace. */
-export type SectionInput = ReportView & { organizationSlug: string };
+export type SectionInput = ReportView & {
+  organizationSlug: string;
+  /** The day the person's weeks start on; Monday when left out. */
+  weekStart?: ReportWeekStart;
+};
 
 function scope({ state, today, startedDay }: SectionInput) {
   return {
@@ -46,7 +51,7 @@ function stepOf({ state }: SectionInput) {
 }
 
 export function activityQuery(input: SectionInput) {
-  return compact({ ...scope(input), step: stepOf(input) });
+  return compact({ ...scope(input), step: stepOf(input), weekStart: input.weekStart });
 }
 
 export function stepTimesQuery(input: SectionInput) {
@@ -71,6 +76,7 @@ export function aiUsageQuery(input: SectionInput) {
     // The chart's measure is also what the largest groups are by.
     rankBy: state.aiMeasure,
     page: String(state.page),
+    weekStart: input.weekStart,
   });
 }
 
@@ -83,6 +89,7 @@ export function wordCountsQuery(input: SectionInput) {
     mode: state.mode,
     groupBy: state.groupBy,
     page: String(state.page),
+    weekStart: input.weekStart,
   });
 }
 
@@ -95,6 +102,7 @@ export function wordSeriesQuery(input: SectionInput) {
     mode: state.mode,
     split: state.split,
     per: optional(state.per),
+    weekStart: input.weekStart,
   });
 }
 

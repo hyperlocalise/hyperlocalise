@@ -10,10 +10,13 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+vi.mock("@/lib/flags/external-tms-access", () => import("@/lib/flags/external-tms-access.fixture"));
+
 import "dotenv/config";
+import { canUseExternalTms } from "@/lib/flags/external-tms-access";
 
 import { createHmac } from "node:crypto";
-import { afterEach, beforeAll, describe, expect, it } from "vite-plus/test";
+import { afterEach, beforeAll, describe, expect, it, vi } from "vite-plus/test";
 
 import { app } from "@/api/app";
 import { createAuthTestFixture } from "@/api/test-auth.fixture";
@@ -119,6 +122,16 @@ describe("internal TMS access-token route", () => {
         probeUrl: string;
       };
     };
+    vi.mocked(canUseExternalTms).mockResolvedValueOnce(false);
+    const denied = await app.request("/api/internal/tms/access-token", {
+      method: "POST",
+      headers: serviceHeaders(),
+      body: JSON.stringify({
+        organizationId: auth.organization.localOrganizationId,
+        providerKind: "phrase",
+      }),
+    });
+    expect(denied.status).toBe(404);
     expect(body.tmsAccessToken.headerName).toBe("Authorization");
     expect(body.tmsAccessToken.headerValue).toBe("token phrase-api-token");
     expect(body.tmsAccessToken.probeUrl).toBe("https://api.phrase.com/v2/user");

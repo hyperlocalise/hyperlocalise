@@ -7,12 +7,13 @@ import (
 	"github.com/hyperlocalise/hyperlocalise/internal/nativeproject"
 )
 
-// Visual context coverage: how many of a branch's strings have a screenshot.
+// Visual context coverage: how many of a branch's strings have a picture.
 //
-// A string is covered when it has a manual binding. Accepting an automatic match makes it
-// manual, so covered means someone placed or confirmed it. A string with only automatic
-// bindings is pending: matching found it but nobody has reviewed it. Hidden strings are
-// left out, as they are from progress.
+// A string is covered when it has a manual binding, or when the latest working version of an
+// HTML preview, video or image capture shows it. Accepting an automatic match makes it manual,
+// so covered means someone or the app itself placed it. A string with only automatic bindings
+// is pending: matching found it but nobody has reviewed it. Hidden strings are left out, as
+// they are from progress.
 
 type editorCatVisualContextCoverageCounts struct {
 	TotalStrings     int `json:"totalStrings"`
@@ -41,9 +42,9 @@ type editorCatVisualContextCoverage struct {
 	Files []editorCatVisualContextCoverageFile `json:"files"`
 }
 
-// visualContextCoverageSQL counts a branch's visible strings per source file. Bindings are
-// folded to one row per key first, through idx_project_visual_context_bindings_key, so the
-// count is one pass over the branch's keys however many screenshots a key is on.
+// visualContextCoverageSQL counts a branch's visible strings per source file. Bindings and
+// capture occurrences are folded to one row per key first, so the count is one pass over the
+// branch's keys however many pictures a key is on.
 var visualContextCoverageSQL = `
     select f.source_path,
            count(*)::int,
@@ -51,10 +52,22 @@ var visualContextCoverageSQL = `
            count(*) filter (where not b.has_manual)::int
     from project_translation_keys k
     left join (
-        select vb.translation_key_id, bool_or(vb.source = 'manual') as has_manual
-        from project_visual_context_bindings vb
-        where vb.organization_id=$1 and vb.project_id=$2
-        group by vb.translation_key_id
+        select p.translation_key_id, bool_or(p.placed) as has_manual
+        from (
+            select vb.translation_key_id, vb.source = 'manual' as placed
+            from project_visual_context_bindings vb
+            where vb.organization_id=$1 and vb.project_id=$2
+            union all
+            select vo.translation_key_id, true
+            from (
+                select distinct on (v.capture_id) v.id
+                from project_visual_context_asset_revisions v
+                where v.organization_id=$1 and v.project_id=$2 and v.status = 'ready'
+                order by v.capture_id, v.revision desc
+            ) latest
+            join project_visual_context_occurrences vo on vo.revision_id = latest.id
+        ) p
+        group by p.translation_key_id
     ) b on b.translation_key_id = k.id
     left join repository_source_files f on f.id = k.repository_source_file_id
     where k.organization_id=$1 and k.project_id=$2 and k.branch_name=$3

@@ -58,7 +58,7 @@ function writeError(error: BitbucketApiError, what: "commit" | "review"): Conten
         code: "content_sync_provider_failed",
         message:
           what === "commit"
-            ? "Bitbucket refused the commit. A branch restriction or a merge check may cover the sync branch."
+            ? "Bitbucket refused the commit. A branch restriction may cover the sync branch, or the repository may require another commit message, which you can set in the sync's settings."
             : "Bitbucket refused the pull request. The repository's settings may refuse the branch.",
       };
     }

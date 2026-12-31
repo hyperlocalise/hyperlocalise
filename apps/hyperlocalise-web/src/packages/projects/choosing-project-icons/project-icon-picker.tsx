@@ -37,7 +37,10 @@ import {
   type ProjectIconColor,
 } from "./project-icon";
 
-import { projectIconPickerMessages } from "./project-icon-picker.messages";
+import {
+  PROJECT_ICON_COLOR_MESSAGES,
+  projectIconPickerMessages,
+} from "./project-icon-picker.messages";
 import {
   PROJECT_ICON_COMPONENTS,
   PROJECT_ICON_TILE_CLASS,
@@ -57,19 +60,6 @@ const CATEGORY_MESSAGES: Record<ProjectIconCategory, MessageDescriptor> = {
   travelPlaces: projectIconPickerMessages.categoryTravelPlaces,
   objects: projectIconPickerMessages.categoryObjects,
   symbols: projectIconPickerMessages.categorySymbols,
-};
-
-const COLOR_MESSAGES: Record<ProjectIconColor, MessageDescriptor> = {
-  rose: projectIconPickerMessages.colorRose,
-  peach: projectIconPickerMessages.colorPeach,
-  butter: projectIconPickerMessages.colorButter,
-  mint: projectIconPickerMessages.colorMint,
-  sage: projectIconPickerMessages.colorSage,
-  sky: projectIconPickerMessages.colorSky,
-  periwinkle: projectIconPickerMessages.colorPeriwinkle,
-  lavender: projectIconPickerMessages.colorLavender,
-  blush: projectIconPickerMessages.colorBlush,
-  stone: projectIconPickerMessages.colorStone,
 };
 
 /** Icon name or emoji, as the picker labels and keys its cells. */
@@ -173,7 +163,7 @@ export function ProjectIconPicker({
             type="button"
             aria-label={label ?? intl.formatMessage(projectIconPickerMessages.triggerLabel)}
             className={cn(
-              "rounded-xl transition-shadow focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring enabled:hover:ring-2 enabled:hover:ring-border disabled:cursor-not-allowed disabled:opacity-60",
+              "relative touch-area rounded-xl transition-shadow focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring enabled:hover:ring-2 enabled:hover:ring-border disabled:cursor-not-allowed disabled:opacity-60",
               className,
             )}
           />
@@ -209,7 +199,7 @@ export function ProjectIconPicker({
             onValueChange={pickColor}
           >
             {PROJECT_ICON_COLORS.map((color) => {
-              const label = intl.formatMessage(COLOR_MESSAGES[color]);
+              const label = intl.formatMessage(PROJECT_ICON_COLOR_MESSAGES[color]);
               return (
                 <Tooltip key={color}>
                   <TooltipTrigger

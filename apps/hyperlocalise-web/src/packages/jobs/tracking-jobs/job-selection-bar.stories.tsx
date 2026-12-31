@@ -14,7 +14,7 @@
  */
 import { useState } from "react";
 import type { Meta, StoryObj } from "@storybook/nextjs-vite";
-import { expect, fn, screen, within } from "storybook/test";
+import { expect, fn, screen, waitFor, within } from "storybook/test";
 
 import { useSelectionResult } from "@/components/ui/selection-result";
 
@@ -103,5 +103,18 @@ export const Updating: Story = {
     count: 48,
     total: 60,
     run: { count: 48, progress: { completed: 20, total: 48, onStop: fn() } },
+  },
+};
+
+/** A day before today warns, and can still be set. */
+export const PastDueDate: Story = {
+  play: async ({ args, canvas, userEvent }) => {
+    await userEvent.click(canvas.getByRole("button", { name: "Due date" }));
+    const field = await screen.findByRole("textbox");
+    await userEvent.type(field, "3/15/2020{Enter}");
+    const warning = await screen.findByText("The due date, Mar 15, 2020, has already passed.");
+    await waitFor(() => expect(warning).toBeVisible());
+    await userEvent.click(screen.getByRole("button", { name: "Set due date" }));
+    await expect(args.onAction).toHaveBeenCalled();
   },
 };

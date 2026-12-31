@@ -20,10 +20,12 @@ import { randomUUID } from "node:crypto";
 import { and, eq } from "drizzle-orm";
 import { describe, expect, it } from "vite-plus/test";
 
+import { estimateMessages } from "@/components/ui/estimate.messages";
 import { addDomainDialogMessages as addMessages } from "@/packages/domains/adding-domains/add-domain-dialog.messages";
 import { domainStatusMessages } from "@/packages/domains/tracking-domains/domain-status-badge.messages";
 import { domainListMessages as listMessages } from "@/packages/domains/tracking-domains/domain-list.messages";
 import { db, schema } from "@/lib/database/client";
+import { getResearchMarket } from "@/lib/domains/research-prototype";
 
 import {
   getE2ePage,
@@ -45,7 +47,9 @@ import {
   openDomains,
   publishWebsite,
   readDomainClaims,
+  type SearchRanking,
   setDnsRecords,
+  setSearchRankings,
   startLinkingDomain,
 } from "../helpers/domain-fixture";
 import type { EmulatorIdentity } from "../helpers/emulator-identity";
@@ -57,6 +61,8 @@ import { enableWorkspaceFlag } from "../helpers/workspace-flags";
 const TEST_TIMEOUT_MS = 300_000;
 const FRANCE = { id: "france-fr", label: "French (France)" };
 const SPAIN = { id: "spain-es", label: "Spanish (Spain)" };
+const GERMANY = { id: "germany-de", label: "German (Germany)" };
+const JAPAN = { id: "japan-ja", label: "Japanese (Japan)" };
 const FILE_PATH = "/.well-known/hyperlocalise-verification.txt";
 const RECORD_PREFIX = "hyperlocalise-site-verification=";
 /** A message of go-svc's, which the dialog shows as it is. */
@@ -314,6 +320,85 @@ describe("a domain that two workspaces want", () => {
       } finally {
         await other.close();
       }
+    },
+    TEST_TIMEOUT_MS,
+  );
+
+  // @journey markets.tips
+  it(
+    "suggests markets where people find the website in their searches already, the strongest first",
+    async () => {
+      const { page } = await signInWithDomains();
+      const domain = newWebsiteDomain();
+      // Spanish is not a market we always look at. The website says that it has a Spanish page.
+      const spanish = `<link rel="alternate" hreflang="es" href="https://${domain}/es">`;
+      await publishWebsite(domain, { "/": homepage(spanish) });
+      const rankings = (ranks: number[], traffic: number): SearchRanking[] =>
+        ranks.map((rank, index) => ({
+          keyword: `shop ${index + 1}`,
+          rank,
+          volume: 1_000,
+          traffic,
+          path: "/",
+        }));
+      // France has ten keywords in the top 10, and two behind. Spain has two, one of them in it.
+      await setSearchRankings(
+        domain,
+        getResearchMarket(FRANCE.id)!.locationCode,
+        rankings([1, 1, 2, 3, 4, 5, 6, 8, 9, 10, 11, 40], 100),
+      );
+      await setSearchRankings(
+        domain,
+        getResearchMarket(SPAIN.id)!.locationCode,
+        rankings([7, 25], 15),
+      );
+
+      const dialog = await startLinkingDomain(page, domain);
+      await chooseMethod(dialog, "dns_txt");
+      const [claim] = await readDomainClaims(domain);
+      await setDnsRecords(`_hyperlocalise-verify.${domain}`, {
+        txt: [`${RECORD_PREFIX}${claim!.verificationToken}`],
+      });
+      await dialog.getByRole("button", { name: uiText(addMessages.continue), exact: true }).click();
+      const markets = dialog
+        .getByRole("list", { name: uiText(addMessages.marketsStep), exact: true })
+        .getByRole("listitem");
+      const market = ({ label }: { label: string }) => markets.filter({ hasText: label });
+      await market(FRANCE).waitFor({ state: "visible", timeout: 60_000 });
+
+      for (const [suggested, tier, { keywords, topTen, visits }] of [
+        [FRANCE, addMessages.strongSignal, { keywords: 12, topTen: 10, visits: "1,200" }],
+        [SPAIN, addMessages.emergingSignal, { keywords: 2, topTen: 1, visits: "30" }],
+      ] as const) {
+        const row = market(suggested);
+        await row.getByText(uiText(tier), { exact: true }).waitFor({ state: "visible" });
+        const text = await row.innerText();
+        expect(text).toContain(uiText(addMessages.rankingKeywords, { count: keywords }));
+        expect(text).toContain(uiText(addMessages.topTen, { count: topTen }));
+        await row
+          .getByRole("img", { name: uiText(estimateMessages.about, { number: visits }) })
+          .waitFor({ state: "visible" });
+        expect(await row.getByRole("checkbox").isChecked()).toBe(true);
+      }
+      // Nobody finds the website there yet, so it is offered but not chosen for them.
+      for (const { label } of [GERMANY, JAPAN]) {
+        const row = market({ label });
+        await row.getByText(uiText(addMessages.newOpportunity), { exact: true }).waitFor();
+        expect(await row.getByRole("checkbox").isChecked()).toBe(false);
+      }
+      const [first, second] = await markets.allInnerTexts();
+      expect(first).toContain(FRANCE.label);
+      expect(second).toContain(SPAIN.label);
+
+      // One suggestion is dropped and one new market added. The domain gets just those.
+      await market(SPAIN).getByRole("checkbox").uncheck();
+      await market(JAPAN).getByRole("checkbox").check();
+      await finishLinking(dialog);
+      await domainRow(page, domain).waitFor({ state: "visible" });
+      expect((await readDomainClaims(domain))[0]!.marketIds.toSorted()).toEqual([
+        FRANCE.id,
+        JAPAN.id,
+      ]);
     },
     TEST_TIMEOUT_MS,
   );

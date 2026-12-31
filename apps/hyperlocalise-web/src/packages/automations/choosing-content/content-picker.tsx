@@ -12,129 +12,114 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
-import { useState, type ReactNode } from "react";
+import type { ReactNode } from "react";
 import { FormattedMessage, useIntl } from "react-intl";
 
-import { Button } from "@/components/ui/button";
-import {
-  Command,
-  CommandEmpty,
-  CommandGroup,
-  CommandInput,
-  CommandItem,
-  CommandItems,
-  CommandList,
-} from "@/components/ui/command";
-import { Label } from "@/components/ui/label";
-import { Row } from "@/components/ui/layout/row";
-import { Rows } from "@/components/ui/layout/rows";
-import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
-import { Spinner } from "@/components/ui/spinner";
-import { Text } from "@/components/ui/typography";
+import { OptionRow } from "@/components/ui/option-row";
+import { PropertyMenu } from "@/components/ui/property-menu";
 
 import { choosingContentMessages as messages } from "./choosing-content.messages";
 import { withSelectedItems, type ContentItem } from "./content-item";
+import { OptionNote } from "./option-note";
 
 /** Chooses any number of items from a list with a search field. No choice means all of them. */
 export function ContentPicker({
-  id,
   label,
+  icon,
   hint,
+  error,
   disabled,
   loading,
   loadError,
+  unavailable,
   items: listed,
   selectedIds,
   emptyLabel,
-  onToggle,
+  required = false,
+  onChange,
 }: {
-  id: string;
   label: string;
-  hint: string;
+  /** Stands for the kind of thing that is chosen, such as a folder. */
+  icon?: ReactNode;
+  hint?: ReactNode;
+  error?: ReactNode;
   disabled?: boolean;
   loading: boolean;
   /** Shown in place of the picker when the list couldn't be loaded. */
   loadError?: ReactNode;
-  items: ContentItem[];
+  /** Says what to choose first, or that there is nothing to choose from. */
+  unavailable?: ReactNode;
+  items: readonly ContentItem[];
   selectedIds: string[];
   /** Says that nothing is chosen, so everything is translated. */
   emptyLabel: string;
-  onToggle: (id: string) => void;
+  /** No choice doesn't mean all of them, and `emptyLabel` says what to do. */
+  required?: boolean;
+  onChange: (ids: string[]) => void;
 }) {
   const intl = useIntl();
-  const [open, setOpen] = useState(false);
-  const items = withSelectedItems(listed, selectedIds);
-  const selectedNames = items
-    .filter((item) => selectedIds.includes(item.id))
-    .map((item) => item.name);
+  const items = withSelectedItems([...listed], selectedIds);
+  const chosen = new Set(selectedIds);
+  const chosenNames = items.filter(({ id }) => chosen.has(id)).map(({ name }) => name);
   return (
-    <Rows spacing="1u">
-      <Label htmlFor={id}>{label}</Label>
-      {loading ? (
-        <Row spacing="1u" alignY="center" textSize="small" textTone="subtle">
-          <Spinner />
-          <FormattedMessage {...messages.loadingLibrary} />
-        </Row>
+    <OptionRow label={label} help={hint} error={error}>
+      {unavailable ? (
+        <OptionNote>{unavailable}</OptionNote>
+      ) : loading ? (
+        <OptionNote state="loading">
+          <FormattedMessage {...messages.loading} />
+        </OptionNote>
       ) : loadError ? (
-        <Text size="small" tone="critical">
-          {loadError}
-        </Text>
+        <OptionNote state="failed">{loadError}</OptionNote>
       ) : (
-        <Popover open={open} onOpenChange={setOpen}>
-          <PopoverTrigger
-            render={
-              <Button
-                type="button"
-                variant="outline"
-                disabled={disabled || items.length === 0}
-                width="full"
-                align="between"
-                weight="regular"
-                id={id}
-              />
-            }
-          >
-            <Text tagName="span" lineClamp={1} alignment="start" size="inherit">
-              {selectedNames.length > 0 ? selectedNames.join(", ") : emptyLabel}
-            </Text>
-          </PopoverTrigger>
-          <PopoverContent align="start" width="anchor" padding="0">
-            <Command>
-              <CommandInput placeholder={intl.formatMessage(messages.search)} />
-              <CommandList aria-label={label} aria-multiselectable={true}>
-                <CommandGroup>
-                  <CommandItems
-                    items={items}
-                    search={(item) => ({ label: item.name, keywords: [item.id] })}
-                  >
-                    {(item) => {
-                      const checked = selectedIds.includes(item.id);
-                      return (
-                        <CommandItem
-                          key={item.id}
-                          value={item.id}
-                          checked={checked}
-                          onSelect={() => onToggle(item.id)}
-                        >
-                          <Text tagName="span" lineClamp={1} size="inherit">
-                            {item.name}
-                          </Text>
-                        </CommandItem>
-                      );
-                    }}
-                  </CommandItems>
-                </CommandGroup>
-              </CommandList>
-              <CommandEmpty>
-                <FormattedMessage {...messages.noItemsFound} />
-              </CommandEmpty>
-            </Command>
-          </PopoverContent>
-        </Popover>
+        <PropertyMenu
+          multiple
+          showCaret
+          width="xl"
+          name={label}
+          icon={icon}
+          value={
+            chosenNames.length > 0 ? intl.formatList(chosenNames, { type: "unit" }) : emptyLabel
+          }
+          empty={required && chosenNames.length === 0}
+          searchPlaceholder={intl.formatMessage(messages.search)}
+          emptyMessage={intl.formatMessage(messages.noItemsFound)}
+          disabled={disabled || items.length === 0}
+          groups={[
+            {
+              id: "all",
+              options: required
+                ? []
+                : [
+                    {
+                      value: "all",
+                      label: emptyLabel,
+                      icon,
+                      checked: chosenNames.length === 0,
+                      onSelect: () => onChange([]),
+                    },
+                  ],
+            },
+            {
+              id: "items",
+              options: items.map(({ id, name, detail }) => ({
+                value: `item:${id}`,
+                label: name,
+                description: detail,
+                keywords: [id],
+                icon,
+                checked: chosen.has(id),
+                onSelect: () =>
+                  onChange(
+                    chosen.has(id)
+                      ? selectedIds.filter((selected) => selected !== id)
+                      : [...selectedIds, id],
+                  ),
+              })),
+            },
+          ]}
+        />
       )}
-      <Text size="small" tone="subtle">
-        {hint}
-      </Text>
-    </Rows>
+    </OptionRow>
   );
 }

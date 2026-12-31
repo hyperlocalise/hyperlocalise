@@ -13,7 +13,7 @@
  * Version 2.0 or later.
  */
 import type { Meta, StoryObj } from "@storybook/nextjs-vite";
-import { expect, fn } from "storybook/test";
+import { expect, fn, waitFor } from "storybook/test";
 
 import type { BrowsedFile } from "@/packages/files/browsing-files/browsed-file";
 
@@ -51,8 +51,26 @@ export default meta;
 type Story = StoryObj<typeof meta>;
 
 export const Default: Story = {
+  play: async ({ args, canvasElement, userEvent }) => {
+    const row = await waitFor(() => {
+      const found = canvasElement
+        .querySelector("file-tree-container")
+        ?.shadowRoot?.querySelector<HTMLElement>('[data-source-path="marketing/home.json"]');
+      if (!found) throw new Error("The file is not in the tree yet");
+      return found;
+    });
+    await userEvent.click(row);
+    await expect(args.onOpenEditor).toHaveBeenCalledWith("#marketing/home.json", {
+      inNewTab: false,
+    });
+  },
+};
+
+/** One file needs no tree: its name is the link. */
+export const OneFile: Story = {
+  args: { files: [file("marketing/home.json")] },
   play: async ({ canvas }) => {
-    await expect(canvas.getByRole("link", { name: "Open Editor" })).toHaveAttribute(
+    await expect(canvas.getByRole("link", { name: "home.json" })).toHaveAttribute(
       "href",
       "#marketing/home.json",
     );
@@ -72,7 +90,7 @@ export const ListOnly: Story = { args: { canOpenEditor: false } };
 export const Loading: Story = { args: { files: [], isLoading: true } };
 
 export const NotLoaded: Story = {
-  args: { files: [], loadError: "Couldn't load task files (503)." },
+  args: { files: [], loadError: "Couldn't load job files (503)." },
 };
 
 export const Empty: Story = { args: { files: [] } };

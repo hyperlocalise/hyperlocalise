@@ -12,8 +12,8 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { useKeptFilters } from "@/components/app-shell/store/use-kept-filters";
 import { PlusIcon } from "@phosphor-icons/react";
-import Link from "next/link";
 import { useMemo, useState, type ReactNode } from "react";
 import { FormattedMessage, useIntl } from "react-intl";
 
@@ -23,15 +23,13 @@ import { Button } from "@/components/ui/button";
 import { Rows } from "@/components/ui/layout/rows";
 import { PageHeader } from "@/components/ui/page-header";
 import { PageShell } from "@/components/ui/page-shell";
+import { PlanLimitedAction, type PlanLimitProps } from "@/components/ui/plan-limit";
 import type { WorkspaceAutomationRecord } from "@/lib/agents/workspace-automation-types";
 import type { AiFeaturesAccessStatus } from "@/lib/billing/use-ai-features-access";
 import type { VisualWorkflowRecord } from "@/lib/visual-workflows/visual-workflow-types";
 import { AutomationList } from "@/packages/automations/tracking-automations/automation-list";
-import {
-  AutomationActiveFilters,
-  AutomationSearch,
-  AutomationStatusFilter,
-} from "@/packages/automations/tracking-automations/automation-toolbar";
+import { AutomationToolbar } from "@/packages/automations/tracking-automations/automation-toolbar";
+import type { SavedViews } from "@/packages/workspace/saving-views/saved-views-store";
 import { AutomationsEmptyState } from "@/packages/automations/tracking-automations/automations-empty-state";
 import {
   GithubAutoReviewRow,
@@ -69,7 +67,7 @@ export type AutomationsActionLinkRenderer = (props: {
 }) => ReactNode;
 
 export const AUTOMATIONS_ACTION_LINK_BUTTON_PROPS = {
-  header: {},
+  header: { size: "sm" },
   secondary: { variant: "outline" },
 } as const;
 
@@ -100,6 +98,7 @@ export function AutomationsPageView({
   organizationSlug,
   projectId,
   automations,
+  automationLimit,
   visualWorkflows = [],
   workflowsAvailable = false,
   projectNames,
@@ -111,8 +110,8 @@ export function AutomationsPageView({
   autoReview,
   autoReviewLoading = false,
   autoReviewError,
-  autoReviewSaving = false,
   onSaveAutoReview,
+  onAutoReviewDirtyChange,
   renderSavedViews,
   renderAutomationLink = defaultRenderAutomationLink,
   renderActionLink = defaultRenderActionLink,
@@ -120,6 +119,8 @@ export function AutomationsPageView({
   organizationSlug: string;
   projectId?: string;
   automations: WorkspaceAutomationRecord[];
+  /** The automations that are left on the plan. Null while it is not known. */
+  automationLimit?: PlanLimitProps | null;
   visualWorkflows?: VisualWorkflowRecord[];
   /** Whether this person can see workflows, so the list offers to filter by type. */
   workflowsAvailable?: boolean;
@@ -133,12 +134,14 @@ export function AutomationsPageView({
   autoReview?: GithubAutoReviewSettings | null;
   autoReviewLoading?: boolean;
   autoReviewError?: unknown;
-  autoReviewSaving?: boolean;
-  onSaveAutoReview?: (input: GithubAutoReviewChange) => Promise<void>;
-  /** The person's saved views, above the list and its filters. */
+  onSaveAutoReview: (input: GithubAutoReviewChange) => Promise<void>;
+  /** Whether an Auto-review prompt is typed and not saved. */
+  onAutoReviewDirtyChange?: (isDirty: boolean) => void;
+  /** Gives the toolbar the person's saved views. */
   renderSavedViews?: (list: {
     filters: AutomationFilters;
     onOpen: (filters: AutomationFilters) => void;
+    children: (savedViews: SavedViews) => ReactNode;
   }) => ReactNode;
   renderAutomationLink?: AutomationLinkRenderer;
   renderActionLink?: AutomationsActionLinkRenderer;
@@ -148,6 +151,7 @@ export function AutomationsPageView({
     ...NO_AUTOMATION_FILTERS,
     type: initialTypeFilter,
   });
+  useKeptFilters("automations", filters, setFilters);
   const automationsBasePath = buildAutomationsPath(organizationSlug, { projectId });
   const createHref = `${automationsBasePath}/create`;
 
@@ -163,57 +167,60 @@ export function AutomationsPageView({
   );
   const showProject = !projectId;
   const isEmpty = !isLoading && !error && trackedAutomations.length === 0;
-  const filtersApplied =
-    filters.status !== NO_AUTOMATION_FILTERS.status ||
-    filters.type !== NO_AUTOMATION_FILTERS.type ||
-    filters.projectId !== undefined ||
-    filters.query !== NO_AUTOMATION_FILTERS.query;
-  const toolbar = {
-    automations: trackedAutomations,
-    filters,
-    onFiltersChange: setFilters,
-    projectNames,
-    offersProject: showProject,
-    offersType: workflowsAvailable,
-  };
+  const pageTitle = intl.formatMessage(automationsPageViewMessages.pageTitle);
+  const toolbar = (savedViews?: SavedViews) => (
+    <AutomationToolbar
+      title={pageTitle}
+      savedViews={savedViews}
+      automations={trackedAutomations}
+      filters={filters}
+      onFiltersChange={setFilters}
+      projectNames={projectNames}
+      offersProject={showProject}
+      offersType={workflowsAvailable}
+      isLoading={isLoading || Boolean(error)}
+      actions={
+        <PlanLimitedAction planLimit={automationLimit}>
+          {renderActionLink({
+            href: createHref,
+            kind: "header",
+            children: (
+              <>
+                <PlusIcon />
+                <FormattedMessage {...automationsPageViewMessages.newAutomation} />
+              </>
+            ),
+          })}
+        </PlanLimitedAction>
+      }
+    />
+  );
 
   return (
     <PageShell data-testid="page-automations">
-      <PageHeader
-        title={intl.formatMessage(automationsPageViewMessages.pageTitle)}
-        actions={
-          isEmpty
-            ? null
-            : renderActionLink({
-                href: createHref,
-                kind: "header",
-                children: (
-                  <>
-                    <PlusIcon />
-                    <FormattedMessage {...automationsPageViewMessages.newAutomation} />
-                  </>
-                ),
-              })
-        }
-      >
-        {isEmpty ? null : <AutomationSearch {...toolbar} />}
-      </PageHeader>
+      {isEmpty ? (
+        <PageHeader title={pageTitle} />
+      ) : renderSavedViews ? (
+        renderSavedViews({ filters, onOpen: setFilters, children: toolbar })
+      ) : (
+        toolbar()
+      )}
 
       {projectId ? null : (
         <GithubAutoReviewRow
           renderIntegrationsLink={(label) => (
-            <Link
+            <OrgNavLink
               href={`/org/${organizationSlug}/integrations`}
               className="text-foreground underline underline-offset-4"
             >
               {label}
-            </Link>
+            </OrgNavLink>
           )}
           settings={autoReview}
           isLoading={autoReviewLoading}
           error={autoReviewError}
-          isSaving={autoReviewSaving}
           onSave={onSaveAutoReview}
+          onDirtyChange={onAutoReviewDirtyChange}
         />
       )}
 
@@ -237,16 +244,21 @@ export function AutomationsPageView({
         />
       ) : (
         <Rows tagName="section" spacing="1.5u">
-          {renderSavedViews?.({ filters, onOpen: setFilters })}
-          {isLoading || error ? null : <AutomationStatusFilter {...toolbar} />}
-          <AutomationActiveFilters {...toolbar} />
           <AutomationList
             automations={visibleAutomations}
             projectNames={projectNames}
             showProject={showProject}
             isLoading={isLoading}
             error={error}
-            onClearFilters={filtersApplied ? () => setFilters(NO_AUTOMATION_FILTERS) : undefined}
+            nothingFound={{
+              query: filters.query,
+              isFiltered:
+                filters.status !== "all" ||
+                filters.type !== "all" ||
+                filters.projectId !== undefined,
+              onClearSearch: () => setFilters({ ...filters, query: "" }),
+              onClearFilters: () => setFilters({ ...NO_AUTOMATION_FILTERS, query: filters.query }),
+            }}
             renderLink={renderAutomationLink}
             now={now}
           />

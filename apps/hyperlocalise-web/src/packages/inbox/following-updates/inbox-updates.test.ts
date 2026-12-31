@@ -60,6 +60,7 @@ describe("isStringComment", () => {
     ["comment", { jobId: null, translationCommentId: "comment_1" }, true],
     ["comment", { jobId: "job_1" }, true],
     ["mentioned", { jobId: "job_1" }, true],
+    ["comment_resolved", { jobId: "job_1" }, true],
     ["comment", { jobId: null }, false],
     ["job_assigned", { jobId: "job_1" }, false],
   ])("%s with %j: %s", (type, about, expected) => {
@@ -249,6 +250,7 @@ describe("arrangeInboxUpdates", () => {
         about("hook", "webhook_stopped"),
         about("sync", "content_sync_failed"),
         about("empty", "ai_credit_used_up"),
+        about("topup", "auto_topup_failed"),
         about("late", "project_overdue", -30),
         about("known", "webhook_stopped", undefined, true),
       ),
@@ -257,6 +259,7 @@ describe("arrangeInboxUpdates", () => {
         "late projectOverdue",
         "passed projectOverdue",
         "empty aiCreditUsedUp",
+        "topup autoTopupFailed",
         "sync contentSyncFailed",
         "hook webhookStopped",
         "sooner projectDueSoon",

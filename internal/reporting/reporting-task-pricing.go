@@ -63,7 +63,7 @@ func (api *API) SaveTaskRate(r *http.Request, actor Actor) (any, int, error) {
 			return err
 		}
 		if slices.Contains(locked, step) {
-			return reportingFailure(400, "task_rate_locked", "A task's pricing can only change before work on that step starts.")
+			return reportingFailure(400, "task_rate_locked", "A job's pricing can only change before work on that step starts.")
 		}
 		// The task keeps the card's prices as they are now; holding the card's save lock keeps a
 		// save in progress from landing on either side of that moment.

@@ -15,6 +15,23 @@
 import { defineMessages } from "react-intl";
 
 export const translationSystemsListMessages = defineMessages({
+  askUs: {
+    defaultMessage: "Ask us",
+    id: "Vk42cNf4SU",
+    description:
+      "Button on a translation management system that we connect on request. It opens an email to us.",
+  },
+  askUsAbout: {
+    defaultMessage: "Ask us to connect {providerName}",
+    id: "DNVHqVJOb/",
+    description: "Name of the Ask us button for screen readers",
+  },
+  adminsCanAsk: {
+    defaultMessage: "Admins can ask us",
+    id: "IvdEErSX7V",
+    description:
+      "Instead of the Ask us button, for people who may not connect services to the workspace",
+  },
   viewProjects: {
     defaultMessage: "View projects",
     id: "umhjXIiCiC",
@@ -45,6 +62,11 @@ export const translationSystemsListMessages = defineMessages({
     defaultMessage: "To connect again, you need to sign in or enter the key again.",
     id: "8vAXyLemcJ",
     description: "Warning in the external TMS disconnect confirmation dialog",
+  },
+  disconnect: {
+    defaultMessage: "Disconnect",
+    id: "N7/t3ClUb/",
+    description: "Button that disconnects a TMS which is turned off for the workspace",
   },
   disconnectTmsConfirm: {
     defaultMessage: "Disconnect {providerName}",

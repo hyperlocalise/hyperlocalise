@@ -15,25 +15,41 @@
 import { defineMessages } from "react-intl";
 
 export const domainListMessages = defineMessages({
+  viewAll: {
+    defaultMessage: "All",
+    id: "Lh8FslCVCi",
+    description: "View above the list of domains that shows all of them",
+  },
+  viewCount: {
+    defaultMessage: "{label} {count}",
+    id: "98AdqYR7ZB",
+    description:
+      "View above the list of domains, a status with how many have it, such as Verified 4",
+  },
+  searchPlaceholder: {
+    defaultMessage: "Search domains…",
+    id: "3QMQaLgyyb",
+    description: "Placeholder of the search above the list of domains",
+  },
+  actionsForDomain: {
+    defaultMessage: "Actions for {domain}",
+    id: "DDUSir1dQO",
+    description: "Name of the button that opens the menu of one domain in the list",
+  },
   pageTitle: {
     defaultMessage: "Domains",
     id: "HGWh4sPGlW",
     description: "Domains list page heading",
   },
   editLocales: {
-    defaultMessage: "Edit locales",
-    id: "icuWnstCMG",
+    defaultMessage: "Edit languages",
+    id: "OMh9vrODRv",
     description: "Edit locales for a domain in the list",
   },
   loadError: {
     defaultMessage: "Couldn't load linked domains.",
     id: "q9d2cxIVou",
     description: "Error when the domains list fails to load",
-  },
-  loading: {
-    defaultMessage: "Loading domains…",
-    id: "uSp36HVYw0",
-    description: "Loading state for the workspace domains list",
   },
   emptyTitle: {
     defaultMessage: "No linked domains yet",
@@ -56,8 +72,8 @@ export const domainListMessages = defineMessages({
     description: "Domains list column for hostname",
   },
   columnLocales: {
-    defaultMessage: "Locales",
-    id: "pUz7QP2QGI",
+    defaultMessage: "Languages",
+    id: "YsbQ/kDrpS",
     description: "Domains list column for market",
   },
   columnKeywords: {
@@ -84,11 +100,6 @@ export const domainListMessages = defineMessages({
     defaultMessage: "Actions",
     id: "oiAmeHPTS8",
     description: "Domains list column of buttons, read out by screen readers only",
-  },
-  openDomain: {
-    defaultMessage: "Open",
-    id: "NBDQ/KtIXb",
-    description: "Open a linked domain home",
   },
   scoreUnavailable: {
     defaultMessage: "No score",

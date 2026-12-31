@@ -125,16 +125,6 @@ export const glossaryDetailPageContentMessages = defineMessages({
     id: "NZeEWnotlt",
     description: "Empty state when a glossary cannot be found",
   },
-  backToList: {
-    defaultMessage: "Glossaries",
-    id: "a4IAS0WZRR",
-    description: "Back link from glossary detail to the list page",
-  },
-  backToGlossary: {
-    defaultMessage: "Back to glossary",
-    id: "rZcCh1J3Qx",
-    description: "Back link from a concept detail page to its glossary",
-  },
   sourceWorkspace: {
     defaultMessage: "Workspace",
     id: "5orwY/wNVx",
@@ -272,8 +262,8 @@ export const glossaryDetailPageContentMessages = defineMessages({
       "Follows 'View only.' above the concepts of a glossary that comes from a connected TMS",
   },
   conceptsDescription: {
-    defaultMessage: "Group terms by meaning, then add locale-specific terms inside each concept.",
-    id: "6PTSot2cji",
+    defaultMessage: "Group terms by meaning, then add language-specific terms inside each concept.",
+    id: "n3bqjFkwgf",
     description: "Description for the native glossary concept table",
   },
   preferred: {
@@ -322,8 +312,8 @@ export const glossaryDetailPageContentMessages = defineMessages({
     description: "Result count for the concept table",
   },
   filterLocaleLabel: {
-    defaultMessage: "Locale",
-    id: "BRAwhI1ueW",
+    defaultMessage: "Language",
+    id: "XA+3afMk4t",
     description: "Label for the locale filter",
   },
   filterConceptReviewLabel: {
@@ -357,8 +347,8 @@ export const glossaryDetailPageContentMessages = defineMessages({
     description: "Label for the forbidden/allowed filter",
   },
   allLocales: {
-    defaultMessage: "All locales",
-    id: "8csWRJDI6p",
+    defaultMessage: "All languages",
+    id: "YH9A8znlcI",
     description: "All option for the locale filter",
   },
   allConceptReview: {

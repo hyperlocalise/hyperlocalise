@@ -214,7 +214,7 @@ describe("GuidelineDocumentsSection", () => {
     expect(within(table).getByText("Failed")).toBeTruthy();
     expect(screen.getByText("Still indexing")).toBeTruthy();
     expect(within(table).getAllByText("Processing")).toHaveLength(1);
-    expect(screen.getByText("All locales")).toBeTruthy();
+    expect(screen.getByText("All languages")).toBeTruthy();
     expect(screen.getByText("No readable text was found in this file.")).toBeTruthy();
     expect(mocks.listDocuments).toHaveBeenCalledWith("acme", "project_1", expect.anything());
     expect(screen.getByRole("link", { name: "French style guide" })).toHaveAttribute(
@@ -227,7 +227,7 @@ describe("GuidelineDocumentsSection", () => {
     expect(within(table).getAllByRole("row")).toHaveLength(2);
     expect(within(table).getByRole("link", { name: "Scanned glossary" })).toBeInTheDocument();
     await user.type(search, " none");
-    expect(within(table).getByText("No guidelines match your search")).toBeInTheDocument();
+    expect(within(table).getByText("No guidelines match “scanned none”")).toBeInTheDocument();
   });
 
   it.each(["file_missing", "processing_stalled"])(

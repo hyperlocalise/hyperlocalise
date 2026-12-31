@@ -12,7 +12,7 @@
  */
 "use client";
 
-import Link from "next/link";
+import { OrgNavLink } from "@/components/app-shell/org-nav-link";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useIntl } from "react-intl";
 
@@ -97,7 +97,7 @@ export function WorkspaceRepositoryAutomationSettingsPanel({
       renderFullPageLink={
         showFullPageLink
           ? (link) => (
-              <Link
+              <OrgNavLink
                 href={`/org/${organizationSlug}/integrations/github/repositories/${githubRepositoryId}/automation`}
                 {...link}
               />

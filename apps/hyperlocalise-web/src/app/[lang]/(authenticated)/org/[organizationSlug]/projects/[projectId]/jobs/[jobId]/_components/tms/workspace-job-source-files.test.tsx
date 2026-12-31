@@ -28,40 +28,35 @@ function renderWithIntl(ui: ReactElement) {
   );
 }
 
-const { routerPushMock, lastTreePropsRef } = vi.hoisted(() => ({
-  routerPushMock: vi.fn(),
-  lastTreePropsRef: { current: null as { onActivateFile?: (sourcePath: string) => void } | null },
-}));
+const { routerPushMock } = vi.hoisted(() => ({ routerPushMock: vi.fn() }));
 
 vi.mock("next/navigation", () => ({
+  usePathname: () => null,
   useRouter: () => ({
     push: routerPushMock,
   }),
 }));
 
 vi.mock("@/packages/files/browsing-files/project-files-tree", () => ({
-  ProjectFilesTree: (props: {
+  ProjectFilesTree: ({
+    files,
+    onOpenFile,
+  }: {
     files: Array<{ sourcePath: string }>;
-    onSelectFile: (sourcePath: string) => void;
-    onActivateFile?: (sourcePath: string) => void;
-  }) => {
-    lastTreePropsRef.current = props;
-
-    return (
-      <div>
-        {props.files.map((file) => (
-          <button
-            key={file.sourcePath}
-            type="button"
-            onClick={() => props.onSelectFile(file.sourcePath)}
-            onDoubleClick={() => props.onActivateFile?.(file.sourcePath)}
-          >
-            {file.sourcePath}
-          </button>
-        ))}
-      </div>
-    );
-  },
+    onOpenFile?: (sourcePath: string, options: { inNewTab: boolean }) => void;
+  }) => (
+    <div>
+      {files.map(({ sourcePath }) => (
+        <button
+          key={sourcePath}
+          type="button"
+          onClick={(event) => onOpenFile?.(sourcePath, { inNewTab: event.ctrlKey })}
+        >
+          {sourcePath}
+        </button>
+      ))}
+    </div>
+  ),
 }));
 
 import { WorkspaceJobSourceFiles } from "./workspace-job-source-files";
@@ -71,79 +66,67 @@ const nativeFile = createProjectFileRecord({
   storedFileId: "en-US.json",
   filename: "en-US.json",
 });
+const secondFile = createProjectFileRecord({
+  sourcePath: "home.json",
+  storedFileId: "home.json",
+  filename: "home.json",
+});
+const EDITOR_HREF =
+  "/org/acme/projects/proj_1/jobs/job_1/strings?targetLocale=vi&storedFileId=en-US.json";
 
-describe("WorkspaceJobSourceFiles CAT entry UX", () => {
-  it("shows Open Editor when files are selected from the task detail panel", () => {
-    renderWithIntl(
-      <WorkspaceJobSourceFiles
-        organizationSlug="acme"
-        projectId="proj_1"
-        encodedJobId="job_1"
-        files={[nativeFile]}
-        highlightLocale="vi"
-      />,
-    );
+function renderFiles(files: ReturnType<typeof createProjectFileRecord>[]) {
+  return renderWithIntl(
+    <WorkspaceJobSourceFiles
+      organizationSlug="acme"
+      projectId="proj_1"
+      encodedJobId="job_1"
+      files={files}
+      highlightLocale="vi"
+    />,
+  );
+}
 
-    expect(screen.getByRole("link", { name: "Open Editor" })).toBeInTheDocument();
-    expect(screen.getByRole("link", { name: "Open Editor" })).toHaveAttribute(
-      "href",
-      "/org/acme/projects/proj_1/jobs/job_1/strings?targetLocale=vi&storedFileId=en-US.json",
-    );
-    expect(screen.getByText(/Double-click a file or use Open Editor to edit/i)).toBeInTheDocument();
+describe("WorkspaceJobSourceFiles", () => {
+  it("links the only file of a job to the editor", () => {
+    renderFiles([nativeFile]);
+
+    expect(screen.getByRole("link", { name: "en-US.json" })).toHaveAttribute("href", EDITOR_HREF);
+    expect(screen.getByText(/Click a file to translate it into/)).toBeInTheDocument();
   });
 
-  it("opens CAT when a file is double-clicked from the task detail panel", async () => {
+  it("opens one of several files with one click", async () => {
     const user = userEvent.setup();
     routerPushMock.mockClear();
+    renderFiles([nativeFile, secondFile]);
 
-    renderWithIntl(
-      <WorkspaceJobSourceFiles
-        organizationSlug="acme"
-        projectId="proj_1"
-        encodedJobId="job_1"
-        files={[nativeFile]}
-        highlightLocale="vi"
-      />,
-    );
+    await user.click(screen.getByRole("button", { name: "en-US.json" }));
 
-    await user.dblClick(screen.getByRole("button", { name: "en-US.json" }));
+    expect(routerPushMock).toHaveBeenCalledWith(EDITOR_HREF);
+  });
 
-    expect(routerPushMock).toHaveBeenCalledWith(
-      "/org/acme/projects/proj_1/jobs/job_1/strings?targetLocale=vi&storedFileId=en-US.json",
-    );
+  it("opens a file in a new tab when asked to", async () => {
+    const user = userEvent.setup();
+    routerPushMock.mockClear();
+    const open = vi.spyOn(window, "open").mockReturnValue(null);
+    renderFiles([nativeFile, secondFile]);
+
+    await user.keyboard("{Control>}");
+    await user.click(screen.getByRole("button", { name: "en-US.json" }));
+
+    expect(open).toHaveBeenCalledWith(EDITOR_HREF, "_blank", "noopener");
+    expect(routerPushMock).not.toHaveBeenCalled();
+    open.mockRestore();
   });
 
   it("shows the original filename when sourcePath is a stored file id", () => {
-    renderWithIntl(
-      <WorkspaceJobSourceFiles
-        organizationSlug="acme"
-        projectId="proj_1"
-        encodedJobId="job_1"
-        files={[
-          createProjectFileRecord({
-            sourcePath: "file_3b017712-ec57-448f-8015-ca282a5a103a",
-            storedFileId: "file_3b017712-ec57-448f-8015-ca282a5a103a",
-            filename: "home.json",
-          }),
-        ]}
-        highlightLocale="vi"
-      />,
-    );
+    renderFiles([
+      createProjectFileRecord({
+        sourcePath: "file_3b017712-ec57-448f-8015-ca282a5a103a",
+        storedFileId: "file_3b017712-ec57-448f-8015-ca282a5a103a",
+        filename: "home.json",
+      }),
+    ]);
 
-    expect(screen.getAllByText("home.json").length).toBeGreaterThan(0);
-  });
-
-  it("wires onActivateFile for double-click navigation", () => {
-    renderWithIntl(
-      <WorkspaceJobSourceFiles
-        organizationSlug="acme"
-        projectId="proj_1"
-        encodedJobId="job_1"
-        files={[nativeFile]}
-        highlightLocale="vi"
-      />,
-    );
-
-    expect(lastTreePropsRef.current?.onActivateFile).toBeTypeOf("function");
+    expect(screen.getByRole("link", { name: "home.json" })).toBeInTheDocument();
   });
 });

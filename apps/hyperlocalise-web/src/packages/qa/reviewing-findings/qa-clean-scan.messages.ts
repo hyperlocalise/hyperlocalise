@@ -19,8 +19,8 @@ export const qaCleanScanMessages = defineMessages({
     description: "Title shown when a finished QA scan has no findings",
   },
   description: {
-    defaultMessage: "The latest checks passed. New findings show up here after the next scan.",
-    id: "/6D4Fnklv0",
+    defaultMessage: "The latest checks passed. New issues show up here after the next scan.",
+    id: "zA3fCphrW7",
     description: "Description shown when a finished QA scan has no findings",
   },
 });

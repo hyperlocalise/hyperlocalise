@@ -20,6 +20,7 @@ import {
   isAutumnBooleanFeatureEnabled,
   type AutumnBooleanFeatureId,
 } from "@/lib/billing/autumn-boolean-feature-access";
+import { isAutumnBooleanFeatureShown } from "@/lib/billing/autumn-boolean-feature-cache";
 import { db, schema } from "@/lib/database/client";
 import type { AppAuthContext } from "@/lib/workos/app-auth";
 
@@ -29,10 +30,12 @@ import {
   WORKSPACE_DECIDE_MEDIA_FLAG,
   WORKSPACE_FILE_TRANSLATION_PIPELINE_FLAG,
   WORKSPACE_DOMAIN_SEARCH_DATA_FLAG,
+  WORKSPACE_EXTERNAL_TMS_FLAG,
   WORKSPACE_FEATURE_UNAVAILABLE_REASON,
   WORKSPACE_GLOSSARY_SEARCH_FLAG,
   WORKSPACE_HARMONIA_READS_FLAG,
   WORKSPACE_EVALS_FLAG,
+  WORKSPACE_UX_AUDIT_FLAG,
   WORKSPACE_LARA_THINK_FLAG,
   WORKSPACE_LARA_TRANSLATION_FLAG,
   WORKSPACE_QA_VALIDATE_LAMBDA_FLAG,
@@ -59,6 +62,29 @@ export const workspaceVisualMockFlag = flag<boolean, WorkosFlagEntities>({
   adapter: workosAdapter(),
 });
 
+export const workspaceExternalTmsFlag = flag<boolean, WorkosFlagEntities>({
+  key: WORKSPACE_EXTERNAL_TMS_FLAG,
+  defaultValue: false,
+  description: "Connect and use external translation management systems.",
+  adapter: workosAdapter(),
+});
+
+// Use the same organization-only identity for members and background jobs.
+export async function externalTmsEnabled(workosOrganizationId: string) {
+  if (!workosOrganizationId) return false;
+  try {
+    // No browser cookies or flag overrides. Workers must reach the same decision.
+    return (
+      (await workspaceExternalTmsFlag.run({
+        request: new Request("https://localhost/"),
+        identify: { organization: { id: workosOrganizationId } },
+      })) === true
+    );
+  } catch {
+    return false;
+  }
+}
+
 export const workspaceGlossarySearchFlag = flag<boolean, WorkosFlagEntities>({
   key: WORKSPACE_GLOSSARY_SEARCH_FLAG,
   defaultValue: false,
@@ -71,6 +97,13 @@ export const workspaceEvalsFlag = flag<boolean, WorkosFlagEntities>({
   key: WORKSPACE_EVALS_FLAG,
   defaultValue: false,
   description: "Evals that compare two models or prompts on approved strings.",
+  adapter: workosAdapter(),
+});
+
+export const workspaceUxAuditFlag = flag<boolean, WorkosFlagEntities>({
+  key: WORKSPACE_UX_AUDIT_FLAG,
+  defaultValue: false,
+  description: "UX audits: a website checked as visitors from several markets.",
   adapter: workosAdapter(),
 });
 
@@ -157,35 +190,39 @@ export async function evaluateWorkspaceFeatureFlags(
     knowledge,
     visualMock,
     glossarySearch,
+    externalTms,
     visualWorkflows,
     queriesBoard,
     domainSearchData,
     aiDisabledBy,
+    uxAudit,
   ] = await Promise.all([
-    isAutumnBooleanFeatureEnabled({
+    isAutumnBooleanFeatureShown({
       organizationId,
       featureId: autumnFeatureIds.aiFeatures,
     }),
-    isAutumnBooleanFeatureEnabled({
+    isAutumnBooleanFeatureShown({
       organizationId,
       featureId: autumnFeatureIds.automations,
     }),
-    isAutumnBooleanFeatureEnabled({
+    isAutumnBooleanFeatureShown({
       organizationId,
       featureId: autumnFeatureIds.guidelines,
     }),
     workspaceVisualMockFlag.run({ identify }),
     workspaceGlossarySearchFlag.run({ identify }),
-    isAutumnBooleanFeatureEnabled({
+    externalTmsEnabled(auth.activeOrganization.workosOrganizationId),
+    isAutumnBooleanFeatureShown({
       organizationId,
       featureId: autumnFeatureIds.automationWorkflow,
     }),
-    isAutumnBooleanFeatureEnabled({
+    isAutumnBooleanFeatureShown({
       organizationId,
       featureId: autumnFeatureIds.queriesBoard,
     }),
     workspaceDomainSearchDataFlag.run({ identify }),
     readAiDisabledBy({ organizationId, projectId: null }),
+    workspaceUxAuditFlag.run({ identify }),
   ]);
 
   return {
@@ -198,35 +235,20 @@ export async function evaluateWorkspaceFeatureFlags(
     visualWorkflows,
     queriesBoard,
     glossarySearch,
+    uxAudit,
+    externalTms,
   };
 }
 
+/** For pages: the answer can be up to a minute old. Anything that enforces the plan asks Autumn. */
 export async function getAutumnWorkspaceBooleanFeatureEnabled(
   featureId: AutumnBooleanFeatureId,
   auth: Pick<AppAuthContext, "activeOrganization" | "user">,
 ): Promise<boolean> {
-  return isAutumnBooleanFeatureEnabled({
+  return isAutumnBooleanFeatureShown({
     organizationId: auth.activeOrganization.localOrganizationId,
     featureId,
   });
-}
-
-export async function requireAutumnWorkspaceBooleanFeature(
-  featureId: AutumnBooleanFeatureId,
-  auth: Pick<AppAuthContext, "activeOrganization" | "user">,
-) {
-  const enabled = await getAutumnWorkspaceBooleanFeatureEnabled(featureId, auth);
-
-  if (enabled) {
-    return;
-  }
-
-  const organizationSlug = auth.activeOrganization.slug;
-  if (organizationSlug) {
-    redirect(`/org/${organizationSlug}/dashboard?reason=${WORKSPACE_FEATURE_UNAVAILABLE_REASON}`);
-  }
-
-  redirect("/auth/select-organization");
 }
 
 export async function resolveWorkspaceVisualMockFlag(input: {
@@ -297,6 +319,15 @@ export async function resolveWorkspaceKnowledgeFlag(input: {
   }
 }
 
+export async function getWorkosOrganizationId(organizationId: string) {
+  const [organization] = await db
+    .select({ workosOrganizationId: schema.organizations.workosOrganizationId })
+    .from(schema.organizations)
+    .where(eq(schema.organizations.id, organizationId))
+    .limit(1);
+  return organization?.workosOrganizationId;
+}
+
 /**
  * Reads a WorkOS flag for an organization alone, for work with no signed-in user such as
  * workflow runs and QA scans. False when the flag or the organization cannot be read.
@@ -306,14 +337,10 @@ export async function resolveOrganizationWorkspaceFlag(
   input: { organizationId: string },
 ): Promise<boolean> {
   try {
-    const [organization] = await db
-      .select({ workosOrganizationId: schema.organizations.workosOrganizationId })
-      .from(schema.organizations)
-      .where(eq(schema.organizations.id, input.organizationId))
-      .limit(1);
-    if (!organization) return false;
+    const workosOrganizationId = await getWorkosOrganizationId(input.organizationId);
+    if (!workosOrganizationId) return false;
     const enabled = await workspaceFlag.run({
-      identify: { organization: { id: organization.workosOrganizationId } },
+      identify: { organization: { id: workosOrganizationId } },
     });
     return enabled === true;
   } catch {

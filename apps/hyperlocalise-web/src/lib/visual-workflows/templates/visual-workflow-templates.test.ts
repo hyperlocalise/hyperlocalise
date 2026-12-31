@@ -311,7 +311,7 @@ describe("visual workflow templates", () => {
       dueInHours: 48,
     });
     expect(executed[3]?.config.message).toBe(
-      "2 files are being translated with AI. 2 post-edit tasks open when it is done:\n• fr-FR: 2 files\n• de-DE: 2 files",
+      "2 files are being translated with AI. 2 post-edit jobs open when it is done:\n• fr-FR: 2 files\n• de-DE: 2 files",
     );
   });
 

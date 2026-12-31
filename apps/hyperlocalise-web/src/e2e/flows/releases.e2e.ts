@@ -32,6 +32,7 @@ import {
   createBucket,
   createDistribution,
   createLiveDistribution,
+  distributionAction,
   openReleases,
   openReview,
   provisionReleasesFixture,
@@ -83,13 +84,11 @@ describe("Releases: publishing", () => {
       await toggleProperties(create, uiText(distributionsMessages.localesLabel), ["fr-FR"]);
       await create.getByRole("button", { name: uiText(createMessages.create) }).click();
       await create.waitFor({ state: "hidden", timeout: RELEASE_TIMEOUT_MS });
-      await page.getByText(uiText(detailMessages.unreleasedTitle)).waitFor();
+      await page.getByText(uiText(detailMessages.appsGetNothing)).waitFor();
 
       const first = await openReview(page, "Mobile app", { isFirst: true });
       await first.getByText(uiText(reviewMessages.firstRelease)).waitFor();
-      await first
-        .getByRole("button", { name: `${uiText(reviewMessages.filterAdded)} 2` })
-        .waitFor();
+      await first.getByRole("radio", { name: `${uiText(reviewMessages.filterAdded)} 2` }).waitFor();
       await first
         .getByRole("button", { name: uiText(reviewMessages.publish, { count: 2 }) })
         .click();
@@ -120,7 +119,7 @@ describe("Releases: publishing", () => {
       await second.getByText(uiPattern(reviewMessages.comparedWithLive, { sequence: 1 })).waitFor();
       await second.getByText(uiText(reviewMessages.lostApprovalWarning, { count: 1 })).waitFor();
       await second
-        .getByRole("button", { name: `${uiText(reviewMessages.filterRemoved)} 1` })
+        .getByRole("radio", { name: `${uiText(reviewMessages.filterRemoved)} 1` })
         .click();
       const removed = second.getByRole("listitem").filter({ hasText: "farewell" });
       await removed.getByText("Au revoir").waitFor();
@@ -234,9 +233,7 @@ describe("Releases: publishing", () => {
       await openReleases(page, project);
       const settings = await openDialog(
         page,
-        page.getByRole("button", {
-          name: uiText(distributionsMessages.openSettingsLabel, { name: "Edited" }),
-        }),
+        await distributionAction(page, "Edited", detailMessages.settings, "list"),
         uiText(settingsMessages.title),
       );
       await toggleProperties(settings, uiText(distributionsMessages.localesLabel), ["de-DE"]);
@@ -248,7 +245,7 @@ describe("Releases: publishing", () => {
       await page
         .getByRole("row")
         .filter({ hasText: "Edited" })
-        .getByText(uiText(distributionsMessages.unreleasedBadge))
+        .getByText(uiText(distributionsMessages.waitingLocales))
         .waitFor();
 
       expect(await readPublicJson(manifestUrl)).toEqual(before);
@@ -282,7 +279,7 @@ describe("Releases: moving a distribution", () => {
       await openReleases(page, project, { distribution: id });
       const move = await openDialog(
         page,
-        page.getByRole("button", { name: uiText(detailMessages.move), exact: true }),
+        await distributionAction(page, "Stays", detailMessages.move),
         uiText(changeMessages.moveTitle, { name: "Stays" }),
       );
       await chooseProperty(move, uiText(changeMessages.moveTo), "Private bucket");
@@ -314,7 +311,7 @@ describe("Releases: moving a distribution", () => {
       await openReleases(page, project, { distribution: id });
       const move = await openDialog(
         page,
-        page.getByRole("button", { name: uiText(detailMessages.move), exact: true }),
+        await distributionAction(page, "Moves", detailMessages.move),
         uiText(changeMessages.moveTitle, { name: "Moves" }),
       );
       await chooseProperty(

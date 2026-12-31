@@ -10,6 +10,7 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { LanguageList } from "@/components/ui/language";
 import { useState, type ReactNode } from "react";
 import { FormattedMessage, useIntl } from "react-intl";
 
@@ -17,6 +18,7 @@ import { Button } from "@/components/ui/button";
 import {
   Command,
   CommandEmpty,
+  CommandLoading,
   CommandGroup,
   CommandInput,
   CommandItem,
@@ -201,7 +203,7 @@ function JobComesAfterPicker({
                                 size="xsmall"
                                 tone="subtle"
                               >
-                                {intl.formatList(option.targetLocales, { type: "unit" })}
+                                <LanguageList locales={option.targetLocales} show="code" />
                               </Text>
                             ) : null}
                           </Text>
@@ -213,13 +215,13 @@ function JobComesAfterPicker({
               </>
             ) : null}
           </CommandList>
-          <CommandEmpty>
-            {isLoading ? (
-              <FormattedMessage {...messages.loading} />
-            ) : (
+          {isLoading ? (
+            <CommandLoading label={<FormattedMessage {...messages.loading} />} />
+          ) : (
+            <CommandEmpty>
               <FormattedMessage {...messages.empty} />
-            )}
-          </CommandEmpty>
+            </CommandEmpty>
+          )}
         </Command>
       </PopoverContent>
     </Popover>

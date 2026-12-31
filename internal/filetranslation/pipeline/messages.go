@@ -22,6 +22,9 @@ type PrepareMessage struct {
 	Version int    `json:"version"`
 	JobID   string `json:"jobId"`
 	RunID   string `json:"runId"`
+	// Metered leaves the job's AI charge to the billing service. The web app reads the workspace's
+	// feature flag once, when it starts the job.
+	Metered bool `json:"metered,omitempty"`
 	// TargetLocales limits the run to some of the job's languages, for a retry of the ones that
 	// did not finish. Empty runs them all.
 	TargetLocales []string `json:"targetLocales,omitempty"`
@@ -40,7 +43,8 @@ type ChunkMessage struct {
 	RunID   string `json:"workflowRunId"`
 }
 
-// FinishMessage asks for a job whose chunks have all settled to be finished.
+// FinishMessage asks for a job whose chunks have all settled to be finished. For a job that still
+// translates, it asks for the strings finished so far to be saved to the project.
 type FinishMessage struct {
 	Version int    `json:"version"`
 	JobID   string `json:"jobId"`

@@ -10,18 +10,19 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import type { AiMarkRow } from "@/components/content-editor/side-by-side/use-ai-marks";
+import type { SentBytes } from "@/lib/file-storage/fetch-reporting-sent";
+import { isContentEditorQueueFiltered } from "@/packages/content-editor/filtering-strings/no-strings";
 import { isServerQueueFilter } from "@/packages/content-editor/filtering-strings/queue-filter";
 import { isContentEditorSegmentReadOnly } from "@/packages/strings/describing-strings/read-only";
 import type { ContentEditorSegmentCheckHandler } from "@/packages/content-editor/changing-strings/string-checkbox";
 import type { ContentEditorStringQueries } from "@/components/content-editor/intelligence/content-editor-details-section-views";
 import type { ContentEditorIntelligencePanelProps } from "@/components/content-editor/intelligence/content-editor-intelligence-panel";
 import { resolveCatLinkedIssueTranslationKeyId } from "@/packages/content-editor/linking-queries/linkable-strings";
+import { isGroupTranslationDivergent } from "@/packages/strings/describing-strings/repeat-count";
 import { isContentEditorAssetContentKind } from "@/packages/strings/describing-strings/content-kind";
 import { isNativeContentEditorProviderKind } from "@/components/content-editor/shared/content-editor-native-project";
-import type {
-  ContentEditorFormatCheck,
-  ContentEditorSegment,
-} from "@/packages/strings/describing-strings/string-types";
+import type { ContentEditorSegment } from "@/packages/strings/describing-strings/string-types";
 
 import {
   actionableFormatChecks,
@@ -68,6 +69,33 @@ export function isSideBySideDesktop(store: Workspace) {
   return store.showsGrid;
 }
 
+/**
+ * True when the server counts every string its filter matches, loaded or not: the host filters on
+ * the server and the filter is one the server knows. A filter only this browser applies
+ * (Skipped, Unsaved) reaches the server as All.
+ */
+function serverCountsQueue(store: Workspace) {
+  const { filter, usesServerFilter } = store.queue;
+  return filter === "all" || (usesServerFilter && isServerQueueFilter(filter));
+}
+
+/**
+ * The source words of the strings a search or filter leaves. Undefined when nothing narrows the
+ * list, and for a list whose words are not counted, such as a connected tool's.
+ */
+export function selectFilteredWordCount(store: Workspace) {
+  const { queuePagination, queueFilter, queueSearch, queueFilterQualifier, queueAdvanced } =
+    readViewInputs(store);
+  const isFiltered = isContentEditorQueueFiltered({
+    queueFilter: queueFilter ?? "all",
+    search: queueSearch ?? "",
+    queueFilterQualifier,
+    queueAdvanced,
+    tagsShown: false,
+  });
+  return isFiltered && serverCountsQueue(store) ? queuePagination?.wordCount : undefined;
+}
+
 /** Where the selected string sits in the queue, and whether there is one before or after it. */
 export function selectEditorNavigation(store: Workspace) {
   const { shell, queueSegments, selectedSegment, queuePagination, hasMoreQueue } =
@@ -85,13 +113,9 @@ export function selectEditorNavigation(store: Workspace) {
       : selectedSegmentIndex >= 0
         ? selectedSegmentIndex + 1
         : 1);
-  // The server counts every string its filter matches, loaded or not, when the host filters on
-  // the server and the filter is one the server knows. A filter only this browser applies
-  // (Skipped, Unsaved) reaches the server as All, so it is counted from the loaded rows.
-  const { filter, usesServerFilter } = store.queue;
-  const serverCountsQueue = filter === "all" || (usesServerFilter && isServerQueueFilter(filter));
+  // What the server doesn't count is counted from the loaded rows.
   const totalSegments =
-    queuePagination && serverCountsQueue
+    queuePagination && serverCountsQueue(store)
       ? queuePagination.totalCount
       : hasMoreQueue
         ? null
@@ -135,16 +159,11 @@ export function selectSegmentFormatChecks(store: Workspace, segmentId: string) {
   return shell.segmentFormatChecks?.[segmentId] ?? shell.formatChecks;
 }
 
-export function selectAiRecommendationFailure(
-  formatChecks: readonly ContentEditorFormatCheck[],
-  segmentId: string,
-) {
-  const failure = formatChecks.find(
-    (check) => check.id === `ai-recommendation-failed-${segmentId}`,
-  );
+export function selectAiRecommendationFailure(store: Workspace, segmentId: string) {
+  const failure = store.intelligenceState.aiSuggestions.failureOf(segmentId);
   return {
     aiRecommendationError: failure?.message,
-    aiRecommendationCreditExhausted: failure?.aiCreditExhausted === true,
+    aiRecommendationCreditExhausted: failure?.creditExhausted === true,
   };
 }
 
@@ -166,16 +185,25 @@ export function selectWorkspacePermissions(store: Workspace) {
   };
 }
 
+/**
+ * Whether the string is approved and the person cannot approve it, so its image, video or document
+ * stays as it is. A connected tool keeps its own rules.
+ */
+export function selectNeedsReviewer(store: Workspace, segment: ContentEditorSegment) {
+  const { canEdit, canApprove, isNativeProject } = selectWorkspacePermissions(store);
+  return isNativeProject && canEdit && !canApprove && segment.status === "reviewed";
+}
+
 /** Uploads a screenshot and marks the string as uploading until it finishes. */
 export function selectUploadVisualContext(store: Workspace) {
   const onUploadVisualContext = readViewInputs(store).dependencies.editing.onUploadVisualContext;
   if (!onUploadVisualContext) {
     return undefined;
   }
-  return async (segmentId: string, file: File) => {
+  return async (segmentId: string, file: File, onSent?: SentBytes) => {
     store.viewInputs.beginVisualContextUpload(segmentId);
     try {
-      await onUploadVisualContext(segmentId, file);
+      await onUploadVisualContext(segmentId, file, onSent);
     } finally {
       store.viewInputs.endVisualContextUpload(segmentId);
     }
@@ -320,12 +348,16 @@ export function selectViewBadge(store: Workspace, viewId: string): ContentEditor
   if (!store.viewInputs.inputs) {
     return null;
   }
+  const badge = (count: number, tone: ContentEditorPanelCount["tone"]) =>
+    count > 0 ? { count, tone } : null;
+  // These files are about the job, so they count without an open string too.
+  if (viewId === "reference-files") {
+    return badge(store.viewInputs.inputs.referenceFileCount ?? 0, "count");
+  }
   const segment = selectDetailsSegment(store);
   if (!segment) {
     return null;
   }
-  const badge = (count: number, tone: ContentEditorPanelCount["tone"]) =>
-    count > 0 ? { count, tone } : null;
 
   switch (viewId) {
     case "qa": {
@@ -340,7 +372,7 @@ export function selectViewBadge(store: Workspace, viewId: string): ContentEditor
         return count === undefined ? null : badge(count, "count");
       }
       return badge(
-        store.segments.comments.get(segment.id)?.length ?? segment.comments?.length ?? 0,
+        store.segments.commentsOf(segment.id)?.length ?? segment.comments?.length ?? 0,
         "count",
       );
     }
@@ -408,6 +440,18 @@ export function selectDetailsPanelProps(
     targetLocale: segment.targetLocale,
     contentKind: segment.contentKind,
     targetText: segment.targetText,
+    // Copies with different translations have no one text to compare.
+    memoryComparedTranslation:
+      isContentEditorAssetContentKind(segment.contentKind) ||
+      isGroupTranslationDivergent(segment, segment.targetLocale)
+        ? undefined
+        : {
+            text: segment.targetText,
+            sourceText: segment.sourceText,
+            targetLocale: segment.targetLocale,
+            messageFormat: segment.messageFormat,
+            isPluralForm: Boolean(segment.pluralCategory),
+          },
     sourceText: segment.sourceText,
     sourceTextEditable: Boolean(segment.sourceTextEditable),
     sourceLocale: segment.sourceLocale,
@@ -428,7 +472,7 @@ export function selectDetailsPanelProps(
       permissions.canUploadVisualContext && !isContentEditorSegmentReadOnly(segment),
     isUploadingVisualContext: store.viewInputs.uploadingVisualContextSegmentIds.has(segment.id),
     onUploadVisualContext: uploadVisualContext
-      ? (file: File) => uploadVisualContext(segment.id, file)
+      ? (file: File, onSent?: SentBytes) => uploadVisualContext(segment.id, file, onSent)
       : undefined,
     showMaxLengthEditor: permissions.isNativeProject,
     isMaxLengthSaving: inputs.isMaxLengthSaving ?? false,
@@ -549,6 +593,26 @@ export function selectHasQueries(store: Workspace): boolean | undefined {
         Boolean(inputs.organizationSlug && inputs.projectId) &&
         selectWorkspacePermissions(store).isNativeProject
     : undefined;
+}
+
+/** What the side by side list needs to know about each loaded row to say that AI translated it. */
+export function selectAiMarkRows(store: Workspace): AiMarkRow[] {
+  const { sourcePath } = store.fileContext;
+  return readViewInputs(store).queueSegments.flatMap((segment) => {
+    const target = store.getServerTarget(segment.id);
+    const path = segment.sourcePath ?? sourcePath;
+    return target?.text.trim() && path
+      ? [
+          {
+            segmentId: segment.id,
+            sourcePath: path,
+            origin: target.origin,
+            version: target.version,
+            approved: target.status === "approved",
+          },
+        ]
+      : [];
+  });
 }
 
 /** The native issue link for a string, when the project tracks issues per key. */

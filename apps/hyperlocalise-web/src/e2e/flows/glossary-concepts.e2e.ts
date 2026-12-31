@@ -14,10 +14,13 @@ import { glossaryConceptEditorMessages } from "@/packages/glossaries/editing-con
 import { doneMarkMessages } from "@/components/ui/done-mark.messages";
 import { waitForDone } from "../helpers/done-mark";
 import { deleteDialogMessages } from "@/components/ui/delete-dialog.messages";
+import { eq } from "drizzle-orm";
 import type { Page } from "playwright";
 import { describe, expect, it, vi } from "vite-plus/test";
 
 import { glossaryDetailPageContentMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/glossaries/[glossaryId]/_components/glossary-detail-page-content.messages";
+import { db, schema } from "@/lib/database/client";
+import { conceptPictureMessages } from "@/packages/glossaries/showing-pictures/concept-picture.messages";
 import { glossaryTermPropertyPickersMessages } from "@/packages/glossaries/describing-terms/glossary-term-property-pickers.messages";
 
 import { e2eUrl } from "../constants";
@@ -37,12 +40,14 @@ import {
   countConceptTermRows,
   escapeRegExp,
   expandTerm,
+  expectPictureLoaded,
   failNextRequest,
   glossaryPath,
   goSvcGlossaryPath,
   isGoSvcCall,
   liveConceptIds,
   localeGroup,
+  PNG_PICTURE,
   readConcept,
   recordGoSvcCalls,
   seedConcept,
@@ -50,6 +55,7 @@ import {
   translatableCheckbox,
   waitForText,
   type StoredConcept,
+  pickDeleteConcept,
 } from "../helpers/glossary-concept-fixture";
 import {
   localIds,
@@ -57,7 +63,7 @@ import {
   seedGlossary,
   type GlossaryContent,
 } from "../helpers/library-fixture";
-import { languageNameText, uiPattern, uiText } from "../helpers/ui-text";
+import { languageNameText, uiPattern, uiPrefix, uiText } from "../helpers/ui-text";
 
 const messages = glossaryDetailPageContentMessages;
 const TEST_TIMEOUT_MS = 240_000;
@@ -269,7 +275,8 @@ describe("glossary concepts and terms", () => {
       const table = page.getByTestId("page-glossary");
       for (const locale of [FRENCH, GERMAN]) {
         await table
-          .getByRole("columnheader", { name: languageNameText(locale), exact: true })
+          // The heading also names its menu.
+          .getByRole("columnheader", { name: uiPrefix(languageNameText(locale)) })
           .waitFor({ state: "visible", timeout: UI_TIMEOUT_MS });
       }
       const row = table.getByRole("row").filter({ hasText: "panier" });
@@ -279,6 +286,70 @@ describe("glossary concepts and terms", () => {
       expect((await liveConceptIds(glossary.glossaryId)).sort()).toEqual(
         [conceptId, glossary.controlConceptId].sort(),
       );
+      await expectControlUntouched(glossary);
+    },
+    TEST_TIMEOUT_MS,
+  );
+
+  // @journey term.concept.picture
+  it(
+    "adds a picture to a concept, replaces it and takes it away, each on Save",
+    async () => {
+      const page = getE2ePage();
+      const glossary = await startWithGlossary(page);
+      const conceptId = await openSeededCart(page, glossary);
+      const picture = page.getByRole("button", {
+        name: uiText(conceptPictureMessages.open, { name: "cart" }),
+        exact: true,
+      });
+      const choosePicture = (name: string) =>
+        page
+          .getByTestId("page-glossary-concept")
+          .locator('input[type="file"]')
+          .setInputFiles({ name, mimeType: "image/png", buffer: PNG_PICTURE });
+      const savedPicture = async () => {
+        const [concept] = await db
+          .select({ figure: schema.glossaryConcepts.figure })
+          .from(schema.glossaryConcepts)
+          .where(eq(schema.glossaryConcepts.id, conceptId));
+        return concept!.figure;
+      };
+
+      await choosePicture("cart.png");
+      await expectPictureLoaded(picture);
+      // The concept takes the picture on Save, not before.
+      expect(await savedPicture()).toBeNull();
+      await saveConcept(page, glossary, conceptId);
+      await vi.waitFor(async () => expect(await savedPicture()).toMatch(/^file_/), DB_WAIT);
+      const first = await savedPicture();
+
+      // Somebody who opens the page later sees it, and at full size.
+      await openConcept(page, glossary, conceptId);
+      await expectPictureLoaded(picture);
+      await picture.click();
+      const viewer = page.getByRole("dialog", { name: "cart", exact: true });
+      await viewer.waitFor({ state: "visible", timeout: UI_TIMEOUT_MS });
+      await page.keyboard.press("Escape");
+      await viewer.waitFor({ state: "detached", timeout: UI_TIMEOUT_MS });
+
+      await choosePicture("other-cart.png");
+      await saveConcept(page, glossary, conceptId);
+      await vi.waitFor(async () => {
+        const second = await savedPicture();
+        expect(second).toMatch(/^file_/);
+        expect(second).not.toBe(first);
+      }, DB_WAIT);
+
+      await page
+        .getByRole("button", {
+          name: uiText(glossaryConceptEditorMessages.removePicture),
+          exact: true,
+        })
+        .click();
+      await picture.waitFor({ state: "detached", timeout: UI_TIMEOUT_MS });
+      await saveConcept(page, glossary, conceptId);
+      await vi.waitFor(async () => expect(await savedPicture()).toBeNull(), DB_WAIT);
+      expect(await readConcept(conceptId)).toEqual(CART);
       await expectControlUntouched(glossary);
     },
     TEST_TIMEOUT_MS,
@@ -367,13 +438,8 @@ describe("glossary concepts and terms", () => {
       await reloadConcept(page);
       await expectConceptPage(page, withoutFrench);
 
-      // The concept's delete button asks first.
-      await page
-        .getByRole("button", {
-          name: uiText(glossaryConceptEditorMessages.deleteConcept),
-          exact: true,
-        })
-        .click();
+      // Deleting the concept asks first.
+      await pickDeleteConcept(page);
       await page
         .getByRole("alertdialog", {
           name: uiPattern(glossaryConceptEditorMessages.confirmDeleteConceptTitle),
@@ -513,12 +579,7 @@ describe("glossary concepts and terms", () => {
         expect(await readConcept(conceptId)).toEqual(CART);
 
         // Cancel the concept's deletion.
-        await page
-          .getByRole("button", {
-            name: uiText(glossaryConceptEditorMessages.deleteConcept),
-            exact: true,
-          })
-          .click();
+        await pickDeleteConcept(page);
         const confirmConcept = page.getByRole("alertdialog", {
           name: uiPattern(glossaryConceptEditorMessages.confirmDeleteConceptTitle),
         });

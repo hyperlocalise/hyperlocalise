@@ -12,24 +12,21 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
-import {
-  ArrowRightIcon,
-  ArrowsClockwiseIcon,
-  CaretRightIcon,
-  type IconProps,
-} from "@phosphor-icons/react";
+import { ArrowsClockwiseIcon, type IconProps } from "@phosphor-icons/react";
 import {
   ActivityIcon,
   CancelledIcon,
   DoneIcon,
   FailedIcon,
+  ForwardIcon,
   GuidelineIcon,
   InProgressIcon,
   NeedsReviewIcon,
+  NextIcon,
   QueuedIcon,
 } from "@/components/ui/app-icons";
 import { IconTile, type IconTileTone } from "@/components/ui/icon-tile";
-import Link from "next/link";
+import { OrgNavLink } from "@/components/app-shell/org-nav-link";
 import { useState, type ComponentType, type ReactNode } from "react";
 import { FormattedMessage, useIntl, type IntlShape } from "react-intl";
 
@@ -131,7 +128,7 @@ function ActivityRow({
 }) {
   return (
     <Box tagName="li">
-      <Link
+      <OrgNavLink
         href={href}
         className={cn(
           "group -mx-2 flex min-w-0 items-center gap-3 rounded-lg px-2 py-2 transition-colors hover:bg-accent-muted focus-visible:bg-accent-muted focus-visible:outline-none",
@@ -169,7 +166,7 @@ function ActivityRow({
             {trailing}
           </Text>
         ) : null}
-      </Link>
+      </OrgNavLink>
     </Box>
   );
 }
@@ -292,13 +289,13 @@ function ActivityList({
           )}
         </Rows>
       ) : null}
-      <Link
+      <OrgNavLink
         href={jobsHref}
         className="inline-flex w-fit items-center gap-1 text-sm font-medium text-primary hover:underline"
       >
         <FormattedMessage {...messages.viewAllJobs} />
-        <ArrowRightIcon className="size-3.5" />
-      </Link>
+        <ForwardIcon className="size-4" />
+      </OrgNavLink>
     </Rows>
   );
 }
@@ -366,7 +363,7 @@ export function ProjectOverviewMobileActivity(props: ProjectOverviewActivityProp
             )}
           </Text>
         </Box>
-        <CaretRightIcon className="size-4 shrink-0 text-muted-foreground" aria-hidden />
+        <NextIcon className="size-4 shrink-0 text-muted-foreground" aria-hidden />
       </button>
       <Sheet side="bottom" open={open} onOpenChange={setOpen}>
         <SheetContent scroll="content">

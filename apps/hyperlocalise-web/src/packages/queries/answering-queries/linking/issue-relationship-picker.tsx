@@ -19,6 +19,7 @@ import { PlusIcon } from "@phosphor-icons/react";
 import {
   Command,
   CommandEmpty,
+  CommandLoading,
   CommandGroup,
   CommandInput,
   CommandItem,
@@ -137,13 +138,13 @@ export function IssueRelationshipPicker({
               ))}
             </CommandGroup>
           </CommandList>
-          <CommandEmpty>
-            {search.isSearching ? (
-              <FormattedMessage {...messages.loading} />
-            ) : (
+          {search.isSearching ? (
+            <CommandLoading label={<FormattedMessage {...messages.loading} />} />
+          ) : (
+            <CommandEmpty>
               <FormattedMessage {...messages.empty} />
-            )}
-          </CommandEmpty>
+            </CommandEmpty>
+          )}
         </Command>
       </PopoverContent>
     </Popover>

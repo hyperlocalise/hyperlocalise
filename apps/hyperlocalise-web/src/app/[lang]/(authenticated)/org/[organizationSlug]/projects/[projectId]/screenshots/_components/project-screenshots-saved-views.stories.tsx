@@ -15,16 +15,16 @@ import { http, HttpResponse } from "msw";
 import { useState } from "react";
 import { expect, fn, userEvent } from "storybook/test";
 
+import { DEFAULT_GALLERY_QUERY } from "@/packages/screenshots/describing-screenshots/gallery";
 import {
-  projectScreenshotFilesFixture,
-  projectScreenshotsFixture,
-} from "@/packages/screenshots/managing-screenshots/screenshots.fixture";
-import {
-  DEFAULT_PROJECT_SCREENSHOTS_QUERY,
-  ScreenshotsPage,
-} from "@/packages/screenshots/managing-screenshots/screenshots-page";
+  galleryCoverageFixture,
+  galleryFactsFixture,
+  galleryFilesFixture,
+  galleryItemsFixture,
+} from "@/packages/screenshots/managing-screenshots/gallery.fixture";
+import { ScreenshotsPage } from "@/packages/screenshots/managing-screenshots/screenshots-page";
 
-import { ProjectScreenshotsSavedViews } from "./project-screenshots-saved-views";
+import { useProjectScreenshotsSavedViews } from "./use-project-screenshots-saved-views";
 
 const meta = {
   title: "App/Project/Screenshots/Saved views",
@@ -36,14 +36,17 @@ const meta = {
     isLoading: false,
     isError: false,
     onRetry: fn(),
-    screenshots: projectScreenshotsFixture,
-    total: projectScreenshotsFixture.length,
-    offset: 0,
+    items: galleryItemsFixture,
+    ...galleryFactsFixture,
+    coverage: galleryCoverageFixture,
+    openId: null,
+    onOpenItem: fn(),
+    renderPanel: () => null,
+    onTagStrings: fn(),
     pageSize: 48,
-    onOffsetChange: fn(),
-    query: DEFAULT_PROJECT_SCREENSHOTS_QUERY,
+    query: DEFAULT_GALLERY_QUERY,
     onQueryChange: fn(),
-    files: projectScreenshotFilesFixture,
+    files: galleryFilesFixture,
     matchStatusById: {},
     selectedIds: new Set<string>(),
     onSelectedIdsChange: fn(),
@@ -79,7 +82,7 @@ const savedView = {
   updatedAt: "2026-12-24T00:00:00Z",
 };
 
-/** The person's views sit above the search. A view of a file shows only in the file's project. */
+/** The person's views start the line above the list. A view of a file shows only in the file's project. */
 export const SavedViews: Story = {
   parameters: {
     msw: {
@@ -109,19 +112,18 @@ export const SavedViews: Story = {
   },
   render: function SavedViewsStory(args) {
     const [query, setQuery] = useState(args.query);
+    const savedViews = useProjectScreenshotsSavedViews({
+      organizationSlug: "acme",
+      projectId: "project_web",
+      state: query,
+      onOpen: setQuery,
+    });
     return (
       <ScreenshotsPage
         {...args}
         query={query}
         onQueryChange={(change) => setQuery((current) => ({ ...current, ...change }))}
-        savedViews={
-          <ProjectScreenshotsSavedViews
-            organizationSlug="acme"
-            projectId="project_web"
-            state={query}
-            onOpen={setQuery}
-          />
-        }
+        savedViews={savedViews}
       />
     );
   },

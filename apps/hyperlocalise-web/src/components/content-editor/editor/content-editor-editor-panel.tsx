@@ -89,6 +89,7 @@ export const ContentEditorEditorPanel = observer(function ContentEditorEditorPan
   isImageBusy = false,
   isImageGenerating = false,
   canApprove = true,
+  needsReviewer = false,
   canAddComment = false,
   canEditTranslations = true,
   canLookupContext = false,
@@ -246,7 +247,7 @@ export const ContentEditorEditorPanel = observer(function ContentEditorEditorPan
                   onTreatAsVideo={
                     onTreatAsVideo ? (treatAsVideo) => onTreatAsVideo(treatAsVideo) : undefined
                   }
-                  onRegenerate={onRegenerateImage}
+                  onRegenerate={needsReviewer ? undefined : onRegenerateImage}
                 />
               ) : isImageEditorSegment(segment) || segment.looksLikeImageUrl ? (
                 <ContentEditorEditorImageSourceSection
@@ -256,7 +257,7 @@ export const ContentEditorEditorPanel = observer(function ContentEditorEditorPan
                   onTreatAsImage={
                     onTreatAsImage ? (treatAsImage) => onTreatAsImage(treatAsImage) : undefined
                   }
-                  onRegenerate={onRegenerateImage}
+                  onRegenerate={needsReviewer ? undefined : onRegenerateImage}
                 />
               ) : (
                 <ContentEditorEditorSourceSection
@@ -281,6 +282,7 @@ export const ContentEditorEditorPanel = observer(function ContentEditorEditorPan
                   <ContentEditorEditorVideoTargetSection
                     segment={segment}
                     canEdit={actionState.canEditTarget}
+                    needsReviewer={needsReviewer}
                     isBusy={isImageBusy}
                     isLoading={isSegmentTargetLoading}
                     onUpload={onUploadImage}
@@ -296,6 +298,7 @@ export const ContentEditorEditorPanel = observer(function ContentEditorEditorPan
                   <ContentEditorEditorImageTargetSection
                     segment={segment}
                     canEdit={actionState.canEditTarget}
+                    needsReviewer={needsReviewer}
                     isBusy={isImageBusy}
                     isGenerating={isImageGenerating}
                     isLoading={isSegmentTargetLoading}
@@ -322,6 +325,7 @@ export const ContentEditorEditorPanel = observer(function ContentEditorEditorPan
                   <ContentEditorWorkspaceTranslationSection
                     segment={segment}
                     canEditTarget={actionState.canEditTarget}
+                    canUnlock={canEditTranslations && Boolean(onToggleLocked)}
                     isLoading={isSegmentTargetLoading}
                     onTargetChange={onTargetChange}
                     pluralForms={pluralForms}

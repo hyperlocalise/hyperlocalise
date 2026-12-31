@@ -88,7 +88,7 @@ export const NotConnected: Story = {
   parameters: { msw: { handlers: teamsErrorHandlers("linear_not_connected", 400) } },
   play: async ({ canvas }) => {
     await userEvent.click(canvas.getByRole("button", { name: "Send to Linear" }));
-    await expectShown("Connect your Linear account to send findings there.");
+    await expectShown("Connect your Linear account to send QA issues there.");
     await waitFor(() => expect(screen.getByText("Connect Linear")).toBeVisible());
   },
 };
@@ -106,7 +106,7 @@ export const TooMany: Story = {
   parameters: { msw: { handlers: [] } },
   play: async ({ canvas }) => {
     await userEvent.click(canvas.getByRole("button", { name: "Send to Linear" }));
-    await expectShown("Select 25 findings or fewer to send them to Linear.");
+    await expectShown("Select 25 QA issues or fewer to send them to Linear.");
   },
 };
 

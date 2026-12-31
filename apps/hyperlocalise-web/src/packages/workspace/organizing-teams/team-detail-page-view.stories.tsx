@@ -27,7 +27,6 @@ const meta = {
   },
   args: {
     renderMembersLink: (props: ComponentProps<"a">) => <a href="#members" {...props} />,
-    teamsLink: <a href="#teams" />,
     renderProjectLink: (projectId: string, props: ComponentProps<"a">) => (
       <a href={`#${projectId}`} {...props} />
     ),

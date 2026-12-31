@@ -531,6 +531,7 @@ describe("building a visual workflow", () => {
   );
 
   // @journey flow.build.assistant
+  // @journey flow.build.undo.assistant
   it(
     "sets up a workflow with the assistant and takes that back",
     async () => {

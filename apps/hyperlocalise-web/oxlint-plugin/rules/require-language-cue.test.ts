@@ -45,9 +45,10 @@ describe("hyperlocalise/require-language-cue", () => {
         const b = <td>{row.targetLocale}</td>;
         const c = <>{job?.locale}</>;
         const d = <Text>{formatLocaleDisplayName(intl, locale)}</Text>;
-        const e = <Chip>{languageName(code)}</Chip>;`,
+        const e = <Chip>{languageName(code)}</Chip>;
+        const f = <td>{job.targetLocale ?? <NoValue />}</td>;`,
       ),
-    ).toHaveLength(5);
+    ).toHaveLength(6);
   });
 
   it("reports a code as an option's label", () => {
@@ -71,7 +72,11 @@ describe("hyperlocalise/require-language-cue", () => {
 
   it("reports codes joined with commas", () => {
     expect(
-      lint(RULE, `const a = job.failedLocales.join(", "); const b = localeIds.join(", ");`),
-    ).toHaveLength(2);
+      lint(
+        RULE,
+        `const a = job.failedLocales.join(", "); const b = localeIds.join(", ");
+        const c = intl.formatList(job.locales, { type: "unit" });`,
+      ),
+    ).toHaveLength(3);
   });
 });

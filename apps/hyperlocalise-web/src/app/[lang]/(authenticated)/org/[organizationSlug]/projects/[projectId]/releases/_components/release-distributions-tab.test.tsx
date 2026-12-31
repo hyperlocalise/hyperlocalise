@@ -13,7 +13,7 @@
 // @vitest-environment happy-dom
 
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { cleanup, render, screen, within } from "@testing-library/react";
+import { act, cleanup, render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import type { ReactNode } from "react";
 import { IntlProvider } from "react-intl";
@@ -37,9 +37,22 @@ const deleteLocationMock = vi.hoisted(() => vi.fn());
 const createDestinationMock = vi.hoisted(() => vi.fn());
 const toastMock = vi.hoisted(() => ({ success: vi.fn(), warning: vi.fn(), error: vi.fn() }));
 
-vi.mock("next/navigation", () => ({
-  useSearchParams: () => new URLSearchParams(window.location.search),
-}));
+vi.mock("next/navigation", async () => {
+  const { useSyncExternalStore } = await import("react");
+  return {
+    usePathname: () => null,
+    useSearchParams: () =>
+      new URLSearchParams(
+        useSyncExternalStore(
+          (onChange) => {
+            window.addEventListener("popstate", onChange);
+            return () => window.removeEventListener("popstate", onChange);
+          },
+          () => window.location.search,
+        ),
+      ),
+  };
+});
 
 vi.mock("sonner", () => ({ toast: toastMock }));
 
@@ -92,6 +105,11 @@ vi.mock("@/lib/api-client-instance", () => ({
       },
     },
   },
+}));
+
+vi.mock("@/components/app-shell/store/use-app-shell-breadcrumb", () => ({
+  useAppShellBreadcrumbOverride: vi.fn(),
+  useAppShellBreadcrumbAppend: vi.fn(),
 }));
 
 import { GoSvcClientError } from "@/lib/go-svc/go-svc-client";
@@ -288,6 +306,20 @@ function distributionsBody(
   };
 }
 
+/** What the browser does for Back, which happy-dom can't. */
+function goTo(url: string) {
+  act(() => {
+    window.history.replaceState(null, "", url);
+    window.dispatchEvent(new PopStateEvent("popstate"));
+  });
+}
+
+/** Opens the "…" menu of a row or of the page, and picks an action in it. */
+async function pick(user: ReturnType<typeof userEvent.setup>, action: string) {
+  await user.click(await screen.findByRole("button", { name: /^(Actions for|More actions)/ }));
+  await user.click(await screen.findByRole("menuitem", { name: action }));
+}
+
 /** Ticks or unticks one row of a field that holds several, and closes its list. */
 async function tick(
   user: ReturnType<typeof userEvent.setup>,
@@ -335,7 +367,7 @@ describe("ReleaseDistributionsTab", () => {
 
     reviewMock.mockResolvedValue(reviewBody());
     expect(await screen.findByText("Mobile JSON")).toBeTruthy();
-    await user.click(screen.getByRole("button", { name: "Review and release" }));
+    await user.click(screen.getByRole("button", { name: "Review first release" }));
     const review = await screen.findByRole("dialog");
     expect(
       await within(review).findByText(
@@ -401,7 +433,7 @@ describe("ReleaseDistributionsTab", () => {
     renderPanel();
 
     reviewMock.mockResolvedValue(reviewBody());
-    await user.click(await screen.findByRole("button", { name: "Review and release" }));
+    await user.click(await screen.findByRole("button", { name: "Review first release" }));
     await user.click(await screen.findByRole("button", { name: "Publish 2 strings" }));
     // The upload landed: a cache warning, never a failure or a prompt to publish again.
     const receiptView = await screen.findByTestId("release-receipt");
@@ -417,6 +449,10 @@ describe("ReleaseDistributionsTab", () => {
     const writeText = vi.spyOn(navigator.clipboard, "writeText").mockResolvedValue(undefined);
     renderPanel();
 
+    // The hash is a column that people turn on.
+    await user.click(await screen.findByRole("button", { name: /columns/i }));
+    await user.click(await screen.findByRole("menuitemcheckbox", { name: "Hash" }));
+    await user.keyboard("{Escape}");
     await user.click(await screen.findByRole("button", { name: /Copy the hash of Mobile JSON$/ }));
     expect(screen.getByText("aaaaaa…aaaa")).toBeTruthy();
     expect(writeText).toHaveBeenCalledWith("a".repeat(32));
@@ -427,7 +463,7 @@ describe("ReleaseDistributionsTab", () => {
     renderPanel({ canManage: false });
 
     expect(await screen.findByText("Mobile JSON")).toBeTruthy();
-    expect(screen.queryByRole("button", { name: "Review and release" })).toBeNull();
+    expect(screen.queryByRole("button", { name: "Review first release" })).toBeNull();
     expect(screen.queryByRole("button", { name: "Revoke" })).toBeNull();
     expect(screen.queryByRole("button", { name: "New distribution" })).toBeNull();
   });
@@ -445,8 +481,8 @@ describe("ReleaseDistributionsTab", () => {
       await screen.findByRole("searchbox", { name: "Search distributions" }),
       "nothing here",
     );
-    expect(screen.getByText("No matches")).toBeTruthy();
-    await user.click(screen.getAllByRole("button", { name: "Clear filters" })[0]!);
+    expect(screen.getByText("No distributions match “nothing here”")).toBeTruthy();
+    await user.click(screen.getByText("Clear search"));
     expect(screen.getByText("Mobile JSON")).toBeTruthy();
   });
 
@@ -507,7 +543,7 @@ describe("ReleaseDistributionsTab", () => {
       const user = userEvent.setup();
       renderPanel();
 
-      await user.click(await screen.findByRole("button", { name: "Settings of Mobile JSON" }));
+      await pick(user, "Settings");
       const dialog = await screen.findByRole("dialog");
       expect(within(dialog).getByText("Published version")).toBeTruthy();
       expect((within(dialog).getByLabelText("Name") as HTMLInputElement).value).toBe("Mobile JSON");
@@ -522,7 +558,7 @@ describe("ReleaseDistributionsTab", () => {
       const save = within(dialog).getByRole("button", { name: "Save changes" });
       expect((save as HTMLButtonElement).disabled).toBe(true);
 
-      await tick(user, dialog, /^Locales/, /German/);
+      await tick(user, dialog, /^Languages/, /German/);
       expect(within(dialog).getByText(/^Removed:/)).toHaveTextContent("German (Germany)");
       await tick(user, dialog, /^Source files/, "checkout.json");
 
@@ -547,7 +583,7 @@ describe("ReleaseDistributionsTab", () => {
       const user = userEvent.setup();
       renderPanel();
 
-      await user.click(await screen.findByRole("button", { name: "Settings of Mobile JSON" }));
+      await pick(user, "Settings");
       const dialog = await screen.findByRole("dialog");
       const name = within(dialog).getByLabelText("Name");
       await user.clear(name);
@@ -573,12 +609,12 @@ describe("ReleaseDistributionsTab", () => {
       );
       const user = userEvent.setup();
       const { unmount } = renderPanel();
-      expect(await screen.findByText("Unreleased changes")).toBeTruthy();
-      await user.click(screen.getByRole("button", { name: "Settings of Mobile JSON" }));
+      expect(await screen.findByText("Format, Languages")).toBeTruthy();
+      await pick(user, "Settings");
       expect(await screen.findByText("Saved changes not released yet")).toBeTruthy();
       expect(
         screen.getByText(
-          "Changed since the last release: format and locales. Release the distribution to deliver them.",
+          "Changed since the last release: format and languages. Release the distribution to deliver them.",
         ),
       ).toBeTruthy();
       unmount();
@@ -591,10 +627,10 @@ describe("ReleaseDistributionsTab", () => {
         }),
       );
       renderPanel();
-      await user.click(await screen.findByRole("button", { name: "Settings of Mobile JSON" }));
+      await pick(user, "Settings");
       const dialog = await screen.findByRole("dialog");
       expect(within(dialog).getByText("This distribution is revoked")).toBeTruthy();
-      expect((within(dialog).getByLabelText("Name") as HTMLInputElement).disabled).toBe(true);
+      expect(within(dialog).queryByRole("textbox", { name: "Name" })).toBeNull();
       expect(within(dialog).queryByRole("button", { name: "Save changes" })).toBeNull();
       expect(within(dialog).getAllByRole("button", { name: "Close" }).length).toBeGreaterThan(0);
     });
@@ -609,9 +645,9 @@ describe("ReleaseDistributionsTab", () => {
       const user = userEvent.setup();
       renderPanel();
 
-      await user.click(await screen.findByRole("button", { name: "Settings of Mobile JSON" }));
+      await pick(user, "Settings");
       const dialog = await screen.findByRole("dialog");
-      await tick(user, dialog, /^Locales/, /German/);
+      await tick(user, dialog, /^Languages/, /German/);
 
       // Another member renames the distribution and the list refreshes.
       getMock.mockResolvedValue(settingsBody({ ...liveDistribution, name: "Renamed elsewhere" }));
@@ -624,7 +660,7 @@ describe("ReleaseDistributionsTab", () => {
       expect(patchMock.mock.calls[0]?.[0].json).not.toHaveProperty("name");
 
       expect((within(dialog).getByLabelText("Name") as HTMLInputElement).disabled).toBe(true);
-      expect(within(dialog).getByRole("button", { name: /^Locales/ })).toBeDisabled();
+      expect(within(dialog).getByRole("button", { name: /^Languages/ })).toBeDisabled();
 
       finishSave({ ok: true, json: async () => ({}) });
       await vi.waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
@@ -634,7 +670,7 @@ describe("ReleaseDistributionsTab", () => {
 
 describe("release review", () => {
   async function openReview(user: ReturnType<typeof userEvent.setup>) {
-    await user.click(await screen.findByRole("button", { name: "Review and release" }));
+    await user.click(await screen.findByRole("button", { name: "Review first release" }));
     return screen.findByRole("dialog");
   }
 
@@ -931,7 +967,7 @@ describe("release review", () => {
       "/org/acme/projects/project_1/files/content-editor?sourcePath=messages.json&locale=fr-FR&branch=main&segment=key_3",
     );
 
-    await user.click(within(review).getByRole("button", { name: /^Added/ }));
+    await user.click(within(review).getByRole("radio", { name: /^Added/ }));
     expect(await within(review).findByText("greeting")).toBeTruthy();
     expect(window.location.search).toBe("?review=dist_1&reviewChange=added");
     expect(within(review).getByRole("button", { name: "Publish 2 strings" })).toBeTruthy();
@@ -1054,11 +1090,11 @@ describe("release review", () => {
       await user.click(dialog.getByRole("button", { name: "Create distribution" }));
       expect(dialog.getByText("Enter a name.")).toBeTruthy();
       expect(dialog.getByText("Select at least one source file.")).toBeTruthy();
-      expect(dialog.getByText("Select at least one locale.")).toBeTruthy();
+      expect(dialog.getByText("Select at least one language.")).toBeTruthy();
 
       await user.type(dialog.getByLabelText("Name"), "Mobile JSON");
       await tick(user, element, /^Source files/, "messages.json");
-      await tick(user, element, /^Locales/, /French/);
+      await tick(user, element, /^Languages/, /French/);
       await user.click(dialog.getByRole("button", { name: "Create distribution" }));
 
       expect(postMock).toHaveBeenCalledWith(
@@ -1074,10 +1110,10 @@ describe("release review", () => {
         }),
       );
       const detail = within(await screen.findByTestId("distribution-detail"));
-      expect(detail.getByText("Nothing is live yet")).toBeTruthy();
-      expect(await detail.findByText("2 need review")).toBeTruthy();
-      expect(detail.getByText("1 missing")).toBeTruthy();
-      expect(detail.queryByText("Manifest URL")).toBeNull();
+      expect(detail.getByText("Apps get nothing yet")).toBeTruthy();
+      expect(await detail.findByText("approved strings")).toBeTruthy();
+      expect(detail.getByText(/^3 strings stay out/)).toBeTruthy();
+      expect(detail.queryByText("Address")).toBeNull();
       expect(detail.getByRole("button", { name: "Review first release" })).toBeTruthy();
     });
 
@@ -1107,7 +1143,7 @@ describe("release review", () => {
       const element = await openCreate(user);
       const dialog = within(element);
       await user.type(dialog.getByLabelText("Name"), "Android");
-      await tick(user, element, /^Locales/, /English/);
+      await tick(user, element, /^Languages/, /English/);
       await user.click(dialog.getByRole("combobox", { name: "Format" }));
       await user.click(await screen.findByRole("option", { name: "Android XML" }));
       await tick(user, element, /^Source files/, "messages.json");
@@ -1214,7 +1250,7 @@ describe("release review", () => {
       );
       const user = userEvent.setup();
       openByLink();
-      await user.click(await screen.findByRole("button", { name: "Move" }));
+      await pick(user, "Move");
       const dialog = within(await screen.findByRole("dialog"));
       expect(await dialog.findByRole("link", { name: "Checkout copy" })).toBeTruthy();
       await user.click(dialog.getByRole("button", { name: "Copy and move" }));
@@ -1300,7 +1336,7 @@ describe("release review", () => {
       );
       const user = userEvent.setup();
       openByLink();
-      await user.click(await screen.findByRole("button", { name: "Rotate hash" }));
+      await pick(user, "Rotate hash");
       const dialog = within(await screen.findByRole("alertdialog"));
       expect(await dialog.findByRole("link", { name: "Checkout copy" })).toBeTruthy();
       expect(rotateMock).not.toHaveBeenCalled();
@@ -1321,7 +1357,7 @@ describe("release review", () => {
       rotateMock.mockResolvedValue(refused(503, { error: "publish_failed", message: "No write." }));
       const user = userEvent.setup();
       openByLink();
-      await user.click(await screen.findByRole("button", { name: "Rotate hash" }));
+      await pick(user, "Rotate hash");
       const dialog = within(await screen.findByRole("alertdialog"));
       await dialog.findByRole("link", { name: "Checkout copy" });
       await user.click(dialog.getByRole("button", { name: "Rotate hash" }));
@@ -1343,7 +1379,7 @@ describe("release review", () => {
       );
       const user = userEvent.setup();
       openByLink();
-      await user.click(await screen.findByRole("button", { name: "Rotate hash" }));
+      await pick(user, "Rotate hash");
       const dialog = within(await screen.findByRole("alertdialog"));
       await dialog.findByRole("link", { name: "Checkout copy" });
       await user.click(dialog.getByRole("button", { name: "Rotate hash" }));
@@ -1361,7 +1397,7 @@ describe("release review", () => {
       rotateMock.mockResolvedValue(refused(status, body));
       const user = userEvent.setup();
       openByLink();
-      await user.click(await screen.findByRole("button", { name: "Rotate hash" }));
+      await pick(user, "Rotate hash");
       const dialog = within(await screen.findByRole("alertdialog"));
       await dialog.findByRole("link", { name: "Checkout copy" });
       await user.click(dialog.getByRole("button", { name: "Rotate hash" }));
@@ -1376,7 +1412,7 @@ describe("release review", () => {
       revokeMock.mockRejectedValue(new TypeError("network"));
       const user = userEvent.setup();
       openByLink();
-      await user.click(await screen.findByRole("button", { name: "Revoke" }));
+      await pick(user, "Revoke");
       const dialog = within(await screen.findByRole("alertdialog"));
       await dialog.findByRole("link", { name: "Checkout copy" });
       await user.click(dialog.getByRole("button", { name: "Revoke distribution" }));
@@ -1394,7 +1430,7 @@ describe("release review", () => {
       for (const name of ["Rotate hash", "Revoke", "Move", "Review and release"]) {
         expect(detail.queryByRole("button", { name })).toBeNull();
       }
-      expect(detail.queryByText("Manifest URL")).toBeNull();
+      expect(detail.queryByText("Address")).toBeNull();
     });
   });
 
@@ -1472,17 +1508,16 @@ describe("release review", () => {
       const live = within((await screen.findByText("Release 24")).closest("tr")!);
       expect(live.getByText("Live")).toBeTruthy();
       expect(live.getByText("Ada Lovelace")).toBeTruthy();
-      expect(live.getByText("1 of 6")).toBeTruthy();
       const older = within(screen.getByText("Release 23").closest("tr")!);
       expect(older.queryByText("Live")).toBeNull();
       expect(older.getByText("Unknown member")).toBeTruthy();
-      expect(older.getAllByText("Not recorded")).toHaveLength(2);
+      expect(older.getAllByLabelText("Not recorded")).toHaveLength(1);
       expect(comparisonMock).not.toHaveBeenCalled();
 
       await user.click(live.getByRole("button", { name: "View changes in release 24" }));
       const page = within(await screen.findByTestId("release-comparison"));
       expect(await page.findByText("Compared with release 23")).toBeTruthy();
-      expect(page.getByText("2 changes · 1 locale · 1 file")).toBeTruthy();
+      expect(page.getByText("2 changes · 1 language · 1 file")).toBeTruthy();
       expect(page.getByText("Salut")).toBeTruthy();
       expect(page.getByText("Not published")).toBeTruthy();
       expect(window.location.search).toContain("release=release_24");
@@ -1491,12 +1526,12 @@ describe("release review", () => {
       expect(page.queryByText("Salut")).toBeNull();
       expect(page.getByText("Au revoir")).toBeTruthy();
 
-      await user.click(page.getByRole("button", { name: "Mobile JSON / History" }));
+      goTo("/?distribution=dist_1");
       expect(await screen.findByText("Release 24")).toBeTruthy();
       expect(window.location.search).not.toContain("release=");
     });
 
-    it("asks for the older page with the server's cursor, and goes back", async () => {
+    it("adds older releases with the server's cursor, and keeps them", async () => {
       releasesMock.mockImplementation(async ({ query }: { query: { cursor?: number } }) =>
         query.cursor
           ? historyBody({ releases: [release(4)], nextCursor: null })
@@ -1505,18 +1540,16 @@ describe("release review", () => {
       const user = userEvent.setup();
       openHistory();
       await screen.findByText("Release 24");
-      await user.click(screen.getByRole("button", { name: "Next page" }));
+      await user.click(screen.getByRole("button", { name: /^Show \d+ more$/ }));
       expect(await screen.findByText("Release 4")).toBeTruthy();
       expect(releasesMock.mock.lastCall?.[0].query.cursor).toBe(5);
 
-      // A comparison opened from an older page goes back to that page.
+      // A comparison opened from an older release goes back to that release.
       comparisonMock.mockResolvedValue(comparisonBody());
       await user.click(screen.getByRole("button", { name: "View changes in release 4" }));
-      await user.click(await screen.findByRole("button", { name: "Mobile JSON / History" }));
+      await screen.findByTestId("release-comparison");
+      goTo("/?distribution=dist_1");
       expect(await screen.findByText("Release 4")).toBeTruthy();
-      expect(screen.queryByText("Release 24")).toBeNull();
-
-      await user.click(screen.getByRole("button", { name: "Previous page" }));
       expect(await screen.findByText("Release 24")).toBeTruthy();
     });
 

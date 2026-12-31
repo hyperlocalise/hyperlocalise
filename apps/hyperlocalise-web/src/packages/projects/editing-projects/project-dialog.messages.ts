@@ -15,26 +15,6 @@
 import { defineMessages } from "react-intl";
 
 export const projectDialogMessages = defineMessages({
-  discardTitle: {
-    defaultMessage: "Discard your changes?",
-    id: "IK3eW66jvA",
-    description: "Title of the dialog shown when the user closes the project form with changes",
-  },
-  discardDescription: {
-    defaultMessage: "What you entered in this form is not saved. If you close it now, it is lost.",
-    id: "vN5rwJQpCr",
-    description: "Body of the dialog shown when the user closes the project form with changes",
-  },
-  keepEditing: {
-    defaultMessage: "Keep editing",
-    id: "T/2AeCi1uO",
-    description: "Button that goes back to the project form and keeps the entered changes",
-  },
-  discard: {
-    defaultMessage: "Discard changes",
-    id: "C3WKzvIY+j",
-    description: "Button that closes the project form and throws away the entered changes",
-  },
   templateLabel: {
     defaultMessage: "Start from",
     id: "nlzYqh4Y3f",
@@ -93,18 +73,18 @@ export const projectDialogMessages = defineMessages({
     description: "Submit button to save a project",
   },
   sourceLocaleLabel: {
-    defaultMessage: "Source locale",
-    id: "2nDWRblA0/",
+    defaultMessage: "Source language",
+    id: "a2rALLW3S1",
     description: "Names the field for the source language of a project, in the project dialog",
   },
   targetLocalesLabel: {
-    defaultMessage: "Target locales",
-    id: "7InwopQj4+",
+    defaultMessage: "Target languages",
+    id: "mGxc5bfn67",
     description: "Names the field for the target languages of a project, in the project dialog",
   },
   targetLocalesPlaceholder: {
-    defaultMessage: "Target locales",
-    id: "jIDY+Nq0nk",
+    defaultMessage: "Target languages",
+    id: "A38nM3Zmg6",
     description:
       "Shown on the button that opens the list of target languages while none is chosen, in the project dialog",
   },

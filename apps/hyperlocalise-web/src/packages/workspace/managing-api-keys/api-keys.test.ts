@@ -17,7 +17,7 @@ import { createIntl } from "react-intl";
 
 import { formatKeyDate } from "./api-keys";
 
-const intl = createIntl({ locale: "en", messages: {} });
+const intl = createIntl({ locale: "en", messages: {}, timeZone: "UTC" });
 
 describe("formatKeyDate", () => {
   it("returns the never-used label when lastUsedAt is null", () => {
@@ -25,8 +25,6 @@ describe("formatKeyDate", () => {
   });
 
   it("formats a timestamp for last-used metadata", () => {
-    expect(formatKeyDate(intl, "2026-08-01T15:30:00.000Z", "Never")).toBe(
-      intl.formatDate(new Date("2026-08-01T15:30:00.000Z"), { dateStyle: "medium" }),
-    );
+    expect(formatKeyDate(intl, "2026-08-01T15:30:00.000Z", "Never")).toBe("Aug 1, 2026");
   });
 });

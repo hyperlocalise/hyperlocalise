@@ -547,7 +547,7 @@ describe("Iterable emails", () => {
         [ENGLISH.preheaderText]: "Billet inclus",
       });
       expect((await run(push)).output).toMatchObject(
-        pushedOutput(0, { warnings: [expect.stringContaining("Overwrite all locales")] }),
+        pushedOutput(0, { warnings: [expect.stringContaining("Overwrite all languages")] }),
       );
       expect((await readTemplate(key))!.content["fr-FR"]).toMatchObject({
         subject: "Bonjour, {{firstName}}",

@@ -4,6 +4,7 @@ go_library(
     name = "harmoniaservice",
     srcs = [
         "access.go",
+        "file-activity.go",
         "language.go",
         "list-watch.go",
         "lists.go",

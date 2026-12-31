@@ -10,8 +10,10 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { LoadingText } from "@/components/ui/loading-shapes";
 import { contentLang } from "@/lib/i18n/content-language";
 import { XIcon } from "@phosphor-icons/react";
+import type { ReactNode } from "react";
 import { FormattedMessage, useIntl, type MessageDescriptor } from "react-intl";
 
 import { Button } from "@/components/ui/button";
@@ -54,6 +56,7 @@ export function TranslationChanges({
   targetLocale,
   versions,
   failed = false,
+  olderNotice,
   onRetry,
   baseline,
   onBaselineChange,
@@ -65,13 +68,17 @@ export function TranslationChanges({
   versions: readonly SavedVersion[] | undefined;
   /** The versions could not be loaded. */
   failed?: boolean;
+  /** Why older versions are not in `versions`. It stands where the earlier text would be. */
+  olderNotice?: ReactNode;
   onRetry: () => void;
   baseline: ContentEditorChangesBaseline;
   onBaselineChange: (baseline: ContentEditorChangesBaseline) => void;
   onHide: () => void;
 }) {
   const intl = useIntl();
-  const compared = versions ? findChangesBaseline(versions, baseline, targetText) : undefined;
+  const compared = versions
+    ? findChangesBaseline(versions, baseline, targetText, Boolean(olderNotice))
+    : undefined;
   const closeLabel = intl.formatMessage(messages.hideChanges);
 
   return (
@@ -123,7 +130,7 @@ export function TranslationChanges({
                 />
               }
             >
-              <XIcon className="size-3" aria-hidden />
+              <XIcon aria-hidden />
             </TooltipTrigger>
             <TooltipContent>{closeLabel}</TooltipContent>
           </Tooltip>
@@ -134,7 +141,7 @@ export function TranslationChanges({
               {...messages.comparedWith}
               values={{
                 name: compared.actor.displayName,
-                time: <RelativeTime value={compared.createdAt} />,
+                time: <RelativeTime inSentence value={compared.createdAt} />,
               }}
             />
           </Text>
@@ -148,10 +155,14 @@ export function TranslationChanges({
               </Button>
             </Row>
           ) : (
-            <Text size="xsmall" tone="subtle" role="status">
-              <FormattedMessage {...messages.loadingChanges} />
-            </Text>
+            <LoadingText
+              label={<FormattedMessage {...messages.loadingChanges} />}
+              lines={1}
+              size="xsmall"
+            />
           )
+        ) : compared === null && olderNotice ? (
+          olderNotice
         ) : compared === null || compared.text === targetText ? (
           <Text size="xsmall" tone="subtle">
             <FormattedMessage

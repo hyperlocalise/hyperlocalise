@@ -10,25 +10,27 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
-import {
-  Body,
-  Button,
-  Column,
-  Container,
-  Head,
-  Heading,
-  Hr,
-  Html,
-  Img,
-  Link,
-  Preview,
-  Row,
-  Section,
-  Text,
-} from "react-email";
+import { Text } from "react-email";
 
 import type { ReportEmailFrequency } from "@/lib/go-svc/go-svc-reports-api";
-import type { ReportEmailContent, ReportEmailTable } from "@/lib/reporting/report-email-content";
+import { getLocaleLabel } from "@/lib/i18n/locales";
+import {
+  LANGUAGE_COLUMN,
+  type ReportEmailContent,
+  type ReportEmailFigure,
+  type ReportEmailTable,
+} from "@/lib/reporting/report-email-content";
+
+import {
+  EMAIL_COLORS,
+  EmailButton,
+  EmailFrame,
+  EmailHero,
+  EmailLanguage,
+  EmailLink,
+  emailSmallText,
+  emailText,
+} from "./parts/email-parts";
 
 export type ReportEmailProps = {
   /** The report's name, such as "Word counts". */
@@ -47,16 +49,15 @@ export type ReportEmailProps = {
   reportUrl: string;
   /** Where the schedule can be changed or stopped. */
   settingsUrl: string;
-  brandLogoUrl: string;
+  /** Where the pictures are: the app's address and `EMAIL_IMAGES_PATH`. */
+  imagesUrl: string;
 };
 
-const PAGE_BG = "#F7F7F7";
-const CARD_BG = "#FFFFFF";
-const TEXT = "#000000";
-const MUTED = "#6B7280";
-const LINK = "#2563EB";
-const DIVIDER = "#E5E7EB";
-const PRIMARY = "#006BFF";
+const FREQUENCY_NAMES: Record<ReportEmailFrequency, string> = {
+  daily: "Daily report",
+  weekly: "Weekly report",
+  monthly: "Monthly report",
+};
 
 const FREQUENCY_NOTES: Record<ReportEmailFrequency, string> = {
   daily: "You get this report every day because you scheduled it.",
@@ -64,15 +65,14 @@ const FREQUENCY_NOTES: Record<ReportEmailFrequency, string> = {
   monthly: "You get this report every month because you scheduled it.",
 };
 
-const text = { margin: 0, fontSize: 14, lineHeight: "20px", color: TEXT };
-const small = { margin: 0, fontSize: 13, lineHeight: "18px", color: MUTED };
+const muted = { ...emailSmallText, color: EMAIL_COLORS.muted };
 
 export function reportEmailSubject({
   title,
   workspaceName,
   dates,
 }: Pick<ReportEmailProps, "title" | "workspaceName" | "dates">) {
-  return `${title} for ${workspaceName}: ${dates.charAt(0).toLowerCase()}${dates.slice(1)}`;
+  return `${title} for ${workspaceName}: ${dates.replace(/^As of/, "as of")}`;
 }
 
 function moreRowsNote(moreRows: number) {
@@ -91,27 +91,89 @@ function notesOf({ content, stillUpdating }: ReportEmailProps) {
     : content.notes;
 }
 
-function FiguresTable({ table }: { table: ReportEmailTable }) {
-  const cell = (index: number) =>
-    ({
-      padding: index === 0 ? "8px 0" : "8px 0 8px 12px",
-      textAlign: index === 0 ? "left" : "right",
-      verticalAlign: "top",
-      fontSize: 13,
-      lineHeight: "18px",
-      borderBottom: `1px solid ${DIVIDER}`,
-      wordBreak: index === 0 ? "break-word" : "normal",
-    }) as const;
+const FIGURES_IN_A_ROW = 3;
+
+/** The headline figures side by side, each with how it moved. */
+function Figures({ figures }: { figures: ReportEmailFigure[] }) {
+  const rows = Array.from({ length: Math.ceil(figures.length / FIGURES_IN_A_ROW) }, (_, index) =>
+    figures.slice(index * FIGURES_IN_A_ROW, (index + 1) * FIGURES_IN_A_ROW),
+  );
   return (
-    <Section style={{ marginTop: 24 }}>
-      <table width="100%" cellPadding={0} cellSpacing={0} style={{ borderCollapse: "collapse" }}>
+    <table
+      width="100%"
+      cellPadding={0}
+      cellSpacing={0}
+      role="presentation"
+      style={{ borderCollapse: "collapse", tableLayout: "fixed", marginTop: 8 }}
+    >
+      <tbody>
+        {rows.map((row) => (
+          <tr key={row[0]!.label}>
+            {row.map(({ label, value, change }) => (
+              <td key={label} style={{ padding: "16px 12px 0 0", verticalAlign: "top" }}>
+                <Text className="hl-text" style={emailSmallText}>
+                  {label}
+                </Text>
+                <Text
+                  className="hl-text"
+                  style={{ ...emailText, fontSize: 22, lineHeight: "32px", fontWeight: 600 }}
+                >
+                  {value}
+                </Text>
+                {change ? (
+                  <Text className="hl-muted" style={{ ...muted, fontSize: 12 }}>
+                    {change}
+                  </Text>
+                ) : null}
+              </td>
+            ))}
+            {row.length < FIGURES_IN_A_ROW && rows.length > 1 ? (
+              <td colSpan={FIGURES_IN_A_ROW - row.length} />
+            ) : null}
+          </tr>
+        ))}
+      </tbody>
+    </table>
+  );
+}
+
+const cell = (index: number) =>
+  ({
+    padding: index === 0 ? "8px 0" : "8px 0 8px 12px",
+    borderTop: `1px solid ${EMAIL_COLORS.line}`,
+    textAlign: index === 0 ? "left" : "right",
+    verticalAlign: "top",
+    fontSize: 13,
+    lineHeight: "18px",
+    overflowWrap: index === 0 ? "anywhere" : "normal",
+    wordBreak: index === 0 ? "break-word" : "normal",
+  }) as const;
+
+function FiguresTable({ table, imagesUrl }: { table: ReportEmailTable; imagesUrl: string }) {
+  const { columns, rows, amounts } = table;
+  const languageColumn = columns.indexOf(LANGUAGE_COLUMN);
+  const largest = Math.max(1, ...(amounts ?? []));
+  return (
+    <>
+      <table
+        width="100%"
+        cellPadding={0}
+        cellSpacing={0}
+        style={{ borderCollapse: "collapse", marginTop: 24 }}
+      >
         <thead>
           <tr>
-            {table.columns.map((column, index) => (
+            {columns.map((column, index) => (
               <th
                 key={column}
                 scope="col"
-                style={{ ...cell(index), color: MUTED, fontWeight: 500 }}
+                className="hl-muted"
+                style={{
+                  ...cell(index),
+                  borderTop: 0,
+                  color: EMAIL_COLORS.muted,
+                  fontWeight: 500,
+                }}
               >
                 {column}
               </th>
@@ -119,11 +181,28 @@ function FiguresTable({ table }: { table: ReportEmailTable }) {
           </tr>
         </thead>
         <tbody>
-          {table.rows.map((row, rowIndex) => (
+          {rows.map((row, rowIndex) => (
             <tr key={rowIndex}>
               {row.map((value, index) => (
-                <td key={table.columns[index]} style={{ ...cell(index), color: TEXT }}>
-                  {value}
+                <td
+                  key={columns[index]}
+                  className="hl-text hl-line"
+                  style={{ ...cell(index), color: EMAIL_COLORS.text }}
+                >
+                  {index === languageColumn && value ? (
+                    <EmailLanguage
+                      imagesUrl={imagesUrl}
+                      locale={value}
+                      readerLocale="en"
+                      name={getLocaleLabel(value)}
+                      showCode
+                    />
+                  ) : (
+                    value
+                  )}
+                  {amounts && index === 0 ? (
+                    <Bar share={(amounts[rowIndex] ?? 0) / largest} />
+                  ) : null}
                 </td>
               ))}
             </tr>
@@ -131,129 +210,74 @@ function FiguresTable({ table }: { table: ReportEmailTable }) {
         </tbody>
       </table>
       {table.moreRows > 0 ? (
-        <Text style={{ ...small, marginTop: 8 }}>{moreRowsNote(table.moreRows)}</Text>
+        <Text className="hl-muted" style={{ ...muted, marginTop: 8 }}>
+          {moreRowsNote(table.moreRows)}
+        </Text>
       ) : null}
-    </Section>
+    </>
+  );
+}
+
+/** A row's figure against the largest one, as on the Reports page. */
+function Bar({ share }: { share: number }) {
+  return (
+    <div
+      aria-hidden
+      className="hl-well"
+      style={{ marginTop: 6, height: 6, borderRadius: 3, backgroundColor: EMAIL_COLORS.well }}
+    >
+      <div
+        style={{
+          width: `${Math.round(share * 100)}%`,
+          height: 6,
+          borderRadius: 3,
+          backgroundColor: EMAIL_COLORS.bar,
+        }}
+      />
+    </div>
   );
 }
 
 export function ReportEmail(props: ReportEmailProps) {
-  const { title, workspaceName, dates, filters, frequency, content, attached } = props;
+  const { title, workspaceName, dates, filters, frequency, content, attached, imagesUrl } = props;
   return (
-    <Html lang="en">
-      <Head />
-      <Preview>
-        {content.figures.map(({ label, value }) => `${label}: ${value}`).join(", ")}
-      </Preview>
-      <Body
-        style={{
-          backgroundColor: PAGE_BG,
-          fontFamily:
-            '-apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif',
-          margin: 0,
-          padding: "32px 12px",
-        }}
-      >
-        <Container
-          style={{
-            backgroundColor: CARD_BG,
-            borderRadius: 8,
-            maxWidth: 600,
-            padding: "32px 32px 28px",
-          }}
-        >
-          <Section>
-            <Row>
-              <Column style={{ width: 28, verticalAlign: "middle" }}>
-                <Img
-                  src={props.brandLogoUrl}
-                  width={24}
-                  height={24}
-                  alt="Hyperlocalise"
-                  style={{ display: "block" }}
-                />
-              </Column>
-              <Column style={{ verticalAlign: "middle", paddingLeft: 8 }}>
-                <Text style={{ ...text, fontSize: 15, fontWeight: 700 }}>{workspaceName}</Text>
-              </Column>
-            </Row>
-          </Section>
-
-          <Heading
-            as="h1"
-            style={{
-              margin: "28px 0 4px",
-              fontSize: 22,
-              fontWeight: 700,
-              lineHeight: "30px",
-              color: TEXT,
-            }}
-          >
-            {title}
-          </Heading>
-          <Text style={{ ...text, color: MUTED }}>{[dates, ...filters].join(" · ")}</Text>
-
-          <Hr style={{ borderColor: DIVIDER, margin: "24px 0 8px" }} />
-
-          {content.figures.map(({ label, value, change }) => (
-            <Row key={label}>
-              <Column style={{ padding: "10px 12px 10px 0", verticalAlign: "top" }}>
-                <Text style={text}>{label}</Text>
-                {change ? <Text style={small}>{change}</Text> : null}
-              </Column>
-              <Column align="right" style={{ padding: "10px 0", verticalAlign: "top" }}>
-                <Text style={{ ...text, fontSize: 18, fontWeight: 600, lineHeight: "24px" }}>
-                  {value}
-                </Text>
-              </Column>
-            </Row>
-          ))}
-
-          {content.table ? (
-            <FiguresTable table={content.table} />
-          ) : (
-            <Text style={{ ...text, marginTop: 16, color: MUTED }}>
-              Nothing to list for these dates.
-            </Text>
-          )}
-
-          {notesOf(props).map((note) => (
-            <Text key={note} style={{ ...small, marginTop: 12 }}>
-              {note}
-            </Text>
-          ))}
-
-          <Section style={{ marginTop: 28 }}>
-            <Button
-              href={props.reportUrl}
-              style={{
-                backgroundColor: PRIMARY,
-                borderRadius: 6,
-                color: "#FFFFFF",
-                display: "inline-block",
-                fontSize: 14,
-                fontWeight: 600,
-                lineHeight: "20px",
-                padding: "10px 18px",
-                textDecoration: "none",
-              }}
-            >
-              Open the report
-            </Button>
-          </Section>
-          <Text style={{ ...small, marginTop: 16 }}>{filesNote(attached)}</Text>
-        </Container>
-
-        <Container style={{ maxWidth: 600, padding: "16px 8px 0" }}>
-          <Text style={{ margin: 0, fontSize: 12, lineHeight: "18px", color: MUTED }}>
-            {FREQUENCY_NOTES[frequency]}{" "}
-            <Link href={props.settingsUrl} style={{ color: LINK, textDecoration: "none" }}>
-              Change or stop it
-            </Link>
-          </Text>
-        </Container>
-      </Body>
-    </Html>
+    <EmailFrame
+      imagesUrl={imagesUrl}
+      preview={content.figures.map(({ label, value }) => `${label}: ${value}`).join(", ")}
+      sender={workspaceName}
+      senderNote="on Hyperlocalise"
+      footer={
+        <>
+          {FREQUENCY_NOTES[frequency]}{" "}
+          <EmailLink href={props.settingsUrl}>Change or stop it</EmailLink>
+        </>
+      }
+    >
+      <EmailHero
+        imagesUrl={imagesUrl}
+        icon="chart-blue"
+        status={FREQUENCY_NAMES[frequency]}
+        title={title}
+        note={[dates, ...filters].join(" · ")}
+      />
+      <Figures figures={content.figures} />
+      {content.table ? (
+        <FiguresTable table={content.table} imagesUrl={imagesUrl} />
+      ) : (
+        <Text className="hl-muted" style={{ ...emailText, ...muted, marginTop: 24 }}>
+          Nothing to list for these dates.
+        </Text>
+      )}
+      {notesOf(props).map((note) => (
+        <Text key={note} className="hl-muted" style={{ ...muted, marginTop: 12 }}>
+          {note}
+        </Text>
+      ))}
+      <Text className="hl-text" style={{ ...emailSmallText, marginTop: 16 }}>
+        {filesNote(attached)}
+      </Text>
+      <EmailButton href={props.reportUrl}>Open the report</EmailButton>
+    </EmailFrame>
   );
 }
 
@@ -271,8 +295,8 @@ export function reportEmailPlainText(props: ReportEmailProps): string {
     ...(table
       ? [
           ...table.rows.map(
-            ([name, ...values]) =>
-              `- ${name}: ${values
+            ([name = "", ...values]) =>
+              `- ${table.columns[0] === LANGUAGE_COLUMN ? getLocaleLabel(name) : name}: ${values
                 .map((value, index) => `${table.columns[index + 1]} ${value || "none"}`)
                 .join(", ")}`,
           ),

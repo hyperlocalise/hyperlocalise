@@ -21,6 +21,9 @@ import { randomUUID } from "node:crypto";
 import type { Page } from "playwright";
 import { describe, expect, it, vi } from "vite-plus/test";
 
+import { CONTENT_EDITOR_CONTEXT_NOTES_STORAGE_KEY } from "@/components/content-editor/workspace/content-editor-density";
+import { contentEditorRowSizeMessages } from "@/packages/content-editor/choosing-row-size/row-size.messages";
+import { contentEditorViewMenuMessages as viewMenuMessages } from "@/packages/content-editor/using-toolbar/view-menu.messages";
 import { contentEditorAgentContextMessages as contextMessages } from "@/packages/content-editor/describing-keys/agent-context.messages";
 import { contentEditorKeyContextEditorMessages as noteMessages } from "@/packages/content-editor/describing-keys/key-context-editor.messages";
 import { contentEditorKeyDetailsMessages as detailsMessages } from "@/packages/content-editor/describing-keys/key-details.messages";
@@ -314,6 +317,66 @@ describe("the context of a string", () => {
       await expectInDetails(page, uiText(contextMessages.notSearched));
       expect(await page.getByText("A fee on the invoice.").count()).toBe(0);
       expect(await link.count()).toBe(0);
+    },
+    TEST_TIMEOUT_MS,
+  );
+
+  // @journey query.note.list
+  it(
+    "shows under the source of every string that has one, once the translator turns notes on",
+    async () => {
+      const { page, admin } = await signInAdmin();
+      const noted = unique("Charge");
+      const other = unique("Balance");
+      const plain = unique("Credit");
+      const { project, file } = await provisionEditorFixture(admin, [
+        { key: "noted", sourceText: noted },
+        { key: "other", sourceText: other },
+        { key: "plain", sourceText: plain },
+      ]);
+      const notes = page.locator('[data-segment-row] [data-slot="context-note"]');
+      const noteOf = (text: string) => editorRow(page, text).locator('[data-slot="context-note"]');
+      const showNotes = async () => {
+        await page
+          .getByRole("button", { name: uiText(viewMenuMessages.triggerAria), exact: true })
+          .click({ timeout: UI_TIMEOUT_MS });
+        await page
+          .getByRole("switch", { name: uiText(contentEditorRowSizeMessages.contextNotes) })
+          .click();
+        await page.keyboard.press("Escape");
+      };
+
+      await openContentEditor(page, project, file.sourcePath);
+      await showNotes();
+      await writeContextNote(page, editorRow(page, noted), "A fee, not electricity.");
+      // The list gets the new note without a reload.
+      await noteOf(noted).getByText("A fee, not electricity.").waitFor({ timeout: UI_TIMEOUT_MS });
+      await writeContextNote(page, editorRow(page, other), "Money left on the card.");
+      await vi.waitFor(
+        async () =>
+          expect((await readStringNote(project.projectId, "other"))?.context).toBe(
+            "Money left on the card.",
+          ),
+        SAVED,
+      );
+
+      // The choice is kept in the browser, so the translator starts without it.
+      await page.evaluate(
+        (key) => localStorage.removeItem(key),
+        CONTENT_EDITOR_CONTEXT_NOTES_STORAGE_KEY,
+      );
+      await signInMember(page, admin, "translator");
+      await openContentEditor(page, project, file.sourcePath);
+      await editorRow(page, plain).waitFor({ timeout: UI_TIMEOUT_MS });
+      expect(await notes.count()).toBe(0);
+      await showNotes();
+      await noteOf(noted).getByText("A fee, not electricity.").waitFor({ timeout: UI_TIMEOUT_MS });
+      await noteOf(other).getByText("Money left on the card.").waitFor({ timeout: UI_TIMEOUT_MS });
+      expect(await notes.count()).toBe(2);
+
+      await page.reload();
+      await noteOf(noted).waitFor({ timeout: UI_TIMEOUT_MS });
+      expect(await notes.count()).toBe(2);
     },
     TEST_TIMEOUT_MS,
   );

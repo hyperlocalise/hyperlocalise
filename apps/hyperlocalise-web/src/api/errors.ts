@@ -15,6 +15,7 @@ import type { z } from "zod";
 
 import { VendorAccessDeniedError } from "@/api/auth/vendor-access";
 import { createLogger } from "@/lib/log";
+import { safeErrorLogFields } from "@/lib/safe-error-log-fields";
 
 import {
   badRequestResponse,
@@ -74,8 +75,7 @@ export function handleUnexpectedError(err: Error, c: Context): Response {
     return forbiddenResponse(c as unknown as JsonContext, "forbidden", "Insufficient permissions");
   }
 
-  // Log the full error for observability; return a safe message to the client.
-  logger.error({ error: err.message, stack: err.stack }, "Unhandled API error");
+  logger.error(safeErrorLogFields(err), "Unhandled API error");
 
   return internalErrorResponse(
     c as unknown as JsonContext,

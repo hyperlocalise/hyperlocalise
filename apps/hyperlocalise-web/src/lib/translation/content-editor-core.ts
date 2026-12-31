@@ -10,6 +10,10 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import {
+  resolveProjectIcon,
+  type ProjectIcon,
+} from "@/packages/projects/choosing-project-icons/project-icon";
 import type {
   ContentEditorGlossaryConcept,
   ContentEditorGlossaryConceptTerm,
@@ -40,9 +44,17 @@ import {
   loadForbiddenGlossaryTargetTerms,
   type GlossaryForbiddenTargetTerm,
 } from "@/lib/glossary/glossary-concordance";
+import {
+  glossaryPictureUrl,
+  storedGlossaryPictureId,
+} from "@/packages/glossaries/showing-pictures/glossary-picture";
 import { filterByGlossaryLocale } from "@/lib/glossary/glossary-term-match";
 import type { NormalizedTranslationMemoryMatch } from "@/lib/providers/contracts/translation-memory-match";
 import { adaptMemoryTranslation } from "@/lib/translation/adapt-memory-translation";
+import {
+  loadMemoryMatchProvenance,
+  type MemoryProvenanceViewer,
+} from "@/lib/translation/memory-match-provenance";
 import { findMemoryFragments } from "@/lib/translation/memory-fragments";
 import { EXACT_MEMORY_MATCH_SCORE } from "@/lib/translation/memory-match-score";
 import { catTranslationMemorySegmentAccess } from "@/lib/translation/content-editor-tm-segment";
@@ -92,8 +104,9 @@ export type ContentEditorSegmentConcordance = {
 };
 
 /**
- * The same matches for someone who may only look things up: no links into the glossaries, and
- * no editing or deleting of memory entries.
+ * The same matches for someone who may only look things up: no links into the glossaries, no notes
+ * on single terms, which were written for people who can open the glossary, and no editing or
+ * deleting of memory entries.
  */
 export function toLookupOnlyConcordance(
   concordance: ContentEditorSegmentConcordance,
@@ -104,6 +117,10 @@ export function toLookupOnlyConcordance(
       ...concept,
       glossaryUrl: undefined,
       conceptUrl: undefined,
+      conceptId: undefined,
+      canEdit: undefined,
+      sourceTerms: concept.sourceTerms.map(withoutNote),
+      targetTerms: concept.targetTerms.map(withoutNote),
     })),
     translationMemoryMatches: concordance.translationMemoryMatches.map((match) => ({
       ...match,
@@ -112,6 +129,10 @@ export function toLookupOnlyConcordance(
       segmentRef: undefined,
     })),
   };
+}
+
+function withoutNote(term: ContentEditorGlossaryConceptTerm): ContentEditorGlossaryConceptTerm {
+  return { ...term, note: undefined };
 }
 
 function toCatGlossaryTerm(match: NormalizedGlossaryMatch): ContentEditorGlossaryTerm {
@@ -256,6 +277,19 @@ function toCatSegmentGlossaryTerms(
   return [...terms, ...toCatOutsideSourceForbiddenTerms(forbidden, terms)];
 }
 
+/**
+ * The icon beside a glossary's name. A glossary of a connected TMS gets the automatic one of the
+ * id it has in the list of glossaries, so it looks the same in both places.
+ */
+function catGlossaryIcon(match: NormalizedGlossaryMatch): ProjectIcon {
+  const livePrefix = `${match.providerKind}:glossary:`;
+  const seed =
+    match.providerKind && !match.glossaryId.startsWith(livePrefix)
+      ? `${livePrefix}${match.externalResourceId ?? match.glossaryId}`
+      : match.glossaryId;
+  return resolveProjectIcon(match.glossaryIcon, seed);
+}
+
 function toCatGlossaryConcept(
   match: NormalizedGlossaryMatch,
   organizationSlug?: string,
@@ -263,15 +297,22 @@ function toCatGlossaryConcept(
   const navigationUrls = resolveCatGlossaryNavigationUrls(match, organizationSlug);
   const concept = match.concept;
   if (concept) {
+    const pictureId = match.providerKind === null ? storedGlossaryPictureId(concept.figure) : null;
     return {
       id: `${match.glossaryId}:${concept.id}`,
       glossaryId: match.glossaryId,
       glossaryName: match.glossaryName,
+      glossaryIcon: catGlossaryIcon(match),
       glossaryUrl: navigationUrls.glossaryUrl,
       conceptUrl: navigationUrls.conceptUrl,
+      ...(match.providerKind === null ? { conceptId: concept.id } : {}),
       primaryTerm: concept.primaryTerm || match.sourceTerm,
       subject: concept.subject,
       definition: concept.definition ?? match.description,
+      note: concept.note,
+      ...(pictureId && organizationSlug
+        ? { pictureUrl: glossaryPictureUrl(organizationSlug, pictureId) }
+        : {}),
       translatable: concept.translatable ?? true,
       sourceTerms: concept.sourceTerms.map(toCatGlossaryConceptTerm),
       targetTerms: concept.targetTerms.map(toCatGlossaryConceptTerm),
@@ -282,6 +323,7 @@ function toCatGlossaryConcept(
     id: `${match.glossaryId}:${match.sourceLocale}:${match.sourceTerm}`,
     glossaryId: match.glossaryId,
     glossaryName: match.glossaryName,
+    glossaryIcon: catGlossaryIcon(match),
     glossaryUrl: navigationUrls.glossaryUrl,
     conceptUrl: navigationUrls.conceptUrl,
     primaryTerm: match.sourceTerm,
@@ -385,6 +427,8 @@ export class ContentEditorConcordanceService {
     sourceContext?: MemoryUnitContext;
     /** Lets matches be borrowed from the fallback languages the person may read. */
     canReadFallbackLocale?: (locale: string) => boolean;
+    /** Who looks at the matches. Without it they don't say where they come from. */
+    provenanceViewer?: MemoryProvenanceViewer;
   }): Promise<ContentEditorSegmentConcordance> {
     if (input.providerKind === "crowdin" || input.providerKind === "lokalise") {
       const project = await projectCredentialLoaders[input.providerKind].loadProjectCredential({
@@ -448,7 +492,19 @@ export class ContentEditorConcordanceService {
     const hasExactMatch = translationMemoryMatches.some(
       (match) => (match.matchScore ?? 0) >= EXACT_MEMORY_MATCH_SCORE,
     );
-    const fragments = hasExactMatch ? [] : await findMemoryFragments(input);
+    const [fragments, provenance] = await Promise.all([
+      hasExactMatch ? [] : findMemoryFragments(input),
+      input.provenanceViewer
+        ? loadMemoryMatchProvenance({
+            organizationId: input.organizationId,
+            projectId: input.projectId,
+            entryIds: translationMemoryMatches
+              .filter((match) => match.matchSource === "synced_database")
+              .map((match) => match.id),
+            viewer: input.provenanceViewer,
+          })
+        : null,
+    ]);
 
     return {
       glossaryTerms: toCatSegmentGlossaryTerms(
@@ -457,9 +513,13 @@ export class ContentEditorConcordanceService {
         forbiddenTargetTerms,
       ),
       glossaryConcepts: toCatGlossaryConcepts(glossaryMatches, input.organizationSlug),
-      translationMemoryMatches: translationMemoryMatches.map((match) =>
-        toCatTranslationMemoryMatch(match, input.sourceText, input.targetLocale),
-      ),
+      translationMemoryMatches: translationMemoryMatches.map((match) => {
+        const from = provenance?.get(match.id);
+        return {
+          ...toCatTranslationMemoryMatch(match, input.sourceText, input.targetLocale),
+          ...(from ? { provenance: from } : {}),
+        };
+      }),
       translationMemoryFragments: fragments.map(({ memoryName, needsReview, ...fragment }) => ({
         ...fragment,
         contextLabel: memoryName,
@@ -623,7 +683,7 @@ export async function generateContentEditorAiRecommendation(
     });
   }
 
-  let usage: unknown;
+  const usages: unknown[] = [];
   try {
     const recommendation = await new ContentEditorRecommendationEngine(modelResult.model).recommend(
       input,
@@ -637,8 +697,9 @@ export async function generateContentEditorAiRecommendation(
       },
       {
         signal: options?.signal,
+        modelId: modelResult.modelId,
         onUsage: (value) => {
-          usage = value;
+          usages.push(value);
         },
       },
     );
@@ -655,11 +716,12 @@ export async function generateContentEditorAiRecommendation(
         error instanceof Error ? error.message : "Failed to generate AI translation recommendation",
     });
   } finally {
-    if (usage) {
+    for (const usage of usages) {
       await trackAiCallTokenUsage(
         {
           organizationId: input.organizationId,
           source: options?.usageSource ?? "content_editor_ai_suggestion",
+          lineItemId: input.rewrite ? "ai.agent.tokens" : "ai.translate.tokens",
           tokenUsage: extractAiSdkTokenUsage(usage),
           modelId: modelResult.modelId,
           credentialSource: modelResult.credentialSource,

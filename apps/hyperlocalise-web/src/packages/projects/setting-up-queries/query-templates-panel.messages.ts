@@ -16,8 +16,8 @@ import { defineMessages } from "react-intl";
 
 export const projectIssueTemplatesPanelMessages = defineMessages({
   title: {
-    defaultMessage: "Issue templates",
-    id: "f+hW3BNp2e",
+    defaultMessage: "Query templates",
+    id: "tTA+T+bRt4",
     description: "Title of the project issue templates settings section",
   },
   description: {
@@ -26,8 +26,8 @@ export const projectIssueTemplatesPanelMessages = defineMessages({
     description: "Description of the project issue templates settings section",
   },
   loadFailed: {
-    defaultMessage: "Couldn't load the issue template settings.",
-    id: "7ky1mvfqhI",
+    defaultMessage: "Couldn't load the query template settings.",
+    id: "DfdzPL0Na4",
     description:
       "Shown in the project issue templates settings section when its settings failed to load",
   },
@@ -47,19 +47,14 @@ export const projectIssueTemplatesPanelMessages = defineMessages({
     description:
       "Badge shown next to a template's default assignee when that person can no longer be assigned issues in this project",
   },
-  saveButton: {
-    defaultMessage: "Save template settings",
-    id: "7RTYPONjFh",
-    description: "Button to save issue template settings",
-  },
-  saving: {
-    defaultMessage: "Saving…",
-    id: "hrkn2K1Geg",
-    description: "Button label while issue template settings are saving",
+  tryAgain: {
+    defaultMessage: "Try again",
+    id: "2vvweuXBoK",
+    description: "Button beside a failure that saves the chosen query template setting again",
   },
   saveError: {
-    defaultMessage: "Couldn't save the issue template settings",
-    id: "H88xvLYMbZ",
+    defaultMessage: "Couldn't save the query template settings",
+    id: "X/TBVYh9C9",
     description: "Fallback toast when saving issue template settings fails",
   },
 });

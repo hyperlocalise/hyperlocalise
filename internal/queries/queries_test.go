@@ -9,8 +9,6 @@ import (
 	"github.com/stretchr/testify/require"
 )
 
-func text(value string) *string { return &value }
-
 func requireCode(t *testing.T, err error, status int, code string) {
 	t.Helper()
 	var failure *contenteditor.Error
@@ -41,14 +39,14 @@ func TestRefusedBeforeAnythingIsRead(t *testing.T) {
 
 	_, err := Rules{}.Create(ctx, reader, project, NewQuery{Title: "Which tone?"})
 	requireCode(t, err, 403, "forbidden")
-	_, err = Rules{}.Create(ctx, writer, closed, NewQuery{Title: "Which tone?", TargetLocale: text("fr-FR")})
+	_, err = Rules{}.Create(ctx, writer, closed, NewQuery{Title: "Which tone?", TargetLocale: new("fr-FR")})
 	requireCode(t, err, 403, "forbidden")
 	_, err = Rules{}.Create(ctx, writer, project, NewQuery{Title: "  "})
 	requireCode(t, err, 400, "invalid_issue_sheet_issue_payload")
 
-	requireCode(t, Rules{}.Update(ctx, reader, project, "q1", Change{Status: text("resolved")}), 403, "forbidden")
+	requireCode(t, Rules{}.Update(ctx, reader, project, "q1", Change{Status: new("resolved")}), 403, "forbidden")
 	requireCode(t, Rules{}.Update(ctx, writer, closed, "q1", Change{
-		TargetLocale: Nullable{Present: true, Value: text("fr-FR")},
+		TargetLocale: Nullable{Present: true, Value: new("fr-FR")},
 	}), 403, "forbidden")
 	requireCode(t, Rules{}.SetValue(ctx, reader, project, "q1", PriorityColumn, nil), 403, "forbidden")
 	_, err = Rules{}.Delete(ctx, reader, project, "q1")
@@ -64,7 +62,7 @@ func TestChangeAssignments(t *testing.T) {
 	require.Empty(t, sets)
 
 	sets, args := Change{
-		Title: text("New"), Status: text("resolved"),
+		Title: new("New"), Status: new("resolved"),
 		AssigneeUserID: Nullable{Present: true},
 	}.assignments("o", "p", "q")
 	require.Equal(t, []string{"title = $4", "status = $5", "resolved_at = $6", "assignee_user_id = $7"}, sets)
@@ -72,18 +70,18 @@ func TestChangeAssignments(t *testing.T) {
 	require.NotNil(t, args[5])
 	require.Nil(t, args[6])
 
-	_, args = Change{Status: text("open")}.assignments("o", "p", "q")
+	_, args = Change{Status: new("open")}.assignments("o", "p", "q")
 	require.Nil(t, args[4], "an open query has no resolved time")
 }
 
 func TestChangeAlters(t *testing.T) {
-	before := Before{Status: "open", IssueType: "general_question", AssigneeUserID: text("u1")}
+	before := Before{Status: "open", IssueType: "general_question", AssigneeUserID: new("u1")}
 	assign := func(id *string) Change { return Change{AssigneeUserID: Nullable{Present: true, Value: id}} }
-	require.False(t, Change{Status: text("open")}.Alters(before))
-	require.True(t, Change{Status: text("resolved")}.Alters(before))
-	require.True(t, Change{IssueType: text("qa_failure")}.Alters(before))
-	require.False(t, assign(text("u1")).Alters(before))
-	require.True(t, assign(text("u2")).Alters(before))
+	require.False(t, Change{Status: new("open")}.Alters(before))
+	require.True(t, Change{Status: new("resolved")}.Alters(before))
+	require.True(t, Change{IssueType: new("qa_failure")}.Alters(before))
+	require.False(t, assign(new("u1")).Alters(before))
+	require.True(t, assign(new("u2")).Alters(before))
 	require.True(t, assign(nil).Alters(before))
 	require.False(t, Change{}.Alters(before))
 }
@@ -91,7 +89,7 @@ func TestChangeAlters(t *testing.T) {
 func TestNullableTellsLeftOutFromNull(t *testing.T) {
 	var body struct{ A, B, C Nullable }
 	require.NoError(t, json.Unmarshal([]byte(`{"A":"x","B":null}`), &body))
-	require.Equal(t, Nullable{Present: true, Value: text("x")}, body.A)
+	require.Equal(t, Nullable{Present: true, Value: new("x")}, body.A)
 	require.Equal(t, Nullable{Present: true}, body.B)
 	require.Equal(t, Nullable{}, body.C)
 	require.Error(t, json.Unmarshal([]byte(`{"A":1}`), &body))

@@ -16,12 +16,17 @@ import { useMemo, type ComponentProps } from "react";
 
 import { useAssignableIssueMembersQuery } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/_components/issue-detail/use-assignable-issue-members";
 
-import { latestWorkItem, type JobActivity } from "@/packages/jobs/following-jobs/job-activity";
+import {
+  isJobStatusActive,
+  latestWorkItem,
+  type JobActivity,
+} from "@/packages/jobs/following-jobs/job-activity";
 import { JobFailureNotice } from "@/packages/jobs/following-jobs/job-failure-notice";
 import { JobActivityView } from "@/packages/jobs/following-jobs/job-activity-view";
 import { isProviderBackedJob, type JobDetailRecord } from "./job-detail-types";
 import { isNativeFileTranslationJob } from "./native-job-detail-helpers";
 import type { ActivityJob } from "./use-job-activity";
+import { useUndoJob } from "./use-undo-job";
 import { workspaceJobLink } from "./workspace-job-link";
 
 export function hasJobActivityFeed(job: JobDetailRecord) {
@@ -40,12 +45,17 @@ export function JobActivitySection({
   job,
   activity,
   failureNotice,
+  canUndo = false,
+  undoLarge,
 }: {
   failureNotice?: ComponentProps<typeof JobFailureNotice> | null;
   organizationSlug: string;
   projectId: string;
   job: ActivityJob;
   activity: JobActivity;
+  /** For managers, who may put back what the job wrote. */
+  canUndo?: boolean;
+  undoLarge?: Parameters<typeof useUndoJob>[0]["undoLarge"];
 }) {
   const membersQuery = useAssignableIssueMembersQuery({ organizationSlug, projectId });
 
@@ -57,6 +67,13 @@ export function JobActivitySection({
     userId ? (memberNames.get(userId) ?? null) : null;
 
   const { items } = activity;
+  const undo = useUndoJob({
+    organizationSlug,
+    projectId,
+    jobId: job.id,
+    enabled: canUndo && !isJobStatusActive(job.status),
+    undoLarge,
+  });
   const latest = items ? latestWorkItem(items) : undefined;
   const failedRun =
     !activity.isPrevious &&
@@ -79,9 +96,12 @@ export function JobActivitySection({
         explainedRunId={failureNotice && failedRun ? failedRun.id : null}
         createdAt={job.createdAt}
         createdByName={resolveActorName(job.createdByUserId)}
+        createdByUserId={job.createdByUserId}
+        names={activity.names}
         resolveActorName={resolveActorName}
         renderJobLink={workspaceJobLink(organizationSlug, projectId)}
         loadFailed={activity.loadFailed}
+        undo={undo}
         now={activity.now}
       />
     </>

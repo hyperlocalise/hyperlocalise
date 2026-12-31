@@ -37,6 +37,13 @@ describe("hyperlocalise/status-badge", () => {
   });
 
   it.each([
+    `<Badge variant="outline"><FormattedMessage {...messages.approved} /></Badge>`,
+    `<Badge variant="secondary"><CheckIcon />{intl.formatMessage(messages.untranslated)}</Badge>`,
+  ])("reports a status word in a badge: %s", (badge) => {
+    expect(lint("status-badge", `const a = ${badge};`)).toHaveLength(1);
+  });
+
+  it.each([
     `<Badge>New</Badge>`,
     `<Badge variant="success">Current</Badge>`,
     `<Badge intent="warning">Required</Badge>`,

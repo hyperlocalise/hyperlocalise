@@ -31,7 +31,7 @@ function Harness({
   return (
     <IntlProvider locale="en" messages={{}}>
       <MemoryEntryLocaleField
-        label="Source locale"
+        label="Source language"
         value={value}
         locales={["en-US", "fr-FR"]}
         onValueChange={(locale) => {
@@ -50,12 +50,12 @@ describe("MemoryEntryLocaleField", () => {
 
     render(<Harness onValueChange={onValueChange} />);
 
-    await user.click(screen.getByRole("button", { name: "Use a custom locale" }));
+    await user.click(screen.getByRole("button", { name: "Use a custom language" }));
     await user.type(screen.getByLabelText("e.g. sw-KE"), "sw-ke");
-    await user.click(screen.getByRole("button", { name: "Use locale" }));
+    await user.click(screen.getByRole("button", { name: "Use language" }));
 
     expect(onValueChange).toHaveBeenCalledWith("sw-KE");
-    expect(screen.getByRole("combobox", { name: "Source locale" })).toHaveTextContent(
+    expect(screen.getByRole("combobox", { name: "Source language" })).toHaveTextContent(
       "Swahili (Kenya)",
     );
   });
@@ -66,13 +66,13 @@ describe("MemoryEntryLocaleField", () => {
 
     render(<Harness onValueChange={onValueChange} />);
 
-    await user.click(screen.getByRole("button", { name: "Use a custom locale" }));
+    await user.click(screen.getByRole("button", { name: "Use a custom language" }));
     await user.type(screen.getByLabelText("e.g. sw-KE"), "not-a-locale!!!");
-    await user.click(screen.getByRole("button", { name: "Use locale" }));
+    await user.click(screen.getByRole("button", { name: "Use language" }));
 
     expect(onValueChange).not.toHaveBeenCalled();
     expect(
-      screen.getByText("Enter a valid BCP-47 locale (e.g. fr-FR, zh-Hant-TW)."),
+      screen.getByText("Enter a valid language code (e.g. fr-FR, zh-Hant-TW)."),
     ).toBeInTheDocument();
   });
 });

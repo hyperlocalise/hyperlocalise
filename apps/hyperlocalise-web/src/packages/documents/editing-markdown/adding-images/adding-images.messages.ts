@@ -81,6 +81,26 @@ export const addingImagesMessages = defineMessages({
     id: "oizd+BhCXo",
     description: "Toast when image upload to storage fails",
   },
+  addImage: {
+    defaultMessage: "Add image",
+    id: "VpiMg7EVn1",
+    description: "Tooltip and accessible label of the button that adds an image to a comment",
+  },
+  openImage: {
+    defaultMessage: "Open image",
+    id: "TYWNY9WIBi",
+    description: "Accessible label of an image in a text, which opens at full size",
+  },
+  openNamedImage: {
+    defaultMessage: "Open image: {name}",
+    id: "g0s8Q53/nO",
+    description: "Accessible label of an image in a text, with its name, which opens at full size",
+  },
+  image: {
+    defaultMessage: "Image",
+    id: "yG9sZ7E/58",
+    description: "Title over an image without a name, shown at full size",
+  },
   imageUploading: {
     defaultMessage: "Uploading image…",
     id: "TtLubrrGZM",

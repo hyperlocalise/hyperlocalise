@@ -84,7 +84,7 @@ export const OrganizationScoped: Story = {
     await expect(await screen.findByText("Select a project")).toBeInTheDocument();
 
     await userEvent.click(await screen.findByRole("button", { name: "More properties" }));
-    await userEvent.hover(await body.findByRole("menuitem", { name: "Set locale" }));
+    await userEvent.hover(await body.findByRole("menuitem", { name: "Set language" }));
     await expect(
       await body.findByRole("menuitemradio", { name: /French \(France\)/i }),
     ).toBeInTheDocument();
@@ -120,8 +120,8 @@ export const WithStringLink: Story = {
     const body = within(canvasElement.ownerDocument.body);
     await expect(await screen.findByLabelText("Title")).toHaveValue("Needs context for CTA");
     await userEvent.click(await screen.findByRole("button", { name: "More properties" }));
-    await expect(await body.findByRole("menuitem", { name: "Set locale" })).toBeInTheDocument();
-    await userEvent.hover(await body.findByRole("menuitem", { name: "Set locale" }));
+    await expect(await body.findByRole("menuitem", { name: "Set language" })).toBeInTheDocument();
+    await userEvent.hover(await body.findByRole("menuitem", { name: "Set language" }));
     await expect(
       await body.findByRole("menuitemradio", { name: /German \(Germany\)/i }),
     ).toBeChecked();

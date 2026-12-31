@@ -43,6 +43,8 @@ export type MeterProps = {
   valueLabel?: string;
   max?: number;
   size?: keyof typeof SIZES;
+  /** Off where people move it from the keyboard again and again, which must not animate. */
+  animated?: boolean;
 } & (
   | { value: number; tone?: MeterTone; segments?: never }
   /**
@@ -72,6 +74,7 @@ export function Meter({
   valueLabel,
   max = 100,
   size = "medium",
+  animated = true,
   value,
   tone = "primary",
   segments,
@@ -86,7 +89,9 @@ export function Meter({
       key={index}
       data-tone={part.tone}
       className={cn(
-        "h-full transition-[width] duration-progress ease-out-quint motion-reduce:transition-none",
+        "h-full",
+        animated &&
+          "transition-[width] duration-progress ease-out-quint motion-reduce:transition-none",
         TONES[part.tone],
         // A little that is done still shows.
         part.width > 0 && "min-w-0.75",

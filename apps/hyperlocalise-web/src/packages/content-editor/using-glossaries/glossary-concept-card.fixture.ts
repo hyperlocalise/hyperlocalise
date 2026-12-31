@@ -10,16 +10,19 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { conceptPictureUrl } from "@/packages/glossaries/showing-pictures/concept-picture.fixture";
 import type { ContentEditorGlossaryConcept } from "@/packages/strings/describing-strings/string-types";
 
 export const matchedGlossaryConceptFixture: ContentEditorGlossaryConcept = {
   id: "concept-reseller",
   glossaryId: "glossary-partner",
   glossaryName: "Partner Program",
+  glossaryIcon: { type: "icon", name: "storefront", color: "peach" },
   glossaryUrl: "/org/acme/glossaries/glossary-partner",
   conceptUrl: "/org/acme/glossaries/glossary-partner/concepts/concept-reseller",
   primaryTerm: "Reseller",
   definition: "A company or individual authorized to resell our product.",
+  note: "Never use it for a customer who buys for their own team.",
   translatable: true,
   sourceTerms: [
     {
@@ -37,6 +40,7 @@ export const matchedGlossaryConceptFixture: ContentEditorGlossaryConcept = {
       text: "Đại lý",
       status: "preferred",
       preferred: true,
+      note: "Lower case in the middle of a sentence.",
     },
     {
       id: "reseller-vi-alternate",
@@ -48,10 +52,29 @@ export const matchedGlossaryConceptFixture: ContentEditorGlossaryConcept = {
   ],
 };
 
+export const picturedGlossaryConceptFixture: ContentEditorGlossaryConcept = {
+  ...matchedGlossaryConceptFixture,
+  id: "concept-bezel",
+  glossaryId: "glossary-watch",
+  glossaryName: "Watch parts",
+  glossaryIcon: { type: "icon", name: "storefront", color: "peach" },
+  primaryTerm: "Bezel",
+  definition: "The ring around the glass of a watch.",
+  note: null,
+  pictureUrl: conceptPictureUrl,
+  sourceTerms: [
+    { id: "bezel-en", locale: "en-US", text: "Bezel", status: "preferred", preferred: true },
+  ],
+  targetTerms: [
+    { id: "bezel-vi", locale: "vi-VN", text: "Vành bezel", status: "preferred", preferred: true },
+  ],
+};
+
 export const untranslatableGlossaryConceptFixture: ContentEditorGlossaryConcept = {
   id: "concept-brand",
   glossaryId: "glossary-brand",
   glossaryName: "Brand terms",
+  glossaryIcon: { type: "emoji", emoji: "🎨", color: "blush" },
   glossaryUrl: "/org/acme/glossaries/glossary-brand",
   conceptUrl: "/org/acme/glossaries/glossary-brand/concepts/concept-brand",
   primaryTerm: "Hyperlocalise",

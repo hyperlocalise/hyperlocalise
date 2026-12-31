@@ -13,15 +13,21 @@
  * Version 2.0 or later.
  */
 import { CoinsIcon, InfinityIcon, KeyIcon, WarningIcon } from "@phosphor-icons/react";
-import Link from "next/link";
 import type { ReactNode } from "react";
 import { FormattedMessage, useIntl, type IntlShape } from "react-intl";
 
 import { Button } from "@/components/ui/button";
 import { Estimate } from "@/components/ui/estimate";
 import { Meter } from "@/components/ui/meter";
+import {
+  isPlanAsked,
+  PlanAskNote,
+  PlanWayOutButton,
+  type PlanWayOut,
+} from "@/components/ui/plan-limit";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { Spinner } from "@/components/ui/spinner";
+import { formatDay } from "@/lib/time-zone/format-timestamp";
 
 import { aiCostMessages as messages } from "./ai-cost.messages";
 
@@ -40,8 +46,8 @@ export type AiCreditBefore = {
   grantedUsd?: number | null;
   /** When it renews. */
   resetAt?: number | null;
-  /** Where to change the plan, for people who may. Everyone else is told to ask an admin. */
-  changePlanHref?: string;
+  /** Changes the plan, or asks an admin to. Left out while it is not known who may. */
+  wayOut?: PlanWayOut | null;
 };
 
 /** What AI work costs before it runs. */
@@ -63,8 +69,6 @@ export type AiCost =
     };
 
 const formatUsd = (intl: IntlShape, value: number) => intl.formatNumber(value, USD);
-const formatDay = (intl: IntlShape, time: number) =>
-  intl.formatDate(time, { month: "short", day: "numeric" });
 
 function Line({ icon, children }: { icon: ReactNode; children: ReactNode }) {
   return (
@@ -180,16 +184,15 @@ export function AiCostLine({
         <span className="block font-medium text-destructive">
           <FormattedMessage {...messages.none} />
         </span>
-        <span className="block">
-          {[
-            credit.resetAt
-              ? intl.formatMessage(messages.renews, { date: formatDay(intl, credit.resetAt) })
-              : null,
-            credit.changePlanHref ? null : intl.formatMessage(messages.askAdmin),
-          ]
-            .filter(Boolean)
-            .join(". ")}
-        </span>
+        {credit.resetAt ? (
+          <span className="block">
+            <FormattedMessage
+              {...messages.renews}
+              values={{ date: formatDay(credit.resetAt, intl) }}
+            />
+          </span>
+        ) : null}
+        <PlanAskNote wayOut={credit.wayOut} />
       </Line>
     );
   }
@@ -309,21 +312,16 @@ export function NoAiCredit({
 }) {
   const intl = useIntl();
   if (cost?.state !== "ready" || cost.credit?.level !== "none") return null;
-  const { resetAt, changePlanHref } = cost.credit;
+  const { resetAt, wayOut } = cost.credit;
   return (
     <Line icon={<WarningIcon weight="fill" className="text-destructive" />}>
       {resetAt ? (
-        <FormattedMessage {...messages.noneUntil} values={{ date: formatDay(intl, resetAt) }} />
+        <FormattedMessage {...messages.noneUntil} values={{ date: formatDay(resetAt, intl) }} />
       ) : (
         <FormattedMessage {...messages.noneNow} />
       )}{" "}
-      {!changePlanHref ? (
-        <FormattedMessage {...messages.askAdmin} />
-      ) : link ? (
-        <Button variant="link" size="xs" height="line" render={<Link href={changePlanHref} />}>
-          <FormattedMessage {...messages.changePlan} />
-        </Button>
-      ) : null}
+      {link ? <PlanWayOutButton wayOut={wayOut} variant="link" size="xs" height="line" /> : null}
+      {link || isPlanAsked(wayOut) ? <PlanAskNote wayOut={wayOut} /> : null}
     </Line>
   );
 }
@@ -358,23 +356,19 @@ export function AiCostWarning({ cost }: { cost: AiCost }) {
       {credit.resetAt ? (
         <FormattedMessage
           {...messages.shortUntil}
-          values={{ date: formatDay(intl, credit.resetAt) }}
+          values={{ date: formatDay(credit.resetAt, intl) }}
         />
       ) : null}{" "}
-      <FormattedMessage {...(credit.changePlanHref ? messages.shortChange : messages.shortAsk)} />
+      <FormattedMessage
+        {...(credit.wayOut?.can === "change" ? messages.shortChange : messages.shortAsk)}
+      />
     </>
   );
 }
 
-/** Takes the place of the button that starts the work, for people who can change the plan. */
-export function ChangePlanButton({ cost }: { cost: AiCost }) {
-  const href = cost.state === "ready" ? cost.credit?.changePlanHref : undefined;
-  if (!href) return null;
-  return (
-    <Button render={<Link href={href} />}>
-      <FormattedMessage {...messages.changePlan} />
-    </Button>
-  );
+/** What this person can do about credit that is gone. It takes the place of the button. */
+export function aiCreditWayOut(cost: AiCost | null | undefined): PlanWayOut | null {
+  return (cost?.state === "ready" && cost.credit?.wayOut) || null;
 }
 
 /** The words of the button that starts the work once `AiCostWarning` was shown. */

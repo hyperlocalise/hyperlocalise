@@ -21,6 +21,23 @@ export const contentEditorRowContextMenuMessages = defineMessages({
     description:
       "Accessible name of the menu that opens when you right-click a string row in the content editor; count is how many strings it acts on",
   },
+  open: {
+    defaultMessage: "Open string",
+    id: "sHYpkOnV7h",
+    description: "Right-click menu item that opens the string to translate it",
+  },
+  openInLanguage: {
+    defaultMessage: "Open in {language}",
+    id: "Yk6spFizzx",
+    description:
+      "Right-click menu item on a translation in the table of all languages: opens the string in that language, such as French",
+  },
+  selectedStrings: {
+    defaultMessage: "{count, plural, one {# selected string} other {# selected strings}}",
+    id: "VTWafSFVf/",
+    description:
+      "First line in the right-click menu while several strings are selected: how many strings it changes",
+  },
   approve: {
     defaultMessage: "{count, plural, one {Approve} other {Approve # strings}}",
     id: "7mFpnsZL7D",
@@ -52,11 +69,23 @@ export const contentEditorRowContextMenuMessages = defineMessages({
     description:
       "Right-click menu item that opens the dialog to edit the labels of the selected strings",
   },
-  createTask: {
-    defaultMessage: "Create task…",
-    id: "fdf6860g1t",
+  characterLimit: {
+    defaultMessage: "Character limit…",
+    id: "Y1X6qxZtS0",
     description:
-      "Right-click menu item that opens the dialog to create a task for the selected strings",
+      "Right-click menu item that opens the dialog to set one character limit on the selected strings. The limit they share stands beside it",
+  },
+  deleteComments: {
+    defaultMessage: "Delete comments…",
+    id: "lWkwLOlH1J",
+    description:
+      "Right-click menu item that opens the dialog to delete the comments on the selected strings",
+  },
+  createTask: {
+    defaultMessage: "Create job…",
+    id: "VmxK6jyKhq",
+    description:
+      "Right-click menu item that opens the dialog to create a job for the selected strings",
   },
   clearSelection: {
     defaultMessage: "Clear selection",

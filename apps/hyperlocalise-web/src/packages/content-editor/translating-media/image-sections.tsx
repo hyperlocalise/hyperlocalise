@@ -14,7 +14,7 @@
  */
 import { MessageText } from "@/packages/strings/showing-messages/message-text";
 import { Box } from "@/components/ui/layout/box";
-import { ImageIcon, ArrowClockwiseIcon, UploadSimpleIcon } from "@phosphor-icons/react";
+import { ImageIcon, ArrowClockwiseIcon } from "@phosphor-icons/react";
 import { observer } from "mobx-react-lite";
 import { FormattedMessage, useIntl } from "react-intl";
 
@@ -30,7 +30,9 @@ import { Language } from "@/components/ui/language";
 import { useImageNaturalSize } from "@/packages/content-editor/showing-files/use-image-natural-size";
 import { ContentEditorSegmentKeyMeta } from "@/packages/strings/describing-strings/string-key";
 import { textHeadingsMessages } from "@/packages/content-editor/writing-translations/text-headings.messages";
+import { AskReviewerNote } from "./ask-reviewer-note";
 import { translatingMediaMessages } from "./media.messages";
+import { UploadMediaButton, type UploadMediaFile } from "./upload-media-file";
 import type { ContentEditorSegment } from "@/packages/strings/describing-strings/string-types";
 
 import { ContentEditorImagePreview } from "@/packages/content-editor/showing-files/image-preview";
@@ -109,7 +111,7 @@ export const ContentEditorEditorImageSourceSection = observer(
                   />
                 }
               >
-                <ImageIcon className="size-3" aria-hidden />
+                <ImageIcon aria-hidden />
                 <FormattedMessage
                   {...(treatAsImage
                     ? translatingMediaMessages.treatAsText
@@ -130,7 +132,7 @@ export const ContentEditorEditorImageSourceSection = observer(
               pending={isBusy}
               onClick={onRegenerate}
             >
-              <ArrowClockwiseIcon className="size-3" aria-hidden data-icon="inline-start" />
+              <ArrowClockwiseIcon aria-hidden data-icon="inline-start" />
               <FormattedMessage {...translatingMediaMessages.regenerateImage} />
             </Button>
           ) : null}
@@ -143,7 +145,8 @@ export const ContentEditorEditorImageSourceSection = observer(
 export const ContentEditorEditorImageTargetSection = observer(
   function ContentEditorEditorImageTargetSection({
     segment,
-    canEdit,
+    canEdit: editable,
+    needsReviewer = false,
     isBusy,
     isGenerating,
     isLoading,
@@ -152,13 +155,16 @@ export const ContentEditorEditorImageTargetSection = observer(
   }: {
     segment: ContentEditorSegment;
     canEdit: boolean;
+    /** The translation is approved, and the person cannot approve in its language. */
+    needsReviewer?: boolean;
     isBusy?: boolean;
     isGenerating?: boolean;
     isLoading?: boolean;
-    onUpload?: (file: File) => void;
+    onUpload?: UploadMediaFile;
     onRegenerate?: () => void;
   }) {
     const intl = useIntl();
+    const canEdit = editable && !needsReviewer;
     const previewSrc =
       segment.targetAssetUrl ??
       (segment.contentKind === "image_url" && /^https?:\/\//i.test(segment.targetText)
@@ -212,6 +218,7 @@ export const ContentEditorEditorImageTargetSection = observer(
           />
         )}
 
+        {editable && needsReviewer ? <AskReviewerNote /> : null}
         <Row spacing="1u" alignY="center" wrap="wrap" constrainChildren={false}>
           {onRegenerate && canEdit ? (
             <Button
@@ -221,33 +228,21 @@ export const ContentEditorEditorImageTargetSection = observer(
               pending={isBusy}
               onClick={onRegenerate}
             >
-              <ArrowClockwiseIcon className="size-3" aria-hidden data-icon="inline-start" />
+              <ArrowClockwiseIcon aria-hidden data-icon="inline-start" />
               <FormattedMessage {...translatingMediaMessages.regenerateImage} />
             </Button>
           ) : null}
 
           {onUpload && canEdit ? (
-            <label
-              className={`inline-flex h-6 cursor-pointer items-center gap-1 rounded-sm border border-input bg-background px-2.5 text-xs font-medium shadow-resting transition-colors hover:bg-accent-muted hover:text-accent-foreground ${
-                isBusy ? "pointer-events-none text-muted-foreground" : ""
-              }`}
+            <UploadMediaButton
+              // Another string has uploads of its own.
+              key={segment.id}
+              accept="image/png,image/jpeg,image/webp"
+              disabled={isBusy}
+              onUpload={onUpload}
             >
-              <UploadSimpleIcon className="size-3" aria-hidden />
               <FormattedMessage {...translatingMediaMessages.uploadImage} />
-              <input
-                type="file"
-                accept="image/png,image/jpeg,image/webp"
-                className="sr-only"
-                disabled={isBusy}
-                onChange={(event) => {
-                  const file = event.target.files?.[0];
-                  if (file) {
-                    onUpload(file);
-                  }
-                  event.currentTarget.value = "";
-                }}
-              />
-            </label>
+            </UploadMediaButton>
           ) : null}
         </Row>
       </Rows>

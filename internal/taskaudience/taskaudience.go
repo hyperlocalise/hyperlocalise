@@ -127,19 +127,24 @@ func OpenTaskOwnersSQL() string {
 }
 
 // OwnedFileTaskOfKeySQL selects the id of an open task on a file, owned by the user ($3), through
-// which they open the string ($5) in the language ($4), in the organization ($1) and project ($2).
+// which they open the string ($5) in the language ($4), in the organization ($1) and project ($2),
+// and that language. When $4 is null, it is the first language of their oldest such task.
 // Keep in step with findOwnedFileTaskOfString in the web app's task-access.ts.
 func OwnedFileTaskOfKeySQL() string {
-	return `select j.id
+	return `select j.id, task_locale.locale
         from jobs j
         ` + FileJoinSQL + `
         join project_translation_keys wk on wk.repository_source_file_id = sf.id
+        cross join lateral (
+            select btrim(tl.locale) as locale
+            from jsonb_array_elements_text(coalesce(j.input_payload->'targetLocales', '[]'::jsonb))
+                with ordinality tl(locale, nth)
+            where $4::text is null or btrim(tl.locale) = $4::text
+            order by tl.nth
+            limit 1) task_locale
         where j.organization_id = $1 and j.project_id = $2 and j.owner_user_id = $3::uuid
             and wk.id = $5::uuid
             and ` + FileTaskSQL(false) + `
-            and exists (
-                select 1 from jsonb_array_elements_text(coalesce(j.input_payload->'targetLocales', '[]'::jsonb)) tl(locale)
-                where btrim(tl.locale) = $4::text)
         order by j.created_at, j.id
         limit 1`
 }

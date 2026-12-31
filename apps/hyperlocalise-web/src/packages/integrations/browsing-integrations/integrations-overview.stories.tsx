@@ -15,6 +15,7 @@ import type { Meta, StoryObj } from "@storybook/nextjs-vite";
 import { expect, fn, screen, userEvent, waitFor, within } from "storybook/test";
 
 import { Button } from "@/components/ui/button";
+import { askAdminFixture, planLimitFixture } from "@/components/ui/plan-limit.fixture";
 
 import { ExpandableStory, serviceFixture } from "./connections.fixture";
 import { CollapsibleIntegrationRow, IntegrationRow } from "./integration-row";
@@ -88,6 +89,26 @@ export const Default: Story = {
   },
 };
 
+/** Each service has its own Connect, so what is left of the plan is beside the title. */
+export const NearlyUsed: Story = {
+  args: { integrationLimit: planLimitFixture({ kind: "integrations", used: 4, limit: 5 }) },
+  play: async ({ canvas }) => {
+    await expect(canvas.getByText(/1 of 5 integrations left/)).toBeVisible();
+  },
+};
+
+export const NoneLeft: Story = {
+  args: {
+    integrationLimit: planLimitFixture(
+      { kind: "integrations", used: 5, limit: 5 },
+      askAdminFixture(),
+    ),
+  },
+  play: async ({ canvas }) => {
+    await expect(canvas.getByRole("button", { name: "Ask an admin" })).toBeVisible();
+  },
+};
+
 /** The search also finds a category by its name, and hides what has no match. */
 export const Search: Story = {
   play: async ({ canvas }) => {
@@ -103,7 +124,7 @@ export const NoMatch: Story = {
   play: async ({ canvas }) => {
     const search = canvas.getByRole("searchbox", { name: "Search integrations" });
     await userEvent.type(search, "fax");
-    const empty = within((await canvas.findByText(/No integration matches/)).closest("main")!);
+    const empty = within((await canvas.findByText("No integrations match “fax”")).closest("main")!);
     // The field has a button with the same name.
     await userEvent.click(empty.getAllByRole("button", { name: "Clear search" }).at(-1)!);
     await waitFor(() => expect(canvas.getByText("Slack")).toBeVisible());

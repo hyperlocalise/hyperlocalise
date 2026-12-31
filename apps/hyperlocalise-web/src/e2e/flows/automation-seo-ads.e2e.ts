@@ -22,12 +22,14 @@ import type { Page } from "playwright";
 import { describe, expect, it } from "vite-plus/test";
 
 import { automationEditorMessages as formMessages } from "@/packages/automations/setting-up-automations/automation-editor.messages";
+import { automationToolsMessages as toolsMessages } from "@/packages/automations/setting-up-automations/automation-tools.messages";
 import { connectionDisconnectDialogMessages as disconnectMessages } from "@/packages/integrations/browsing-integrations/disconnect-dialog.messages";
 import { semrushConnectionPanelMessages } from "@/packages/integrations/connecting-seo-and-ads/semrush-connection-panel.messages";
 
 import { getE2ePage, loginAsAdmin, useE2eBrowser } from "../fixtures/browser";
 import {
-  chooseFormMenuItem,
+  addTool,
+  chooseToolValue,
   createAutomation,
   startNewAutomation,
 } from "../helpers/automation-fixture";
@@ -76,12 +78,9 @@ async function createToolAutomation(
     .fill(
       calls.map(([name, input]) => `MOCK_AI_CALL_TOOL ${name} ${JSON.stringify(input)}`).join("\n"),
     );
-  await chooseFormMenuItem(page, uiText(formMessages.addTool), tool);
+  await addTool(page, tool);
   if (connection) {
-    await page
-      .getByRole("combobox", { name: uiText(formMessages.selectConnection), exact: true })
-      .click();
-    await page.getByRole("option", { name: connection, exact: true }).click();
+    await chooseToolValue(page, uiText(toolsMessages.connection), connection);
   }
   return createAutomation(page);
 }

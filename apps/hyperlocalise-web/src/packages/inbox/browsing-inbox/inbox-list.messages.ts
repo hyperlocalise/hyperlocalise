@@ -115,21 +115,11 @@ export const inboxListMessages = defineMessages({
     id: "t+6ODQRvmG",
     description: "Inbox filter field: notifications, by what they are about",
   },
-  filterEmpty: {
-    defaultMessage: "No inbox items match these filters.",
-    id: "7+t227O8ET",
-    description: "Empty state when inbox filters hide every loaded item",
-  },
   filterEmptyHasMore: {
     defaultMessage: "No matching inbox items on this page.",
     id: "xuDh1i0+CJ",
     description:
       "Empty state when inbox filters hide the loaded page but older notifications can still be loaded",
-  },
-  clearFilters: {
-    defaultMessage: "Clear filters",
-    id: "s5bizftpco",
-    description: "Button that resets inbox read and type filters",
   },
   sectionToday: {
     defaultMessage: "Today",
@@ -148,19 +138,19 @@ export const inboxListMessages = defineMessages({
   },
   earlierUpdates: {
     defaultMessage: "{count, plural, one {# earlier update} other {# earlier updates}}",
-    id: "SiiThc31f0",
+    id: "RWP49olIGk",
     description:
-      "Inbox row note counting older notifications about the same task, collapsed under the newest",
+      "Inbox row note counting older notifications about the same job, collapsed under the newest",
   },
   dueIn: {
     defaultMessage: "Due in {duration}",
-    id: "/n8/QC+poR",
-    description: "Inbox row chip with a task's due date, for example Due in 3h",
+    id: "HysIl8jvWT",
+    description: "Inbox row chip with a job's due date, for example Due in 3h",
   },
   overdueBy: {
     defaultMessage: "Overdue by {duration}",
-    id: "xOzGBLfdJ3",
-    description: "Inbox row chip for a task past its due date, for example Overdue by 6h",
+    id: "afBHWm/EDG",
+    description: "Inbox row chip for a job past its due date, for example Overdue by 6h",
   },
   unreadLabel: {
     defaultMessage: "Unread",
@@ -178,9 +168,9 @@ export const inboxListMessages = defineMessages({
     description: "Inbox type filter that shows mentions and comments",
   },
   filterTypeTasks: {
-    defaultMessage: "Tasks",
-    id: "9spQzJVvc5",
-    description: "Inbox type filter that shows news about tasks and strings sent back",
+    defaultMessage: "Jobs",
+    id: "qwNqf+AVyz",
+    description: "Inbox type filter that shows news about jobs and strings sent back",
   },
   filterTypeQueries: {
     defaultMessage: "Queries",

@@ -11,9 +11,9 @@ import (
 var jobLifecycleErrorResponses = []storeErrorResponse{
 	{errJobActionUnavailable, http.StatusConflict, "job_action_unavailable", "Job action is not available"},
 	{errJobManagementForbidden, http.StatusForbidden, "job_management_forbidden", jobManagementForbiddenMessage},
-	{errNotTaskAssignee, http.StatusForbidden, "not_task_assignee", "Only the task's owner, a reviewer, or a manager can complete this task"},
-	{errTaskAlreadyClaimed, http.StatusConflict, "task_already_claimed", "Someone else claimed this task"},
-	{errNotInTaskAudience, http.StatusForbidden, "not_in_task_audience", "You are not one of the people this task was given to"},
+	{errNotTaskAssignee, http.StatusForbidden, "not_task_assignee", "Only the job's owner, a reviewer, or a manager can complete this job"},
+	{errTaskAlreadyClaimed, http.StatusConflict, "task_already_claimed", "Someone else claimed this job"},
+	{errNotInTaskAudience, http.StatusForbidden, "not_in_task_audience", "You are not one of the people this job was given to"},
 }
 
 // jobComplete marks an open task for people done, as Mark done in the app.
@@ -59,15 +59,14 @@ func (s apiServer) jobLifecycle(w http.ResponseWriter, r *http.Request, operatio
 		return
 	}
 	item, err := action(s.store, r.Context(), p, jobID)
-	var findings mustFixFindingsError
-	if errors.As(err, &findings) {
+	if findings, ok := errors.AsType[mustFixFindingsError](err); ok {
 		servicelog.NoteCode(w, "qa_must_fix_findings")
 		writeJSON(w, http.StatusConflict, struct {
 			Error   string         `json:"error"`
 			Message string         `json:"message"`
 			Details map[string]int `json:"details"`
 		}{
-			"qa_must_fix_findings", "Fix the open must-fix QA findings before completing this task",
+			"qa_must_fix_findings", "Fix the open must-fix QA findings before completing this job",
 			map[string]int{"count": findings.Count},
 		})
 		return

@@ -54,6 +54,8 @@ import {
 } from "@/api/routes/visual-workflow/visual-workflow.schema";
 import { createWorkspaceAutomationRunBodySchema } from "@/api/routes/workspace-automation/workspace-automation.schema";
 
+import { irisWorkflowActions } from "./iris-workflow-actions";
+
 const logger = createLogger("iris-automation-actions");
 
 const visualWorkflowRunStartSchema = z.object({
@@ -104,6 +106,10 @@ export async function runIrisAutomationAction(
   const userId = asString(payload.userId);
   if (!organizationId || !userId) {
     return fail(400, "invalid_request_body", "organization and user are required");
+  }
+
+  if (Object.hasOwn(irisWorkflowActions, action)) {
+    return irisWorkflowActions[action]!(organizationId, payload);
   }
 
   switch (action) {

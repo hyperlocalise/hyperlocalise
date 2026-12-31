@@ -13,10 +13,12 @@
 import type { ReactNode } from "react";
 
 import { AppShell } from "@/components/app-shell/app-shell";
+import { TableSettingsSync } from "@/components/user-preferences/table-settings-sync";
 import { UserPreferencesProvider } from "@/components/user-preferences/user-preferences-provider";
 import { AutumnBillingProvider } from "@/lib/billing/autumn-billing-provider";
 import { isAutumnConfigured } from "@/lib/billing/autumn-config";
 
+import { PageAhead } from "./_components/page-ahead";
 import { WorkspaceNavigationPreviews } from "./_components/navigation-previews/workspace-navigation-previews";
 
 type OrganizationLayoutProps = {
@@ -52,9 +54,11 @@ async function OrganizationLayoutContent({
   const { organizationSlug } = await params;
   const appShell = (
     <UserPreferencesProvider>
+      <TableSettingsSync />
       <WorkspaceNavigationPreviews organizationSlug={organizationSlug}>
         <AppShell autumnConfigured={autumnConfigured} organizationSlug={organizationSlug}>
           {children}
+          <PageAhead />
         </AppShell>
       </WorkspaceNavigationPreviews>
     </UserPreferencesProvider>

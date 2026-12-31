@@ -13,7 +13,7 @@
  * Version 2.0 or later.
  */
 import { useAuth } from "@workos-inc/authkit-nextjs/components";
-import { useRouter } from "next/navigation";
+import { unstable_isUnrecognizedActionError, useRouter } from "next/navigation";
 import { useEffect, useRef, useState, type FormEvent } from "react";
 
 import { REQUEST_DEMO_URL } from "@/components/marketing/request-demo";
@@ -23,7 +23,7 @@ import { DEFAULT_APP_LOCALE, normalizeAppLocale } from "@/lib/app-i18n/locales";
 import { rewriteAppLocalePath } from "@/lib/app-i18n/rewrite-app-locale-path";
 import { isLocalisationAuditSignInCtaEnabled } from "@/lib/flags/localisation-audit-sign-in-ctas";
 import type { LocalisationAuditRelatedScore } from "@/lib/localisation-audit/related-scores";
-import type { LocalisationAuditStanding } from "@/lib/localisation-audit/store";
+import type { LocalisationAuditStanding } from "@/lib/localisation-audit/scores";
 import type {
   LocalisationAuditProgressSnapshot,
   LocalisationAuditProgressStage,
@@ -43,7 +43,7 @@ import {
 
 const POLL_INTERVAL_MS = 2500;
 
-type AuditPayload = {
+export type LocalisationAuditPayload = {
   id: string;
   domainKey: string;
   domainSlug: string;
@@ -68,7 +68,9 @@ type AuditPayload = {
 type LocalisationAuditResultProps = {
   locale: string;
   domainSlug: string;
-  initialAudit: AuditPayload;
+  initialAudit: LocalisationAuditPayload;
+  /** Reads the audit again while it runs. Null when there is no such audit any more. */
+  readAudit: (domainSlug: string) => Promise<LocalisationAuditPayload | null>;
   standing: LocalisationAuditStanding | null;
   relatedScores?: LocalisationAuditRelatedScore[];
   /** Workspace embeds hide marketing unlock/share/claim chrome. */
@@ -83,6 +85,7 @@ export function LocalisationAuditResult({
   locale,
   domainSlug,
   initialAudit,
+  readAudit,
   standing,
   relatedScores = [],
   variant = "public",
@@ -123,21 +126,30 @@ export function LocalisationAuditResult({
   useEffect(() => {
     if (!isInFlight(audit.status)) return;
 
+    let reading = false;
+    let stopped = false;
     const timer = window.setInterval(async () => {
+      if (reading) return;
+      reading = true;
       try {
-        const response = await fetch(`/api/localisation-audit/${domainSlug}`);
-        if (!response.ok) return;
-        const body = (await response.json()) as { audit: AuditPayload };
-        setAudit((current) => ({ ...current, ...body.audit, report: body.audit.report ?? null }));
-        // The polling payload carries the teaser only; the page render carries the report.
-        if (body.audit.status === "succeeded") router.refresh();
-      } catch {
-        // keep polling
+        const next = await readAudit(domainSlug);
+        if (stopped || !next) return;
+        setAudit((current) => ({ ...current, ...next }));
+        // The standing and the related scores come with the page.
+        if (next.status === "succeeded") router.refresh();
+      } catch (error) {
+        // A deployment replaced the action, so the refresh loads the new page. Otherwise keep polling.
+        if (unstable_isUnrecognizedActionError(error)) router.refresh();
+      } finally {
+        reading = false;
       }
     }, POLL_INTERVAL_MS);
 
-    return () => window.clearInterval(timer);
-  }, [audit.status, domainSlug, router]);
+    return () => {
+      stopped = true;
+      window.clearInterval(timer);
+    };
+  }, [audit.status, domainSlug, readAudit, router]);
 
   async function requestReportEmail(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -151,7 +163,7 @@ export function LocalisationAuditResult({
         body: JSON.stringify({ email, locale }),
       });
       const body = (await response.json().catch(() => null)) as {
-        audit?: AuditPayload;
+        audit?: LocalisationAuditPayload;
         delivery?: { message?: string; status?: string };
         message?: string;
       } | null;
@@ -184,7 +196,7 @@ export function LocalisationAuditResult({
         body: JSON.stringify({ url: audit.sourceUrl }),
       });
       const body = (await response.json().catch(() => null)) as {
-        audit?: AuditPayload;
+        audit?: LocalisationAuditPayload;
         message?: string;
       } | null;
       if (!response.ok || !body?.audit) {

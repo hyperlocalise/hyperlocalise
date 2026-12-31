@@ -15,6 +15,7 @@
 import { ProjectsIcon } from "@/components/ui/app-icons";
 import { usePathname } from "next/navigation";
 import { KeyboardIcon, PaletteIcon } from "@phosphor-icons/react";
+import { reaction } from "mobx";
 import { observer } from "mobx-react-lite";
 import { useEffect, useMemo, useRef } from "react";
 import { useIntl } from "react-intl";
@@ -41,6 +42,7 @@ import {
 } from "@/lib/flags/workspace-flag-navigation";
 import type { WorkspaceFeatureFlagState } from "@/lib/flags/workos-flag-entities";
 import { localizeOrgHref } from "@/lib/navigation/localize-org-href";
+import { loadPageAhead } from "@/lib/navigation/page-ahead";
 import { useOrgRouter } from "@/lib/navigation/use-org-router";
 
 import {
@@ -105,8 +107,39 @@ export function AppShellCommandMenu({
         onNavigate={(href) => router.push(href)}
         resolveHref={(href) => localizeOrgHref(href, pathname)}
       />
+      <HighlightedPageAhead pathname={pathname} />
     </>
   );
+}
+
+/** How long a command stays highlighted before its page loads, so that typing or arrows load none. */
+const HIGHLIGHT_DELAY_MS = 150;
+
+/** Loads the page of the highlighted command, which Enter opens. */
+function HighlightedPageAhead({ pathname }: { pathname: string | null }) {
+  const store = useCommandMenu();
+  useEffect(() => {
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    const stop = reaction(
+      () => {
+        const command = store.isOpen ? store.highlightedCommand : null;
+        return command && "href" in command ? command.href : null;
+      },
+      (href) => {
+        clearTimeout(timer);
+        if (!href) return;
+        timer = setTimeout(
+          () => loadPageAhead(localizeOrgHref(href, pathname)),
+          HIGHLIGHT_DELAY_MS,
+        );
+      },
+    );
+    return () => {
+      clearTimeout(timer);
+      stop();
+    };
+  }, [pathname, store]);
+  return null;
 }
 
 function navigationCommands(scope: string, items: readonly NavigationItem[]): CommandMenuCommand[] {

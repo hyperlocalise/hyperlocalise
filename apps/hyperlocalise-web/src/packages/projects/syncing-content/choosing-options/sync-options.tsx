@@ -12,12 +12,13 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
-import type { ReactElement, ReactNode } from "react";
+import { useState, type ReactElement, type ReactNode } from "react";
 import {
   CheckCircleIcon,
   ClockIcon,
   EyeIcon,
   FolderSimpleIcon,
+  GitCommitIcon,
   HandTapIcon,
   ProhibitIcon,
   TranslateIcon,
@@ -27,6 +28,8 @@ import { FormattedMessage, useIntl } from "react-intl";
 
 import {
   isServiceSyncProvider,
+  DEFAULT_SYNC_COMMIT_MESSAGE,
+  SYNC_COMMIT_MESSAGE_MAX_LENGTH,
   type ServiceSyncProvider,
 } from "@/lib/agents/content-sync/content-sync-types";
 import { BranchesIcon, IntegrationsIcon } from "@/components/ui/app-icons";
@@ -40,8 +43,10 @@ import {
 import { PropertyMenu } from "@/components/ui/property-menu";
 import { StatusBadge } from "@/components/ui/status-badge";
 import { Text } from "@/components/ui/typography";
+import { useHasTried } from "@/components/ui/use-form-mistakes";
 import { serviceName } from "@/packages/projects/tracking-syncs/content-source";
 import { OriginIcon } from "@/packages/projects/tracking-syncs/origin-icon";
+import { formatTimestamp } from "@/lib/time-zone/format-timestamp";
 
 import {
   SYNC_MESSAGE_VALUES,
@@ -50,7 +55,7 @@ import {
   type SyncProvider,
 } from "../content-sync";
 import { projectContentSyncPanelMessages as messages } from "../content-sync-panel.messages";
-import type { SyncForm } from "../sync-form";
+import type { SyncForm, SyncOption } from "../sync-form";
 import { ContentfulOptions } from "./contentful-options";
 import { ServiceOptions } from "./service-options";
 
@@ -159,18 +164,22 @@ function AccessBadge({
 export function SyncOptions({
   form,
   disabled,
-  showMissing = false,
   renderIntegrationsLink,
 }: {
   form: SyncForm;
   disabled: boolean;
-  /** Says under each required field that it is empty. */
-  showMissing?: boolean;
   renderIntegrationsLink: RenderIntegrationsLink;
 }) {
   const intl = useIntl();
   const { values, saved, repository, unavailableProviders, update } = form;
   const isGitLab = values.provider === "gitlab";
+  const showMissing = useHasTried();
+  // Half a folder is no mistake yet, so what is wrong shows once people leave the field.
+  const [typingIn, setTypingIn] = useState<SyncOption | null>(null);
+  const isDoneWith = (option: SyncOption) => showMissing || typingIn !== option;
+  const isProviderFolderWrong = form.isProviderFolderUnsafe && isDoneWith("providerFolder");
+  const isPathTemplateWrong = form.isPathTemplateInvalid && isDoneWith("pathTemplate");
+  const isProjectFolderWrong = form.isProjectFolderUnsafe && isDoneWith("projectFolder");
   const missing = (field: Parameters<typeof form.missing.has>[0]) =>
     showMissing && form.missing.has(field);
   const serviceLabel = intl.formatMessage(messages.providerLabel);
@@ -221,6 +230,7 @@ export function SyncOptions({
     <>
       <OptionRow
         label={serviceLabel}
+        unsaved={form.changed.has("provider")}
         help={
           <>
             <FormattedMessage {...BEHAVIOUR[values.provider]} />
@@ -255,6 +265,7 @@ export function SyncOptions({
       (form.gitlabConnections.length > 1 || form.isGitLabConnectionRemoved) ? (
         <OptionRow
           label={connectionLabel}
+          unsaved={form.changed.has("gitlabConnection")}
           error={
             form.isGitLabConnectionRemoved ? (
               <FormattedMessage
@@ -324,6 +335,7 @@ export function SyncOptions({
         <>
           <OptionRow
             label={repositoryLabel}
+            unsaved={form.changed.has("repository")}
             error={
               form.isRepositoryMissing && !isServiceSyncProvider(provider) ? (
                 <FormattedMessage {...MISSING_REPOSITORY[provider]} />
@@ -382,6 +394,7 @@ export function SyncOptions({
           </OptionRow>
           <OptionRow
             label={<FormattedMessage {...messages.branchLabel} />}
+            unsaved={form.changed.has("branch")}
             help={<FormattedMessage {...messages.branchHelp} />}
           >
             <OptionInput
@@ -396,6 +409,28 @@ export function SyncOptions({
               onValueChange={(branch) => update({ branch })}
             />
           </OptionRow>
+          <OptionRow
+            label={<FormattedMessage {...messages.commitMessageLabel} />}
+            unsaved={form.changed.has("commitMessage")}
+            help={
+              <FormattedMessage
+                {...(isGitLab ? messages.commitMessageGitLabHelp : messages.commitMessageHelp)}
+              />
+            }
+          >
+            <OptionInput
+              label={intl.formatMessage(messages.commitMessageLabel)}
+              width="full"
+              icon={<GitCommitIcon />}
+              dir="auto"
+              lang=""
+              maxLength={SYNC_COMMIT_MESSAGE_MAX_LENGTH}
+              value={values.commitMessage}
+              placeholder={DEFAULT_SYNC_COMMIT_MESSAGE}
+              disabled={disabled}
+              onValueChange={(commitMessage) => update({ commitMessage })}
+            />
+          </OptionRow>
         </>
       )}
 
@@ -405,8 +440,9 @@ export function SyncOptions({
             <>
               <OptionRow
                 label={<FormattedMessage {...messages.providerFolderLabel} />}
+                unsaved={form.changed.has("providerFolder")}
                 error={
-                  form.isProviderFolderUnsafe ? (
+                  isProviderFolderWrong ? (
                     <FormattedMessage {...messages.errorFolderUnsafe} />
                   ) : missing("providerFolder") ? (
                     <FormattedMessage {...messages.providerFolderRequired} />
@@ -424,14 +460,19 @@ export function SyncOptions({
                   value={values.providerFolder}
                   placeholder={intl.formatMessage(messages.providerFolderPlaceholder)}
                   disabled={disabled}
-                  invalid={form.isProviderFolderUnsafe || missing("providerFolder")}
-                  onValueChange={(providerFolder) => update({ providerFolder })}
+                  invalid={isProviderFolderWrong || missing("providerFolder")}
+                  onValueChange={(providerFolder) => {
+                    setTypingIn("providerFolder");
+                    update({ providerFolder });
+                  }}
+                  onBlur={() => setTypingIn(null)}
                 />
               </OptionRow>
               <OptionRow
                 label={<FormattedMessage {...messages.pathTemplateLabel} />}
+                unsaved={form.changed.has("pathTemplate")}
                 error={
-                  form.isPathTemplateInvalid ? (
+                  isPathTemplateWrong ? (
                     <FormattedMessage
                       {...messages.errorPathTemplateInvalid}
                       values={SYNC_MESSAGE_VALUES}
@@ -460,16 +501,21 @@ export function SyncOptions({
                     SYNC_MESSAGE_VALUES,
                   )}
                   disabled={disabled}
-                  invalid={form.isPathTemplateInvalid || missing("pathTemplate")}
-                  onValueChange={(pathTemplate) => update({ pathTemplate })}
+                  invalid={isPathTemplateWrong || missing("pathTemplate")}
+                  onValueChange={(pathTemplate) => {
+                    setTypingIn("pathTemplate");
+                    update({ pathTemplate });
+                  }}
+                  onBlur={() => setTypingIn(null)}
                 />
               </OptionRow>
             </>
           )}
           <OptionRow
             label={<FormattedMessage {...messages.projectFolderLabel} />}
+            unsaved={form.changed.has("projectFolder")}
             error={
-              form.isProjectFolderUnsafe ? (
+              isProjectFolderWrong ? (
                 <FormattedMessage {...messages.errorFolderUnsafe} />
               ) : missing("projectFolder") ? (
                 <FormattedMessage {...messages.projectFolderRequired} />
@@ -490,12 +536,17 @@ export function SyncOptions({
               autoCapitalize="none"
               value={values.projectFolder}
               disabled={disabled}
-              invalid={form.isProjectFolderUnsafe || missing("projectFolder")}
-              onValueChange={(projectFolder) => update({ projectFolder })}
+              invalid={isProjectFolderWrong || missing("projectFolder")}
+              onValueChange={(projectFolder) => {
+                setTypingIn("projectFolder");
+                update({ projectFolder });
+              }}
+              onBlur={() => setTypingIn(null)}
             />
           </OptionRow>
           <OptionRow
             label={<FormattedMessage {...messages.existingLabel} />}
+            unsaved={form.changed.has("existingTranslations")}
             help={
               <FormattedMessage
                 {...{
@@ -555,15 +606,13 @@ export function SyncOptions({
       <OptionSection title={<FormattedMessage {...messages.runsSection} />}>
         <OptionRow
           label={<FormattedMessage {...messages.scheduleLabel} />}
+          unsaved={form.changed.has("schedule")}
           help={
             saved?.nextRunAt && !form.isDirty ? (
               <FormattedMessage
                 {...messages.nextRun}
                 values={{
-                  time: intl.formatDate(saved.nextRunAt, {
-                    dateStyle: "medium",
-                    timeStyle: "short",
-                  }),
+                  time: formatTimestamp(saved.nextRunAt, intl),
                 }}
               />
             ) : null
@@ -601,6 +650,7 @@ export function SyncOptions({
         {startsOnChange ? (
           <OptionRow
             label={<FormattedMessage {...startsOnChange.label} />}
+            unsaved={form.changed.has("syncOnPush")}
             help={startsOnChange.needs ? <FormattedMessage {...startsOnChange.needs} /> : null}
           >
             <OptionCheckbox

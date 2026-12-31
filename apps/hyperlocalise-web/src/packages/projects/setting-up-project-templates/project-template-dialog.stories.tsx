@@ -54,7 +54,7 @@ export const MemoryRoles: Story = {
   play: async ({ args }) => {
     const dialog = within(await screen.findByRole("dialog"));
     await expect(
-      dialog.getByRole("checkbox", { name: "Promote when a task chain finishes" }),
+      dialog.getByRole("checkbox", { name: "Promote when a job chain finishes" }),
     ).toBeChecked();
     await userEvent.click(dialog.getByRole("button", { name: /^Translation memories:/ }));
     await userEvent.click(await screen.findByRole("option", { name: /Crowdin product TM/ }));
@@ -83,13 +83,13 @@ export const Create: Story = {
     const dialog = within(await screen.findByRole("dialog"));
     await userEvent.click(dialog.getByRole("button", { name: "Save template" }));
     await expect(await dialog.findByText("Enter a template name.")).toBeInTheDocument();
-    await expect(dialog.getByText("Check Target locales.")).toBeInTheDocument();
+    await expect(dialog.getByText("Check Target languages.")).toBeInTheDocument();
     await userEvent.type(dialog.getByRole("textbox", { name: "Name" }), "App UI strings");
-    await userEvent.click(dialog.getByRole("button", { name: /^Target locales:/ }));
+    await userEvent.click(dialog.getByRole("button", { name: /^Target languages:/ }));
     await userEvent.click(await screen.findByRole("option", { name: /fr-FR/ }));
     await userEvent.keyboard("{Escape}");
     await waitFor(() =>
-      expect(dialog.queryByText("Check Target locales.")).not.toBeInTheDocument(),
+      expect(dialog.queryByText("Check Target languages.")).not.toBeInTheDocument(),
     );
     await userEvent.click(dialog.getByRole("button", { name: "Save template" }));
     await expect(args.onSubmit).toHaveBeenCalledWith(

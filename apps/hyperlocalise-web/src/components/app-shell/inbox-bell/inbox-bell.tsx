@@ -19,7 +19,7 @@ import { InboxIcon } from "@/components/ui/app-icons";
 import { useEffect, useId, useState, type MouseEvent as ReactMouseEvent } from "react";
 import { CheckIcon, GearIcon } from "@phosphor-icons/react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import Link from "next/link";
+import { OrgNavLink } from "@/components/app-shell/org-nav-link";
 import { FormattedMessage, useIntl, type MessageDescriptor } from "react-intl";
 
 import { VENDOR_TASK_UPDATES_HASH } from "@/api/auth/vendor-access";
@@ -337,7 +337,7 @@ export function InboxBell({
             size="icon-sm"
             aria-label={intl.formatMessage(messages.open, { count: unread })}
           >
-            <InboxIcon className="size-4" />
+            <InboxIcon />
             {unread > 0 ? (
               <span className="absolute -top-1 -end-1 flex min-w-4 items-center justify-center rounded-full bg-primary-solid px-1 text-2xs leading-4 font-medium text-primary-foreground tabular-nums">
                 {intl.formatNumber(unread)}
@@ -457,7 +457,9 @@ export function InboxBell({
             <Button
               variant="quiet"
               size="compact"
-              render={<Link href={`/org/${organizationSlug}/settings/account#notifications`} />}
+              render={
+                <OrgNavLink href={`/org/${organizationSlug}/settings/account#notifications`} />
+              }
               onClick={closeBehindLink}
             >
               <GearIcon data-icon="inline-start" />
@@ -466,7 +468,7 @@ export function InboxBell({
             <Button
               variant="outline"
               size="compact"
-              render={<Link href={`/org/${organizationSlug}/inbox`} />}
+              render={<OrgNavLink href={`/org/${organizationSlug}/inbox`} />}
               onClick={closeBehindLink}
             >
               <FormattedMessage {...messages.openInbox} />

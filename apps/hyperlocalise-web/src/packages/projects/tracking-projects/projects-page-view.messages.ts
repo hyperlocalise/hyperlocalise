@@ -15,6 +15,48 @@
 import { defineMessages } from "react-intl";
 
 export const projectsPageViewMessages = defineMessages({
+  dueSoon: {
+    defaultMessage: "Due in 7 days",
+    id: "Zbe0FkSoXd",
+    description:
+      "Figure above the list of projects: how many with open jobs are due in the next 7 days",
+  },
+  overdue: {
+    defaultMessage: "Overdue",
+    id: "+Acjd5AG8D",
+    description:
+      "Figure above the list of projects: how many with open jobs are past their due date",
+  },
+  viewList: {
+    defaultMessage: "List",
+    id: "FxQ2ihim5j",
+    description: "Shows the projects as a list",
+  },
+  viewTable: {
+    defaultMessage: "Table",
+    id: "VxYklRlT++",
+    description: "Shows the projects as a table with the workspace's own fields as columns",
+  },
+  noProjectsInTable: {
+    defaultMessage: "No projects match your search.",
+    id: "fHwdAmB8zz",
+    description: "Shown in the table of projects when no project is left",
+  },
+  pinned: {
+    defaultMessage: "Pinned",
+    id: "PpGEAzc9VV",
+    description: "Heading of the projects the person keeps at the top of their list",
+  },
+  pinFailed: {
+    defaultMessage: "Couldn't pin the project",
+    id: "GrsUQCmWJT",
+    description: "Error when keeping a project at the top of the list fails",
+  },
+  unpinFailed: {
+    defaultMessage: "Couldn't unpin the project",
+    id: "30erpovcfI",
+    description: "Error when a pinned project can't be put back in its place",
+  },
   recentlyOpened: {
     defaultMessage: "Recently opened",
     id: "ra0EyftjV0",
@@ -130,21 +172,6 @@ export const projectsPageViewMessages = defineMessages({
     id: "BHCGhKF/Fb",
     description: "Section description for native Hyperlocalise projects",
   },
-  connectTmsTitle: {
-    defaultMessage: "TMS projects",
-    id: "jNNp9OLKEA",
-    description: "Section title prompting the user to connect a TMS provider",
-  },
-  connectTmsDescription: {
-    defaultMessage: "Connect a TMS provider to browse live provider projects here.",
-    id: "oU0PK0wDMT",
-    description: "Section description prompting the user to connect a TMS provider",
-  },
-  connectProvider: {
-    defaultMessage: "Connect a provider",
-    id: "hfzLE9ZrP4",
-    description: "Button linking to integrations to connect a TMS provider",
-  },
   pageTitle: {
     defaultMessage: "Projects",
     id: "WE7a6RlfNZ",
@@ -160,6 +187,11 @@ export const projectsPageViewMessages = defineMessages({
     id: "OUDcVk0AHJ",
     description: "Placeholder for the projects search field",
   },
+  otherProjects: {
+    defaultMessage: "Other projects",
+    id: "4q1oDhTCiQ",
+    description: "Heading of the projects that are not pinned, below the pinned ones",
+  },
   filterAll: {
     defaultMessage: "All",
     id: "F25y8G/ydQ",
@@ -169,10 +201,5 @@ export const projectsPageViewMessages = defineMessages({
     defaultMessage: "Hyperlocalise",
     id: "b/Vd04dNDW",
     description: "Tab to show only Hyperlocalise-native projects",
-  },
-  noSearchResults: {
-    defaultMessage: "No projects match your search. <clear>Clear search</clear>",
-    id: "2/tGcgvmb8",
-    description: "Empty state when the project search returns no results, with clear action",
   },
 });

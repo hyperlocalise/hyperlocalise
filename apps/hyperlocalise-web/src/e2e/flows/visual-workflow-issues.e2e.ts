@@ -106,6 +106,7 @@ describe("a workflow step that creates an issue", () => {
         page,
         settingUpStepsMessages.issueDescription,
         "Due {{ trigger.body.due }}. See {{ trigger.body.link }}",
+        { optional: true },
       );
       await chooseSetting(
         page,

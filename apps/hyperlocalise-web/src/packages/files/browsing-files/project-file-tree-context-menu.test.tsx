@@ -12,7 +12,7 @@
  */
 // @vitest-environment happy-dom
 
-import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import type { ContextMenuOpenContext } from "@pierre/trees";
 import { IntlProvider } from "react-intl";
@@ -21,7 +21,7 @@ import { describe, expect, it, vi } from "vite-plus/test";
 import type { BrowsedFile } from "./browsed-file";
 import { ALL_FILE_CAPABILITIES, createBrowsedFile } from "./browsed-file.fixture";
 import type { FileActions, FileCapabilities } from "./file-actions";
-import { ProjectFileTreeContextMenu, resolveMenuStyle } from "./project-file-tree-context-menu";
+import { ProjectFileTreeContextMenu } from "./project-file-tree-context-menu";
 
 const pricingFile = createBrowsedFile({
   sourcePath: "marketing/pricing.json",
@@ -31,6 +31,17 @@ const pricingFile = createBrowsedFile({
 const tmsFile = createBrowsedFile({
   provider: { resourceType: "file", externalResourceId: "42", revision: null, format: "json" },
 });
+
+const anchorRect = {
+  top: 24,
+  right: 280,
+  bottom: 48,
+  left: 256,
+  x: 256,
+  y: 24,
+  width: 24,
+  height: 24,
+};
 
 function renderMenu({
   file = pricingFile,
@@ -47,7 +58,7 @@ function renderMenu({
     <IntlProvider locale="en" messages={{}}>
       <ProjectFileTreeContextMenu
         file={file}
-        context={{ close } as unknown as ContextMenuOpenContext}
+        context={{ close, anchorRect } as unknown as ContextMenuOpenContext}
         fileActions={{
           capabilitiesOf: () => ({ ...ALL_FILE_CAPABILITIES, ...capabilities }),
           onViewStrings: vi.fn(),
@@ -66,20 +77,6 @@ describe("ProjectFileTreeContextMenu", () => {
     expect(screen.queryAllByRole("separator")).toHaveLength(0);
   });
 
-  it("takes the focus again when the tree puts it back on the file's row", async () => {
-    renderMenu();
-    await waitFor(() =>
-      expect(screen.getByRole("menu").contains(document.activeElement)).toBe(true),
-    );
-
-    const row = document.body.appendChild(document.createElement("button"));
-    row.focus();
-    await waitFor(() =>
-      expect(screen.getByRole("menu").contains(document.activeElement)).toBe(true),
-    );
-    row.remove();
-  });
-
   it("hides a native file, and unhides one a manager hid", () => {
     vi.useFakeTimers();
     try {
@@ -88,7 +85,7 @@ describe("ProjectFileTreeContextMenu", () => {
       const { unmount } = renderMenu({ close, fileActions: { onSetFileHidden } });
 
       screen.getByRole("menuitem", { name: "Hide file" }).click();
-      vi.runAllTimers();
+      vi.advanceTimersByTime(1);
       expect(close).toHaveBeenCalledWith({ restoreFocus: true });
       expect(onSetFileHidden).toHaveBeenCalledWith(pricingFile, true);
       unmount();
@@ -96,7 +93,7 @@ describe("ProjectFileTreeContextMenu", () => {
       const hiddenFile = { ...pricingFile, isHidden: true, isFileHidden: true };
       renderMenu({ file: hiddenFile, fileActions: { onSetFileHidden } });
       screen.getByRole("menuitem", { name: "Unhide file" }).click();
-      vi.runAllTimers();
+      vi.advanceTimersByTime(1);
       expect(onSetFileHidden).toHaveBeenLastCalledWith(hiddenFile, false);
     } finally {
       vi.useRealTimers();
@@ -123,7 +120,7 @@ describe("ProjectFileTreeContextMenu", () => {
     expect(screen.getByRole("menu", { name: "Actions for pricing.json" })).toBeInTheDocument();
     expect(screen.queryAllByRole("button")).toHaveLength(0);
     expect(screen.getAllByRole("menuitem").map((item) => item.textContent)).toEqual([
-      "Open EditorDouble-click",
+      "Open editor",
       "Translate with agent",
       "Import translations",
       "Download",
@@ -163,53 +160,36 @@ describe("ProjectFileTreeContextMenu", () => {
 
       screen.getByRole("menuitem", { name: "Import translations" }).click();
       expect(events).toEqual(["close"]);
-      vi.runAllTimers();
+      vi.advanceTimersByTime(1);
       expect(events).toEqual(["close", "import"]);
 
       events.length = 0;
       screen.getByRole("menuitem", { name: "Download" }).click();
       expect(events).toEqual(["close"]);
-      vi.runAllTimers();
+      vi.advanceTimersByTime(1);
       expect(events).toEqual(["close", "download"]);
     } finally {
       vi.useRealTimers();
     }
   });
 
-  it("keeps file settings in a group that expands in place", () => {
-    vi.useFakeTimers();
-    try {
-      const onSegmentationSettings = vi.fn();
-      const close = vi.fn();
-      renderMenu({
-        close,
-        fileActions: {
-          onSegmentationSettings,
-          onMessageFormatSettings: vi.fn(),
-          onImportSettings: vi.fn(),
-        },
-      });
+  it("keeps file settings in a submenu, with those it has handlers for", async () => {
+    const onSegmentationSettings = vi.fn();
+    const close = vi.fn();
+    renderMenu({
+      close,
+      fileActions: { onSegmentationSettings, onImportSettings: vi.fn() },
+    });
+    expect(screen.queryByRole("menuitem", { name: "Segmentation" })).toBeNull();
 
-      const settings = screen.getByRole("menuitem", { name: "File settings" });
-      expect(settings).toHaveAttribute("aria-expanded", "false");
-      expect(screen.queryByRole("menuitem", { name: "Segmentation" })).toBeNull();
+    await userEvent.click(screen.getByRole("menuitem", { name: "File settings" }));
+    expect(close).not.toHaveBeenCalled();
+    expect(await screen.findByRole("menuitem", { name: "Import filters" })).toBeInTheDocument();
+    expect(screen.queryByRole("menuitem", { name: "Placeholder format" })).toBeNull();
 
-      fireEvent.click(settings);
-      expect(close).not.toHaveBeenCalled();
-      expect(screen.getByRole("menuitem", { name: "File settings" })).toHaveAttribute(
-        "aria-expanded",
-        "true",
-      );
-      expect(screen.getByRole("menuitem", { name: "Placeholder format" })).toBeInTheDocument();
-      expect(screen.getByRole("menuitem", { name: "Import filters" })).toBeInTheDocument();
-
-      fireEvent.click(screen.getByRole("menuitem", { name: "Segmentation" }));
-      vi.runAllTimers();
-      expect(close).toHaveBeenCalledWith({ restoreFocus: true });
-      expect(onSegmentationSettings).toHaveBeenCalledWith(pricingFile);
-    } finally {
-      vi.useRealTimers();
-    }
+    await userEvent.click(screen.getByRole("menuitem", { name: "Segmentation" }));
+    await waitFor(() => expect(onSegmentationSettings).toHaveBeenCalledWith(pricingFile));
+    expect(close).toHaveBeenCalledWith({ restoreFocus: true });
   });
 
   it("asks to delete the file after the menu closes", () => {
@@ -222,7 +202,7 @@ describe("ProjectFileTreeContextMenu", () => {
 
       screen.getByRole("menuitem", { name: "Delete file" }).click();
       expect(events).toEqual(["close"]);
-      vi.runAllTimers();
+      vi.advanceTimersByTime(1);
       expect(events).toEqual(["close", "delete"]);
       expect(onDeleteFile).toHaveBeenCalledWith(pricingFile);
     } finally {
@@ -243,7 +223,7 @@ describe("ProjectFileTreeContextMenu", () => {
           .map((item) => item.textContent),
       ).toEqual(["Rename or move", "Delete file"]);
       screen.getByRole("menuitem", { name: "Rename or move" }).click();
-      vi.runAllTimers();
+      vi.advanceTimersByTime(1);
       expect(onMoveFile).toHaveBeenCalledWith(pricingFile);
     } finally {
       vi.useRealTimers();
@@ -257,10 +237,9 @@ describe("ProjectFileTreeContextMenu", () => {
       capabilities: { canMoveFile: false, moveDisabledTitle: "Move it in the repository" },
     });
 
-    const moveItem = screen.getByRole("menuitem", { name: "Rename or move" });
+    const moveItem = screen.getByRole("menuitem", { name: /^Rename or move/ });
     expect(moveItem).toHaveAttribute("aria-disabled", "true");
-    await userEvent.hover(moveItem);
-    expect(await screen.findByRole("tooltip")).toHaveTextContent("Move it in the repository");
+    expect(moveItem).toHaveTextContent("Move it in the repository");
   });
 
   it("explains why a repository-synced file cannot be deleted here", async () => {
@@ -269,8 +248,9 @@ describe("ProjectFileTreeContextMenu", () => {
       capabilities: { canDeleteFile: false, deleteDisabledTitle: "Remove it in the repository" },
     });
 
-    await userEvent.hover(screen.getByRole("menuitem", { name: "Delete file" }));
-    expect(await screen.findByRole("tooltip")).toHaveTextContent("Remove it in the repository");
+    expect(screen.getByRole("menuitem", { name: /^Delete file/ })).toHaveTextContent(
+      "Remove it in the repository",
+    );
   });
 
   it("does nothing when a delete that is not allowed is pressed", () => {
@@ -284,10 +264,10 @@ describe("ProjectFileTreeContextMenu", () => {
         capabilities: { canDeleteFile: false, deleteDisabledTitle: "Remove it in the repository" },
       });
 
-      const deleteItem = screen.getByRole("menuitem", { name: "Delete file" });
+      const deleteItem = screen.getByRole("menuitem", { name: /^Delete file/ });
       expect(deleteItem).toHaveAttribute("aria-disabled", "true");
       deleteItem.click();
-      vi.runAllTimers();
+      vi.advanceTimersByTime(1);
       expect(close).not.toHaveBeenCalled();
       expect(onDeleteFile).not.toHaveBeenCalled();
     } finally {
@@ -304,28 +284,6 @@ describe("ProjectFileTreeContextMenu", () => {
 
     expect(screen.queryByRole("menuitem", { name: "Delete file" })).toBeNull();
     expect(screen.getAllByRole("menuitem")).toHaveLength(1);
-  });
-
-  it("moves focus through enabled rows with the arrow keys", () => {
-    renderMenu({
-      fileActions: {
-        onTranslateFile: vi.fn(),
-        onImportFile: vi.fn(),
-        onDownloadFile: vi.fn(),
-        onDeleteFile: vi.fn(),
-      },
-      capabilities: { canTranslateWithAgent: false },
-    });
-    const menu = screen.getByRole("menu");
-
-    fireEvent.keyDown(menu, { key: "ArrowDown" });
-    expect(screen.getByRole("menuitem", { name: /Open Editor/ })).toHaveFocus();
-    fireEvent.keyDown(menu, { key: "ArrowDown" });
-    expect(screen.getByRole("menuitem", { name: "Import translations" })).toHaveFocus();
-    fireEvent.keyDown(menu, { key: "End" });
-    expect(screen.getByRole("menuitem", { name: "Delete file" })).toHaveFocus();
-    fireEvent.keyDown(menu, { key: "ArrowDown" });
-    expect(screen.getByRole("menuitem", { name: /Open Editor/ })).toHaveFocus();
   });
 
   it("offers use translation as source only when the file allows it", () => {
@@ -352,7 +310,7 @@ describe("ProjectFileTreeContextMenu", () => {
         capabilities: { canUseTranslationAsSource: true },
       });
       screen.getByRole("menuitem", { name: "Use translation as source…" }).click();
-      vi.runAllTimers();
+      vi.advanceTimersByTime(1);
       expect(onUseTranslationAsSource).toHaveBeenCalledWith(file);
     } finally {
       vi.useRealTimers();
@@ -365,27 +323,6 @@ describe("actions that use AI", () => {
     renderMenu({ fileActions: { onTranslateFile: vi.fn(), renderAiAction: () => null } });
 
     expect(screen.queryByRole("menuitem", { name: "Translate with agent" })).toBeNull();
-    expect(screen.getByRole("menuitem", { name: /Open Editor/ })).toBeInTheDocument();
-  });
-});
-
-describe("resolveMenuStyle", () => {
-  const viewport = { width: 1200, height: 800 };
-  const contextAt = (top: number, bottom: number) =>
-    ({ anchorRect: { top, bottom, left: 900, right: 920 } }) as unknown as ContextMenuOpenContext;
-
-  it("opens below the trigger, right-aligned to it, when there is room", () => {
-    expect(resolveMenuStyle(contextAt(100, 120), 300, viewport)).toMatchObject({
-      top: 124,
-      left: 680,
-    });
-  });
-
-  it("flips above the trigger when the menu would run off the bottom", () => {
-    expect(resolveMenuStyle(contextAt(600, 620), 300, viewport)).toMatchObject({ top: 296 });
-  });
-
-  it("stays below when there is no room above either", () => {
-    expect(resolveMenuStyle(contextAt(200, 220), 700, viewport)).toMatchObject({ top: 224 });
+    expect(screen.getByRole("menuitem", { name: /Open editor/ })).toBeInTheDocument();
   });
 });

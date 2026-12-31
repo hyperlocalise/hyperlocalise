@@ -11,7 +11,7 @@
  * Version 2.0 or later.
  */
 import { FileKindIcon } from "@/components/ui/file-kind-icon";
-import { useState, type ReactNode } from "react";
+import { useState, type ReactElement, type ReactNode } from "react";
 import { FlagIcon, LayoutIcon, TranslateIcon, UserIcon, XIcon } from "@phosphor-icons/react";
 import { FormattedMessage, useIntl, type IntlShape, type MessageDescriptor } from "react-intl";
 
@@ -47,7 +47,9 @@ import {
   issueStatusValues,
   issueTypeLabel,
   issueTypeValues,
+  isForAllLanguages,
 } from "@/packages/queries/tracking-queries/issue-labels";
+import { issueLabelMessages } from "@/packages/queries/tracking-queries/issue-labels.messages";
 import { IssueExternalLinkRow } from "./linking/issue-external-link-row";
 import { buildIssueLocaleOptions } from "@/packages/queries/tracking-queries/issue-locale-picker";
 import { IssuePanelLink } from "./issue-panel-link";
@@ -57,7 +59,7 @@ import { IssueSourcePathPicker, type IssueSourceFiles } from "./linking/issue-so
 import { IssueStatusIcon } from "@/packages/queries/tracking-queries/issue-status-icon";
 import { issueStatusPanelMessages as messages } from "./issue-status-panel.messages";
 import { IssueTypeDot } from "@/packages/queries/tracking-queries/issue-type-picker";
-import type { AssignableIssueMember } from "@/packages/queries/tracking-queries/issue-assignee-picker";
+import type { AssignableIssueMember } from "@/packages/queries/tracking-queries/issue-assignee-options";
 import type { IssueCommentAgentReply } from "./issue-feed";
 import type { IssueCurrentAgentReply } from "./issue-feed";
 
@@ -186,6 +188,7 @@ export function IssueStatusPanel({
   files,
   trackerRows,
   contentEditorHref,
+  contentEditorLink,
   relationshipRows,
   statusSince = null,
   markAt,
@@ -210,6 +213,8 @@ export function IssueStatusPanel({
   trackerRows?: ReactNode;
   /** Where the string opens in the Content Editor, once the query has a file and a locale. */
   contentEditorHref: string | null;
+  /** The app's own link to `contentEditorHref`, so that the editor opens without a reload. */
+  contentEditorLink?: ReactElement;
   /** The queries it is linked to: `IssueRelationshipRows`. */
   relationshipRows?: ReactNode;
   /** When it got its status. Null while that is not known. */
@@ -270,7 +275,12 @@ export function IssueStatusPanel({
   );
 
   const agentWorking = agentReply?.status === "queued" || agentReply?.status === "running";
-  const localeLabel = issue.targetLocale ? formatLocaleOptionLabel(intl, issue.targetLocale) : null;
+  const noLocaleLabel = isForAllLanguages(issue)
+    ? intl.formatMessage(issueLabelMessages.allLanguages)
+    : null;
+  const localeLabel = issue.targetLocale
+    ? formatLocaleOptionLabel(intl, issue.targetLocale)
+    : noLocaleLabel;
   const localeIcon = issue.targetLocale ? (
     <LanguageFlag locale={issue.targetLocale} />
   ) : (
@@ -285,7 +295,7 @@ export function IssueStatusPanel({
   // phone it is the button at the bottom.
   const editorLink =
     contentEditorHref && !isPhone ? (
-      <IssuePanelLink href={contentEditorHref} newTab>
+      <IssuePanelLink href={contentEditorHref} newTab={false} render={contentEditorLink}>
         <FormattedMessage {...messages.openInEditor} />
       </IssuePanelLink>
     ) : null;
@@ -382,6 +392,7 @@ export function IssueStatusPanel({
                   value={issue.assigneeUserId ?? (issue.assignee ? "" : null)}
                   currentLabel={issue.assignee}
                   members={members}
+                  locales={issue.targetLocale ? [issue.targetLocale] : undefined}
                   isLoading={membersLoading}
                   shortcut={SHORTCUTS.assignee}
                   hint={<ShortcutLine label={changeAssignee} keys={SHORTCUTS.assignee} />}
@@ -459,7 +470,10 @@ export function IssueStatusPanel({
                       options: [
                         {
                           value: "__no_locale__",
-                          label: intl.formatMessage(messages.noLocale),
+                          label:
+                            issue.key || issue.translationKeyId
+                              ? intl.formatMessage(issueLabelMessages.allLanguages)
+                              : intl.formatMessage(messages.noLocale),
                           checked: !issue.targetLocale,
                           onSelect: () => {
                             if (issue.targetLocale) onChange({ targetLocale: null });

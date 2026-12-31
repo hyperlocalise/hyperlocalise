@@ -16,8 +16,8 @@ import { defineMessages } from "react-intl";
 
 export const contentEditorFormatChecksMessages = defineMessages({
   emptyChecks: {
-    defaultMessage: "No format or QA checks for this segment yet.",
-    id: "UAby6HY7Nw",
+    defaultMessage: "No format or QA checks for this string yet.",
+    id: "ACIaI2u/hn",
     description: "Empty state when a CAT segment has no format or QA checks",
   },
   statusPass: {

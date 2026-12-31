@@ -26,8 +26,8 @@ export const issueRelationshipPickerMessages = defineMessages({
     description: "Accessible name of the select that chooses how two issues relate",
   },
   searchPlaceholder: {
-    defaultMessage: "Search issues…",
-    id: "7Hd4+o+eaU",
+    defaultMessage: "Search queries…",
+    id: "T0+xjAKEsD",
     description: "Placeholder for the issue search input in the relationship picker",
   },
   loading: {
@@ -36,8 +36,8 @@ export const issueRelationshipPickerMessages = defineMessages({
     description: "Shown while the relationship target search is in flight",
   },
   empty: {
-    defaultMessage: "No issues found",
-    id: "7GXNJdLyH7",
+    defaultMessage: "No queries found",
+    id: "CiHZp9nvqQ",
     description: "Shown when the relationship target search returns no results",
   },
 });

@@ -61,6 +61,11 @@ export const qaCheckMessages = defineMessages({
     description: "QA review: whitespace_mismatch, leading, trailing or non-breaking spaces differ",
     id: "qKD0A/Rm9x",
   },
+  tag_spaces: {
+    defaultMessage: "Spaces around tags",
+    description: "QA review: tag_spaces, a space beside a tag inside the text is missing or extra",
+    id: "G6a+X0f7E8",
+  },
   custom_check: {
     defaultMessage: "Custom checks",
     description: "QA review: custom_check, a rule the project wrote itself",
@@ -86,6 +91,12 @@ export const qaCheckMessages = defineMessages({
     description: "QA review: character case mismatch",
     id: "0RJcnzvDSO",
   },
+  stray_text: {
+    defaultMessage: "Stray text",
+    id: "yPagVlx15p",
+    description:
+      "QA review: text in a translation that does not belong there, such as letters from another writing system",
+  },
   unreachable_plural_case: {
     defaultMessage: "Unreachable plural case",
     description: "QA review: unreachable_plural_case",
@@ -100,6 +111,17 @@ export const qaCheckMessages = defineMessages({
     defaultMessage: "Estimated quality",
     description: "QA review: per-segment AI quality estimate check",
     id: "2bbc7EgHVF",
+  },
+  grammar: {
+    defaultMessage: "Grammar",
+    description: "QA review: AI check for grammar mistakes in a translation",
+    id: "YIQA/M8s0K",
+  },
+  unedited_match: {
+    defaultMessage: "Unedited TM match",
+    id: "/MKqZZbUJR",
+    description:
+      "QA review: check for a translation used from a similar translation memory entry without a change",
   },
   reviewer_annotation: {
     defaultMessage: "Marked by a reviewer",

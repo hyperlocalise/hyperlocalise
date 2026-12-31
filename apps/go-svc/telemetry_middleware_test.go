@@ -1,6 +1,7 @@
 package main
 
 import (
+	"context"
 	"fmt"
 	"net/http"
 	"net/http/httptest"
@@ -65,6 +66,20 @@ func tracedTestMux(routes map[string]http.HandlerFunc) http.Handler {
 		w.WriteHeader(http.StatusOK)
 	})
 	return tracingMiddleware(mux)
+}
+
+func TestTracingMiddlewareClientGoneIsNotAnError(t *testing.T) {
+	rec := withTestSpanRecorder(t)
+	ctx, cancel := context.WithCancel(t.Context())
+	handler := tracingMiddleware(requestLogMiddleware(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
+		cancel()
+		w.WriteHeader(http.StatusInternalServerError)
+	})))
+	handler.ServeHTTP(httptest.NewRecorder(), httptest.NewRequestWithContext(ctx, http.MethodGet, "/v1/jobs", nil))
+
+	spans := rec.Ended()
+	require.Len(t, spans, 1)
+	require.Equal(t, codes.Unset, spans[0].Status().Code)
 }
 
 func TestTracingMiddlewarePropagatesIncomingTraceContext(t *testing.T) {

@@ -8,8 +8,8 @@ import (
 	"sync/atomic"
 	"testing"
 
-	"github.com/hyperlocalise/hyperlocalise/apps/go-svc/internal/tmsauth"
 	"github.com/hyperlocalise/hyperlocalise/internal/testenv"
+	"github.com/hyperlocalise/hyperlocalise/internal/tmsauth"
 	"github.com/stretchr/testify/require"
 )
 
@@ -87,8 +87,8 @@ func liveCrowdinGlossaryTestAPI(t *testing.T, role string) (*glossaryAPI, *teste
 	server := liveCrowdinGlossaryServer(t, listCalls)
 	api, scope := glossaryTestAPI(t, role)
 	api.tms = &tmsImports{
-		tokens: stubTMSMinter{token: &tmsauth.AccessToken{BaseURL: server.URL, HeaderName: "Authorization", HeaderValue: "Bearer token"}},
-		http:   server.Client(),
+		Tokens: stubTMSMinter{token: &tmsauth.AccessToken{BaseURL: server.URL, HeaderName: "Authorization", HeaderValue: "Bearer token"}},
+		HTTP:   server.Client(),
 	}
 	mustOrgTMSCredential(t, scope)
 	return api, scope, listCalls

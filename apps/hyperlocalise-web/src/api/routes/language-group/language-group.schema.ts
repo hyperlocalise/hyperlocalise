@@ -14,7 +14,6 @@ import { z } from "zod";
 
 import { canonicalizeLocale } from "@/lib/i18n/locales";
 
-export const MAX_LANGUAGE_GROUPS = 100;
 export const MAX_LANGUAGE_GROUP_LOCALES = 200;
 
 const groupNameSchema = z.string().trim().min(1).max(80);

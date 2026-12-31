@@ -14,6 +14,12 @@
 import { defineMessages } from "react-intl";
 
 export const aiEnginePageMessages = defineMessages({
+  viewOnly: {
+    defaultMessage: "Ask an admin or localization manager to change the models or API keys.",
+    id: "osY+O//MNj",
+    description:
+      "Follows 'View only.' above the AI Engine settings, for people who can't change them",
+  },
   evals: {
     defaultMessage: "Evals",
     id: "rUWc+so89e",

@@ -10,7 +10,6 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
-import Link from "next/link";
 import { notFound } from "next/navigation";
 import { and, eq } from "drizzle-orm";
 
@@ -24,6 +23,9 @@ import { generateAuthenticatedPageMetadata } from "@/lib/seo/authenticated-page-
 import { requireAppAuthContext } from "@/lib/workos/app-auth";
 
 import { WorkspaceRepositoryAutomationSettingsPanel } from "../../../../_components/workspace-repository-automation-settings-panel";
+
+// The repository is read here, so the browser must not show an earlier copy.
+export const unstable_dynamicStaleTime = 0;
 
 export async function generateMetadata({ params }: { params: Promise<{ lang: string }> }) {
   return generateAuthenticatedPageMetadata(params, "githubAutomation");
@@ -72,8 +74,6 @@ async function GithubRepositoryAutomationPageLoader({
     notFound();
   }
 
-  const integrationsHref = `/org/${organizationSlug}/integrations`;
-
   return (
     <Box
       tagName="main"
@@ -88,14 +88,6 @@ async function GithubRepositoryAutomationPageLoader({
     >
       <PageHeader
         titleVisibility="visible"
-        back={{
-          label: intl.formatMessage({
-            defaultMessage: "Back to integrations",
-            id: "MKqk5CAbrB",
-            description: "Link back to the integrations page from repository automation",
-          }),
-          link: <Link href={integrationsHref} />,
-        }}
         title={intl.formatMessage({
           defaultMessage: "Repository automation",
           id: "wqDhnuIkS0",

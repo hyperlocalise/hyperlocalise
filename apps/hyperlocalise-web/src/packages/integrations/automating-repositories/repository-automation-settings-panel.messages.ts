@@ -56,8 +56,8 @@ export const repositoryAutomationSettingsPanelMessages = defineMessages({
     description: "Trigger mode option when automation runs on a schedule",
   },
   enableRepositoryHint: {
-    defaultMessage: "Enable this repository to configure translation automation.",
-    id: "JUWqOD5PWj",
+    defaultMessage: "Turn on this repository to configure translation automation.",
+    id: "d4xCNC0DPM",
     description:
       "Hint shown when repository automation cannot be configured because repo is disabled",
   },
@@ -99,8 +99,8 @@ export const repositoryAutomationSettingsPanelMessages = defineMessages({
     description: "Label for the push source workflow toggle",
   },
   pushSourceDescription: {
-    defaultMessage: "Import source strings from GitHub into your TMS project.",
-    id: "xkkgs3AOHS",
+    defaultMessage: "Import source strings from GitHub into your Hyperlocalise project.",
+    id: "9jAoFf+NA5",
     description: "Description for the push source workflow toggle",
   },
   hyperlocaliseProjectLabel: {
@@ -127,6 +127,17 @@ export const repositoryAutomationSettingsPanelMessages = defineMessages({
     defaultMessage: "Translations are read from this project before opening the pull request.",
     id: "n+jmfgFlG0",
     description: "Description for the pull translations project select field",
+  },
+  commitMessageLabel: {
+    defaultMessage: "Commit message",
+    id: "WqbEvj8vp/",
+    description: "Label of the field for the message of the commit with translations",
+  },
+  commitMessageDescription: {
+    defaultMessage:
+      "Also the title of new pull requests. One that is already open keeps its title.",
+    id: "HTVz3lg6Bo",
+    description: "Description of the commit message field of a repository's automation",
   },
   validationLabel: {
     defaultMessage: "Localization check",
@@ -241,8 +252,8 @@ export const repositoryAutomationSettingsPanelMessages = defineMessages({
     description: "Section description for GitHub status check settings",
   },
   statusCheckEnabledLabel: {
-    defaultMessage: "Enable check run",
-    id: "NPcxGbshkv",
+    defaultMessage: "Turn on check run",
+    id: "4lA+ClhSp7",
     description: "Label for enabling GitHub status checks",
   },
   statusCheckEnabledDescription: {

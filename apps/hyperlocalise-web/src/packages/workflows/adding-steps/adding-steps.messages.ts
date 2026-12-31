@@ -15,6 +15,17 @@
 import { defineMessages } from "react-intl";
 
 export const addingStepsMessages = defineMessages({
+  needsCrowdin: {
+    defaultMessage: "Needs a Crowdin connection",
+    id: "37OJh/FsJM",
+    description: "Note under a Crowdin step in the step list, while Crowdin is not connected",
+  },
+  needsTms: {
+    defaultMessage: "Needs a TMS connection",
+    id: "f4KCiQxLOR",
+    description:
+      "Note under a step that works in a translation management system, while none is connected",
+  },
   comingSoon: {
     defaultMessage: "Coming soon",
     id: "Pbjej2iS6R",
@@ -91,8 +102,8 @@ export const addingStepsMessages = defineMessages({
     description: "Catalog title for the content sync action node",
   },
   nodeContentSyncHint: {
-    defaultMessage: "Pull source files into a project and push ready translations back.",
-    id: "CBccpuuEIS",
+    defaultMessage: "Import source files into a project and push ready translations back.",
+    id: "5lxjVSyCbo",
     description: "Catalog description for the content sync action node",
   },
   nodeCreatePullRequest: {
@@ -126,25 +137,25 @@ export const addingStepsMessages = defineMessages({
     description: "Catalog description for the create translation job node",
   },
   nodeCreateTask: {
-    defaultMessage: "Assign task",
-    id: "xfQ3fcFvbJ",
+    defaultMessage: "Assign job",
+    id: "KdYuEg+wu8",
     description: "Catalog title for the node that assigns translation work to a person",
   },
   nodeCreateTaskHint: {
-    defaultMessage: "Give a person a translate, post-edit, or proofread task.",
-    id: "mFMIBafAUJ",
-    description: "Catalog description for the assign task node",
+    defaultMessage: "Give a person a translate, post-edit, or proofread job.",
+    id: "gzlTdjenPN",
+    description: "Catalog description for the assign job node",
   },
   nodeApplyJobTemplate: {
     defaultMessage: "Apply job template",
-    id: "Au0aHBBfR/",
+    id: "BOsyCZVBSB",
     description:
-      "Catalog title for the node that applies a saved job template: a chain of post-edit and proofread tasks",
+      "Catalog title for the node that applies a saved job template: a chain of post-edit and proofread jobs",
   },
   nodeApplyJobTemplateHint: {
     defaultMessage:
-      "Make a saved chain of post-edit and proofread tasks for each file and language.",
-    id: "dhnrYKmoPZ",
+      "Make a saved chain of post-edit and proofread jobs for each file and language.",
+    id: "dFHAEXl7VZ",
     description: "Catalog description for the apply job template node",
   },
   nodeCheckProgress: {
@@ -207,8 +218,8 @@ export const addingStepsMessages = defineMessages({
   },
   nodeListReviewWorkHint: {
     defaultMessage:
-      "Find each file and language with translations waiting for review that nobody has a task for.",
-    id: "zdITXRNL2Q",
+      "Find each file and language with translations that need review and that nobody has a job for.",
+    id: "igAIaYIQ6N",
     description: "Catalog description for the step that lists files and languages with review work",
   },
   nodeFileRead: {
@@ -252,13 +263,13 @@ export const addingStepsMessages = defineMessages({
     description: "Catalog description for the update job node",
   },
   nodePickAssignee: {
-    defaultMessage: "Pick assignee",
-    id: "5V5XZ84WTf",
+    defaultMessage: "Choose assignee",
+    id: "TGNEhEhPTo",
     description: "Catalog title for the step that chooses who does a piece of work",
   },
   nodePickAssigneeHint: {
-    defaultMessage: "Choose who does the work by locale, job type, size or due date.",
-    id: "XcM+L9PS+A",
+    defaultMessage: "Choose who does the work by language, job type, size or due date.",
+    id: "PSjX9kAzAr",
     description: "Catalog description for the pick assignee step",
   },
   nodeCrowdinPreTranslate: {
@@ -542,8 +553,8 @@ export const addingStepsMessages = defineMessages({
   },
   nodeTranslationAsSourceHint: {
     defaultMessage:
-      "Send a finished task's approved translation to another project as its source file.",
-    id: "1bycYfb4oW",
+      "Send a finished job's approved translation to another project as its source file.",
+    id: "FE0g2mJA17",
     description: "Catalog description for the use translation as source step",
   },
   nodeWebhookTrigger: {

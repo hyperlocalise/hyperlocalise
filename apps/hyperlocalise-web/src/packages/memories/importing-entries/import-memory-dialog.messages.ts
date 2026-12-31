@@ -41,11 +41,6 @@ export const importMemoryDialogMessages = defineMessages({
     id: "aH1cvHrqut",
     description: "Accepted translation memory import formats",
   },
-  preparingImport: {
-    defaultMessage: "Uploading the file and starting the import...",
-    id: "3/ebdpqqmW",
-    description: "Status while a translation memory import file uploads and queues processing",
-  },
   importFailed: {
     defaultMessage: "Couldn't import entries",
     id: "d92RWjt0M1",

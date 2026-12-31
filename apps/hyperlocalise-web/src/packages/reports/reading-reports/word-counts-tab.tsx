@@ -15,6 +15,8 @@
 import { NoValue } from "@/components/ui/no-value";
 import { useIntl } from "react-intl";
 
+import { weekDayName } from "@/lib/primitives/week-start/week-start";
+
 import { resolvePeriod } from "@/packages/reports/measuring-work/report-period";
 import {
   BAND_TIER_OF,
@@ -68,6 +70,7 @@ import {
 } from "@/packages/reports/filtering-reports/reports-url-state";
 import { reportsFiltersMessages } from "@/packages/reports/filtering-reports/reports-filters.messages";
 import { SegmentedSwitch } from "@/packages/reports/showing-figures/segmented-switch";
+import { formatFullDay } from "@/lib/time-zone/format-timestamp";
 import { wordCountsTabMessages as messages } from "./word-counts-tab.messages";
 
 const TIER_MESSAGES = {
@@ -171,6 +174,7 @@ function chartDetail(intl: Intl, data: WordSeriesReport) {
       : null,
     intl.formatMessage(
       { day: messages.chartDays, week: messages.chartWeeks, month: messages.chartMonths }[data.per],
+      { weekday: weekDayName(intl, data.period.weekStart ?? "monday") },
     ),
     partial ? intl.formatMessage(messages.chartPartial) : null,
   ]);
@@ -387,12 +391,7 @@ export function WordCountsTab({
           const unitName = unitLabel(intl, data.unit);
           const weekOf = (week: string) =>
             intl.formatMessage(messages.weekOf, {
-              date: intl.formatDate(`${week}T00:00:00Z`, {
-                day: "numeric",
-                month: "short",
-                year: "numeric",
-                timeZone: "UTC",
-              }),
+              date: formatFullDay(week, intl),
             });
           return (
             <>

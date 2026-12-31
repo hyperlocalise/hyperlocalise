@@ -1,5 +1,3 @@
-"use client";
-
 /*
  * Copyright (c) 2026 Hyperlocalise Pty Ltd
  *
@@ -12,116 +10,108 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
-import { FormattedMessage, type IntlShape } from "react-intl";
+import { CheckIcon } from "@phosphor-icons/react/ssr";
+import { FormattedMessage } from "react-intl";
 
-import { List } from "@/components/ui/list";
-import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { Box } from "@/components/ui/layout/box";
-import { Row } from "@/components/ui/layout/row";
-import { Text } from "@/components/ui/typography";
+import { Comment, CommentList, CommentThread } from "@/components/ui/comment";
+import { Rows } from "@/components/ui/layout/rows";
 import { Skeleton } from "@/components/ui/skeleton";
-
-import { ContentEditorCommentAvatar } from "@/packages/content-editor/working-together/person-avatar";
+import { StatusBadge } from "@/components/ui/status-badge";
+import { Text } from "@/components/ui/typography";
 import { isOpenIssueStatus } from "@/packages/content-editor/filtering-strings/queue-filter";
-import { commentsMessages } from "../comments.messages";
 import type { ContentEditorSegmentComment } from "@/packages/strings/describing-strings/string-types";
 
-import { formatCommentTimestamp } from "./format-comment-time";
+import { commentsMessages } from "../comments.messages";
+import { commentAuthor } from "./comment-author";
 
 /** A comment without replies, or an issue that can be resolved. */
 export function ContentEditorEditorCommentItem({
   comment,
-  intl,
   isResolvingComment,
   isPostingComment,
   resolvingCommentId,
   onResolveComment,
 }: {
   comment: ContentEditorSegmentComment;
-  intl: IntlShape;
   isResolvingComment: boolean;
   isPostingComment: boolean;
   resolvingCommentId: string | null;
   onResolveComment?: (commentId: string) => void | Promise<void>;
 }) {
+  const isIssue = comment.type === "issue";
+  const isOpenIssue = isIssue && isOpenIssueStatus(comment.status);
   return (
-    <Box
-      tagName="li"
-      borderRadius="medium"
-      border="standard"
-      background="canvas"
-      padding="1.5u"
-      display="flex"
-      flexDirection="column"
-      spacing="0.5u"
-    >
-      <Row spacing="1u">
-        <ContentEditorCommentAvatar author={comment.author} authorUserId={comment.authorUserId} />
-        <Box minWidth="0" flexSize="grow" display="flex" flexDirection="column" spacing="0.5u">
-          <Row
-            spacing="1u"
-            alignY="center"
-            wrap="wrap"
-            constrainChildren={false}
-            textSize="xsmall"
-            textTone="subtlest"
-          >
-            {comment.type === "issue" ? (
-              <Badge intent="destructive" appearance="muted">
-                <FormattedMessage {...commentsMessages.commentIssueLabel} />
-              </Badge>
-            ) : null}
-            {comment.author ? (
-              <Text
-                tagName="span"
-                weight="medium"
-                tone="content"
-                size="inherit"
-                breakBehavior="anywhere"
-              >
-                {comment.author}
-              </Text>
-            ) : null}
-            {comment.createdAt ? (
-              <Text tagName="span" size="inherit">
-                {formatCommentTimestamp(intl, comment.createdAt)}
-              </Text>
-            ) : null}
-            {comment.status ? <span className="capitalize">{comment.status}</span> : null}
-          </Row>
-          <Text breakBehavior="anywhere" size="small" lineHeight="relaxed" tone="content">
-            {comment.text}
-          </Text>
-        </Box>
-      </Row>
-      {comment.type === "issue" && isOpenIssueStatus(comment.status) && onResolveComment ? (
-        <Box display="flex" alignX="end" paddingTop="0.5u">
-          <Button
-            variant="ghost"
-            size="sm"
-            onClick={() => void onResolveComment(comment.id)}
-            pending={isResolvingComment && resolvingCommentId === comment.id}
-            pendingLabel={<FormattedMessage {...commentsMessages.resolvingIssue} />}
-            disabled={
-              isResolvingComment ||
-              isPostingComment ||
-              (resolvingCommentId !== null && resolvingCommentId !== comment.id)
-            }
-          >
-            <FormattedMessage {...commentsMessages.resolveIssue} />
-          </Button>
-        </Box>
-      ) : null}
-    </Box>
+    <CommentThread>
+      <Comment
+        author={commentAuthor(comment)}
+        at={comment.createdAt}
+        mark={
+          isIssue ? (
+            <StatusBadge status={isOpenIssue ? "waiting" : "done"}>
+              <FormattedMessage
+                {...(isOpenIssue
+                  ? commentsMessages.commentIssueLabel
+                  : commentsMessages.resolvedIssueLabel)}
+              />
+            </StatusBadge>
+          ) : null
+        }
+        actions={
+          isOpenIssue && onResolveComment ? (
+            <Button
+              variant="quiet"
+              size="compact"
+              onClick={() => void onResolveComment(comment.id)}
+              pending={isResolvingComment && resolvingCommentId === comment.id}
+              pendingLabel={<FormattedMessage {...commentsMessages.resolvingIssue} />}
+              disabled={
+                isResolvingComment ||
+                isPostingComment ||
+                (resolvingCommentId !== null && resolvingCommentId !== comment.id)
+              }
+            >
+              <CheckIcon />
+              <FormattedMessage {...commentsMessages.resolveIssue} />
+            </Button>
+          ) : null
+        }
+      >
+        {/* A TMS sends plain text, where a # or * is only that. */}
+        <Text
+          breakBehavior="anywhere"
+          size="small"
+          lineHeight="loose"
+          tone="content"
+          preserveWhitespace
+        >
+          {comment.text}
+        </Text>
+      </Comment>
+    </CommentThread>
   );
 }
 
-/** The comments of a string one after another, for projects without threads. */
+function CommentsSkeleton() {
+  return (
+    <CommentList busy>
+      {Array.from({ length: 2 }, (_, index) => (
+        <li key={index} className="grid grid-cols-[1.5rem_minmax(0,1fr)] gap-x-2.5">
+          <Skeleton shape="round" height={6} width={6} />
+          <Rows spacing="1u">
+            <Skeleton shape="round" height={4} width={24} />
+            <Skeleton shape="round" height={4} width="full" />
+          </Rows>
+        </li>
+      ))}
+    </CommentList>
+  );
+}
+
+/** The comments of a connected TMS, which has no threads, and what shows before there are any. */
 export function ContentEditorEditorCommentsList({
   comments,
   isLoading,
-  intl,
   isResolvingComment,
   isPostingComment,
   resolvingCommentId,
@@ -129,56 +119,35 @@ export function ContentEditorEditorCommentsList({
 }: {
   comments: ContentEditorSegmentComment[];
   isLoading: boolean;
-  intl: IntlShape;
   isResolvingComment: boolean;
   isPostingComment: boolean;
   resolvingCommentId: string | null;
   onResolveComment?: (commentId: string) => void | Promise<void>;
 }) {
   if (isLoading) {
-    return (
-      <ul className="animate-skeleton-reveal space-y-3" aria-busy="true">
-        {Array.from({ length: 2 }, (_, index) => (
-          <Box
-            tagName="li"
-            key={`comment-skeleton-${index}`}
-            borderRadius="medium"
-            border="standard"
-            padding="1.5u"
-            display="flex"
-            flexDirection="column"
-            spacing="1u"
-          >
-            <Skeleton shape="round" height={3} width={24} />
-            <Skeleton shape="round" height={4} width="full" />
-            <Skeleton shape="round" height={3} width={32} />
-          </Box>
-        ))}
-      </ul>
-    );
+    return <CommentsSkeleton />;
   }
 
   if (comments.length === 0) {
     return (
-      <Text size="small" tone="subtlest">
+      <Text size="small" tone="content">
         <FormattedMessage {...commentsMessages.noComments} />
       </Text>
     );
   }
 
   return (
-    <List spacing="1.5u">
+    <CommentList>
       {comments.map((comment) => (
         <ContentEditorEditorCommentItem
           key={comment.id}
           comment={comment}
-          intl={intl}
           isResolvingComment={isResolvingComment}
           isPostingComment={isPostingComment}
           resolvingCommentId={resolvingCommentId}
           onResolveComment={onResolveComment}
         />
       ))}
-    </List>
+    </CommentList>
   );
 }

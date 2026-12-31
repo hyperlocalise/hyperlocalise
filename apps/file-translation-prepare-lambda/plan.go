@@ -3,6 +3,7 @@ package main
 import (
 	"github.com/hyperlocalise/hyperlocalise/internal/filetranslation/projecttm"
 	"github.com/hyperlocalise/hyperlocalise/internal/filetranslation/promptctx"
+	"github.com/hyperlocalise/hyperlocalise/internal/i18n/answercheck"
 )
 
 const (
@@ -38,15 +39,13 @@ type segmentRow struct {
 	TMScore         *int
 	Approved        bool
 	Locked          bool
-	ProjectApproved bool
 	GlossaryRetried bool
 }
 
 // localeSegments is one locale's prepared strings and what preparePipelineLocaleStep counts.
 type localeSegments struct {
 	Rows []segmentRow
-	// ReusedCount are strings filled from the memory, the project or a copy that passed their
-	// check (prefilled or review).
+	// ReusedCount are strings filled from the memory that passed their check (prefilled or review).
 	ReusedCount  int
 	PendingCount int
 	// SettledCount are the strings the chunk Lambda counts as settled for progress: prefilled,
@@ -55,47 +54,61 @@ type localeSegments struct {
 	// HeldCount are the strings left for people: AI fill is off, or reused text broke a term of a
 	// strict glossary. SettledCount includes them.
 	HeldCount int
-	// SavedKeys are the reused strings the project already has this translation of. They were
-	// counted in Reports when they were saved, so they are not work for this job.
-	SavedKeys []string
 	// Feedback holds the capped retry lines for reused text that failed its check: the
 	// locale's chunk prompts carry them.
 	Feedback []string
+	// NotReused are the saved texts that are not a translation. They stay as they are where they
+	// are saved.
+	NotReused []rejectedText
 }
 
-// buildLocaleSegments checks each reused string like a model answer and gives every string its
-// starting state, as preparePipelineLocaleStep does after planning the pre-translation: a reused
-// text that breaks a custom placeholder or a glossary term goes to the model with feedback, one
-// that still breaks a glossary term in a strict project is held, and the rest are kept.
-func buildLocaleSegments(entries []projecttm.SourceEntry, prepared projecttm.LocaleResult, locale string, glossaryTerms []promptctx.GlossaryTerm, placeholderPatterns []string, strictTerminology bool) localeSegments {
-	sources := make(map[string]string, len(entries))
-	for _, entry := range entries {
-		sources[entry.Key] = entry.SourceText
-	}
+// rejectedText is a saved text this job does not use.
+type rejectedText struct {
+	Key    string
+	Reason answercheck.Reason
+}
+
+// buildLocaleSegments checks each string filled from the memory like a model answer and gives every
+// string that needs work its starting state: a memory text that breaks a custom placeholder or a
+// glossary term goes to the model with feedback, one that still breaks a glossary term in a strict
+// project is held, and the rest are kept. A memory text that is not a translation, such as one with
+// stray text in another script, is not used either.
+func buildLocaleSegments(prepared projecttm.LocaleResult, locale string, glossaryTerms []promptctx.GlossaryTerm, placeholderPatterns []string, strictTerminology, aiFill bool) localeSegments {
 	out := localeSegments{Rows: make([]segmentRow, 0, len(prepared.Strings))}
+	allowedTerms := promptctx.TargetTerms(glossaryTerms)
 	var feedback []string
-	held := func(key string) segmentRow {
-		text := sources[key]
+	held := func(prefill projecttm.Prefill) segmentRow {
 		out.SettledCount++
 		out.HeldCount++
-		return segmentRow{Key: key, Status: segmentHeld, Origin: projecttm.OriginSource, Text: &text}
+		return segmentRow{Key: prefill.Key, Status: segmentHeld, Origin: projecttm.OriginSource, Text: &prefill.SourceText}
 	}
 	for _, prefill := range prepared.Strings {
 		key := prefill.Key
 		switch {
 		case prefill.Held:
-			out.Rows = append(out.Rows, held(key))
+			out.Rows = append(out.Rows, held(prefill))
 			continue
 		case prefill.Pending():
 			out.PendingCount++
 			out.Rows = append(out.Rows, segmentRow{Key: key, Status: segmentPending})
 			continue
 		}
+		if problem := answercheck.Check(answercheck.Input{
+			Locale: locale, Source: prefill.SourceText, Text: prefill.Text, AllowedTerms: allowedTerms,
+		}); problem != nil {
+			out.NotReused = append(out.NotReused, rejectedText{Key: key, Reason: problem.Reason})
+			if !aiFill {
+				out.Rows = append(out.Rows, held(prefill))
+				continue
+			}
+			out.PendingCount++
+			out.Rows = append(out.Rows, segmentRow{Key: key, Status: segmentPending})
+			continue
+		}
 		checked := promptctx.CheckAnswer(promptctx.AnswerInput{
 			Locale:              locale,
-			SourceText:          sources[key],
+			SourceText:          prefill.SourceText,
 			TranslatedText:      prefill.Text,
-			ApprovedText:        prefill.ApprovedText,
 			GlossaryTerms:       glossaryTerms,
 			PlaceholderPatterns: placeholderPatterns,
 			StrictTerminology:   strictTerminology,
@@ -108,7 +121,7 @@ func buildLocaleSegments(entries []projecttm.SourceEntry, prepared projecttm.Loc
 			out.Rows = append(out.Rows, segmentRow{Key: key, Status: segmentPending, GlossaryRetried: checked.GlossaryFailed})
 			continue
 		case promptctx.OutcomeHold:
-			out.Rows = append(out.Rows, held(key))
+			out.Rows = append(out.Rows, held(prefill))
 			continue
 		}
 		review := checked.Outcome == promptctx.OutcomeReview
@@ -118,9 +131,6 @@ func buildLocaleSegments(entries []projecttm.SourceEntry, prepared projecttm.Loc
 		}
 		text := prefill.Text
 		out.ReusedCount++
-		if prefill.InProject {
-			out.SavedKeys = append(out.SavedKeys, key)
-		}
 		out.SettledCount++
 		out.Rows = append(out.Rows, segmentRow{
 			Key:             key,
@@ -130,7 +140,6 @@ func buildLocaleSegments(entries []projecttm.SourceEntry, prepared projecttm.Loc
 			TMScore:         prefill.TMScore,
 			Approved:        !review && prefill.Approved,
 			Locked:          !review && prefill.Locked,
-			ProjectApproved: prefill.ProjectApproved,
 			GlossaryRetried: checked.GlossaryFailed,
 		})
 	}

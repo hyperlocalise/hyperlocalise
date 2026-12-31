@@ -58,8 +58,8 @@ export const releaseReviewDialogMessages = defineMessages({
     description: "Number of files a release publishes",
   },
   blockedNoSelection: {
-    defaultMessage: "Select at least one file and one locale in settings before releasing.",
-    id: "o+f8emYVHu",
+    defaultMessage: "Select at least one file and one language in settings before releasing.",
+    id: "UAajKlyGj6",
     description: "Why a release cannot be published: no files or locales selected",
   },
   blockedNoChanges: {
@@ -75,14 +75,14 @@ export const releaseReviewDialogMessages = defineMessages({
   },
   blockedNoEnabledLocales: {
     defaultMessage:
-      "Every language in this release is turned off. Turn one on in the Delivery tab before releasing.",
-    id: "RONj4rFXqs",
+      "Every language in this release is turned off. Turn one on in the distribution's Languages before releasing.",
+    id: "cgp3HBqRHZ",
     description: "Why a release cannot be published: apps would get no language",
   },
   blockedMappingTarget: {
     defaultMessage:
-      "A language mapping points to a language this distribution no longer has. Change or remove it in the Delivery tab before releasing.",
-    id: "TFZAUNJL85",
+      "A language mapping points to a language this distribution no longer has. Change or remove it in Language mapping before releasing.",
+    id: "netei4QbU8",
     description: "Why a release cannot be published: a mapping rule has no target",
   },
   blockedTitle: {
@@ -97,8 +97,8 @@ export const releaseReviewDialogMessages = defineMessages({
   },
   emptiedDescription: {
     defaultMessage:
-      "These locales have strings live but nothing approved in this release, so they would ship empty files.",
-    id: "difunvh4QI",
+      "These languages have strings live but nothing approved in this release, so they would ship empty files.",
+    id: "Hx6UYeF4tT",
     description: "Explains what emptied locales mean",
   },
   emptiedAcknowledge: {
@@ -128,13 +128,13 @@ export const releaseReviewDialogMessages = defineMessages({
     description: "An experiment and the variant bound to this distribution",
   },
   localeFilterLabel: {
-    defaultMessage: "Locale",
-    id: "q8mHX4rz+Q",
+    defaultMessage: "Language",
+    id: "V7rAgoVqkt",
     description: "Label of the locale filter in the release review",
   },
   allLocales: {
-    defaultMessage: "All locales",
-    id: "Aflgg631Ow",
+    defaultMessage: "All languages",
+    id: "AcgfhGePgH",
     description: "Locale filter option that shows every locale",
   },
   sourceLocale: {
@@ -182,15 +182,10 @@ export const releaseReviewDialogMessages = defineMessages({
     id: "r23gxqRZv5",
     description: "Placeholder of the release review search field",
   },
-  noMatches: {
-    defaultMessage: "No changes match these filters.",
-    id: "/M8n76MvyG",
-    description: "Shown when the filters hide every change",
-  },
-  clearFilters: {
-    defaultMessage: "Clear filters",
-    id: "ob8jdWFSOD",
-    description: "Button that clears the release review filters",
+  noChanges: {
+    defaultMessage: "No changes.",
+    id: "cvwKe7U1Lm",
+    description: "Shown in place of the list of changes when a release has none",
   },
   truncated: {
     defaultMessage:
@@ -244,13 +239,13 @@ export const releaseReviewDialogMessages = defineMessages({
     description: "Why a live string is removed: its file is no longer selected",
   },
   reasonLocaleRemoved: {
-    defaultMessage: "Locale removed from distribution",
-    id: "22JSWXmNNl",
+    defaultMessage: "Language removed from distribution",
+    id: "yOFCRkLD6f",
     description: "Why a live string is removed: its locale is no longer selected",
   },
   reasonUntranslated: {
-    defaultMessage: "Not translated",
-    id: "k/mnFyw214",
+    defaultMessage: "Untranslated",
+    id: "KjnnBDmWNy",
     description: "Why a string is left out: it has no translation",
   },
   reasonNotApproved: {
@@ -259,10 +254,10 @@ export const releaseReviewDialogMessages = defineMessages({
     description: "Why a string is left out: its translation is not approved",
   },
   reasonWaitingForReviews: {
-    defaultMessage: "Waiting for review tasks",
-    id: "xFqrIW5ctr",
+    defaultMessage: "Waiting for proofread jobs",
+    id: "hyeoIJJLEd",
     description:
-      "Why a string is left out: it is approved, but the project also asks for finished review tasks",
+      "Why a string is left out: it is approved, but the project also asks for finished review jobs",
   },
   reasonSourceOutdated: {
     defaultMessage: "Source changed, needs review",
@@ -486,8 +481,8 @@ export const releaseReviewDialogMessages = defineMessages({
     description: "Warning in a release review about strings that go away with this release",
   },
   searchLocales: {
-    defaultMessage: "Search locales…",
-    id: "ERaFCVLoNJ",
+    defaultMessage: "Search languages…",
+    id: "QHx0m2Ies9",
     description: "Search field of the locale filter in a release review",
   },
   localeChanges: {

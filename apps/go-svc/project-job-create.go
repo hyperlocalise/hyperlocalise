@@ -14,6 +14,7 @@ import (
 	"time"
 
 	"github.com/google/uuid"
+	"github.com/hyperlocalise/hyperlocalise/internal/customfield"
 	"github.com/hyperlocalise/hyperlocalise/internal/i18n/translationfileparser"
 	"github.com/hyperlocalise/hyperlocalise/internal/nativejob"
 	"github.com/hyperlocalise/hyperlocalise/internal/nativeproject"
@@ -72,6 +73,8 @@ type jobCreateBody struct {
 	// SplitByWords gives each person in assigneeUserIds a part of the files' strings with about as
 	// many words, instead of whole files.
 	SplitByWords bool `json:"splitByWords"`
+	// CustomFields are values of the workspace's own fields, by field id or key, for every job made.
+	CustomFields map[string]json.RawMessage `json:"customFields"`
 	jobModelBody
 }
 
@@ -117,6 +120,8 @@ type jobCreateRequest struct {
 	jobModel
 	// splitOwners are the people the strings are split between by words, or empty.
 	splitOwners []string
+	// customFields are values of the workspace's own fields for every job.
+	customFields map[string]json.RawMessage
 }
 
 // newJob is one job to write.
@@ -257,6 +262,7 @@ func (b jobCreateBody) check(actor projectActor) (jobCreateRequest, error) {
 		locales:      b.TargetLocales,
 		branch:       strings.TrimSpace(b.Branch),
 		ignoreMemory: b.IgnoreTranslationMemory,
+		customFields: b.CustomFields,
 	}
 	if len(b.FileIDs) == 0 {
 		return request, invalidJobBody("At least one file is required")
@@ -297,7 +303,7 @@ func (b jobCreateBody) check(actor projectActor) (jobCreateRequest, error) {
 	}
 	if b.AssignToAgent {
 		if request.proofread {
-			return request, invalidJobAssignees("A proofread task is for people, not the agent")
+			return request, invalidJobAssignees("A proofread job is for people, not the agent")
 		}
 		if len(b.AssigneeUserIDs) > 0 {
 			return request, invalidJobAssignees("Give the translation to the agent or to people, not both")
@@ -336,10 +342,10 @@ func (b jobCreateBody) check(actor projectActor) (jobCreateRequest, error) {
 	if request.audience != nil {
 		// The assignees are for the task for people: a proofread task, or the review after AI work.
 		if request.needing != "" || (!request.proofread && !request.reviewStep) {
-			return request, invalidJobAssignees("Only a proofread task on a file, or its review step, can be given to several people")
+			return request, invalidJobAssignees("Only a proofread job on a file, or its review step, can be given to several people")
 		}
 		if len(b.AssigneeUserIDs) > 0 || strings.TrimSpace(b.ReviewerUserID) != "" {
-			return request, invalidJobAssignees("Give the task an owner or assignees, not both")
+			return request, invalidJobAssignees("Give the job an owner or assignees, not both")
 		}
 	}
 	return request, nil
@@ -361,12 +367,12 @@ func (b jobCreateBody) checkPretranslation(actor projectActor, forPeople bool) (
 			"pretranslation takes memoryThreshold (50 to 100), confirmExactMatches, lockExactMatches, aiFill, strictTerminology and memoryExamples")
 	}
 	if forPeople {
-		return nil, projectFailure(http.StatusBadRequest, "invalid_pretranslation", "A task for people has no pre-translation")
+		return nil, projectFailure(http.StatusBadRequest, "invalid_pretranslation", "A job for people has no pre-translation")
 	}
 	approves := patch.ConfirmExactMatches != nil && *patch.ConfirmExactMatches || patch.LockExactMatches != nil && *patch.LockExactMatches
 	if approves && actor.role != "admin" && actor.role != "localization_manager" {
 		return nil, projectFailure(http.StatusForbidden, "pretranslation_approval_forbidden",
-			"Only admins and localization managers can confirm or lock exact memory matches")
+			"Only admins and localization managers can approve or lock exact TM matches")
 	}
 	var fields map[string]any
 	if err := json.Unmarshal(b.Pretranslation, &fields); err != nil {
@@ -381,12 +387,12 @@ func (b jobCreateBody) checkPretranslation(actor projectActor, forPeople bool) (
 func (b jobCreateBody) audience() (*jobAudience, error) {
 	if len(b.Assignees) == 0 {
 		if b.Assignment != nil {
-			return nil, invalidJobAssignees("Name the assignees to give the task to")
+			return nil, invalidJobAssignees("Name the assignees to give the job to")
 		}
 		return nil, nil
 	}
 	if len(b.Assignees) > maxTaskAudienceEntries {
-		return nil, invalidJobAssignees("A task can be given to at most 50 people and teams")
+		return nil, invalidJobAssignees("A job can be given to at most 50 people and teams")
 	}
 	audience := &jobAudience{mode: "claim"}
 	places := map[string]int{}
@@ -697,11 +703,11 @@ func checkJobOwner(ctx context.Context, tx pgx.Tx, organizationID, projectID str
 	}
 	if vendor && (!job.person || job.file == nil) {
 		return projectFailure(http.StatusBadRequest, "vendor_owner_not_allowed",
-			"A vendor can only be given a translate, post-edit or proofread task on a file.")
+			"A vendor can only be given a translate, post-edit or proofread job on a file.")
 	}
 	if job.person && job.file == nil && !worksInProject {
 		return projectFailure(http.StatusBadRequest, "owner_cannot_work_in_project",
-			"The owner of a task on chosen strings must be able to work in the project.")
+			"The owner of a job on chosen strings must be able to work in the project.")
 	}
 	return nil
 }
@@ -714,8 +720,7 @@ func (api *projectAPI) insertNewJobs(ctx context.Context, actor projectActor, pr
 	defer func() { _ = tx.Rollback(ctx) }()
 	if request.audience != nil {
 		if err := validateTaskAudienceMembers(ctx, tx, actor.organizationID, request.audience.entries); err != nil {
-			var failure *projectError
-			if errors.As(err, &failure) {
+			if failure, ok := errors.AsType[*projectError](err); ok {
 				return invalidJobAssignees(failure.message)
 			}
 			return err
@@ -729,10 +734,26 @@ func (api *projectAPI) insertNewJobs(ctx context.Context, actor projectActor, pr
 			return mapJobCreateError(err)
 		}
 	}
+	if err := setNewJobFields(ctx, tx, actor, request, jobs); err != nil {
+		return err
+	}
 	if err := tx.Commit(ctx); err != nil {
 		return fmt.Errorf("commit new jobs: %w", err)
 	}
 	return nil
+}
+
+// setNewJobFields sets the request's own field values on every job it made.
+func setNewJobFields(ctx context.Context, tx pgx.Tx, actor projectActor, request jobCreateRequest, jobs []*newJob) error {
+	if len(request.customFields) == 0 {
+		return nil
+	}
+	ids := make([]string, len(jobs))
+	for i, job := range jobs {
+		ids[i] = job.id
+	}
+	return projectCustomFieldError(customfield.SetValues(ctx, tx, customfield.Jobs, actor.organizationID, actor.userID,
+		ids, request.customFields))
 }
 
 func insertNewJob(ctx context.Context, tx pgx.Tx, actor projectActor, projectID string, request jobCreateRequest, job *newJob) error {

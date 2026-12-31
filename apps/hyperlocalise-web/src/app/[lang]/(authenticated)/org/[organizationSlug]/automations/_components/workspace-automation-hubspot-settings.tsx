@@ -14,11 +14,12 @@
  */
 import { FormattedMessage } from "react-intl";
 
-import { Checkbox } from "@/components/ui/checkbox";
 import { Rows } from "@/components/ui/layout/rows";
 import { Text } from "@/components/ui/typography";
 import type { WorkspaceAutomationFormState } from "@/lib/agents/workspace-automation-view-model";
+import { OptionCheckbox, OptionRow, OptionSection } from "@/components/ui/option-row";
 import { ExistingTranslationsField } from "@/packages/automations/choosing-content/existing-translations-field";
+import { choosingContentMessages } from "@/packages/automations/choosing-content/choosing-content.messages";
 
 import { HubspotResourceTree, toggleHubspotTreeSelection } from "./hubspot-resource-tree";
 import { connectorSettingsMessages } from "./workspace-automation-connector-settings.messages";
@@ -38,10 +39,7 @@ export function WorkspaceAutomationHubspotSettings({
 }) {
   return (
     <Rows spacing="2u">
-      <Rows spacing="1u">
-        <Text tagName="span" size="small" weight="medium">
-          <FormattedMessage {...connectorSettingsMessages.contentToTranslate} />
-        </Text>
+      <OptionSection title={<FormattedMessage {...choosingContentMessages.whatComesIn} />}>
         <HubspotResourceTree
           organizationSlug={organizationSlug}
           enabled={form.hubspotEnabled && hubspotConnected}
@@ -57,27 +55,29 @@ export function WorkspaceAutomationHubspotSettings({
           }}
           onToggle={(kind, id) => onChange(toggleHubspotTreeSelection(form, kind, id))}
         />
-        <Text size="small" tone="subtle">
+        <Text size="small" tone="subtle" wrapStyle="pretty">
           <FormattedMessage {...connectorSettingsMessages.hubspotContentHint} />
         </Text>
-      </Rows>
-      <ExistingTranslationsField
-        id="hubspot-existing-translation-policy"
-        label={<FormattedMessage {...connectorSettingsMessages.existingHubspotTranslations} />}
-        hint={<FormattedMessage {...connectorSettingsMessages.existingHubspotTranslationsHint} />}
-        value={form.hubspotExistingTranslationPolicy}
-        onChange={(policy) => onChange({ ...form, hubspotExistingTranslationPolicy: policy })}
-      />
-
-      <label className="flex items-center gap-2 text-sm">
-        <Checkbox
-          checked={form.hubspotOverwriteWhenRemoteNewer}
-          onCheckedChange={(checked) =>
-            onChange({ ...form, hubspotOverwriteWhenRemoteNewer: checked === true })
-          }
+      </OptionSection>
+      <OptionSection
+        title={<FormattedMessage {...choosingContentMessages.whenTranslationExists} />}
+      >
+        <ExistingTranslationsField
+          hint={<FormattedMessage {...connectorSettingsMessages.existingHubspotTranslationsHint} />}
+          value={form.hubspotExistingTranslationPolicy}
+          onChange={(policy) => onChange({ ...form, hubspotExistingTranslationPolicy: policy })}
         />
-        <FormattedMessage {...connectorSettingsMessages.overwriteHubspotCopies} />
-      </label>
+        <OptionRow label={<FormattedMessage {...choosingContentMessages.sendingBack} />}>
+          <OptionCheckbox
+            checked={form.hubspotOverwriteWhenRemoteNewer}
+            onCheckedChange={(hubspotOverwriteWhenRemoteNewer) =>
+              onChange({ ...form, hubspotOverwriteWhenRemoteNewer })
+            }
+          >
+            <FormattedMessage {...connectorSettingsMessages.overwriteHubspotCopies} />
+          </OptionCheckbox>
+        </OptionRow>
+      </OptionSection>
     </Rows>
   );
 }

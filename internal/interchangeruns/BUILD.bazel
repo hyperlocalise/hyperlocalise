@@ -1,0 +1,30 @@
+load("@rules_go//go:def.bzl", "go_library")
+load("//tools/itest:defs.bzl", "go_integration_test")
+
+# Tests need PostgreSQL and Valkey; see tools/itest.
+# gazelle:map_kind go_test go_integration_test //tools/itest:defs.bzl
+
+go_library(
+    name = "interchangeruns",
+    srcs = ["interchangeruns.go"],
+    importpath = "github.com/hyperlocalise/hyperlocalise/internal/interchangeruns",
+    visibility = ["//:__subpackages__"],
+    deps = [
+        "//internal/filetranslation/pipeline",
+        "//internal/i18n/memoryinterchange",
+        "@com_github_aws_aws_sdk_go_v2_config//:config",
+        "@com_github_aws_aws_sdk_go_v2_service_sqs//:sqs",
+        "@com_github_jackc_pgx_v5//:pgx",
+        "@com_github_jackc_pgx_v5//pgconn",
+    ],
+)
+
+go_integration_test(
+    name = "interchangeruns_test",
+    srcs = ["interchangeruns_test.go"],
+    embed = [":interchangeruns"],
+    deps = [
+        "//internal/testenv",
+        "@com_github_stretchr_testify//require",
+    ],
+)

@@ -13,9 +13,12 @@
  * Version 2.0 or later.
  */
 import { useMemo } from "react";
-import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { useQuery, useQueryClient, type Query, type QueryClient } from "@tanstack/react-query";
 import { useIntl } from "react-intl";
 
+import type { ProjectFileContentEditorComment } from "@/api/routes/project/project.schema";
+import type { ContentEditorServerCommentsSource } from "@/components/content-editor/workspace/store/content-editor-segment-store";
+import type { ContentEditorSegmentComment } from "@/packages/strings/describing-strings/string-types";
 import type { ContentEditorFormatMessageIntl } from "@/packages/strings/showing-messages/message-format-i18n";
 import type { ContentEditorProjectSource } from "@/components/content-editor/shared/content-editor-native-project";
 import { canUseGoSvcCat } from "@/components/content-editor/shared/content-editor-native-project";
@@ -25,11 +28,79 @@ import type { GoSvcClient } from "@/lib/go-svc/go-svc-client";
 import { goSvcErrorMessage, isCatDeferredToApp } from "@/lib/go-svc/go-svc-error";
 import { useGoSvcClient } from "@/lib/go-svc/use-go-svc-client";
 
-import { projectFileCatSegmentCommentsQueryKey } from "./content-editor-segment-comments-key";
+import { CAT_TARGET_GC_TIME } from "./content-editor-cache-budget";
+import type { SegmentTargetQueryIdentity } from "./content-editor-segment-target-key";
+import { mapSegmentComments } from "./project-file-content-editor-mapper";
+import {
+  parseProjectFileCatSegmentCommentsQueryKey,
+  projectFileCatSegmentCommentsQueryKey,
+} from "./content-editor-segment-comments-key";
 import { useContentEditorLiveSync } from "./live-sync/content-editor-live-sync-context";
 import type { ContentEditorLiveSync } from "./live-sync/content-editor-live-sync";
 import { isContentEditorFileLive } from "./live-sync/content-editor-live-registry";
 import { projectFileCatApiMessages } from "./project-file-content-editor-api.messages";
+
+/** Exposes cached comments for one file scope to the workspace store. */
+export function createSegmentCommentsQuerySource(
+  queryClient: QueryClient,
+  scope: {
+    organizationSlug: string;
+    projectId: string;
+    targetLocale: string;
+    /** Every field of `projectFileCatSegmentCommentsQueryKey`, resolved per segment. */
+    identityFor: (externalStringId: string) => SegmentTargetQueryIdentity;
+  },
+): ContentEditorServerCommentsSource {
+  const { organizationSlug, projectId, targetLocale } = scope;
+  // The store compares lists by reference, so one cached list always maps to the same one.
+  const mapped = new WeakMap<ProjectFileContentEditorComment[], ContentEditorSegmentComment[]>();
+  return {
+    get: (externalStringId) => {
+      const cached = queryClient.getQueryData<ProjectFileContentEditorComment[]>(
+        projectFileCatSegmentCommentsQueryKey({
+          organizationSlug,
+          projectId,
+          ...scope.identityFor(externalStringId),
+          targetLocale,
+          externalStringId,
+        }),
+      );
+      if (!cached) return undefined;
+      const known = mapped.get(cached);
+      if (known) return known;
+      const comments = mapSegmentComments(cached);
+      mapped.set(cached, comments);
+      return comments;
+    },
+    subscribe: (listener) => {
+      const seen = new WeakMap<Query, unknown>();
+      let isActive = true;
+      const unsubscribe = queryClient.getQueryCache().subscribe(({ type, query }) => {
+        if (type !== "updated" && type !== "added") return;
+        const key = parseProjectFileCatSegmentCommentsQueryKey(query.queryKey);
+        if (
+          key?.organizationSlug !== organizationSlug ||
+          key.projectId !== projectId ||
+          key.targetLocale !== targetLocale
+        ) {
+          return;
+        }
+        const { data } = query.state;
+        if (data === undefined || seen.get(query) === data) return;
+        seen.set(query, data);
+        if (type === "updated") return listener(key.externalStringId);
+        // A query can be added, with comments the feed has, while React renders.
+        queueMicrotask(() => {
+          if (isActive) listener(key.externalStringId);
+        });
+      });
+      return () => {
+        isActive = false;
+        unsubscribe();
+      };
+    },
+  };
+}
 
 export async function fetchProjectFileContentEditorSegmentComments(input: {
   organizationSlug: string;
@@ -123,7 +194,8 @@ function contentEditorSegmentCommentsQueryOptions(
   },
 ) {
   const externalStringId = input.externalStringId ?? "";
-  const isLive = () => input.live?.isLive(input.sourcePath, input.targetLocale) ?? false;
+  const isLive = () =>
+    input.live?.isLive(input.sourcePath, input.targetLocale, externalStringId) ?? false;
 
   return {
     queryKey: projectFileCatSegmentCommentsQueryKey({
@@ -140,6 +212,8 @@ function contentEditorSegmentCommentsQueryOptions(
       Boolean(input.externalStringId) &&
       Boolean(input.targetLocale) &&
       Boolean(input.sourcePath),
+    // The workspace reads comments from here, also those of rows nothing shows now.
+    gcTime: CAT_TARGET_GC_TIME,
     // The feed writes a live file's comments into the cache as they change.
     staleTime: () => (isLive() ? Infinity : 30_000),
     initialData: () => input.live?.comments({ ...input, externalStringId }),
@@ -205,6 +279,33 @@ export function useInvalidateCatSegmentComments() {
     if (isContentEditorFileLive(queryClient, input)) return;
     await queryClient.invalidateQueries({
       queryKey: projectFileCatSegmentCommentsQueryKey(input),
+    });
+  };
+}
+
+/** Reads the loaded comments of several strings again, except in files whose feed brings them. */
+export function useInvalidateCommentsOfStrings() {
+  const queryClient = useQueryClient();
+
+  return async (input: {
+    organizationSlug: string;
+    projectId: string;
+    targetLocale: string;
+    externalStringIds: readonly string[];
+  }) => {
+    const stringIds = new Set(input.externalStringIds);
+    await queryClient.invalidateQueries({
+      predicate: ({ queryKey }) => {
+        const key = parseProjectFileCatSegmentCommentsQueryKey(queryKey);
+        return (
+          key !== null &&
+          key.organizationSlug === input.organizationSlug &&
+          key.projectId === input.projectId &&
+          key.targetLocale === input.targetLocale &&
+          stringIds.has(key.externalStringId) &&
+          !isContentEditorFileLive(queryClient, key)
+        );
+      },
     });
   };
 }

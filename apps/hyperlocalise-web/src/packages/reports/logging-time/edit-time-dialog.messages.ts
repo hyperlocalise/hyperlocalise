@@ -21,8 +21,8 @@ export const editTimeDialogMessages = defineMessages({
     description: "Button that deletes a time entry",
   },
   deleteTimeDescription: {
-    defaultMessage: "The time and its note are removed from this task and from the reports.",
-    id: "EGqa6oBIoz",
+    defaultMessage: "The time and its note are removed from this job and from the reports.",
+    id: "93Qvd+HD46",
     description: "What happens when a time entry is deleted",
   },
   deleteTimeTitle: {

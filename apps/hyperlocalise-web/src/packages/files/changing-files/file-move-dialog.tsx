@@ -78,7 +78,8 @@ export function FileMoveDialog({
       showDescription
       submitLabel={<FormattedMessage {...messages.confirm} />}
       submitIcon={<FloppyDiskIcon data-icon="inline-start" />}
-      submitDisabled={newPath === "" || newPath === sourcePath}
+      submitDisabled={newPath === sourcePath}
+      hasChanges={newPath !== sourcePath}
       pending={pending}
       failure={failure}
       onSubmit={() => onMove(newPath)}
@@ -88,6 +89,7 @@ export function FileMoveDialog({
           <OptionInput
             label={pathLabel}
             value={path}
+            required={intl.formatMessage(messages.pathRequired)}
             width="full"
             dir="ltr"
             maxLength={2048}

@@ -91,7 +91,7 @@ it.each([
 
   fireEvent.click(button("Icon and color"));
   fireEvent.click(await screen.findByRole("button", { name: "bug" }));
-  fireEvent.change(screen.getByRole("textbox", { name: "Description (optional)" }), {
+  fireEvent.change(screen.getByRole("textbox", { name: "Description" }), {
     target: { value: "For Noor" },
   });
   // The pill already shows the name.
@@ -110,7 +110,7 @@ it("edits a view from its menu, and Escape leaves it as it was", async () => {
   expect(screen.getByRole("form", { name: "Edit “Done”" })).toBeInTheDocument();
   expect(screen.getByText("done")).toBeInTheDocument();
   const name = screen.getByRole("textbox", { name: "View name" });
-  fireEvent.change(name, { target: { value: "Finished" } });
+  fireEvent.change(name, { target: { value: "Done" } });
   fireEvent.keyDown(name, { key: "Escape" });
   expect(screen.queryByRole("form")).toBeNull();
   expect(screen.getByText("everything")).toBeInTheDocument();

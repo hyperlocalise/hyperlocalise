@@ -22,6 +22,7 @@ export type MemoryEntry = {
   provenance: string;
   reviewStatus: string;
   version: number;
+  updatedAt: string;
   createdByUserId?: string | null;
   importBatchId?: string | null;
   /** How often it was suggested. Left out while nobody counts. */
@@ -37,6 +38,13 @@ export type MemoryEntryUsage = {
 
 export const MEMORY_ENTRY_REVIEW_STATUSES = ["approved", "pending", "rejected"] as const;
 export type MemoryEntryReviewStatus = (typeof MEMORY_ENTRY_REVIEW_STATUSES)[number];
+
+/**
+ * The states an entry can be found in. An archived one is never suggested. People archive entries
+ * where they clean up a memory, and not where they review one.
+ */
+export const MEMORY_ENTRY_SHOWN_STATUSES = [...MEMORY_ENTRY_REVIEW_STATUSES, "archived"] as const;
+export type MemoryEntryShownStatus = (typeof MEMORY_ENTRY_SHOWN_STATUSES)[number];
 
 /** An unknown status counts as a draft. */
 export function parseMemoryEntryReviewStatus(status: string): MemoryEntryReviewStatus {

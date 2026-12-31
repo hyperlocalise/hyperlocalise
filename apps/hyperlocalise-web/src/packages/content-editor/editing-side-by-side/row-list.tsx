@@ -12,6 +12,8 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import type { AiMarkState } from "@/packages/content-editor/explaining-translations/ai-mark";
+import type { UploadMediaFile } from "@/packages/content-editor/translating-media/upload-media-file";
 import {
   EDITOR_LIST_PREFETCH_ROWS,
   useNearEndPagination,
@@ -32,6 +34,7 @@ import {
 } from "react";
 
 import type { ContentEditorSegmentCheckHandler } from "@/packages/content-editor/changing-strings/string-checkbox";
+import type { StringScreenshot } from "@/packages/content-editor/previewing-strings/string-screenshot-thumbnail";
 import type { ContentEditorRowSelectGesture } from "@/packages/content-editor/editing-side-by-side/rows-on-screen";
 import { isContentEditorImageGenerating } from "@/packages/content-editor/translating-media/image-generation-state";
 import { cn } from "@/lib/primitives/cn";
@@ -41,6 +44,14 @@ import {
 } from "@/components/ui/dropdown-menu";
 import { Skeleton } from "@/components/ui/skeleton";
 import { loadingMoreMessages } from "@/packages/content-editor/browsing-strings/loading-more.messages";
+import {
+  NEARBY_STRINGS_ATTRIBUTE,
+  NearbyStringRows,
+} from "@/packages/content-editor/browsing-strings/nearby-string-rows";
+import {
+  arrangeNearbyStrings,
+  type NearbyStrings,
+} from "@/packages/content-editor/browsing-strings/nearby-strings";
 import {
   sideBySideRowEstimate,
   type ContentEditorDensity,
@@ -66,10 +77,11 @@ import {
   groupSideBySidePluralForms,
   sideBySideListItemSegmentIds,
 } from "@/packages/content-editor/translating-plurals/plural-rows";
+import type { AiSuggestionStore } from "@/packages/content-editor/suggesting-translations/suggestion-store";
 
 const NO_FORMAT_CHECKS: ContentEditorFormatCheck[] = [];
 
-const ROW_GESTURE_IGNORE_SELECTOR = `input, textarea, select, button:not([${CONTENT_EDITOR_ROW_PREVIEW_ATTRIBUTE}]), a, label, [contenteditable="true"], [contenteditable=""], [role="menuitem"]`;
+const ROW_GESTURE_IGNORE_SELECTOR = `input, textarea, select, button:not([${CONTENT_EDITOR_ROW_PREVIEW_ATTRIBUTE}]), a, label, [contenteditable="true"], [contenteditable=""], [role="menuitem"], [${NEARBY_STRINGS_ATTRIBUTE}]`;
 
 /** Cmd-click (Ctrl-click off Apple) ticks a row; Shift-click ticks a range. */
 function rowSelectGesture(
@@ -102,9 +114,13 @@ type SideBySideRowActionProps = {
   onTreatAsImage?: (segmentId: string, treatAsImage: boolean) => void;
   onTreatAsVideo?: (segmentId: string, treatAsVideo: boolean) => void;
   onRegenerateImage?: (segmentId: string) => void;
-  onUploadImage?: (segmentId: string, file: File) => void;
+  onUploadImage?: (
+    segmentId: string,
+    ...upload: Parameters<UploadMediaFile>
+  ) => ReturnType<UploadMediaFile>;
   onToggleLocked?: (segmentId: string) => void | Promise<void>;
   onToggleSegmentChecked?: ContentEditorSegmentCheckHandler;
+  onShowHowTranslated?: (segmentId: string) => void;
 };
 
 type SideBySideRowActions = ReturnType<typeof createSideBySideRowActions>;
@@ -130,10 +146,12 @@ function createSideBySideRowActions(latest: { readonly current: SideBySideRowAct
     treatAsVideo: (segmentId: string, treatAsVideo: boolean) =>
       latest.current.onTreatAsVideo?.(segmentId, treatAsVideo),
     regenerateImage: (segmentId: string) => latest.current.onRegenerateImage?.(segmentId),
-    uploadImage: (segmentId: string, file: File) => latest.current.onUploadImage?.(segmentId, file),
+    uploadImage: (segmentId: string, ...upload: Parameters<UploadMediaFile>) =>
+      latest.current.onUploadImage?.(segmentId, ...upload),
     toggleLocked: (segmentId: string) => latest.current.onToggleLocked?.(segmentId),
     toggleChecked: (segmentId: string, checked: boolean, extendRange: boolean) =>
       latest.current.onToggleSegmentChecked?.(segmentId, checked, extendRange),
+    showHowTranslated: (segmentId: string) => latest.current.onShowHowTranslated?.(segmentId),
   };
 }
 
@@ -156,7 +174,7 @@ type SideBySideAvailableActions = {
 function useAvailableRowActions(
   handlers: Omit<
     SideBySideRowActionProps,
-    "onFocusSegment" | "onTargetChange" | "onToggleSegmentChecked"
+    "onFocusSegment" | "onTargetChange" | "onToggleSegmentChecked" | "onShowHowTranslated"
   >,
 ): SideBySideAvailableActions {
   const approve = Boolean(handlers.onApprove);
@@ -203,6 +221,19 @@ function useAvailableRowActions(
   );
 }
 
+/** A plural row shows the screenshot of the open form, or else of the first form that has one. */
+function screenshotOfRow(
+  screenshots: ReadonlyMap<string, StringScreenshot> | undefined,
+  segment: ContentEditorSegment,
+  pluralForms: readonly ContentEditorSegment[] | undefined,
+) {
+  if (!screenshots) return undefined;
+  const own = screenshots.get(segment.id);
+  if (own || !pluralForms) return own;
+  const form = pluralForms.find(({ id }) => screenshots.has(id));
+  return form && screenshots.get(form.id);
+}
+
 type RenderSideBySideRow = (props: ComponentProps<typeof ContentEditorSideBySideRow>) => ReactNode;
 
 const renderPlainRow: RenderSideBySideRow = (props) => <ContentEditorSideBySideRow {...props} />;
@@ -226,6 +257,7 @@ type SideBySideVirtualRowProps = Omit<
   | "onCheckedChange"
   | "onPluralFormFocus"
   | "onPluralFormChange"
+  | "onShowHowTranslated"
 > & {
   selectable: boolean;
   actions: SideBySideRowActions;
@@ -252,6 +284,7 @@ const SideBySideVirtualRow = observer(function SideBySideVirtualRow({
     onTargetChange: (value) => actions.targetChange(id, value),
     onPluralFormFocus: (formId) => actions.focus(formId),
     onPluralFormChange: (formId, value) => actions.targetChange(formId, value),
+    onShowHowTranslated: () => actions.showHowTranslated(id),
     onApprove: available.approve
       ? () =>
           rowProps.pluralForms
@@ -277,7 +310,9 @@ const SideBySideVirtualRow = observer(function SideBySideVirtualRow({
       ? (treatAsVideo) => actions.treatAsVideo(id, treatAsVideo)
       : undefined,
     onRegenerateImage: available.regenerateImage ? () => actions.regenerateImage(id) : undefined,
-    onUploadImage: available.uploadImage ? (file) => actions.uploadImage(id, file) : undefined,
+    onUploadImage: available.uploadImage
+      ? (...upload) => actions.uploadImage(id, ...upload)
+      : undefined,
     onToggleLocked: available.toggleLocked ? () => actions.toggleLocked(id) : undefined,
     onCheckedChange: selectable
       ? (checked, extendRange) => actions.toggleChecked(id, checked, extendRange)
@@ -289,23 +324,23 @@ const SideBySideVirtualRow = observer(function SideBySideVirtualRow({
 export const ContentEditorSideBySideVirtualList = observer(
   function ContentEditorSideBySideVirtualList({
     segments,
+    nearbyStrings,
     focusedSegmentId,
     dirtySegmentIds,
     canEdit,
+    focusedNeedsReviewer = false,
     loadingSegmentIds,
     isApproving = false,
     isSavingDraft = false,
     isPostingComment = false,
     isLookingUpContext = false,
-    isAiSuggestionLoading = false,
+    aiSuggestions,
     isFormatChecksLoading = false,
     isImageBusy = false,
     isImageGenerating = false,
     generatingImageSegmentId,
     canUseAiRecommendation = false,
     focusedIntelligence = null,
-    aiRecommendationError,
-    aiRecommendationCreditExhausted = false,
     formatChecks = [],
     segmentFormatChecks,
     formatCheckLoadingSegmentIds,
@@ -336,30 +371,39 @@ export const ContentEditorSideBySideVirtualList = observer(
     onNearEnd,
     density = "comfortable",
     oneLine = false,
+    textSize = 100,
     showSegmentNumbers = false,
     showTmMatchColumn = false,
     tmMatchPercentBySegmentId,
+    aiMarkBySegmentId,
+    onShowHowTranslated,
+    showScreenshotColumn = false,
+    screenshotBySegmentId,
+    showContextNotes = false,
     className,
     renderRow = renderPlainRow,
   }: {
     segments: ContentEditorSegment[];
+    /** The strings of the file around those that the filters keep. */
+    nearbyStrings?: NearbyStrings;
     focusedSegmentId: string;
     dirtySegmentIds?: ReadonlySet<string>;
     canEdit: boolean;
+    /** The focused string is approved, and the person cannot approve in its language. */
+    focusedNeedsReviewer?: boolean;
     loadingSegmentIds?: ReadonlySet<string>;
     isApproving?: boolean;
     isSavingDraft?: boolean;
     isPostingComment?: boolean;
     isLookingUpContext?: boolean;
-    isAiSuggestionLoading?: boolean;
+    /** The AI suggestions of the open file, each with its own string. */
+    aiSuggestions?: AiSuggestionStore;
     isFormatChecksLoading?: boolean;
     isImageBusy?: boolean;
     isImageGenerating?: boolean;
     generatingImageSegmentId?: string;
     canUseAiRecommendation?: boolean;
     focusedIntelligence?: ContentEditorSegmentIntelligence | null;
-    aiRecommendationError?: string;
-    aiRecommendationCreditExhausted?: boolean;
     formatChecks?: ContentEditorFormatCheck[];
     segmentFormatChecks?: Record<string, ContentEditorFormatCheck[]>;
     formatCheckLoadingSegmentIds?: ReadonlySet<string>;
@@ -382,7 +426,10 @@ export const ContentEditorSideBySideVirtualList = observer(
     onTreatAsImage?: (segmentId: string, treatAsImage: boolean) => void;
     onTreatAsVideo?: (segmentId: string, treatAsVideo: boolean) => void;
     onRegenerateImage?: (segmentId: string) => void;
-    onUploadImage?: (segmentId: string, file: File) => void;
+    onUploadImage?: (
+      segmentId: string,
+      ...upload: Parameters<UploadMediaFile>
+    ) => ReturnType<UploadMediaFile>;
     onToggleLocked?: (segmentId: string) => void | Promise<void>;
     checkedSegmentIds?: ReadonlySet<string>;
     showSelection?: boolean;
@@ -395,12 +442,24 @@ export const ContentEditorSideBySideVirtualList = observer(
     density?: ContentEditorDensity;
     /** Every row but the focused one is one line tall (the workspace root clips them). */
     oneLine?: boolean;
+    /** Size of sources and translations, in percent (the workspace root applies it). */
+    textSize?: number;
     /** Rows show the # (segment number) column. */
     showSegmentNumbers?: boolean;
     /** Rows show the Match % column after Status. */
     showTmMatchColumn?: boolean;
     /** Best translation memory match % per segment ID. */
     tmMatchPercentBySegmentId?: ReadonlyMap<string, number>;
+    /** The strings AI translated, marked in the Match % column. */
+    aiMarkBySegmentId?: ReadonlyMap<string, AiMarkState>;
+    /** Opens the panel that says how a string was translated. */
+    onShowHowTranslated?: (segmentId: string) => void;
+    /** Rows show a small screenshot before the source. */
+    showScreenshotColumn?: boolean;
+    /** Where each string appears, per segment ID. Strings without a screenshot are left out. */
+    screenshotBySegmentId?: ReadonlyMap<string, StringScreenshot>;
+    /** Rows show the context note of their string under its source. */
+    showContextNotes?: boolean;
     className?: string;
     /** The row, for an app that adds to it. Keep it the same function, or every row draws again. */
     renderRow?: RenderSideBySideRow;
@@ -408,6 +467,10 @@ export const ContentEditorSideBySideVirtualList = observer(
     const parentRef = useRef<HTMLDivElement>(null);
     // Forms of an Android <plurals> (a key per form) share one row (HL-1374).
     const items = useMemo(() => groupSideBySidePluralForms(segments), [segments]);
+    const nearbyOfRows = useMemo(
+      () => arrangeNearbyStrings(items.map(sideBySideListItemSegmentIds), nearbyStrings),
+      [items, nearbyStrings],
+    );
     // Rows are memoised: hand them one stable set of handlers that reads the latest
     // props, so focusing a row or typing in it does not re-render every row.
     const latestActions = useRef<SideBySideRowActionProps>({});
@@ -428,6 +491,7 @@ export const ContentEditorSideBySideVirtualList = observer(
         onUploadImage,
         onToggleLocked,
         onToggleSegmentChecked,
+        onShowHowTranslated,
       };
     });
     const [rowActions] = useState(() => createSideBySideRowActions(latestActions));
@@ -447,9 +511,9 @@ export const ContentEditorSideBySideVirtualList = observer(
     });
     const rowMenuSelection = useContentEditorRowMenuSelection();
     const [rowMenu] = useState(() => createDropdownMenuController<string>());
-    const latestRowMenuInputs = useRef({ items, focusedSegmentId, segmentShareUrl, canEdit });
+    const latestRowMenuInputs = useRef({ items, focusedSegmentId, canEdit });
     useLayoutEffect(() => {
-      latestRowMenuInputs.current = { items, focusedSegmentId, segmentShareUrl, canEdit };
+      latestRowMenuInputs.current = { items, focusedSegmentId, canEdit };
     });
     const [rowMenuStringActions] = useState<ContentEditorRowMenuStringActions>(() => ({
       findSegment: (segmentId) => {
@@ -476,10 +540,7 @@ export const ContentEditorSideBySideVirtualList = observer(
         if (latestRowMenuInputs.current.canEdit) rowActions.targetChange(segmentId, value);
       },
       addToIssueSheet: (segmentId) => rowActions.addToIssueSheet(segmentId),
-      shareUrlFor: (segmentId) =>
-        latestRowMenuInputs.current.focusedSegmentId === segmentId
-          ? latestRowMenuInputs.current.segmentShareUrl
-          : null,
+      isOpen: (segmentId) => latestRowMenuInputs.current.focusedSegmentId === segmentId,
     }));
     const rowMenuStrings = useMemo<ContentEditorRowMenuStringActions>(
       () => ({
@@ -537,10 +598,11 @@ export const ContentEditorSideBySideVirtualList = observer(
     const previousSelectedId = useRef<string | null>(null);
     const getItemKey = useCallback((index: number) => items[index]?.segment.id ?? index, [items]);
 
+    const rowEstimate = sideBySideRowEstimate(density, oneLine, textSize, showContextNotes);
     const virtualizer = useVirtualizer({
       count: items.length,
       getScrollElement: () => parentRef.current,
-      estimateSize: () => sideBySideRowEstimate(density, oneLine),
+      estimateSize: () => rowEstimate,
       overscan: 6,
       getItemKey,
       onChange: (instance) => {
@@ -554,14 +616,14 @@ export const ContentEditorSideBySideVirtualList = observer(
       },
     });
 
-    // Rows change height with density and One line per segment: drop the old
-    // measurements and estimates, then measure the rows on screen again. Their resize
+    // Rows change height with density, text size, context notes and One line per segment: drop
+    // the old measurements and estimates, then measure the rows on screen again. Their resize
     // observer reports only changes, so a row whose height stayed the same (the open
     // one, which is never clipped) would otherwise keep the new, shorter estimate and
     // the rows below would draw over it.
-    const measuredRowSize = useRef(`${density}:${oneLine}`);
+    const measuredRowSize = useRef(`${density}:${oneLine}:${textSize}:${showContextNotes}`);
     useLayoutEffect(() => {
-      const rowSize = `${density}:${oneLine}`;
+      const rowSize = `${density}:${oneLine}:${textSize}:${showContextNotes}`;
       if (measuredRowSize.current === rowSize) return;
       measuredRowSize.current = rowSize;
       virtualizer.measure();
@@ -571,7 +633,7 @@ export const ContentEditorSideBySideVirtualList = observer(
           .forEach((row) => virtualizer.measureElement(row));
       });
       return () => cancelAnimationFrame(frame);
-    }, [density, oneLine, virtualizer]);
+    }, [density, oneLine, showContextNotes, textSize, virtualizer]);
 
     useEffect(() => {
       if (previousSelectedId.current === focusedSegmentId) return;
@@ -616,6 +678,19 @@ export const ContentEditorSideBySideVirtualList = observer(
             const segment =
               pluralForms?.find((form) => form.id === focusedSegmentId) ?? item.segment;
             const isFocused = segment.id === focusedSegmentId;
+            const nearby = nearbyOfRows[virtualRow.index];
+            const nearbyProps = {
+              segment,
+              linkTo: nearbyStrings?.linkTo,
+              inTabOrder: isFocused,
+              density,
+              columns: {
+                selection: showSelection && Boolean(onToggleSegmentChecked),
+                index: showSegmentNumbers,
+                match: showTmMatchColumn,
+                screenshot: showScreenshotColumn,
+              },
+            };
 
             return (
               <div
@@ -623,7 +698,7 @@ export const ContentEditorSideBySideVirtualList = observer(
                 ref={virtualizer.measureElement}
                 data-index={virtualRow.index}
                 // Why a string is locked, a failure or a result floats from its row over the rows after it.
-                className="absolute top-0 start-0 w-full has-data-[slot=locked-note]:z-10 has-data-[slot=string-failure]:z-20 has-data-[slot=string-result]:z-30"
+                className="absolute top-0 start-0 w-full has-data-[slot=locked-note]:z-10 has-data-[slot=string-suggestion]:z-10 has-data-[slot=string-failure]:z-20 has-data-[slot=string-result]:z-30"
                 style={{ transform: `translateY(${virtualRow.start}px)` }}
                 onMouseDown={
                   onRowSelectGesture
@@ -647,6 +722,9 @@ export const ContentEditorSideBySideVirtualList = observer(
                     : undefined
                 }
               >
+                {nearby ? (
+                  <NearbyStringRows side="before" strings={nearby.before} {...nearbyProps} />
+                ) : null}
                 <RowMenuAreaOrFragment
                   controller={rowMenuSelection ? rowMenu : null}
                   segmentId={segment.id}
@@ -662,12 +740,13 @@ export const ContentEditorSideBySideVirtualList = observer(
                     }
                     pluralForms={pluralForms}
                     canEdit={canEdit}
+                    needsReviewer={isFocused && focusedNeedsReviewer}
                     isTargetLoading={loadingSegmentIds?.has(segment.id) ?? false}
                     isApproving={isApproving && isFocused}
                     isSavingDraft={isSavingDraft && isFocused}
                     isPostingComment={isPostingComment}
                     isLookingUpContext={isLookingUpContext}
-                    isAiSuggestionLoading={isAiSuggestionLoading && isFocused}
+                    aiSuggestions={aiSuggestions}
                     isFormatChecksLoading={
                       (formatCheckLoadingSegmentIds?.has(segment.id) ?? false) ||
                       (isFormatChecksLoading && isFocused)
@@ -681,8 +760,6 @@ export const ContentEditorSideBySideVirtualList = observer(
                     })}
                     canUseAiRecommendation={canUseAiRecommendation}
                     intelligence={isFocused ? focusedIntelligence : null}
-                    aiRecommendationError={isFocused ? aiRecommendationError : undefined}
-                    aiRecommendationCreditExhausted={isFocused && aiRecommendationCreditExhausted}
                     formatChecks={
                       segmentFormatChecks?.[segment.id] ??
                       (isFocused ? formatChecks : NO_FORMAT_CHECKS)
@@ -695,19 +772,24 @@ export const ContentEditorSideBySideVirtualList = observer(
                     showSegmentNumber={showSegmentNumbers}
                     showTmMatch={showTmMatchColumn}
                     tmMatchPercent={tmMatchPercentBySegmentId?.get(segment.id)}
+                    aiMark={aiMarkBySegmentId?.get(segment.id)}
+                    showScreenshot={showScreenshotColumn}
+                    screenshot={screenshotOfRow(screenshotBySegmentId, segment, pluralForms)}
+                    showContextNote={showContextNotes}
                     selectable={showSelection && Boolean(onToggleSegmentChecked)}
                     actions={rowActions}
                     available={availableActions}
                     renderRow={renderRow}
                   />
                 </RowMenuAreaOrFragment>
+                {nearby ? (
+                  <NearbyStringRows side="after" strings={nearby.after} {...nearbyProps} />
+                ) : null}
               </div>
             );
           })}
         </div>
-        {hasMore ? (
-          <SideBySideMoreRowsPlaceholder height={sideBySideRowEstimate(density, oneLine)} />
-        ) : null}
+        {hasMore ? <SideBySideMoreRowsPlaceholder height={rowEstimate} /> : null}
         {rowMenuSelection ? (
           <ContentEditorRowContextMenu
             controller={rowMenu}

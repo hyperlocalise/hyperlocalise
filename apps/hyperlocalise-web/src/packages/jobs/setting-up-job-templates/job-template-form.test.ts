@@ -17,7 +17,6 @@ import type { JobTemplateRecord } from "@/lib/projects/job-templates/job-templat
 import {
   createJobTemplatePreset,
   jobTemplateFormFromRecord,
-  moveStep,
   newStepDraft,
   nextStepId,
   toJobTemplateBody,
@@ -106,17 +105,9 @@ describe("job template form", () => {
     expect(nextStepId("proofread", [{ id: "pe" }])).toBe("pr");
   });
 
-  it("moves steps up and down within the list", () => {
-    const first = newStepDraft("post_edit", []);
-    const second = newStepDraft("proofread", [first]);
-    expect(moveStep([first, second], second.key, -1).map((step) => step.id)).toEqual(["pr", "pe"]);
-    expect(moveStep([first, second], first.key, -1).map((step) => step.id)).toEqual(["pe", "pr"]);
-    expect(moveStep([first, second], second.key, 1).map((step) => step.id)).toEqual(["pe", "pr"]);
-  });
-
   it("clears different reviewer on whichever step ends up first", () => {
     const values = createJobTemplatePreset("tep", "TEP");
-    values.steps = moveStep(values.steps, values.steps[1].key, -1);
+    values.steps = values.steps.toReversed();
     const result = toJobTemplateBody(values);
     expect(result.ok && result.body.steps[0]).toMatchObject({
       id: "pr",

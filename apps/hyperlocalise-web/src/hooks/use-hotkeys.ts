@@ -24,7 +24,13 @@ type HotkeyOptions = Omit<Options, "ignoreEventWhen" | "useKey"> & {
 };
 
 /** Key names our bindings use, in the form ui-sdk reads. */
-const KEY_ALIASES: Record<string, string> = { slash: "/" };
+const KEY_ALIASES: Record<string, string> = {
+  slash: "/",
+  period: ".",
+  comma: ",",
+  colon: ":",
+  semicolon: ";",
+};
 
 /** Turns `"mod+arrowleft, mod+slash"` into ui-sdk's `"mod+arrowleft mod+/"`. */
 function toShortcut(hotkeys: string): string {

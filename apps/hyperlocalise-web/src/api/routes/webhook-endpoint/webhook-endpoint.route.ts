@@ -32,7 +32,8 @@ const validateParams = validator("param", (value, c) => {
 /**
  * Only "send a test event" runs here, because the delivery engine and the key that decrypts signing
  * secrets live in this app. go-svc serves the other webhook endpoint routes
- * (`apps/go-svc/settings-webhooks.go`).
+ * (`apps/go-svc/settings-webhooks.go`), and hands this one on to `go-svc-settings-actions.ts` for
+ * Iris.
  */
 export function createWebhookEndpointRoutes() {
   return new Hono<{ Variables: AuthVariables }>()

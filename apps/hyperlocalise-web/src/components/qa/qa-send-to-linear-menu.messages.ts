@@ -26,13 +26,13 @@ export const qaSendToLinearMenuMessages = defineMessages({
     description: "Label above the list of Linear teams to file QA findings in",
   },
   notConnected: {
-    defaultMessage: "Connect your Linear account to send findings there.",
-    id: "bGZWnBATti",
+    defaultMessage: "Connect your Linear account to send QA issues there.",
+    id: "glxNFshevL",
     description: "Shown when the person has not connected their Linear account",
   },
   tooMany: {
-    defaultMessage: "Select {max} findings or fewer to send them to Linear.",
-    id: "w7zFwSBHTs",
+    defaultMessage: "Select {max} QA issues or fewer to send them to Linear.",
+    id: "4j60vz2tTF",
     description: "Shown instead of the Linear teams when too many QA findings are selected",
   },
   sent: {
@@ -43,15 +43,15 @@ export const qaSendToLinearMenuMessages = defineMessages({
   },
   partlySent: {
     defaultMessage:
-      "Created {count} of {total} Linear issues in {destination}. The findings still selected have no issue.",
-    id: "AONAXNMN8x",
+      "Created {count} of {total} Linear issues in {destination}. The QA issues still selected have no Linear issue.",
+    id: "fBZeEK+H9P",
     description:
       "Shown in the bar of selected findings when only some QA findings were filed as Linear issues",
   },
   alreadySent: {
     defaultMessage:
-      "{count, plural, one {This finding already has a Linear issue} other {These # findings already have a Linear issue}}",
-    id: "1u4ASgBa1m",
+      "{count, plural, one {This QA issue already has a Linear issue} other {These # QA issues already have a Linear issue}}",
+    id: "kZv5Q2IXE5",
     description:
       "Shown in the bar of selected findings when every QA finding to send had been filed in Linear before",
   },

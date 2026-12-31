@@ -25,6 +25,7 @@ import {
   type ExistingTranslationPolicy,
 } from "./existing-translations-field";
 import { HubspotContent } from "./hubspot-content";
+import { LanguageMatches } from "./language-matches";
 import { MailchimpContent } from "./mailchimp-content";
 import { SourceLanguageField } from "./source-language-field";
 
@@ -69,7 +70,6 @@ function FieldsStory() {
   return (
     <Rows spacing="2u">
       <ConnectionField
-        id="connection"
         value={connection}
         connections={[
           { id: "main", displayName: "Acme store" },
@@ -79,25 +79,17 @@ function FieldsStory() {
         emptyHint="Connect a site first."
         onChange={setConnection}
       />
-      <SourceLanguageField
-        id="source"
-        value={locale}
-        locales={["en", "fr", "ja"]}
-        onChange={setLocale}
-      />
+      <SourceLanguageField value={locale} locales={["en", "fr", "ja"]} onChange={setLocale} />
       <ContentPicker
-        id="emails"
         label="Emails"
         hint="Leave empty to import every email."
         loading={false}
         items={EMAILS}
         selectedIds={emails}
         emptyLabel="All emails"
-        onToggle={(id) => setEmails((ids) => toggle(ids, id))}
+        onChange={setEmails}
       />
       <ExistingTranslationsField
-        id="existing"
-        label="Existing translations"
         hint="What happens to translations that are already there."
         value={policy}
         onChange={setPolicy}
@@ -109,7 +101,7 @@ function FieldsStory() {
 export const Fields: Story = {
   render: () => <FieldsStory />,
   play: async ({ canvas }) => {
-    const emails = canvas.getByRole("button", { name: "Emails" });
+    const emails = canvas.getByRole("button", { name: /^Emails:/ });
     await expect(emails).toHaveTextContent("Welcome, deleted-email");
     await userEvent.click(emails);
     await userEvent.click(await screen.findByRole("option", { name: "We miss you" }));
@@ -118,12 +110,24 @@ export const Fields: Story = {
   },
 };
 
+/** Which language of the service each language goes to. A skipped one says why, in amber. */
+export const Languages: Story = {
+  render: () => (
+    <LanguageMatches
+      matches={[
+        { locale: "fr-FR", match: "French" },
+        { locale: "de-DE", match: "German", problem: "Not on Page" },
+        { locale: "ja-JP", problem: "Not in Webflow, skipped" },
+      ]}
+    />
+  ),
+};
+
 /** Nothing connected, no language to choose yet, and a list that is still loading or failed. */
 export const NothingToChoose: Story = {
   render: () => (
     <Rows spacing="2u">
       <ConnectionField
-        id="connection"
         value=""
         connections={[]}
         placeholder="Select a connection"
@@ -132,24 +136,21 @@ export const NothingToChoose: Story = {
         onChange={() => {}}
       />
       <SourceLanguageField
-        id="source"
         value=""
         locales={[]}
         unavailable="Choose a project first."
         onChange={() => {}}
       />
       <ContentPicker
-        id="emails"
         label="Emails"
         hint="Leave empty to import every email."
         loading
         items={[]}
         selectedIds={[]}
         emptyLabel="All emails"
-        onToggle={() => {}}
+        onChange={() => {}}
       />
       <ContentPicker
-        id="blocks"
         label="Content blocks"
         hint="Leave empty to import every block."
         loading={false}
@@ -157,7 +158,7 @@ export const NothingToChoose: Story = {
         items={[]}
         selectedIds={[]}
         emptyLabel="All content blocks"
-        onToggle={() => {}}
+        onChange={() => {}}
       />
     </Rows>
   ),

@@ -5,6 +5,7 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
+	"fmt"
 	"mime/multipart"
 	"net/http"
 	"net/http/httptest"
@@ -136,6 +137,16 @@ func decodeGuidelineDocument(t *testing.T, rec *httptest.ResponseRecorder) guide
 	}
 	require.NoError(t, json.Unmarshal(rec.Body.Bytes(), &body), rec.Body.String())
 	return body.GuidelineDocument
+}
+
+func TestGuidelineUploadTellsTheWorkerToBillTheScan(t *testing.T) {
+	env := newGuidelineTestEnv(t, "admin")
+	for _, enabled := range []bool{true, false} {
+		env.handler.guidelineDocuments.usageBilling = fixedUsageBilling(enabled)
+		created := env.upload(t, http.MethodPost, env.scope.OrgPath("/guidelines/documents"), fmt.Sprintf("Billed %t.md", enabled), []byte("Use short sentences."), nil)
+		require.Equal(t, http.StatusAccepted, created.Code, created.Body.String())
+		require.Equal(t, enabled, env.publisher.last(t).Metered)
+	}
 }
 
 func TestGuidelineDocumentLifecycle(t *testing.T) {

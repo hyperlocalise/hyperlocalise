@@ -966,6 +966,11 @@ export function getVisualNodeDimensions(
   return { width: 280, height: 104 };
 }
 
+/** Steps that work in Crowdin, Smartling, Phrase or Lokalise. */
+export function isTmsStepType(type: VisualCatalogType): boolean {
+  return type.startsWith("action.crowdin_") || type.startsWith("action.tms_");
+}
+
 export function isTriggerType(type: VisualCatalogType): boolean {
   return type.startsWith("trigger.");
 }

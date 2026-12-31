@@ -1,0 +1,41 @@
+load("@rules_go//go:def.bzl", "go_library")
+load("//tools/itest:defs.bzl", "go_integration_test")
+
+# Tests need PostgreSQL and Valkey; see tools/itest.
+# gazelle:map_kind go_test go_integration_test //tools/itest:defs.bzl
+
+go_library(
+    name = "tmsimport",
+    srcs = ["tmsimport.go"],
+    importpath = "github.com/hyperlocalise/hyperlocalise/internal/tmsimport",
+    visibility = ["//:__subpackages__"],
+    deps = [
+        "//internal/i18n/memoryinterchange",
+        "//internal/interchangeruns",
+        "//internal/objectstore",
+        "//internal/operations",
+        "//internal/servicelog",
+        "//internal/tmscatalog",
+        "//internal/tmsconnect",
+        "@com_github_jackc_pgx_v5//:pgx",
+        "@com_github_jackc_pgx_v5//pgxpool",
+    ],
+)
+
+go_integration_test(
+    name = "tmsimport_test",
+    srcs = ["tmsimport_test.go"],
+    embed = [":tmsimport"],
+    deps = [
+        "//internal/interchangeruns",
+        "//internal/objectstore",
+        "//internal/objectstore/memory",
+        "//internal/operations",
+        "//internal/testenv",
+        "//internal/tmsauth",
+        "//internal/tmscatalog",
+        "//internal/tmsconnect",
+        "@com_github_jackc_pgx_v5//:pgx",
+        "@com_github_stretchr_testify//require",
+    ],
+)

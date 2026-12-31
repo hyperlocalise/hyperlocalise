@@ -18,6 +18,7 @@ import (
 	"os/exec"
 	"path/filepath"
 	"regexp"
+	"slices"
 	"strconv"
 	"strings"
 	"sync"
@@ -281,8 +282,7 @@ func (api *gitlabEgressAPI) serveEgress(w http.ResponseWriter, r *http.Request) 
 	defer cancel()
 	actor, err := resolveOrganizationActor(ctx, api.pool, api.membership, claims, r.PathValue("organizationSlug"))
 	if err != nil {
-		var access *publicauth.AccessError
-		if errors.As(err, &access) {
+		if access, ok := errors.AsType[*publicauth.AccessError](err); ok {
 			writeGitLabEgressError(w, access.Status, access.Code, access.Message)
 		} else {
 			slog.Warn("gitlab egress actor lookup failed", "error", err.Error())
@@ -355,7 +355,7 @@ func gitlabBasePathPrefix(parsed *url.URL) (string, error) {
 	if prefix == "" {
 		return "", nil
 	}
-	for _, segment := range strings.Split(strings.TrimPrefix(prefix, "/"), "/") {
+	for segment := range strings.SplitSeq(strings.TrimPrefix(prefix, "/"), "/") {
 		if segment == "." || segment == ".." || !gitlabRepoNameSegment.MatchString(segment) {
 			return "", invalid
 		}
@@ -384,10 +384,8 @@ var rejectPrivateGitLabHost = func(host string) error {
 	if err != nil || len(addrs) == 0 {
 		return errors.New("gitlab server address could not be resolved")
 	}
-	for _, addr := range addrs {
-		if isRestrictedIP(addr) {
-			return errors.New("gitlab server address must be a public host")
-		}
+	if slices.ContainsFunc(addrs, isRestrictedIP) {
+		return errors.New("gitlab server address must be a public host")
 	}
 	return nil
 }
@@ -455,7 +453,7 @@ func validateGitLabForward(req gitlabForwardRequest) (*url.URL, error) {
 	if err != nil {
 		return nil, errors.New("invalid gitlab request path")
 	}
-	for _, segment := range strings.Split(decoded, "/") {
+	for segment := range strings.SplitSeq(decoded, "/") {
 		if segment == "." || segment == ".." {
 			return nil, errors.New("invalid gitlab request path")
 		}
@@ -733,17 +731,16 @@ func (h *handler) gitlabArchive(w http.ResponseWriter, r *http.Request) {
 		writeGitLabEgressError(w, http.StatusServiceUnavailable, "gitlab_archive_unavailable", "GitLab repository archiving is unavailable")
 		return
 	}
+	extendWriteDeadline(w, gitlabArchiveTimeout)
 	ctx, cancel := context.WithTimeout(r.Context(), gitlabArchiveTimeout)
 	defer cancel()
 	archive, fileCount, usedDepth, err := archiveGitLabRepository(ctx, base, req, depth)
 	if err != nil {
-		var notFound *gitlabArchiveNotFoundError
-		if errors.As(err, &notFound) {
+		if _, ok := errors.AsType[*gitlabArchiveNotFoundError](err); ok {
 			writeGitLabEgressError(w, http.StatusNotFound, "gitlab_not_found", "GitLab repository or revision was not found")
 			return
 		}
-		var tooLarge *gitlabArchiveTooLargeError
-		if errors.As(err, &tooLarge) {
+		if tooLarge, ok := errors.AsType[*gitlabArchiveTooLargeError](err); ok {
 			recordGitLabArchiveError(r, err)
 			slog.WarnContext(r.Context(), "gitlab archive too large", "history", tooLarge.history)
 			writeGitLabEgressError(w, http.StatusRequestEntityTooLarge, "gitlab_archive_too_large", gitlabArchiveTooLargeMessage(tooLarge))

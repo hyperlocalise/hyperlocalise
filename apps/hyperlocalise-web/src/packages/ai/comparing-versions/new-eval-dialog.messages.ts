@@ -21,8 +21,8 @@ export const newEvalDialogMessages = defineMessages({
   },
   description: {
     defaultMessage:
-      "Both versions translate the same approved strings, and an AI judge picks the better translation of each.",
-    id: "gRm0BFjCcQ",
+      "Both versions translate the same approved strings, and an AI judge chooses the better translation of each.",
+    id: "VXFsmLAW7r",
     description: "What an eval does, at the top of the dialog that starts one",
   },
   start: {
@@ -80,10 +80,20 @@ export const newEvalDialogMessages = defineMessages({
     id: "OIZe6+LlrF",
     description: "Help text of the test set field",
   },
-  language: {
-    defaultMessage: "Language",
-    id: "KnUqGjV2Bd",
-    description: "Field: the language to translate into",
+  languages: {
+    defaultMessage: "Languages",
+    id: "6yzGMv8i4c",
+    description: "Field: the languages to translate into",
+  },
+  languagesHelp: {
+    defaultMessage: "Each language gets a result of its own",
+    id: "IDHn4gcJmn",
+    description: "Under the field with the languages of a new eval",
+  },
+  languageCount: {
+    defaultMessage: "{count, plural, one {# language} other {# languages}}",
+    id: "Jt0paAEQFk",
+    description: "Value of the field when several languages are chosen",
   },
   chooseLanguage: {
     defaultMessage: "Choose a language",
@@ -106,8 +116,8 @@ export const newEvalDialogMessages = defineMessages({
     description: "Option: how many strings to pick at most",
   },
   sizeHelp: {
-    defaultMessage: "Picked from the translations your team has approved.",
-    id: "8YztDYAycU",
+    defaultMessage: "Chosen from the translations your team has approved.",
+    id: "RNmcWyIMSl",
     description: "Help text of the field with the number of strings",
   },
   testSetOption: {
@@ -140,6 +150,12 @@ export const newEvalDialogMessages = defineMessages({
     id: "5zmiC0OcFj",
     description: "Help text when an eval compares models",
   },
+  enginesHelp: {
+    defaultMessage: "Translation engines get the text alone, without a prompt.",
+    id: "4KT8EMV8W0",
+    description:
+      "Help text when an eval compares models and at least one is a translation engine, such as DeepL",
+  },
   promptsHelp: {
     defaultMessage: "One model gets two prompts.",
     id: "a3GMQsNZ9x",
@@ -165,6 +181,12 @@ export const newEvalDialogMessages = defineMessages({
     id: "t1zpU0Lxc5",
     description: "Section with the prompt that both AI models get",
   },
+  promptOf: {
+    defaultMessage: "Prompt of {model}",
+    id: "q7URgEAtTH",
+    description:
+      "Section with the prompt of the only AI model in an eval, because the other version is a translation engine without a prompt. model is a name, such as GPT-6 Luna",
+  },
   currentPrompt: {
     defaultMessage: "Current prompt",
     id: "wEmF5uR/wu",
@@ -186,16 +208,15 @@ export const newEvalDialogMessages = defineMessages({
     description: "Error when an eval would compare a model with itself",
   },
   samePrompt: {
-    defaultMessage:
-      "Both prompts are the same. Change the prompt, instructions or examples of one.",
-    id: "8fJOFHtG+n",
+    defaultMessage: "Both prompts are the same. Change the instructions or examples of one.",
+    id: "eMZgwzPDH2",
     description: "Error when an eval would compare a prompt with itself",
   },
   nameSecond: {
     defaultMessage: "{name}, new",
-    id: "dLKSqHqfMJ",
+    id: "JIZex4Afl8",
     description:
-      "Name of the new version when it would have the same name as the current one: GPT-6 Luna, own prompt, new",
+      "Name of the new version when it would have the same name as the current one: GPT-6 Luna, with instructions, new",
   },
   model: {
     defaultMessage: "Model",
@@ -223,8 +244,8 @@ export const newEvalDialogMessages = defineMessages({
     description: "Field: what a version is told in addition to its prompt",
   },
   instructionsPlaceholder: {
-    defaultMessage: "Optional, such as “Address the reader informally”",
-    id: "GksQsGP8jA",
+    defaultMessage: "Such as “Address the reader informally”",
+    id: "qahNL7GYVI",
     description: "Placeholder of the instructions field, with an example",
   },
   prompt: {
@@ -237,31 +258,16 @@ export const newEvalDialogMessages = defineMessages({
     id: "RdXMw6Y/Xf",
     description: "Option: the version uses the prompt that translates files",
   },
-  ownPrompt: {
-    defaultMessage: "My own",
-    id: "k7Q4GcPeeV",
-    description: "Option: people write the prompt themselves",
-  },
-  promptPlaceholder: {
-    defaultMessage: "Write the prompt",
-    id: "0OV/Wsk1uG",
-    description: "Placeholder of the prompt text, and its error when it is empty",
-  },
   name: { defaultMessage: "Name", id: "Zzd//EPMTI", description: "Field: the name of a version" },
   nameTooLong: {
     defaultMessage: "Use at most {max, plural, one {# character} other {# characters}}",
-    id: "72NJ4p6Ezq",
-    description: "Error for a name or prompt that is too long",
+    id: "dsJ8rbeahA",
+    description: "Error for a name or instructions that are too long",
   },
   nameExamples: {
     defaultMessage: "{count, plural, one {# example} other {# examples}}",
     id: "yLxzCLSz93",
     description: "Part of the name of a version, after its model: GPT-6 Luna, 3 examples",
-  },
-  nameOwnPrompt: {
-    defaultMessage: "own prompt",
-    id: "1nuTUg5Flf",
-    description: "Part of the name of a version, after its model: GPT-6 Luna, own prompt",
   },
   nameInstructions: {
     defaultMessage: "with instructions",

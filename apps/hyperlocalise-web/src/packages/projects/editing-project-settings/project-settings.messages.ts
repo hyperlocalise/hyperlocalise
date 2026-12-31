@@ -21,34 +21,14 @@ export const projectSettingsPageContentMessages = defineMessages({
     description: "Heading for the external TMS source connection section",
   },
   openInProvider: {
-    defaultMessage: "Open in provider",
-    id: "pk2cfeU9zV",
-    description: "Button to open the connected TMS project in the provider",
+    defaultMessage: "Open in {providerName}",
+    id: "T+Syro0aGM",
+    description: "Button to open the project in the TMS it comes from, such as Crowdin",
   },
-  saving: {
-    defaultMessage: "Saving...",
-    id: "r8NvhQi+Bk",
-    description: "Save button label while project settings are saving",
-  },
-  saveGeneralSettings: {
-    defaultMessage: "Save general settings",
-    id: "2jv2+F2ZiK",
-    description: "Label of the button that saves the general project settings",
-  },
-  saveStyleGuideSettings: {
-    defaultMessage: "Save style guide",
-    id: "Yx0nstgZoB",
-    description: "Label of the button that saves the style guide of a project",
-  },
-  saveLocalesSettings: {
-    defaultMessage: "Save locales",
-    id: "UrrSiH/T34",
-    description: "Label of the button that saves the languages of a project",
-  },
-  loading: {
-    defaultMessage: "Loading project settings...",
-    id: "YwhxAul31F",
-    description: "Loading state for the project settings page",
+  openProject: {
+    defaultMessage: "Open project",
+    id: "9vZyzaMOrZ",
+    description: "Button to open the project in the TMS it comes from, when its name is unknown",
   },
   loadError: {
     defaultMessage: "Couldn't load the project settings.",
@@ -83,8 +63,8 @@ export const projectSettingsPageContentMessages = defineMessages({
     description: "Label for the project issue ID prefix field",
   },
   identifierHelp: {
-    defaultMessage: "Starts the ID of each new issue, such as HL-12.",
-    id: "9nrViUOjtT",
+    defaultMessage: "Starts the ID of each new query, such as HL-12.",
+    id: "n9nbF96PBc",
     description: "Help text under the project issue identifier field",
   },
   descriptionLabel: {
@@ -114,13 +94,13 @@ export const projectSettingsPageContentMessages = defineMessages({
     description: "Placeholder shown in the empty project style guide editor",
   },
   localesTitle: {
-    defaultMessage: "Locales",
-    id: "gpourmIR9e",
+    defaultMessage: "Languages",
+    id: "SH68sUQ7N7",
     description: "Heading for the project locales settings section",
   },
   localesReadOnlyDescription: {
-    defaultMessage: "Change the locales in the connected TMS.",
-    id: "sqxpJrNJZK",
+    defaultMessage: "Change the languages in the connected TMS.",
+    id: "baf7jNTu9q",
     description:
       "Follows 'View only.' above a project's languages, when the project comes from a connected TMS such as Crowdin",
   },
@@ -152,8 +132,8 @@ export const projectSettingsPageContentMessages = defineMessages({
     description: "The project is not active at the connected translation provider",
   },
   chooseSourceLocale: {
-    defaultMessage: "Choose a locale",
-    id: "4TA/KRXMEq",
+    defaultMessage: "Choose a language",
+    id: "qwDOQDBpp0",
     description: "Shown for the source locale of a project while none is chosen",
   },
   noTargetLocales: {
@@ -167,14 +147,19 @@ export const projectSettingsPageContentMessages = defineMessages({
     description: "Opens the list of locales to change a project's target locales, listed beside it",
   },
   sourceLocaleDetail: {
-    defaultMessage: "Source locale",
-    id: "VcmncbJndO",
+    defaultMessage: "Source language",
+    id: "DBo6oYvAXK",
     description: "Label of the source language of the project",
   },
   targetLocalesDetail: {
-    defaultMessage: "Target locales",
-    id: "nqkNu5gyjm",
+    defaultMessage: "Target languages",
+    id: "3dtUwBWLJd",
     description: "Label of the target languages of the project",
+  },
+  tryAgain: {
+    defaultMessage: "Try again",
+    id: "dk+9qofAKe",
+    description: "Button beside a failure that saves the chosen project languages again",
   },
   saveFailed: {
     defaultMessage: "Couldn't save the project settings",

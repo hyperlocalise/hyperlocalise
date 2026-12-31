@@ -100,7 +100,10 @@ type settleResult struct {
 	ProgressEvents  int
 	RetryEvents     int
 	FinishRequested bool
-	OrganizationID  string
+	// SaveRequested is true when the job's project file can take strings finished since the last
+	// time: a message to the finish Lambda saves them.
+	SaveRequested  bool
+	OrganizationID string
 }
 
 type chunkStore interface {
@@ -109,6 +112,8 @@ type chunkStore interface {
 	PendingStrings(ctx context.Context, work chunkWork) ([]pendingString, error)
 	// Examples are approved translations similar to each string, in the order of items.
 	Examples(ctx context.Context, work chunkWork, items []pendingString) ([][]promptctx.TranslationExample, error)
+	// SaveExamples keeps the examples each string is translated with, so the editor can show them.
+	SaveExamples(ctx context.Context, work chunkWork, items []pendingString) error
 	// AIDisabledBy reads the switches again, before each call to the model.
 	AIDisabledBy(ctx context.Context, work chunkWork) (aipolicy.DisabledBy, error)
 	Settle(ctx context.Context, outcome chunkOutcome) (settleResult, error)
@@ -170,11 +175,25 @@ func (s *postgresStore) MarkReceived(ctx context.Context, chunkID string) error 
 	return pipeline.MarkChunkReceived(ctx, s.pool, chunkID)
 }
 
+// While a new job is translating, PostgreSQL has no statistics for it and expects each part of the
+// job to be one row. A plain join then walks every string of the job to find the chunk's few. This
+// starts from the chunk's index whatever the statistics say: only the chunk's ID is in the
+// materialized part, and `offset 0` keeps the source text a lookup for each string found.
 const pendingStringsSQL = `
+with chunk_segments as materialized (
+  select job_id, locale, key, status, attempts, glossary_retried
+  from file_translation_segments
+  where chunk_id = $3::uuid
+)
 select s.key, st.source_text, s.attempts, s.glossary_retried
-from file_translation_segments s
-join file_translation_strings st on st.job_id = s.job_id and st.key = s.key
-where s.job_id = $1 and s.locale = $2 and s.chunk_id = $3::uuid and s.status = 'pending'
+from chunk_segments s
+cross join lateral (
+  select ordinal, source_text
+  from file_translation_strings
+  where job_id = s.job_id and key = s.key
+  offset 0
+) st
+where s.job_id = $1 and s.locale = $2 and s.status = 'pending'
 order by st.ordinal`
 
 func (s *postgresStore) PendingStrings(ctx context.Context, work chunkWork) ([]pendingString, error) {
@@ -200,6 +219,33 @@ func (s *postgresStore) Examples(ctx context.Context, work chunkWork, items []pe
 	})
 }
 
+func (s *postgresStore) SaveExamples(ctx context.Context, work chunkWork, items []pendingString) error {
+	type row struct {
+		Key      string                         `json:"key"`
+		Examples []promptctx.TranslationExample `json:"examples"`
+	}
+	rows := make([]row, 0, len(items))
+	for _, item := range items {
+		if len(item.Examples) > 0 {
+			rows = append(rows, row{Key: item.Key, Examples: item.Examples})
+		}
+	}
+	if len(rows) == 0 {
+		return nil
+	}
+	payload, err := json.Marshal(rows)
+	if err != nil {
+		return err
+	}
+	_, err = s.pool.Exec(ctx, `
+update file_translation_segments s
+set examples = u.examples
+from jsonb_to_recordset($4::jsonb) as u(key text, examples jsonb)
+where s.job_id = $1 and s.locale = $2 and s.chunk_id = $3::uuid and s.key = u.key and s.status = 'pending'`,
+		work.JobID, work.Locale, work.ChunkID, payload)
+	return err
+}
+
 type decisionRow struct {
 	Key             string  `json:"key"`
 	Status          string  `json:"status"`
@@ -222,17 +268,19 @@ func (s *postgresStore) Settle(ctx context.Context, outcome chunkOutcome) (settl
 			progressStep, stringCount        int
 			reportedRaw                      []byte
 			jobStatus, jobRunID              string
+			projectFile                      bool
 		)
 		err := tx.QueryRow(ctx, `
 select r.workflow_run_id, r.status, r.organization_id::text,
        r.progress_step, r.string_count, r.progress_reported,
-       coalesce(j.status::text, ''), coalesce(j.workflow_run_id, '')
+       coalesce(j.status::text, ''), coalesce(j.workflow_run_id, ''),
+       coalesce(r.plan->>'repositorySourcePath', '') <> ''
 from file_translation_runs r
 left join jobs j on j.id = r.job_id
 where r.job_id = $1
 for update of r`, outcome.JobID).Scan(
 			&runID, &runStatus, &organizationID, &progressStep, &stringCount, &reportedRaw,
-			&jobStatus, &jobRunID,
+			&jobStatus, &jobRunID, &projectFile,
 		)
 		if errors.Is(err, pgx.ErrNoRows) {
 			return nil
@@ -385,6 +433,8 @@ returning chunks_settled, chunks_total`, outcome.JobID, failedIncrement).Scan(&r
 			}
 			result.FinishRequested = requested
 		}
+		// As often as the job page hears of progress, so that a job asks a few hundred times at most.
+		result.SaveRequested = projectFile && events > 0 && !result.FinishRequested
 		return nil
 	})
 	return result, err
@@ -432,16 +482,18 @@ type progressInput struct {
 
 // writeLocaleProgress records a locale_progress event when the locale's settled count has moved
 // at least one progress step since the last one, or reached every string. Strings held for people
-// are settled, but the event does not count them as translated. The caller holds the
+// are settled, but the event does not count them as translated. A string without a segment was
+// translated before the job, so it is settled too. The caller holds the
 // run's row lock, so counts never go backwards between events.
 func writeLocaleProgress(ctx context.Context, tx pgx.Tx, input progressInput) (int, error) {
-	var settled, held int
+	var unsettled, held int
 	if err := tx.QueryRow(ctx, `
-select count(*), count(*) filter (where status = 'held') from file_translation_segments
-where job_id = $1 and locale = $2 and status in ('prefilled', 'accepted', 'review', 'held')`,
-		input.JobID, input.Locale).Scan(&settled, &held); err != nil {
+select count(*) filter (where status <> 'held'), count(*) filter (where status = 'held') from file_translation_segments
+where job_id = $1 and locale = $2 and status in ('pending', 'failed', 'held')`,
+		input.JobID, input.Locale).Scan(&unsettled, &held); err != nil {
 		return 0, fmt.Errorf("count locale progress: %w", err)
 	}
+	settled := input.StringCount - unsettled
 	reported := map[string]int{}
 	if len(input.ReportedRaw) > 0 {
 		_ = json.Unmarshal(input.ReportedRaw, &reported)

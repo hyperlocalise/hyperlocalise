@@ -25,20 +25,12 @@ export const activityLogsPageContentMessages = defineMessages({
     id: "1WDstyLi9d",
     description: "Description beneath the activity logs page title",
   },
-  activityHeading: {
-    defaultMessage: "Activity",
-    id: "+Q/7CMzBwx",
-    description: "Heading above the workspace activity feed",
-  },
-  loadedEvents: {
-    defaultMessage: "{count, plural, one {# event loaded} other {# events loaded}}",
-    id: "2EajxuD3uM",
-    description: "Count of activity events loaded in the feed so far",
-  },
-  viewSettings: {
-    defaultMessage: "View settings",
-    id: "cktE0Q3Py7",
-    description: "Accessible label for the activity feed view options",
+  pageDescriptionWithDays: {
+    defaultMessage:
+      "Review activity and changes across your workspace. Your plan shows the last {days, plural, one {day} other {# days}}.",
+    id: "4y55g9soI3",
+    description:
+      "Description beneath the activity logs page title when the workspace's plan shows only recent activity",
   },
   listView: {
     defaultMessage: "List",
@@ -139,6 +131,11 @@ export const activityLogsPageContentMessages = defineMessages({
     defaultMessage: "Workspace Updated",
     id: "Q3Ax2I3isM",
     description: "Activity log event type label for workspace updates",
+  },
+  activityLogExportedEventType: {
+    defaultMessage: "Activity Log Exported",
+    id: "r5H3/t0de0",
+    description: "Activity log event type label for an admin exporting the activity log to a file",
   },
   workspaceArchivedEventType: {
     defaultMessage: "Workspace Archived",
@@ -312,42 +309,48 @@ export const activityLogsPageContentMessages = defineMessages({
     description: "Activity log event type label for a job sent back to the queue",
   },
   jobCompletedEventType: {
-    defaultMessage: "Job Completed",
-    id: "dmASeTi/eb",
-    description: "Activity log event type label for a task marked done",
+    defaultMessage: "Job Done",
+    id: "FnhULiYIKg",
+    description: "Activity log event type label for a job marked done",
   },
   jobClaimedEventType: {
     defaultMessage: "Job Claimed",
-    id: "No8FGTr9r8",
-    description: "Activity log event type label for a person taking a task given to a group",
+    id: "H7KKMLg6VT",
+    description: "Activity log event type label for a person taking a job given to a group",
   },
   jobAcceptedEventType: {
     defaultMessage: "Job Accepted",
-    id: "+3Vi07f6DX",
-    description: "Activity log event type label for a person accepting a task given to them",
+    id: "fuc1N2+Kuo",
+    description: "Activity log event type label for a person accepting a job given to them",
   },
   jobDeclinedEventType: {
     defaultMessage: "Job Declined",
-    id: "Fc5Zheg7Qc",
+    id: "4v3BEEwD1E",
     description:
-      "Activity log event type label for a person declining a task given or offered to them",
+      "Activity log event type label for a person declining a job given or offered to them",
+  },
+  jobReferenceFileOpenedEventType: {
+    defaultMessage: "Reference File Opened",
+    id: "W5N7Ty8lUf",
+    description:
+      "Activity log event type label for a person reading or downloading a reference file of a job, such as a brief",
   },
   jobReleasedEventType: {
     defaultMessage: "Job Released",
-    id: "CQYkjplCCM",
-    description: "Activity log event type label for a person giving a task back to its group",
+    id: "irMJCpX4wN",
+    description: "Activity log event type label for a person giving a job back to its group",
   },
   jobReopenedEventType: {
     defaultMessage: "Job Reopened",
-    id: "QqrPpIn+Sv",
+    id: "RD7qaugEET",
     description:
-      "Activity log event type label for a done task that opened again because a reviewer sent one of its strings back",
+      "Activity log event type label for a done job that opened again because a reviewer sent one of its strings back",
   },
   jobOpenedEventType: {
     defaultMessage: "Job Opened",
-    id: "M3EpwfrpO2",
+    id: "V7rpQYvLmm",
     description:
-      "Activity log event type label for a task that opened when the task before it was finished",
+      "Activity log event type label for a job that opened when the job before it was finished",
   },
   automationRunStartedEventType: {
     defaultMessage: "Automation Run Started",
@@ -355,13 +358,13 @@ export const activityLogsPageContentMessages = defineMessages({
     description: "Activity log event type label for automation runs",
   },
   automationEnabledEventType: {
-    defaultMessage: "Automation Enabled",
-    id: "ejzfGTXY46",
+    defaultMessage: "Automation Turned On",
+    id: "aczR5R9zCc",
     description: "Activity log event type label for enabling automations",
   },
   automationDisabledEventType: {
-    defaultMessage: "Automation Disabled",
-    id: "uIkNdFV4AX",
+    defaultMessage: "Automation Turned Off",
+    id: "/3ESGHDZFW",
     description: "Activity log event type label for disabling automations",
   },
   automationCreatedEventType: {
@@ -390,13 +393,13 @@ export const activityLogsPageContentMessages = defineMessages({
     description: "Activity log event type label for publishing visual workflows",
   },
   visualWorkflowEnabledEventType: {
-    defaultMessage: "Visual Workflow Enabled",
-    id: "lkRSWA3RCX",
+    defaultMessage: "Visual Workflow Turned On",
+    id: "Oj1pYdufKV",
     description: "Activity log event type label for enabling visual workflows",
   },
   visualWorkflowDisabledEventType: {
-    defaultMessage: "Visual Workflow Disabled",
-    id: "s2nhkcZKAr",
+    defaultMessage: "Visual Workflow Turned Off",
+    id: "zA3iLhTdFG",
     description: "Activity log event type label for disabling visual workflows",
   },
   visualWorkflowRunStartedEventType: {
@@ -488,6 +491,11 @@ export const activityLogsPageContentMessages = defineMessages({
     defaultMessage: "String Commented",
     id: "o2Y08elyIM",
     description: "Activity log event type label for string comments",
+  },
+  stringSegmentCommentsDeletedEventType: {
+    defaultMessage: "String Comments Deleted",
+    id: "r8E8CfpEAE",
+    description: "Activity log event type label for deleting the comments on strings",
   },
   stringSegmentQaFindingIgnoredEventType: {
     defaultMessage: "QA Issue Ignored",
@@ -664,14 +672,9 @@ export const activityLogsPageContentMessages = defineMessages({
     id: "DsCAD1RMQU",
     description: "Label for the activity log actor filter",
   },
-  allActors: {
-    defaultMessage: "All actors",
-    id: "lx599Z7rNo",
-    description: "Option for showing activity from every actor",
-  },
   selectedActor: {
-    defaultMessage: "Selected user",
-    id: "8wYoCh75Yk",
+    defaultMessage: "Selected member",
+    id: "/xTdcZI0Vn",
     description: "Fallback label for a selected user absent from the current activity page",
   },
   systemActor: {
@@ -709,11 +712,6 @@ export const activityLogsPageContentMessages = defineMessages({
     id: "GjSV4h+zSK",
     description: "Activity log range option for the last 30 days",
   },
-  rangeAll: {
-    defaultMessage: "All time",
-    id: "z3rfJZn/iw",
-    description: "Activity log range option for all time",
-  },
   activityListLabel: {
     defaultMessage: "Workspace activity",
     id: "RVgaLGNH6a",
@@ -748,11 +746,6 @@ export const activityLogsPageContentMessages = defineMessages({
     defaultMessage: "Clear filters",
     id: "nOnn7HtqN6",
     description: "Button to clear activity log filters",
-  },
-  loadMore: {
-    defaultMessage: "Load more",
-    id: "z4rY7Y3WKu",
-    description: "Load more button for activity logs",
   },
   eventDescription: {
     defaultMessage: "{actor} {action}{target}",
@@ -883,6 +876,11 @@ export const activityLogsPageContentMessages = defineMessages({
     defaultMessage: "left the workspace",
     id: "ZVIyFNqsnD",
     description: "Action for a member who left the workspace themselves",
+  },
+  activityLogExportedAction: {
+    defaultMessage: "exported the activity log",
+    id: "CX/ywB3AfL",
+    description: "Action for an admin exporting the activity log to a file",
   },
   workspaceUpdatedAction: {
     defaultMessage: "updated workspace settings",
@@ -1090,41 +1088,53 @@ export const activityLogsPageContentMessages = defineMessages({
     description: "Action for a job sent back to the queue",
   },
   jobCompletedAction: {
-    defaultMessage: "marked a task done",
-    id: "EqaOIrWxpn",
-    description: "Action for a task marked done",
+    defaultMessage: "marked a job done",
+    id: "un+E6F9b2b",
+    description: "Action for a job marked done",
   },
   jobClaimedAction: {
-    defaultMessage: "claimed a task",
-    id: "XprZH+db2x",
-    description: "Action for a person taking a task given to a group they are in",
+    defaultMessage: "claimed a job",
+    id: "Ubh3SqMCz1",
+    description: "Action for a person taking a job given to a group they are in",
   },
   jobAcceptedAction: {
-    defaultMessage: "accepted a task",
-    id: "AP/XCAGeyj",
-    description: "Action for a person saying they will do a task given to them",
+    defaultMessage: "accepted a job",
+    id: "CwZAHZR4Ji",
+    description: "Action for a person saying they will do a job given to them",
   },
   jobDeclinedAction: {
-    defaultMessage: "declined a task",
-    id: "vt/CVWXYux",
-    description: "Action for a person saying no to a task given or offered to them",
+    defaultMessage: "declined a job",
+    id: "BM3igUikE2",
+    description: "Action for a person saying no to a job given or offered to them",
+  },
+  unknownEventAction: {
+    defaultMessage: "made a change",
+    id: "Kp5HzxxQPz",
+    description:
+      "Action phrase for an activity log event this version of the app does not know yet",
+  },
+  jobReferenceFileOpenedAction: {
+    defaultMessage: "opened a reference file",
+    id: "9W5jDBwzBw",
+    description:
+      "Action for a person reading or downloading a reference file of a job, such as a brief. The job's name follows",
   },
   jobReleasedAction: {
-    defaultMessage: "gave a task back to its group",
-    id: "p6rest9Y3d",
-    description: "Action for a person giving a task they claimed back to the group it was given to",
+    defaultMessage: "gave a job back to its group",
+    id: "iGkWGhg6aV",
+    description: "Action for a person giving a job they claimed back to the group it was given to",
   },
   jobReopenedAction: {
-    defaultMessage: "reopened a task by sending a string back",
-    id: "xEkDGpcciA",
+    defaultMessage: "reopened a job by sending a string back",
+    id: "nH/LCss84F",
     description:
-      "Action for a reviewer whose send back opened the translator's done task again, so they can fix the string",
+      "Action for a reviewer whose send back opened the translator's done job again, so they can fix the string",
   },
   jobOpenedAction: {
-    defaultMessage: "opened a task after the one before it ended",
-    id: "SNKG08NJ+f",
+    defaultMessage: "opened a job after the one before it ended",
+    id: "+C2rzTdIGx",
     description:
-      "Action for a task that opened when the task it waited for was marked done or cancelled",
+      "Action for a job that opened when the job it waited for was marked done or cancelled",
   },
   automationRunStartedAction: {
     defaultMessage: "started an automation run",
@@ -1132,13 +1142,13 @@ export const activityLogsPageContentMessages = defineMessages({
     description: "Action for starting an automation run",
   },
   automationEnabledAction: {
-    defaultMessage: "enabled an automation",
-    id: "OzcJw6zkPj",
+    defaultMessage: "turned on an automation",
+    id: "IuObjOdwjU",
     description: "Action for enabling an automation",
   },
   automationDisabledAction: {
-    defaultMessage: "disabled an automation",
-    id: "MmRAbYJJub",
+    defaultMessage: "turned off an automation",
+    id: "yiErueZE3y",
     description: "Action for disabling an automation",
   },
   automationCreatedAction: {
@@ -1167,13 +1177,13 @@ export const activityLogsPageContentMessages = defineMessages({
     description: "Action for publishing a visual workflow",
   },
   visualWorkflowEnabledAction: {
-    defaultMessage: "enabled a visual workflow",
-    id: "Cz30wjZvqz",
+    defaultMessage: "turned on a visual workflow",
+    id: "nG+eUDlB/4",
     description: "Action for enabling a visual workflow",
   },
   visualWorkflowDisabledAction: {
-    defaultMessage: "disabled a visual workflow",
-    id: "du6Z5VSDjw",
+    defaultMessage: "turned off a visual workflow",
+    id: "cP1t/Kbbv0",
     description: "Action for disabling a visual workflow",
   },
   visualWorkflowRunStartedAction: {
@@ -1281,6 +1291,11 @@ export const activityLogsPageContentMessages = defineMessages({
     defaultMessage: "commented on a string",
     id: "UKiNYTCKL8",
     description: "Action for a string comment activity",
+  },
+  stringSegmentCommentsDeletedAction: {
+    defaultMessage: "deleted comments on strings",
+    id: "YYnkhMFO9O",
+    description: "Action for an activity of deleting the comments on one or several strings",
   },
   stringSegmentQaFindingIgnoredAction: {
     defaultMessage: "ignored a QA issue on a string",
@@ -1396,6 +1411,16 @@ export const activityLogsPageContentMessages = defineMessages({
     defaultMessage: "updated a webhook endpoint",
     id: "AUB4iqeq0/",
     description: "Activity log action for webhook endpoint updated",
+  },
+  notificationEmailUpdatedEventType: {
+    defaultMessage: "Notification Email Updated",
+    id: "B4ptyDCrL/",
+    description: "Activity log event type label for a changed text of a notification email",
+  },
+  notificationEmailUpdatedAction: {
+    defaultMessage: "changed the words of a notification email",
+    id: "c19NpxrzFK",
+    description: "Activity log action for a changed text of a notification email",
   },
   webhookEndpointDeletedEventType: {
     defaultMessage: "Webhook Endpoint Deleted",
@@ -1796,6 +1821,16 @@ export const activityLogsPageContentMessages = defineMessages({
     defaultMessage: "synced a branch",
     id: "MedaYcnkyH",
     description: "Activity log action for project branch synced",
+  },
+  translationsRevertedEventType: {
+    defaultMessage: "Translations Undone",
+    id: "M8HmUMEBR8",
+    description: "Activity log event type label for undoing the translations that a job saved",
+  },
+  translationsRevertedAction: {
+    defaultMessage: "undid the translations of a job",
+    id: "RnZG04AYSO",
+    description: "Activity log action for undoing the translations that a job saved",
   },
   projectTemplateCreatedEventType: {
     defaultMessage: "Project Template Created",

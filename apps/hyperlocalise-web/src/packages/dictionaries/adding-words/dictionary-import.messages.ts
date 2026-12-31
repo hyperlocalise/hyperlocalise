@@ -143,6 +143,7 @@ export const dictionaryImportMessages = defineMessages({
   },
   supportedFiles: {
     defaultMessage:
+      // oxlint-disable-next-line hyperlocalise/one-name -- The column in the file is called locale.
       "Supports .txt (one word or phrase per line), .csv (word, or locale and word) and .dic files. Up to 10 MB.",
     id: "SURkGkmArL",
     description: "Which files the Import words dialog reads",
@@ -178,23 +179,24 @@ export const dictionaryImportMessages = defineMessages({
     description: "Import choice: put every word into the selected locale",
   },
   localeOnlyHelp: {
+    // oxlint-disable-next-line hyperlocalise/one-name -- The column in the file is called locale.
     defaultMessage: "Ignore the locale column and add every word to {locale}.",
     id: "QVwsioCy9w",
     description: "Explains the one-locale import choice",
   },
   allLocales: {
-    defaultMessage: "All locales in the file",
-    id: "7TUJOFd2eM",
+    defaultMessage: "All languages in the file",
+    id: "f2LP9OcTCA",
     description: "Import choice: put each word into the locale its row names",
   },
   allLocalesHelp: {
-    defaultMessage: "Add each word to the locale its row names.",
-    id: "mcO7Y03ABN",
+    defaultMessage: "Add each word to the language its row names.",
+    id: "3vPxMvbrQM",
     description: "Explains the import choice that uses the locale column of the file",
   },
   wordsPerLocale: {
-    defaultMessage: "Words per locale",
-    id: "Ts7f6L3QwH",
+    defaultMessage: "Words per language",
+    id: "H7Z/2OjM7r",
     description: "Label of the locales in the import file, each with its number of words",
   },
   newLocale: {
@@ -291,6 +293,7 @@ export const dictionaryImportMessages = defineMessages({
     description: "Closes the import result",
   },
   skippedCsvHeader: {
+    // oxlint-disable-next-line hyperlocalise/one-name -- Column names in the file.
     defaultMessage: "line,locale,word,reason",
     id: "ewSkxyP8eV",
     description: "Header row of the skipped lines CSV. Keep the commas.",

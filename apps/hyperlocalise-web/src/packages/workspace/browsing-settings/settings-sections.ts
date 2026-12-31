@@ -14,6 +14,8 @@ export const settingsNavItemIds = [
   "general",
   "project-templates",
   "job-templates",
+  "custom-fields",
+  "notification-emails",
   "activity-logs",
   "members",
   "sign-in",

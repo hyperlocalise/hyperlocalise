@@ -339,6 +339,35 @@ const CASES: RoundTripCase[] = [
   })),
 ];
 
+const GEMS = "{0:plural:{} gem|{} gems} in your bag";
+const GEMS_FR = "{0:plural:{} gemme|{} gemmes} dans votre sac";
+
+/** What Unity's Localization package writes when people export a string table as CSV. */
+const UNITY_ROWS = [
+  ["Key", "Id", "Shared Comments", "English(en)", "French(fr)"],
+  ["bag.gems", "1001", "Shown in the bag", GEMS, ""],
+  ["shop.title", "1002", "", "Gems, arrows and more", ""],
+];
+
+const UNITY_CASE: RoundTripCase = {
+  name: "a Unity string table keeps its IDs and comments, and gets French in its own column",
+  filename: "Shop.csv",
+  content: delimitedText(UNITY_ROWS, ","),
+  strings: { "bag.gems": GEMS, "shop.title": "Gems, arrows and more" },
+  downloads: {
+    [FRENCH]: {
+      translations: { "bag.gems": GEMS_FR },
+      filename: "Shop-fr-FR.csv",
+      check: textCheck(
+        delimitedText(
+          [UNITY_ROWS[0]!, [...UNITY_ROWS[1]!.slice(0, -1), GEMS_FR], UNITY_ROWS[2]!],
+          ",",
+        ),
+      ),
+    },
+  },
+};
+
 describe("round trips of exchange catalogs and tables", () => {
   useE2eBrowser();
 
@@ -347,4 +376,7 @@ describe("round trips of exchange catalogs and tables", () => {
 
   // @journey files.format.cat
   it.each(CAT_TOOL_CASES)("$name", checkRoundTrip, ROUND_TRIP_TIMEOUT_MS);
+
+  // @journey files.format.games
+  it.each([UNITY_CASE])("$name", checkRoundTrip, ROUND_TRIP_TIMEOUT_MS);
 });

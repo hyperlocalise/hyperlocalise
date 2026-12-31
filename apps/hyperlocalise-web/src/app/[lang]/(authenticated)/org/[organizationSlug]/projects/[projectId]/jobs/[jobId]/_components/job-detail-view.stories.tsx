@@ -29,6 +29,7 @@ import { getIntlShape } from "@/lib/app-i18n/intl";
 import { buildJobContentEditorHref } from "@/lib/projects/job-content-editor-routing";
 import { readJobFailureDetails } from "@/lib/projects/jobs/job-failure-details";
 
+import { JobManagerNote } from "@/packages/jobs/editing-jobs/job-manager-note";
 import { JobDescriptionField } from "@/packages/jobs/editing-jobs/job-description-field";
 import {
   createLiveCrowdinJobComments,
@@ -223,7 +224,7 @@ export const RunningFileTranslation: Story = {
   },
   play: async ({ canvas }) => {
     await expect(canvas.getByText("Properties")).toBeInTheDocument();
-    await expect(canvas.getByText("Task type")).toBeInTheDocument();
+    await expect(canvas.getByText("Job type")).toBeInTheDocument();
     await expect(canvas.getByText("Running")).toBeInTheDocument();
     await userEvent.click(canvas.getByRole("tab", { name: "Files" }));
     await expect(
@@ -254,7 +255,7 @@ export const FailedJob: Story = {
     await expect(
       canvas.getByText("Translation provider timed out after 120 seconds."),
     ).toBeInTheDocument();
-    await expect(canvas.getByText(/^Unfinished locales:/)).toBeInTheDocument();
+    await expect(canvas.getByText(/^Unfinished languages:/)).toBeInTheDocument();
     await expect(canvas.getByText("This job failed")).toBeInTheDocument();
   },
 };
@@ -268,7 +269,36 @@ const waitingForReviewJob = createNativeJobDetail({
 export const WaitingForReview: Story = {
   args: taskViewArgsFromRecord(waitingForReviewJob),
   play: async ({ canvas }) => {
-    await expect(canvas.getByText("Waiting for review")).toBeInTheDocument();
+    await expect(canvas.getByText("Needs review")).toBeInTheDocument();
+  },
+};
+
+/** What a manager sees: the description says that everyone reads it, and the note that few do. */
+export const NoteForManagers: Story = {
+  args: {
+    ...taskViewArgsFromRecord(waitingForReviewJob),
+    description:
+      "Translate the launch campaign strings for the marketing homepage refresh. Keep product names as they are.",
+    canEditDescription: true,
+    renderDescriptionField: ({ description, editable }) => (
+      <JobDescriptionField maxLength={20_000} description={description} editable={editable} />
+    ),
+    managerNote: (
+      <JobManagerNote
+        note={{
+          text: "The real deadline is Friday noon. Ana was told Thursday, because the last two deliveries were late.\n\nBudget is A$1,200 and the quote was A$1,140.",
+          version: 1,
+          updatedAt: new Date(Date.now() - 5 * 3_600_000).toISOString(),
+          updatedBy: { userId: "mia", name: "Mia Tran" },
+        }}
+        maxLength={20_000}
+        onSave={async () => "saved"}
+      />
+    ),
+  },
+  play: async ({ canvas }) => {
+    await expect(canvas.getByText("Everyone on this job sees this")).toBeVisible();
+    await expect(canvas.getByText("Only managers see this")).toBeVisible();
   },
 };
 
@@ -313,7 +343,7 @@ export const LiveCrowdinTask: Story = {
   },
   play: async ({ canvas }) => {
     await expect(canvas.getByText("Translate marketing homepage")).toBeInTheDocument();
-    await expect(canvas.getByRole("link", { name: "Open Editor" })).toBeInTheDocument();
+    await expect(canvas.getByRole("link", { name: "Open editor" })).toBeInTheDocument();
     await expect(canvas.getByText("68% translated · 24% approved")).toBeInTheDocument();
     await userEvent.click(canvas.getByRole("tab", { name: "Files" }));
     await expect(
@@ -587,7 +617,7 @@ export const AgentFinished: Story = {
         value: <JobAiCredit usedUsd={1.79} estimatedUsd={1.86} finished />,
       },
     ],
-    statusPanel: agentPanel(timedOutJobEvents.slice(0, -3), "succeeded", "Succeeded"),
+    statusPanel: agentPanel(timedOutJobEvents.slice(0, -3), "succeeded", "Done"),
     renderExtraMain: undefined,
   },
   play: async ({ canvas }) => {

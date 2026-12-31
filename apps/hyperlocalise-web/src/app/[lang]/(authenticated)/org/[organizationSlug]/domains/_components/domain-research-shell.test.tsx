@@ -37,6 +37,7 @@ const mocks = vi.hoisted(() => ({
 }));
 
 vi.mock("next/navigation", () => ({
+  useRouter: () => ({ prefetch: () => {} }),
   useSearchParams: () => new URLSearchParams(mocks.search),
   usePathname: () => "/en/org/acme/domains/hyperlocalise-com",
 }));
@@ -194,7 +195,7 @@ describe("domain research locale URL", () => {
       </DomainResearchShell>,
     );
 
-    await userEvent.click(screen.getByRole("button", { name: "Edit locales" }));
+    await userEvent.click(screen.getByRole("button", { name: "Edit languages" }));
     expect(screen.getByText("edit locales dialog")).toBeInTheDocument();
   });
 
@@ -216,8 +217,8 @@ describe("domain research locale URL", () => {
       </DomainResearchShell>,
     );
 
-    expect(screen.getByText("No research locales yet")).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: "Edit locales" })).toBeInTheDocument();
+    expect(screen.getByText("No research languages yet")).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Edit languages" })).toBeInTheDocument();
     expect(screen.queryByText("research")).not.toBeInTheDocument();
   });
 });

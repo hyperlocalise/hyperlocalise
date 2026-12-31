@@ -84,7 +84,7 @@ function ScopePill({
       <Text tagName="span" minWidth="0" lineClamp={1} weight="medium" tone="content" size="inherit">
         {value}
       </Text>
-      <CaretDownIcon className="size-3.5 text-muted-foreground" />
+      <CaretDownIcon className="text-muted-foreground" />
     </PopoverTrigger>
   );
 }
@@ -271,7 +271,10 @@ const ProjectsPill = observer(function ProjectsPill({
     ) : selected.length === 0 ? (
       <FormattedMessage {...messages.projectsChooseSummary} />
     ) : selected.length <= MAX_PILL_NAMES ? (
-      selected.map((project) => project.name).join(", ")
+      intl.formatList(
+        selected.map((project) => project.name),
+        { type: "unit" },
+      )
     ) : (
       <FormattedMessage {...messages.projectsCount} values={{ count: selected.length }} />
     );

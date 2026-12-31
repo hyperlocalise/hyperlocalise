@@ -13,10 +13,6 @@
 import { and, desc, eq, inArray, max, ne, or, sql } from "drizzle-orm";
 
 import {
-  BITBUCKET_CONTENT_SYNC_UPLOAD_SURFACE,
-  CONTENTFUL_CONTENT_SYNC_UPLOAD_SURFACE,
-  GITHUB_CONTENT_SYNC_UPLOAD_SURFACE,
-  GITLAB_CONTENT_SYNC_UPLOAD_SURFACE,
   isServiceSyncProvider,
   normalizeContentSyncConfig,
   type ContentSyncConfig,
@@ -47,6 +43,7 @@ import {
 } from "@/lib/projects/content-sync/project-content-sync";
 import { isNamedAfterItems, nameOfItems } from "@/lib/projects/content-sync/service-sync";
 import { syncCause, type SyncCause } from "@/lib/projects/content-sync/sync-cause";
+import { uploadSurfaceOrigin } from "@/lib/projects/content-sync/upload-surface-origin";
 import { getVisualWorkflowTriggerNode } from "@/lib/visual-workflows/dispatch/trigger-matching";
 import { listAllActiveVisualWorkflows } from "@/lib/visual-workflows/visual-workflow-dispatcher";
 import type { VisualWorkflowRecord } from "@/lib/visual-workflows/visual-workflow-types";
@@ -160,44 +157,6 @@ export type ProjectContentSources = {
   files: ContentFileGroup[];
   /** What happens to files that no source above brings in. */
   newContent: NewContentHandling;
-};
-
-const ORIGIN_BY_SURFACE: Record<string, ContentFileOrigin> = {
-  [GITHUB_CONTENT_SYNC_UPLOAD_SURFACE]: "github",
-  github_automation: "github",
-  [GITLAB_CONTENT_SYNC_UPLOAD_SURFACE]: "gitlab",
-  [BITBUCKET_CONTENT_SYNC_UPLOAD_SURFACE]: "bitbucket",
-  [CONTENTFUL_CONTENT_SYNC_UPLOAD_SURFACE]: "contentful",
-  sanity_automation: "sanity",
-  webflow_automation: "webflow",
-  storyblok_automation: "storyblok",
-  intercom_automation: "intercom",
-  zendesk_automation: "zendesk",
-  notion_automation: "notion",
-  google_drive: "google_drive",
-  braze_automation: "braze",
-  iterable_automation: "iterable",
-  customer_io_automation: "customer_io",
-  loops_automation: "loops",
-  hubspot_automation: "hubspot",
-  mailchimp_automation: "mailchimp",
-  files_page: "uploads",
-  files_page_translation_import: "uploads",
-  markdown_editor: "uploads",
-  iris: "uploads",
-  figma_plugin: "figma",
-  canva_integration: "canva",
-  sanity_plugin: "sanity_plugin",
-  public_api: "api",
-  public_api_translation_import: "api",
-  mcp: "agent",
-  chat: "agent",
-  web_chat: "agent",
-  slack_agent: "agent",
-  agent_post: "agent",
-  inbox_reply: "agent",
-  translation_as_source: "translations",
-  sample_workspace: "sample",
 };
 
 const SERVICE_BY_TOOL = {
@@ -314,7 +273,7 @@ async function loadAddedFiles(
 
   const groups = new Map<string, AddedFiles>();
   for (const row of rows) {
-    const origin = (row.surface && ORIGIN_BY_SURFACE[row.surface]) || "other";
+    const origin = uploadSurfaceOrigin(row.surface) ?? "other";
     const inFolder = syncs.find(({ id }) => id === row.syncId);
     const ownSyncId = inFolder?.config.provider === origin ? inFolder.id : null;
     const key = ownSyncId ?? origin;

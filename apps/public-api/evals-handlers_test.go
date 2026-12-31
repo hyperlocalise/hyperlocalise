@@ -130,6 +130,7 @@ func TestEvalFromStartToResults(t *testing.T) {
 	first := all["results"].([]any)[0].(map[string]any)
 	require.Equal(t, "baseline", first["winner"])
 	require.Equal(t, "Approved", first["approvedTranslation"])
+	require.Equal(t, false, first["approvedFromAI"])
 	require.Equal(t, "Un", first["baseline"].(map[string]any)["text"])
 	lost := c.call(t, http.MethodGet, "/v1/evals/"+id+"/results?winner=baseline", "", http.StatusOK)
 	require.EqualValues(t, len(lost["results"].([]any)), lost["pagination"].(map[string]any)["total"])

@@ -17,6 +17,7 @@ import type { ReactNode } from "react";
 import { ClockIcon, PaperPlaneRightIcon } from "@phosphor-icons/react";
 import { FormattedMessage, useIntl, type IntlShape } from "react-intl";
 
+import { LoadingFields } from "@/components/ui/loading-shapes";
 import { MessageText } from "@/packages/strings/showing-messages/message-text";
 import { Button } from "@/components/ui/button";
 import { FailureNotice } from "@/components/ui/failure-notice";
@@ -28,7 +29,6 @@ import { LoadError } from "@/components/ui/load-error";
 import { MiddleCutText } from "@/components/ui/middle-cut-text";
 import { OptionRow } from "@/components/ui/option-row";
 import { PropertyMenu } from "@/components/ui/property-menu";
-import { Spinner } from "@/components/ui/spinner";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { Text } from "@/components/ui/typography";
 import { formatLocaleDisplayName } from "@/lib/i18n/locale-display-names.messages";
@@ -37,9 +37,11 @@ import {
   type ProjectIcon,
 } from "@/packages/projects/choosing-project-icons/project-icon";
 import { ProjectIconTile } from "@/packages/projects/choosing-project-icons/project-icon-tile";
+import { formatTimestamp } from "@/lib/time-zone/format-timestamp";
 
 import type { TranslationAsSourceSend } from "../browsing-files/sent-files";
 import { sendTranslationDialogMessages as messages } from "./send-translation-dialog.messages";
+import { ExactTime } from "@/components/ui/relative-time";
 
 /** A project that can take the translation as its source. */
 export type TranslationDestination = {
@@ -77,7 +79,7 @@ function describeDestinationFile(intl: IntlShape, file: DestinationFile, project
   const values = {
     project,
     file: file.path,
-    date: intl.formatDate(file.addedAt ?? undefined, { dateStyle: "medium", timeStyle: "short" }),
+    date: formatTimestamp(file.addedAt ?? "", intl),
   };
   if (file.state === "from_sync") {
     return intl.formatMessage(messages.destinationFromSync, values);
@@ -198,9 +200,7 @@ export function SendTranslationDialog({
           onRetry={loadFailure.onRetry}
         />
       ) : destinations === null ? (
-        <Box display="flex" alignX="center" paddingY="4u">
-          <Spinner />
-        </Box>
+        <LoadingFields fields={2} />
       ) : destination === null ? (
         <Text size="small" tone="subtle">
           <FormattedMessage {...messages.noDestinations} />
@@ -263,8 +263,8 @@ export function SendTranslationDialog({
                 ) : null
               }
             >
-              <SetValue icon={<ClockIcon className="size-3.5" aria-hidden />}>
-                {intl.formatDate(lastSend.sentAt, { dateStyle: "medium", timeStyle: "short" })}
+              <SetValue icon={<ClockIcon className="size-4" aria-hidden />}>
+                <ExactTime value={lastSend.sentAt} />
               </SetValue>
             </OptionRow>
           ) : null}

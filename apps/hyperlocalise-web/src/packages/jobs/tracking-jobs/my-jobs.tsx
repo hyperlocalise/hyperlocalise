@@ -14,15 +14,15 @@
 
 import { createElement, useEffect, useState, type ComponentType, type ReactNode } from "react";
 import {
+  WarningIcon,
   CaretDownIcon,
-  CaretRightIcon,
   ClockCounterClockwiseIcon,
   HandGrabbingIcon,
   type IconProps,
 } from "@phosphor-icons/react";
 import { FormattedMessage, useIntl } from "react-intl";
 
-import { DoneIcon, InProgressIcon, ProblemIcon } from "@/components/ui/app-icons";
+import { DoneIcon, InProgressIcon, NextIcon, ProblemIcon } from "@/components/ui/app-icons";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { DueDate } from "@/components/ui/due-date";
@@ -33,15 +33,24 @@ import { Box } from "@/components/ui/layout/box";
 import { Column } from "@/components/ui/layout/column";
 import { Row } from "@/components/ui/layout/row";
 import { Rows } from "@/components/ui/layout/rows";
+import { LoadingRows } from "@/components/ui/loading-shapes";
 import { RelativeTime } from "@/components/ui/relative-time";
+import {
+  ROW_MENU_OPEN_CLASS_NAME,
+  RowMenu,
+  RowMenuButton,
+  type RowMenuContent,
+} from "@/components/ui/row-menu";
 import type { SemanticIntent } from "@/components/ui/semantic-intent";
 import { Skeleton } from "@/components/ui/skeleton";
 import { StatusBadge } from "@/components/ui/status-badge";
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { ViewToolbarViews, type ViewToolbarViewItem } from "@/components/ui/view-toolbar";
 import { Text, TypographyP } from "@/components/ui/typography";
+import { SearchMatch } from "@/components/ui/search-match";
 import { cn } from "@/lib/primitives/cn";
 
 import { compareUrgentFirst } from "./job-order";
+import { useJobRowMenu } from "./job-row-menu";
 import { isClosedJobStatus, isJobStatus, JOB_STATUS_KINDS, JOB_STATUS_STYLES } from "./job-status";
 import {
   buildMyJobsSections,
@@ -119,6 +128,7 @@ type RowContext = {
   intent: MyJobsIntent;
   now: number;
   renderJobLink: JobLinkRenderer;
+  menuOf: (job: TrackedJob) => RowMenuContent;
   tab: MyJobsTab;
 };
 
@@ -155,7 +165,7 @@ function JobTime({ job, now }: { job: MyJob; now: number }) {
       {dueDate ? (
         <DueDate value={dueDate} closed={isClosedJobStatus(job.status)} now={now} />
       ) : (
-        <RelativeTime value={job.completedAt ?? job.updatedAt} distant="relative" now={now} />
+        <RelativeTime value={job.completedAt ?? job.updatedAt} now={now} />
       )}
     </span>
   );
@@ -213,83 +223,95 @@ function TitleLink({
 
 function MyJobRow({ context, job }: { context: RowContext; job: MyJob }) {
   return (
-    <div
-      className={cn(
-        "flex items-center gap-3 border-s-2 px-3 py-2 text-sm hover:bg-accent-muted",
-        rowAccentClassName(job),
-      )}
-      data-job-id={job.id}
-    >
-      <Box minWidth="0" flexSize="grow">
-        <TitleLink context={context} job={job}>
-          <Box tagName="span" minWidth="0">
-            <Text
-              tagName="span"
-              display="block"
-              lineClamp={1}
-              weight="medium"
-              tone="content"
-              size="inherit"
-            >
-              {job.name}
-            </Text>
-            <span className="mt-0.5 flex min-w-0 items-center gap-1.5 text-xs font-normal text-muted-foreground">
-              <JobStatusText job={job} />
-              <JobUrgentBadge job={job} />
-              {context.tab === "assigned" && job.needsAnswer ? (
-                <Badge intent="info" appearance="muted" size="xs">
-                  <FormattedMessage {...messages.acceptOrDecline} />
-                </Badge>
-              ) : null}
-              <Text tagName="span" size="inherit" aria-hidden>
-                ·
+    <RowMenu {...context.menuOf(job)}>
+      <div
+        className={cn(
+          "flex items-center gap-3 border-s-2 px-3 py-2 text-sm hover:bg-accent-muted",
+          ROW_MENU_OPEN_CLASS_NAME,
+          rowAccentClassName(job),
+        )}
+        data-job-id={job.id}
+        data-list-row={job.id}
+      >
+        <Box minWidth="0" flexSize="grow">
+          <TitleLink context={context} job={job}>
+            <Box tagName="span" minWidth="0">
+              <Text
+                tagName="span"
+                display="block"
+                lineClamp={1}
+                weight="medium"
+                tone="content"
+                size="inherit"
+              >
+                <SearchMatch text={job.name} />
               </Text>
-              <Text tagName="span" lineClamp={1} size="inherit">
-                {job.subtitle}
-              </Text>
-            </span>
-          </Box>
-        </TitleLink>
-      </Box>
-      {job.isFromTms ? (
-        <Box flexSize="fixed" hideBelow="small">
-          {job.source.label}
+              <span className="mt-0.5 flex min-w-0 items-center gap-1.5 text-xs font-normal text-muted-foreground">
+                <JobStatusText job={job} />
+                <JobUrgentBadge job={job} />
+                {context.tab === "assigned" && job.needsAnswer ? (
+                  <Badge intent="info" appearance="muted" size="xs">
+                    <FormattedMessage {...messages.acceptOrDecline} />
+                  </Badge>
+                ) : null}
+                <Text tagName="span" size="inherit" aria-hidden>
+                  ·
+                </Text>
+                <Text tagName="span" lineClamp={1} size="inherit">
+                  {job.subtitle}
+                </Text>
+              </span>
+            </Box>
+          </TitleLink>
         </Box>
-      ) : null}
-      <Text tagName="span" size="xsmall" tone="subtle" hideBelow="medium">
-        <LanguageList locales={job.locales} show="code" limit={MAX_VISIBLE_LOCALES} />
-      </Text>
-      <JobTime job={job} now={context.now} />
-      <Column width="7.5rem" alignY="center">
-        <Row spacing="0" alignX="end">
-          <MyJobActionButton job={job} context={context} />
-        </Row>
-      </Column>
-    </div>
+        {job.isFromTms ? (
+          <Box flexSize="fixed" hideBelow="small">
+            {job.source.label}
+          </Box>
+        ) : null}
+        <Text tagName="span" size="xsmall" tone="subtle" hideBelow="medium">
+          <LanguageList locales={job.locales} show="code" limit={MAX_VISIBLE_LOCALES} />
+        </Text>
+        <JobTime job={job} now={context.now} />
+        <Column width="7.5rem" alignY="center">
+          <Row spacing="0" alignX="end">
+            <MyJobActionButton job={job} context={context} />
+          </Row>
+        </Column>
+        <RowMenuButton />
+      </div>
+    </RowMenu>
   );
 }
 
 function RelatedJobChildRow({ context, job }: { context: RowContext; job: MyJob }) {
   return (
-    <div
-      className="flex items-center gap-3 py-1.5 ps-10 pe-3 text-sm hover:bg-accent-muted"
-      data-job-id={job.id}
-    >
-      <JobStatusIcon job={job} />
-      <Column alignY="center">
-        <TitleLink context={context} job={job}>
-          <Text tagName="span" display="block" lineClamp={1} tone="content" size="inherit">
-            <LanguageList locales={job.locales} show="full" />
-          </Text>
-        </TitleLink>
-      </Column>
-      <JobTime job={job} now={context.now} />
-      <Column width="7.5rem" alignY="center">
-        <Row spacing="0" alignX="end">
-          <MyJobActionButton job={job} context={context} />
-        </Row>
-      </Column>
-    </div>
+    <RowMenu {...context.menuOf(job)}>
+      <div
+        className={cn(
+          "flex items-center gap-3 py-1.5 ps-10 pe-3 text-sm hover:bg-accent-muted",
+          ROW_MENU_OPEN_CLASS_NAME,
+        )}
+        data-job-id={job.id}
+        data-list-row={job.id}
+      >
+        <JobStatusIcon job={job} />
+        <Column alignY="center">
+          <TitleLink context={context} job={job}>
+            <Text tagName="span" display="block" lineClamp={1} tone="content" size="inherit">
+              <LanguageList locales={job.locales} show="full" />
+            </Text>
+          </TitleLink>
+        </Column>
+        <JobTime job={job} now={context.now} />
+        <Column width="7.5rem" alignY="center">
+          <Row spacing="0" alignX="end">
+            <MyJobActionButton job={job} context={context} />
+          </Row>
+        </Column>
+        <RowMenuButton />
+      </div>
+    </RowMenu>
   );
 }
 
@@ -311,11 +333,11 @@ function RelatedJobsRow({ context, item }: { context: RowContext; item: MyJobsIt
       >
         <button
           type="button"
-          className="-mx-2 flex min-w-0 flex-1 items-center gap-2 rounded-md px-2 py-1 text-start hover:bg-accent-muted"
+          className="relative touch-area -mx-2 flex min-w-0 flex-1 items-center gap-2 rounded-md px-2 py-1 text-start hover:bg-accent-muted"
           aria-expanded={expanded}
           onClick={() => setExpanded((current) => !current)}
         >
-          {createElement(expanded ? CaretDownIcon : CaretRightIcon, {
+          {createElement(expanded ? CaretDownIcon : NextIcon, {
             className: "size-3.5 shrink-0 text-muted-foreground",
           })}
           <Box tagName="span" minWidth="0">
@@ -349,6 +371,8 @@ function RelatedJobsRow({ context, item }: { context: RowContext; item: MyJobsIt
         </Text>
         <JobTime job={first} now={context.now} />
         <Column width="7.5rem" />
+        {/* Where the rows of one job have their menu button. */}
+        <Column width="1.5rem" />
       </div>
       {expanded ? (
         <Box border="top" borderTone="faint" background="faint">
@@ -415,11 +439,11 @@ function MyJobsSectionCard({
     >
       <button
         type="button"
-        className="flex w-full items-center gap-2 bg-muted-faint px-3 py-2.5 text-start transition-colors hover:bg-accent-muted"
+        className="flex w-full items-center gap-2 bg-muted-faint px-3 py-2.5 text-start pointer-coarse:min-h-11 transition-colors hover:bg-accent-muted"
         aria-expanded={!collapsed}
         onClick={() => setCollapsed((current) => !current)}
       >
-        {createElement(collapsed ? CaretRightIcon : CaretDownIcon, {
+        {createElement(collapsed ? NextIcon : CaretDownIcon, {
           className: "size-3.5 shrink-0 text-muted-foreground",
         })}
         {createElement(style.icon, {
@@ -499,37 +523,32 @@ function MyJobsLoading() {
   );
 }
 
-function MyJobsNotice({ children }: { children: ReactNode }) {
-  return (
-    <Empty size="compact" frame="dashed">
-      <EmptyDescription>{children}</EmptyDescription>
-    </Empty>
-  );
-}
-
 type TabPanelProps = {
   error?: unknown;
   extraError?: unknown;
-  hasFilters: boolean;
+  /** Set while a search or filters narrow the list, for when they leave no job. */
+  nothingFound?: ReactNode;
   isExtraLoading?: boolean;
   isLoading: boolean;
   jobs: MyJob[];
   now: number;
   renderError: (error: unknown) => ReactNode;
   renderJobLink: JobLinkRenderer;
+  menuOf: RowContext["menuOf"];
   tab: MyJobsTab;
 };
 
 function MyJobsTabPanel({
   error,
   extraError,
-  hasFilters,
+  nothingFound,
   isExtraLoading = false,
   isLoading,
   jobs,
   now,
   renderError,
   renderJobLink,
+  menuOf,
   tab,
 }: TabPanelProps) {
   if (error) {
@@ -553,7 +572,7 @@ function MyJobsTabPanel({
   const hasOpenWork = sections.some(
     (section) => section.intent === "attention" || section.intent === "in_progress",
   );
-  const context = { now, renderJobLink, tab };
+  const context = { now, renderJobLink, menuOf, tab };
 
   return (
     <Rows spacing="2u">
@@ -570,15 +589,18 @@ function MyJobsTabPanel({
         </Box>
       ) : null}
       {isExtraLoading ? (
-        <MyJobsNotice>
-          <FormattedMessage {...messages.loadingProviderJobs} />
-        </MyJobsNotice>
+        <LoadingRows
+          label={<FormattedMessage {...messages.loadingProviderJobs} />}
+          rows={3}
+          frame="outline"
+          value
+        />
       ) : null}
       {jobs.length === 0 ? (
-        hasFilters ? (
-          <MyJobsNotice>
-            <FormattedMessage {...messages.emptyFiltered} />
-          </MyJobsNotice>
+        nothingFound ? (
+          <Box borderRadius="panel" border="standard" background="surface">
+            {nothingFound}
+          </Box>
         ) : (
           <Empty frame="dashed">
             <EmptyHeader>
@@ -612,35 +634,6 @@ function MyJobsTabPanel({
         </>
       )}
     </Rows>
-  );
-}
-
-function TabLabel({
-  activeCount,
-  label,
-  needsAttention,
-}: {
-  activeCount: number;
-  label: string;
-  needsAttention: boolean;
-}) {
-  const intl = useIntl();
-  return (
-    <>
-      <Text tagName="span" size="inherit">
-        {label}
-      </Text>
-      {activeCount > 0 ? (
-        <Badge
-          variant={needsAttention ? "warning" : "secondary"}
-          size="sm"
-          numeric="tabular"
-          aria-label={intl.formatMessage(messages.activeCountAria, { count: activeCount })}
-        >
-          {activeCount}
-        </Badge>
-      ) : null}
-    </>
   );
 }
 
@@ -693,26 +686,28 @@ function AvailableJobsCard({
               paddingY="1u"
             >
               <Column alignY="center">
-                {detailHref
-                  ? context.renderJobLink({
-                      href: detailHref,
-                      kind: "title",
-                      children: (
-                        <Row
-                          tagName="span"
-                          spacing="0.5u"
-                          alignY="center"
-                          constrainChildren={false}
-                          width="auto"
-                        >
-                          <Text tagName="span" lineClamp={1} size="inherit">
-                            {job.name}
-                          </Text>
-                          <JobUrgentBadge job={job} />
-                        </Row>
-                      ),
-                    })
-                  : job.name}
+                {detailHref ? (
+                  context.renderJobLink({
+                    href: detailHref,
+                    kind: "title",
+                    children: (
+                      <Row
+                        tagName="span"
+                        spacing="0.5u"
+                        alignY="center"
+                        constrainChildren={false}
+                        width="auto"
+                      >
+                        <Text tagName="span" lineClamp={1} size="inherit">
+                          <SearchMatch text={job.name} />
+                        </Text>
+                        <JobUrgentBadge job={job} />
+                      </Row>
+                    ),
+                  })
+                ) : (
+                  <SearchMatch text={job.name} />
+                )}
                 <Text lineClamp={1} size="xsmall" tone="subtle">
                   {job.subtitle}
                   {dueDate ? (
@@ -742,7 +737,7 @@ export function MyJobs({
   assignedJobs,
   availableJobs = [],
   createdJobs,
-  hasFilters,
+  nothingFound,
   isAssignedLoading,
   isCreatedLoading,
   isTmsLoading = false,
@@ -754,13 +749,15 @@ export function MyJobs({
   showCreatedTab,
   tab,
   tmsError,
+  renderToolbar = (views) => (views ? <ViewToolbarViews {...views} /> : null),
 }: {
   /** Jobs assigned to you, from Hyperlocalise and the connected TMS together. */
   assignedJobs: MyJob[];
   /** Unclaimed tasks you may claim. */
   availableJobs?: MyJob[];
   createdJobs: MyJob[];
-  hasFilters: boolean;
+  /** Set while a search or filters narrow the list, for when they leave no job. */
+  nothingFound?: ReactNode;
   isAssignedLoading: boolean;
   isCreatedLoading: boolean;
   isTmsLoading?: boolean;
@@ -773,6 +770,14 @@ export function MyJobs({
   showCreatedTab: boolean;
   tab?: MyJobsTab;
   tmsError?: unknown;
+  /** The line above the jobs. It gets the two lists as views, or null when there is only one. */
+  renderToolbar?: (
+    views: {
+      views: ViewToolbarViewItem[];
+      selectedViewId: string;
+      onSelectView: (viewId: string) => void;
+    } | null,
+  ) => ReactNode;
 }) {
   const intl = useIntl();
   const [mountedAt] = useState(() => Date.now());
@@ -791,7 +796,8 @@ export function MyJobs({
   const activeTab: MyJobsTab = showCreatedTab
     ? (tab ?? localTab ?? defaultTab ?? "assigned")
     : "assigned";
-  const shared = { hasFilters, now, renderError, renderJobLink };
+  const menuOf = useJobRowMenu({ renderJobLink });
+  const shared = { nothingFound, now, renderError, renderJobLink, menuOf };
   const assignedPanel = (
     <MyJobsTabPanel
       {...shared}
@@ -807,57 +813,52 @@ export function MyJobs({
   const availableCard =
     availableJobs.length > 0 ? <AvailableJobsCard context={shared} jobs={availableJobs} /> : null;
 
-  if (!showCreatedTab) {
-    return (
-      <Rows spacing="1.5u">
-        {availableCard}
-        <TypographyP size="small" weight="medium" tone="content">
-          <FormattedMessage {...messages.assignedTab} />
-        </TypographyP>
-        {assignedPanel}
-      </Rows>
-    );
-  }
+  const viewOf = (view: MyJobsTab, label: string, jobs: MyJob[]): ViewToolbarViewItem => {
+    const count = countActiveJobs(jobs, now);
+    return {
+      id: view,
+      kind: "system",
+      label:
+        count > 0
+          ? intl.formatMessage(messages.viewCount, { label, count: intl.formatNumber(count) })
+          : label,
+      icon:
+        countAttentionJobs(jobs, view, now) > 0 ? (
+          <WarningIcon weight="fill" className="size-4 text-warning" aria-hidden />
+        ) : undefined,
+    };
+  };
 
   return (
     <Rows spacing="2u">
+      {renderToolbar(
+        showCreatedTab
+          ? {
+              views: [
+                viewOf("assigned", intl.formatMessage(messages.assignedTab), assignedJobs),
+                viewOf("created", intl.formatMessage(messages.createdTab), createdJobs),
+              ],
+              selectedViewId: activeTab,
+              onSelectView: (viewId) => {
+                const next = viewId as MyJobsTab;
+                setLocalTab(next);
+                onTabChange?.(next);
+              },
+            }
+          : null,
+      )}
       {availableCard}
-      <Tabs
-        value={activeTab}
-        onValueChange={(value) => {
-          const next = value as MyJobsTab;
-          setLocalTab(next);
-          onTabChange?.(next);
-        }}
-        spacing="2u"
-      >
-        <TabsList variant="line" aria-label={intl.formatMessage(messages.tabsAriaLabel)}>
-          <TabsTrigger value="assigned">
-            <TabLabel
-              label={intl.formatMessage(messages.assignedTab)}
-              activeCount={countActiveJobs(assignedJobs, now)}
-              needsAttention={countAttentionJobs(assignedJobs, "assigned", now) > 0}
-            />
-          </TabsTrigger>
-          <TabsTrigger value="created">
-            <TabLabel
-              label={intl.formatMessage(messages.createdTab)}
-              activeCount={countActiveJobs(createdJobs, now)}
-              needsAttention={countAttentionJobs(createdJobs, "created", now) > 0}
-            />
-          </TabsTrigger>
-        </TabsList>
-        <TabsContent value="assigned">{assignedPanel}</TabsContent>
-        <TabsContent value="created">
-          <MyJobsTabPanel
-            {...shared}
-            tab="created"
-            jobs={createdJobs}
-            isLoading={isCreatedLoading}
-            error={nativeError}
-          />
-        </TabsContent>
-      </Tabs>
+      {activeTab === "assigned" ? (
+        assignedPanel
+      ) : (
+        <MyJobsTabPanel
+          {...shared}
+          tab="created"
+          jobs={createdJobs}
+          isLoading={isCreatedLoading}
+          error={nativeError}
+        />
+      )}
     </Rows>
   );
 }

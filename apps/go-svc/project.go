@@ -16,8 +16,10 @@ import (
 	"github.com/hyperlocalise/hyperlocalise/internal/aipolicy"
 	"github.com/hyperlocalise/hyperlocalise/internal/authz"
 	"github.com/hyperlocalise/hyperlocalise/internal/autumn"
+	"github.com/hyperlocalise/hyperlocalise/internal/customfield"
 	"github.com/hyperlocalise/hyperlocalise/internal/nativeproject"
 	"github.com/hyperlocalise/hyperlocalise/internal/objectstore"
+	"github.com/hyperlocalise/hyperlocalise/internal/operations"
 	"github.com/jackc/pgx/v5"
 )
 
@@ -42,9 +44,12 @@ type projectAPI struct {
 	storedFiles *storedFileService
 	// objects deletes the screenshot images a branch merge or delete leaves behind.
 	objects *objectstore.Registry
+	// operations is nil until its queue is configured. Slow requests then answer when their work is
+	// done, also for a client that prefers an operation.
+	operations operations.Publisher
 
-	// savingWordCounts is true while word counts are saved after a progress request answered.
-	savingWordCounts atomic.Bool
+	// savingProgress is true while word counts and progress are saved after a progress request answered.
+	savingProgress atomic.Bool
 
 	testBeforeUpdateWrite func()
 	testBeforeLocaleLock  func()
@@ -181,13 +186,16 @@ func (api *projectAPI) register(mux *http.ServeMux, verifier SessionVerifier) {
 	routeWholeBranch := func(pattern string, fn func(*http.Request, projectActor) (any, int, error)) {
 		registerAuthenticated(mux, verifier, pattern, api.handleWith(fn, false, projectBodyLimit, projectBranchTimeout))
 	}
+	api.registerOperations(mux, verifier)
 	route("GET "+projects, bindActor(api, (*projectAPI).listHandler))
 	route("POST "+projects, bindActor(api, (*projectAPI).createHandler))
 	api.registerTemplates(route)
+	route("PUT "+orgRoutePrefix+"/custom-field-values", bindActor(api, (*projectAPI).setCustomFieldValuesHandler))
 	api.registerJobTemplateApply(mux, verifier)
 	route("GET "+project, bindActor(api, (*projectAPI).getHandler))
 	route("PATCH "+project, bindActor(api, (*projectAPI).updateHandler))
 	route("DELETE "+project, bindActor(api, (*projectAPI).deleteHandler))
+	route("PUT "+project+"/pin", bindActor(api, (*projectAPI).setProjectPinHandler))
 	route("GET "+project+"/locale-progress", bindActor(api, (*projectAPI).localeProgressHandler))
 	route("GET "+project+"/open-job-count", bindActor(api, (*projectAPI).openJobCountHandler))
 	route("GET "+project+"/content-editor-behavior", bindActor(api, (*projectAPI).contentEditorBehaviorHandler))
@@ -202,6 +210,7 @@ func (api *projectAPI) register(mux *http.ServeMux, verifier SessionVerifier) {
 	route("POST "+orgRoutePrefix+"/uploads", bindActor(api, (*projectAPI).startUploadHandler))
 	routeFileUpload("POST "+project+"/files", bindActor(api, (*projectAPI).uploadFileHandler))
 	api.registerContentSync(routeWorkflow, project)
+	api.registerReleases(routeWorkflow, project)
 	routeWorkflow("GET "+project+"/repositories", bindActor(api, (*projectAPI).projectRepositoriesHandler))
 	routeWorkflow("GET "+project+"/job-models", bindActor(api, (*projectAPI).jobModelsHandler))
 	routeWorkflow("POST "+project+"/job-cost-estimates", bindActor(api, (*projectAPI).jobCostEstimateHandler))
@@ -221,7 +230,13 @@ func (api *projectAPI) register(mux *http.ServeMux, verifier SessionVerifier) {
 	route("POST "+project+"/files/translate", bindActor(api, (*projectAPI).translateFileHandler))
 	route("GET "+project+"/files/settings", bindActor(api, (*projectAPI).fileSettingsGetHandler))
 	route("POST "+project+"/files/settings", bindActor(api, (*projectAPI).fileSettingsPatchHandler))
+	// Reads the workbook from object storage.
+	routeWorkflow("GET "+project+"/files/sheets", bindActor(api, (*projectAPI).fileSheetsHandler))
 	route("POST "+project+"/files/use-translation-as-source", bindActor(api, (*projectAPI).useTranslationAsSourceHandler))
+	route("GET "+project+"/files/translation-source/destinations", bindActor(api, translationSourceHandler("translation_source_destinations")))
+	route("GET "+project+"/files/translation-source/destination-file", bindActor(api, translationSourceHandler("translation_source_destination_file")))
+	route("GET "+project+"/files/translation-source/sent", bindActor(api, translationSourceHandler("translation_source_sent")))
+	route("GET "+project+"/files/translation-source/received", bindActor(api, translationSourceHandler("translation_source_received")))
 	route("GET "+project+"/files/branches", bindActor(api, (*projectAPI).fileBranchesHandler))
 	route("GET "+project+"/branches", bindActor(api, (*projectAPI).listBranchesHandler))
 	routeWholeBranch("POST "+project+"/branches", bindActor(api, (*projectAPI).createBranchHandler))
@@ -251,6 +266,7 @@ func (api *projectAPI) register(mux *http.ServeMux, verifier SessionVerifier) {
 		registerAuthenticated(mux, verifier, pattern, api.handleFor(fn, true))
 	}
 	routeAllowingVendor("GET "+orgRoutePrefix+"/jobs", bindActor(api, (*projectAPI).orgJobsListHandler))
+	route("GET "+orgRoutePrefix+"/jobs/numbers", bindActor(api, (*projectAPI).jobNumbersHandler))
 	routeAllowingVendor("GET "+orgRoutePrefix+"/jobs/{jobId}", bindActor(api, (*projectAPI).orgJobDetailHandler))
 	route("PATCH "+orgRoutePrefix+"/jobs/{jobId}", bindActor(api, (*projectAPI).orgJobUpdateHandler))
 	route("PATCH "+orgRoutePrefix+"/jobs/{jobId}/description", bindActor(api, (*projectAPI).orgJobDescriptionHandler))
@@ -261,6 +277,7 @@ func (api *projectAPI) register(mux *http.ServeMux, verifier SessionVerifier) {
 	route("POST "+orgRoutePrefix+"/jobs/{jobId}/retry", bindActor(api, (*projectAPI).orgJobRetryHandler))
 	route("POST "+orgRoutePrefix+"/jobs/{jobId}/cancel", bindActor(api, (*projectAPI).orgJobCancelHandler))
 	route("POST "+orgRoutePrefix+"/jobs/{jobId}/mark-failed", bindActor(api, (*projectAPI).orgJobMarkFailedHandler))
+	route("POST "+orgRoutePrefix+"/jobs/{jobId}/undo-translations", bindActor(api, (*projectAPI).orgJobUndoTranslationsHandler))
 	route("POST "+orgRoutePrefix+"/jobs/{jobId}/reopen", bindActor(api, (*projectAPI).orgJobReopenHandler))
 	// Open to vendors for a vendor team's manager, who hands the team's tasks out.
 	routeAllowingVendor("GET "+orgRoutePrefix+"/jobs/{jobId}/assignable-owners", bindActor(api, (*projectAPI).orgJobAssignableOwnersHandler))
@@ -274,8 +291,21 @@ func (api *projectAPI) register(mux *http.ServeMux, verifier SessionVerifier) {
 	routeAllowingVendor("POST "+orgRoutePrefix+"/jobs/{jobId}/decline", bindActor(api, (*projectAPI).orgJobDeclineHandler))
 	route("PUT "+orgRoutePrefix+"/jobs/{jobId}/audience", bindActor(api, (*projectAPI).orgJobAudienceHandler))
 	route("PUT "+orgRoutePrefix+"/jobs/{jobId}/after", bindActor(api, (*projectAPI).orgJobAfterHandler))
+	// Never open to vendors: only managers may know that a job has this note.
+	route("GET "+orgRoutePrefix+"/jobs/{jobId}/manager-note", bindActor(api, (*projectAPI).jobManagerNoteHandler))
+	route("PUT "+orgRoutePrefix+"/jobs/{jobId}/manager-note", bindActor(api, (*projectAPI).jobManagerNoteSaveHandler))
+	// Quality samples (project-quality-sample.go). A vendor reads the errors in work sent back to them.
+	routeAllowingVendor("GET "+orgRoutePrefix+"/jobs/{jobId}/quality-samples", bindActor(api, (*projectAPI).jobQualitySamplesHandler))
+	route("POST "+orgRoutePrefix+"/jobs/{jobId}/quality-samples", bindActor(api, (*projectAPI).jobQualitySampleStartHandler))
+	routeAllowingVendor("GET "+orgRoutePrefix+"/jobs/{jobId}/quality-sample", bindActor(api, (*projectAPI).qualitySampleHandler))
+	route("POST "+orgRoutePrefix+"/jobs/{jobId}/quality-sample/strings/{stringId}/checked", bindActor(api, (*projectAPI).qualitySampleCheckHandler))
+	route("POST "+orgRoutePrefix+"/jobs/{jobId}/quality-sample/strings/{stringId}/errors", bindActor(api, (*projectAPI).qualitySampleErrorHandler))
+	route("DELETE "+orgRoutePrefix+"/jobs/{jobId}/quality-sample/errors/{errorId}", bindActor(api, (*projectAPI).qualitySampleErrorDeleteHandler))
+	route("POST "+orgRoutePrefix+"/jobs/{jobId}/quality-sample/finish", bindActor(api, (*projectAPI).qualitySampleFinishHandler))
+	route("POST "+orgRoutePrefix+"/jobs/{jobId}/quality-sample/actions", bindActor(api, (*projectAPI).qualitySampleActionHandler))
 	route("PUT "+orgRoutePrefix+"/jobs/{jobId}/urgent", bindActor(api, (*projectAPI).orgJobUrgentHandler))
 	route("GET "+orgRoutePrefix+"/jobs/{jobId}/after-candidates", bindActor(api, (*projectAPI).orgJobAfterCandidatesHandler))
+	route("PUT "+orgRoutePrefix+"/jobs/failures/dismissed", bindActor(api, (*projectAPI).jobFailuresDismissedHandler))
 	route("POST "+orgRoutePrefix+"/jobs/bulk", bindActor(api, (*projectAPI).orgJobsBulkHandler))
 	routeFileUpload("POST "+project+"/job-reference-files", bindActor(api, (*projectAPI).projectJobReferenceFilesAddHandler))
 	routeAllowingVendor("GET "+orgRoutePrefix+"/jobs/{jobId}/reference-files", bindActor(api, (*projectAPI).jobReferenceFilesHandler))
@@ -320,6 +350,7 @@ func (api *projectAPI) handleWith(
 		if liveTMSRequest(r) {
 			timeout = tmsLiveRequestTimeout
 		}
+		extendWriteDeadline(w, timeout)
 		ctx, cancel := context.WithTimeout(r.Context(), timeout)
 		defer cancel()
 		r = r.WithContext(ctx)
@@ -387,7 +418,12 @@ func (api *projectAPI) listHandler(r *http.Request, actor projectActor) (any, in
 			'lastSyncErrorMessage', p.last_sync_error_message,
 			'createdAt', p.created_at,
 			'updatedAt', p.updated_at,
-			'openJobCount', coalesce(open_jobs.count, 0)
+			'openJobCount', coalesce(open_jobs.count, 0),
+			'isPinned', exists(
+				select 1 from project_pins pin
+				where pin.user_id = $3 and pin.organization_id = $1 and pin.project_id = p.id
+			),
+			'customFieldValues', ` + customfield.ProjectValuesSQL("p.id") + `
 		) order by p.updated_at desc), '[]'::jsonb)
 		from projects p
 		left join (
@@ -564,6 +600,9 @@ type projectFilesQuery struct {
 	empty         bool
 	locale        string
 	branch        string
+	// skipReadiness leaves localeReadiness out: counting it reads every translation of the listed
+	// files. Older Iris versions still read it, so it is there unless a client opts out.
+	skipReadiness bool
 }
 
 func parseProjectFilesQuery(values url.Values) (projectFilesQuery, error) {
@@ -603,6 +642,13 @@ func parseProjectFilesQuery(values url.Values) (projectFilesQuery, error) {
 		len(syncState) > 64 || len(branch) > 256 || (values.Has("branch") && branch == "") {
 		return invalid()
 	}
+	switch strings.TrimSpace(values.Get("readiness")) {
+	case "", "true":
+	case "false":
+		query.skipReadiness = true
+	default:
+		return invalid()
+	}
 	query.branch = branch
 	query.empty = origin == "provider" || resourceType == "key" ||
 		(providerKind != "" && providerKind != "all") ||
@@ -636,8 +682,9 @@ func (api *projectAPI) files(ctx context.Context, actor projectActor, projectID 
 		filters = append(filters, "false")
 	}
 	if query.search != "" {
-		args = append(args, containsPattern(query.search))
-		filters = append(filters, fmt.Sprintf("(ranked.source_path ilike $%d or ranked.filename ilike $%d)", len(args), len(args)))
+		var clause string
+		clause, args = everyWordClause(query.search, args, "ranked.source_path", "ranked.filename")
+		filters = append(filters, clause)
 	}
 	if query.locale != "" && query.locale != "all" {
 		args = append(args, query.locale)
@@ -648,6 +695,18 @@ func (api *projectAPI) files(ctx context.Context, actor projectActor, projectID 
 	args = append(args, query.limit, query.offset)
 	limitPosition := len(args) - 1
 	offsetPosition := len(args)
+
+	readinessCTEs := `file_locale_readiness as (
+			select null::uuid as file_id, null::jsonb as locale_readiness where false
+		)`
+	hasReadinessSQL := "false"
+	if !query.skipReadiness {
+		readinessCTEs = nativeFileLocaleReadinessCTEs(`
+			select s.repository_source_file_id as file_id, p.id as project_id, p.target_locales
+			from selected s
+			cross join project p`, "$2")
+		hasReadinessSQL = "jsonb_array_length(p.target_locales) > 0"
+	}
 
 	statement := `
 		with project as (
@@ -719,10 +778,7 @@ func (api *projectAPI) files(ctx context.Context, actor projectActor, projectID 
 			group by k.repository_source_file_id
 			having bool_and(k.is_hidden)
 		),
-		` + nativeFileLocaleReadinessCTEs(`
-			select s.repository_source_file_id as file_id, p.id as project_id, p.target_locales
-			from selected s
-			cross join project p`, "$2") + `
+		` + readinessCTEs + `
 		select exists(select 1 from project),
 			coalesce((
 				select jsonb_agg(
@@ -756,10 +812,10 @@ func (api *projectAPI) files(ctx context.Context, actor projectActor, projectID 
 							where o.repository_source_file_id = s.repository_source_file_id
 						)
 					) || case
-						when jsonb_array_length(p.target_locales) = 0 then '{}'::jsonb
-						else jsonb_build_object(
+						when ` + hasReadinessSQL + ` then jsonb_build_object(
 							'localeReadiness', coalesce(r.locale_readiness, '{}'::jsonb)
 						)
+						else '{}'::jsonb
 					end
 					order by s.source_path
 				)

@@ -37,7 +37,7 @@ import { uiText } from "./ui-text";
 import { waitForDone } from "./done-mark";
 
 const FILES_PAGE_TIMEOUT_MS = 60_000;
-/** Time for an AI job on a file, and the follow-up it starts when it fails, to end. */
+/** Time for an AI job on a file, and the follow-up a workflow job starts when it fails, to end. */
 const FILE_JOB_WORK = { timeout: 180_000, interval: 1_000 };
 
 /** A file to upload, with its content. */
@@ -127,9 +127,7 @@ export async function openFileMenu(page: Page, sourcePath: string) {
 
 /** An item of the file menu that is open. */
 export function fileMenuItem(page: Page, label: MessageDescriptor): Locator {
-  // Some menu items include a trailing shortcut hint (e.g. "Open Editor Double-click").
-  const escaped = uiText(label).replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
-  return page.getByRole("menuitem", { name: new RegExp(`^${escaped}(?:\\s|$)`) });
+  return page.getByRole("menuitem", { name: uiText(label), exact: true });
 }
 
 /**
@@ -292,7 +290,7 @@ async function readTranslationJobs(projectId: string) {
 
 /**
  * Has the agent translate a file, as `translateFileInBrowser` does, and waits until the work is
- * done. Returns the jobs it took: a job that fails starts a follow-up before it ends.
+ * done. Returns the jobs it took: a workflow job that fails starts a follow-up before it ends.
  */
 export async function translateFileAndWait(
   page: Page,

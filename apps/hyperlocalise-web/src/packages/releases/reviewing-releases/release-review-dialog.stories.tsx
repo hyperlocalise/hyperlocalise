@@ -234,10 +234,10 @@ export const Changes: Story = {
     await expect(publish).toBeDisabled();
     await userEvent.click(await dialog.findByRole("checkbox", { name: "Release them empty" }));
     await expect(publish).toBeEnabled();
-    await userEvent.click(dialog.getByRole("button", { name: "Removed 2" }));
+    await userEvent.click(dialog.getByRole("radio", { name: "Removed 2" }));
     await expect(dialog.getByText("Gesamtsumme")).toBeInTheDocument();
     await expect(dialog.queryByText("Passer la commande")).not.toBeInTheDocument();
-    await userEvent.click(dialog.getByRole("button", { name: "All changes" }));
+    await userEvent.click(dialog.getByRole("radio", { name: "All changes" }));
     await userEvent.click(publish);
     await expect(args.onPublish).toHaveBeenCalledWith(CHANGES);
   },

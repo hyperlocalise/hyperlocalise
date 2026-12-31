@@ -13,11 +13,21 @@
 import { describe, expect, it } from "vite-plus/test";
 import type { IntlShape } from "react-intl";
 
+import { ProjectsIcon, SyncIcon } from "@/components/ui/app-icons";
 import { getIntlShape } from "@/lib/app-i18n/intl";
 
-import { getAppShellBreadcrumbs, getAppShellTitle } from "./app-shell-title";
+import { getAppShellBreadcrumbs as getPath, getAppShellTitle } from "./app-shell-title";
 
 const intl = getIntlShape("en") as IntlShape;
+
+/** The path without its icons, which have a test of their own. */
+function getAppShellBreadcrumbs(...args: Parameters<typeof getPath>) {
+  return getPath(...args).map(({ icon: _icon, ...crumb }) => crumb);
+}
+
+function pathNames(pathname: string) {
+  return getPath(pathname, intl).map(({ label, href }) => (href ? `[${label}]` : label));
+}
 
 describe("getAppShellTitle", () => {
   it.each([
@@ -37,7 +47,7 @@ describe("getAppShellTitle", () => {
     ["/org/acme/projects/proj_1/agent-runs", "Agent Runs"],
     ["/org/acme/projects/proj_1/activity", "Activity"],
     ["/org/acme/projects/proj_1/context", "Context"],
-    ["/org/acme/projects/proj_1/locales", "Locales"],
+    ["/org/acme/projects/proj_1/locales", "Languages"],
     ["/org/acme/projects/proj_1/qa", "QA"],
     ["/org/acme/projects/proj_1/reports", "Reports"],
     ["/org/acme/projects/proj_1/reviews", "Reviews"],
@@ -54,6 +64,7 @@ describe("getAppShellTitle", () => {
     ["/org/acme/glossaries", "Glossaries"],
     ["/org/acme/glossaries/glos_1", "glos_1"],
     ["/org/acme/evals", "Evals"],
+    ["/org/acme/ux-audit", "UX audit"],
     ["/org/acme/hyperlab", "Hyperlab"],
     ["/org/acme/hyperlab/experiments", "Experiments"],
     ["/org/acme/hyperlab/audiences", "Audiences"],
@@ -315,7 +326,7 @@ describe("getAppShellBreadcrumbs", () => {
     ]);
     expect(getAppShellBreadcrumbs("/org/acme/hyperlab/experiments/exp_1", intl)).toEqual([
       { label: "Hyperlab", href: "/org/acme/hyperlab" },
-      { label: "Experiments" },
+      { label: "Experiments", href: "/org/acme/hyperlab/experiments" },
     ]);
     expect(getAppShellBreadcrumbs("/org/acme/hyperlab/audiences", intl)).toEqual([
       { label: "Hyperlab", href: "/org/acme/hyperlab" },
@@ -476,7 +487,9 @@ describe("getAppShellBreadcrumbs", () => {
   });
 
   it.each([
+    ["custom-fields", "Custom fields"],
     ["job-templates", "Job templates"],
+    ["notification-emails", "Notification emails"],
     ["project-templates", "Project templates"],
     ["sign-in", "Sign-in & user sync"],
     ["webhooks", "Webhooks"],
@@ -546,6 +559,7 @@ describe("Content Editor breadcrumbs", () => {
         projectName: "Marketing Site",
       }),
     ).toEqual([
+      { label: "Projects", href: "/org/acme/projects" },
       { label: "Marketing Site", href: "/org/acme/projects/proj_1" },
       { label: "Content Editor" },
     ]);
@@ -553,9 +567,55 @@ describe("Content Editor breadcrumbs", () => {
 
   it("links the job context when editing a job", () => {
     expect(getAppShellBreadcrumbs("/org/acme/projects/proj_1/jobs/job%201/strings", intl)).toEqual([
+      { label: "Projects", href: "/org/acme/projects" },
       { label: "proj_1", href: "/org/acme/projects/proj_1" },
+      { label: "Jobs", href: "/org/acme/projects/proj_1/jobs" },
       { label: "job 1", href: "/org/acme/projects/proj_1/jobs/job%201" },
       { label: "Content Editor" },
     ]);
+  });
+});
+
+describe("the path of every page", () => {
+  it.each([
+    ["my-team", "My team"],
+    ["projects/p1/sync", "[Projects] / [p1] / Sync"],
+    ["projects/p1/branches", "[Projects] / [p1] / Branches"],
+    ["projects/p1/screenshots", "[Projects] / [p1] / Screenshots"],
+    ["projects/p1/releases", "[Projects] / [p1] / Releases"],
+    ["projects/p1/strings", "[Projects] / [p1] / Content Editor"],
+    ["projects/p1/jobs/j1/strings", "[Projects] / [p1] / [Jobs] / [j1] / Content Editor"],
+    ["projects/p1/jobs/j1/quality-check", "[Projects] / [p1] / [Jobs] / Quality check"],
+    [
+      "glossaries/g1/imports/new",
+      "[Glossaries] / [g1] / [Import/export history] / Import glossary",
+    ],
+    ["glossaries/g1/concepts/c1/history", "[Glossaries] / [g1] / Concept history"],
+    ["translation-memories/m1/settings", "[Translation Memories] / [m1] / Settings"],
+    ["translation-memories/m1/analysis", "[Translation Memories] / [m1] / Match analysis"],
+    ["evals/e1/review", "Evals / Blind review"],
+    ["hyperlab/experiments/new", "[Hyperlab] / [Experiments] / New experiment"],
+    ["settings/integrations/storage", "[Settings] / [Integrations] / Storage"],
+    ["integrations/canva/claim", "[Integrations] / Connect Canva"],
+    ["integrations/github/repositories/1/automation", "[Integrations] / Repository automation"],
+  ])("ends %s with its own name", (page, expected) => {
+    expect(pathNames(`/org/acme/${page}`).join(" / ")).toBe(expected);
+  });
+
+  // The open page adds its name after these.
+  it.each([
+    ["projects/p1/sync/s1", "[Projects] / [p1] / [Sync]"],
+    ["projects/p1/releases/flags/f1", "[Projects] / [p1] / [Releases]"],
+    ["dictionaries/d1", "[Dictionaries]"],
+    ["evals/e1", "[Evals]"],
+    ["evals/batches/b1", "[Evals]"],
+    ["hyperlab/flags/f1", "[Hyperlab] / [Flags]"],
+  ])("links %s to its list", (page, expected) => {
+    expect(pathNames(`/org/acme/${page}`).join(" / ")).toBe(expected);
+  });
+
+  it("shows the icon of the navigation, and none for a thing that people name", () => {
+    const icons = getPath("/org/acme/projects/p1/sync", intl).map(({ icon }) => icon);
+    expect(icons).toEqual([ProjectsIcon, undefined, SyncIcon]);
   });
 });

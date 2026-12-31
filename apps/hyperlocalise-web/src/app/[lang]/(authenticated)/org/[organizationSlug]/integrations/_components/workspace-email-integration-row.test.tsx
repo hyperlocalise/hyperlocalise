@@ -104,7 +104,7 @@ describe("WorkspaceEmailIntegrationRow", () => {
     renderRow();
 
     await userEvent.click(await screen.findByRole("button", { name: "Manage" }));
-    await userEvent.click(await screen.findByRole("switch", { name: "Enable email agent" }));
+    await userEvent.click(await screen.findByRole("switch", { name: "Turn on email agent" }));
 
     expect(await within(screen.getByRole("dialog")).findByText("Saved")).toBeInTheDocument();
     expect(mocks.updateEmailAgent).toHaveBeenCalledWith("acme", { enabled: false });

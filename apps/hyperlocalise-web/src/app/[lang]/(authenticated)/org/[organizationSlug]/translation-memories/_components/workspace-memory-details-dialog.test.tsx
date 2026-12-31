@@ -144,7 +144,7 @@ describe("WorkspaceMemoryDetailsDialog", () => {
 
   it("locks the source locale and explains why", async () => {
     renderDialog();
-    const row = within(await screen.findByRole("group", { name: "Source locale" }));
+    const row = within(await screen.findByRole("group", { name: "Source language" }));
     expect(row.getByText("English (United States)")).toBeInTheDocument();
     expect(row.getByText(/can't change after entries are added/)).toBeInTheDocument();
     expect(row.queryByRole("button")).toBeNull();
@@ -156,11 +156,11 @@ describe("WorkspaceMemoryDetailsDialog", () => {
       sourceLocale: "en-US",
       targetLocales: ["fr-FR"],
     });
-    const source = await screen.findByRole("button", { name: /^Source locale/ });
+    const source = await screen.findByRole("button", { name: /^Source language/ });
     expect(source).toHaveTextContent("English (United States)");
     await user.click(source);
     await user.click(await screen.findByRole("option", { name: /ja-JP$/ }));
-    await user.click(screen.getByRole("button", { name: /^Target locales/ }));
+    await user.click(screen.getByRole("button", { name: /^Target languages/ }));
     await user.click(await screen.findByRole("option", { name: /de-DE$/ }));
     await user.click(save());
     await waitFor(() =>

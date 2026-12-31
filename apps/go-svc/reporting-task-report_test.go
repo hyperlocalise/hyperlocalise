@@ -250,7 +250,7 @@ func TestReportingTaskCSVListsAFixedFeeAsARowOfItsOwn(t *testing.T) {
 	mustReportingSummary(t, f.scope, []reportingSummaryRow{
 		{jobID: job, targetLocale: "fr-FR", day: "2026-06-01", arrived: 10, arrivedStrings: 2, arrivedDone: 4},
 	})
-	f.taskRate(job, "translation", nil, "", nil, some("25"))
+	f.taskRate(job, "translation", nil, "", nil, new("25"))
 	lines := reportingReadCSV(t, f.scope, "admin", "/reports/tasks/"+job+"/report?rateCard=Standard&format=csv")
 	require.Equal(t, []string{
 		`"targetLocale","new","total","finished","weighted","costUsd","pricing"`,

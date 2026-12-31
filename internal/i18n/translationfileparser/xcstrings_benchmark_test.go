@@ -65,7 +65,7 @@ func BenchmarkXCStringsParser_ParseLarge(b *testing.B) {
 	numEntries := 500
 	var sb strings.Builder
 	sb.WriteString("{\n  \"sourceLanguage\": \"en\",\n  \"strings\": {")
-	for i := 0; i < numEntries; i++ {
+	for i := range numEntries {
 		if i > 0 {
 			sb.WriteByte(',')
 		}
@@ -124,7 +124,7 @@ func BenchmarkMarshalXCStrings_Large(b *testing.B) {
 	var sb strings.Builder
 	sb.WriteString("{\n  \"sourceLanguage\": \"en\",\n  \"strings\": {")
 	values := map[string]string{}
-	for i := 0; i < numEntries; i++ {
+	for i := range numEntries {
 		if i > 0 {
 			sb.WriteByte(',')
 		}

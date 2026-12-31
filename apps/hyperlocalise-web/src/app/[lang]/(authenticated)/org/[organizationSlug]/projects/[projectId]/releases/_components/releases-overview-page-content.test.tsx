@@ -23,13 +23,17 @@ const searchParamsMock = vi.hoisted(() => ({ value: new URLSearchParams() }));
 const experimentsGetMock = vi.hoisted(() => vi.fn());
 
 vi.mock("next/navigation", () => ({
+  usePathname: () => null,
   useSearchParams: () => searchParamsMock.value,
 }));
 
 vi.mock("./release-distributions-tab", async (importOriginal) => ({
   ...(await importOriginal<typeof import("./release-distributions-tab")>()),
-  ReleaseDistributionsTab: ({ canManage }: { canManage: boolean }) => (
-    <div>{canManage ? "distributions (manage)" : "distributions (read-only)"}</div>
+  ReleaseDistributionsTab: ({ canManage, views }: { canManage: boolean; views: ReactNode }) => (
+    <>
+      {views}
+      <div>{canManage ? "distributions (manage)" : "distributions (read-only)"}</div>
+    </>
   ),
 }));
 
@@ -76,7 +80,7 @@ describe("ReleasesOverviewPageContent", () => {
     expect(screen.getByText("Open in Hyperlab").closest("a")?.getAttribute("href")).toBe(
       "/org/acme/hyperlab",
     );
-    expect(screen.queryByRole("tablist")).toBeNull();
+    expect(screen.queryByRole("button", { name: "Distributions" })).toBeNull();
   });
 
   it("shows access denied when the member cannot read projects", () => {
@@ -85,7 +89,7 @@ describe("ReleasesOverviewPageContent", () => {
     expect(screen.getByText("You don't have access to this section")).toBeTruthy();
   });
 
-  it("opens the tab from the URL and labels its scope", () => {
+  it("opens the view from the URL", () => {
     searchParamsMock.value = new URLSearchParams("tab=flags");
     renderPage({
       kind: "ready",
@@ -94,8 +98,7 @@ describe("ReleasesOverviewPageContent", () => {
       hyperlab: "access_denied",
     });
 
-    expect(screen.getByRole("tab", { name: "Flags", selected: true })).toBeTruthy();
-    expect(screen.getByText("Workspace")).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Flags", pressed: true })).toBeTruthy();
   });
 
   it("follows the URL when the query string changes without a remount", () => {
@@ -106,11 +109,11 @@ describe("ReleasesOverviewPageContent", () => {
       canManageExperiments: false,
       hyperlab: "access_denied",
     });
-    expect(screen.getByRole("tab", { name: "Flags", selected: true })).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Flags", pressed: true })).toBeTruthy();
 
     searchParamsMock.value = new URLSearchParams();
     rerenderPage();
-    expect(screen.getByRole("tab", { name: "Distributions", selected: true })).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Distributions", pressed: true })).toBeTruthy();
   });
 
   it("opens the linked tab again after a click elsewhere", async () => {
@@ -122,13 +125,13 @@ describe("ReleasesOverviewPageContent", () => {
       canManageExperiments: false,
       hyperlab: "access_denied",
     });
-    await user.click(screen.getByRole("tab", { name: "Flags" }));
+    await user.click(screen.getByRole("button", { name: "Flags" }));
     searchParamsMock.value = new URLSearchParams("tab=flags");
     rerenderPage();
     // A link in the page, for example from an activity entry to its distribution.
     searchParamsMock.value = new URLSearchParams("tab=distributions&distribution=a");
     rerenderPage();
-    expect(screen.getByRole("tab", { name: "Distributions", selected: true })).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Distributions", pressed: true })).toBeTruthy();
   });
 
   it("keeps distributions read-only for members without write access", async () => {
@@ -141,14 +144,13 @@ describe("ReleasesOverviewPageContent", () => {
     });
 
     expect(screen.getByText("distributions (read-only)")).toBeTruthy();
-    expect(screen.getByText("This project")).toBeTruthy();
 
     experimentsGetMock.mockResolvedValue({
       ok: true,
       status: 200,
       json: async () => ({ experiments: [] }),
     });
-    await user.click(screen.getByRole("tab", { name: "Experiments" }));
+    await user.click(screen.getByRole("button", { name: "Experiments" }));
     expect(await screen.findByText("No experiments yet")).toBeTruthy();
     expect(screen.queryByText("Create in Hyperlab")).toBeNull();
   });
@@ -236,8 +238,10 @@ describe("ReleasesOverviewPageContent", () => {
       const user = userEvent.setup();
       openExperiments([experiment("One project", ["proj_1"]), experiment("Flag only", [])]);
 
+      await screen.findByRole("link", { name: "One project" });
+      await user.click(screen.getByRole("button", { name: /^Search/ }));
       await user.type(await screen.findByRole("searchbox"), "flag");
-      await user.click(screen.getByRole("button", { name: "Clear filters" }));
+      await user.click(screen.getByText("Clear search"));
       expect(screen.getByRole("link", { name: "One project" })).toBeTruthy();
       expect(screen.queryByRole("link", { name: "Flag only" })).toBeNull();
     });

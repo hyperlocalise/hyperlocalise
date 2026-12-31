@@ -8,6 +8,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"math/rand/v2"
 	"strings"
 	"sync"
 	"time"
@@ -16,19 +17,23 @@ import (
 	"github.com/hyperlocalise/hyperlocalise/internal/aipolicy"
 	"github.com/hyperlocalise/hyperlocalise/internal/filetranslation/joblifecycle"
 	"github.com/hyperlocalise/hyperlocalise/internal/filetranslation/promptctx"
+	"github.com/hyperlocalise/hyperlocalise/internal/i18n/answercheck"
 	"github.com/hyperlocalise/hyperlocalise/internal/i18n/segmentvalidate"
 	"github.com/hyperlocalise/hyperlocalise/internal/i18n/translator"
 )
 
-// These follow `hl run`, so an answer here is checked and corrected the same way as in the
-// sandbox: up to three calls per answer, and up to two corrections after a failed check.
 const (
-	translationAPIMaxAttempts = 3
-	// MaxValidationAttempts is how many answers a string may get that break the format's checks.
-	MaxValidationAttempts     = 3
-	translationRetryBaseDelay = 250 * time.Millisecond
-	translationRetryMaxDelay  = 5 * time.Second
-	maxEntryKeyLength         = 200
+	// translationAPIMaxAttempts and the delays below wait out a provider that is busy or down for a
+	// few seconds: 1, 2, 4 and 8 seconds between five calls, each with some jitter. No other job
+	// takes over the strings that fail, so this waits longer than `hl run` does.
+	translationAPIMaxAttempts = 5
+	translationRetryBaseDelay = time.Second
+	translationRetryMaxDelay  = 8 * time.Second
+	// MaxValidationAttempts is how many answers a string may get that cannot be used: empty, not in
+	// the target language, or breaking the format's checks. It follows `hl run`, so an answer is
+	// corrected the same way as in the sandbox.
+	MaxValidationAttempts = 3
+	maxEntryKeyLength     = 200
 )
 
 // Func calls the model, as translator.Tool.Translate does; tests replace it.
@@ -55,6 +60,20 @@ type Work struct {
 	// RetryFeedback is what earlier deliveries of the chunk learned.
 	RetryFeedback     []string
 	StrictTerminology bool
+	// Rejected, when set, is told about every answer that is not a translation. Strings are
+	// translated at the same time, so it must be safe for concurrent use.
+	Rejected func(context.Context, Rejection)
+}
+
+// Rejection is a model answer that was thrown away because it is not a translation.
+type Rejection struct {
+	Key    string
+	Reason answercheck.Reason
+	// Attempt counts the answers to this ask of the string, from 1.
+	Attempt int
+	// Final is whether the string is left untranslated.
+	Final    bool
+	Response translator.ResponseInfo
 }
 
 // PendingString is one string of a chunk that still needs an answer. A string with attempts was
@@ -89,14 +108,16 @@ type Decision struct {
 // chunkAnswers is what the model returned for a chunk's strings.
 type chunkAnswers struct {
 	Translated map[string]string
-	// Rejected strings broke the format's checks after every correction, or were refused for a
+	// Rejected strings got no usable answer after every correction, or were refused for a
 	// reason that asking again does not change: they fail with this code.
 	Rejected map[string]string
 	// Unanswered strings hit an API error or the deadline: another delivery may still answer
 	// them. The code is why this one did not.
 	Unanswered map[string]string
 	// Failure is the first model error the provider answered with a status, or else the first one.
-	Failure      translator.Failure
+	Failure translator.Failure
+	// Received is how many answers came back, the unusable ones included.
+	Received     int
 	InputTokens  int
 	OutputTokens int
 }
@@ -119,6 +140,10 @@ func translateChunk(ctx context.Context, translate Func, work Work, systemPrompt
 		concurrency = 1
 	}
 	var mu sync.Mutex
+	var notAsked []string
+	allowed := answercheck.Input{
+		Locale: work.Locale, AllowedTerms: promptctx.TargetTerms(work.Prompt.Context.GlossaryTerms), Instructions: work.Prompt.WrittenByPeople(),
+	}
 	sem := make(chan struct{}, concurrency)
 	var wg sync.WaitGroup
 	for _, item := range items {
@@ -129,14 +154,21 @@ func translateChunk(ctx context.Context, translate Func, work Work, systemPrompt
 			case sem <- struct{}{}:
 			case <-ctx.Done():
 				mu.Lock()
-				answers.Unanswered[item.Key] = string(translator.FailureTimeout)
+				notAsked = append(notAsked, item.Key)
 				mu.Unlock()
 				return
 			}
 			defer func() { <-sem }()
 
 			usage := translator.Usage{}
-			translated, err := translateString(translator.WithUsageCollector(ctx, &usage), translate, translator.Request{
+			var rejection func(Rejection)
+			if work.Rejected != nil {
+				rejection = func(r Rejection) {
+					r.Key = item.Key
+					work.Rejected(ctx, r)
+				}
+			}
+			translated, received, err := translateString(translator.WithUsageCollector(ctx, &usage), translate, translator.Request{
 				Source:         item.SourceText,
 				TargetLanguage: work.Locale,
 				ModelProvider:  translator.ProviderAIGateway,
@@ -144,10 +176,11 @@ func translateChunk(ctx context.Context, translate Func, work Work, systemPrompt
 				SystemPrompt:   systemPrompt,
 				UserPrompt:     renderUserPrompt(work.SourceLocale, work.Locale, item.SourceText),
 				RuntimeContext: runtimeContext(item),
-			}, "source"+cmp.Or(item.SourceExtension, work.SourceExtension))
+			}, "source"+cmp.Or(item.SourceExtension, work.SourceExtension), allowed, rejection)
 
 			mu.Lock()
 			defer mu.Unlock()
+			answers.Received += received
 			answers.InputTokens += usage.InputTokens
 			answers.OutputTokens += usage.OutputTokens
 			var rejected *validationError
@@ -156,7 +189,7 @@ func translateChunk(ctx context.Context, translate Func, work Work, systemPrompt
 			case err == nil:
 				answers.Translated[item.Key] = translated
 			case errors.As(err, &rejected):
-				answers.Rejected[item.Key] = joblifecycle.CauseValidationFailed
+				answers.Rejected[item.Key] = rejected.code()
 			case errors.As(err, &stopped):
 				answers.Rejected[item.Key] = stopped.Code
 			default:
@@ -171,6 +204,15 @@ func translateChunk(ctx context.Context, translate Func, work Work, systemPrompt
 		}(item)
 	}
 	wg.Wait()
+	// Strings still in line when time ran out are waiting for the same provider: when it is busy or
+	// down, that is why they have no answer.
+	code := translator.FailureTimeout
+	if answers.Failure.Transient() {
+		code = answers.Failure.Code
+	}
+	for _, key := range notAsked {
+		answers.Unanswered[key] = string(code)
+	}
 	return answers
 }
 
@@ -214,26 +256,58 @@ type validationError struct{ cause error }
 func (e *validationError) Error() string { return "translation validation failed: " + e.cause.Error() }
 func (e *validationError) Unwrap() error { return e.cause }
 
-func translateString(ctx context.Context, translate Func, request translator.Request, sourcePath string) (string, error) {
+// code is the cause to record for the string.
+func (e *validationError) code() string {
+	var problem *answercheck.Problem
+	if errors.As(e.cause, &problem) && problem.Reason == answercheck.ReasonEmptyAnswer {
+		return string(translator.FailureEmptyAnswer)
+	}
+	return joblifecycle.CauseValidationFailed
+}
+
+// translateString asks until an answer can be used, telling the model what was wrong with the one
+// before. check has the parts of the answer check that the chunk's strings share. received is how
+// many answers came back.
+func translateString(
+	ctx context.Context, translate Func, request translator.Request, sourcePath string, check answercheck.Input, rejection func(Rejection),
+) (translated string, received int, err error) {
 	baseRuntime := strings.TrimSpace(request.RuntimeContext)
 	var lastErr error
 	var lastOut string
-	for attempt := 0; attempt < MaxValidationAttempts; attempt++ {
+	for attempt := range MaxValidationAttempts {
 		req := request
 		if attempt > 0 {
 			req.RuntimeContext = validationFixContext(baseRuntime, lastErr, lastOut)
 		}
-		translated, err := translateWithAPIRetries(ctx, translate, req)
+		var response translator.ResponseInfo
+		translated, err := translateWithAPIRetries(translator.WithResponseInfo(ctx, &response), translate, req)
 		if err != nil {
-			return "", err
+			// An empty answer is not an outage. The same request tends to get another one, so it is
+			// corrected like any other answer that cannot be used.
+			if translator.ClassifyFailure(err).Code != translator.FailureEmptyAnswer {
+				return "", received, err
+			}
+			translated = ""
+		}
+		received++
+		check.Source, check.Text = request.Source, translated
+		if problem := answercheck.Check(check); problem != nil {
+			if rejection != nil {
+				rejection(Rejection{
+					Reason: problem.Reason, Attempt: attempt + 1, Final: attempt+1 == MaxValidationAttempts, Response: response,
+				})
+			}
+			// The answer itself is not sent back: the model may repeat what it reads.
+			lastErr, lastOut = problem, ""
+			continue
 		}
 		if verr := segmentvalidate.FirstValidationError(sourcePath, request.Source, translated); verr != nil {
 			lastErr, lastOut = verr, translated
 			continue
 		}
-		return translated, nil
+		return translated, received, nil
 	}
-	return "", &validationError{cause: lastErr}
+	return "", received, &validationError{cause: lastErr}
 }
 
 func validationFixContext(baseRuntime string, validationErr error, previous string) string {
@@ -244,14 +318,23 @@ func validationFixContext(baseRuntime string, validationErr error, previous stri
 	}
 	b.WriteString("Translation validation failed. Return only the corrected translation with no explanations.\n\nError:\n")
 	b.WriteString(validationErr.Error())
-	b.WriteString("\n\nPrevious output:\n")
-	b.WriteString(segmentvalidate.ElideDebugString(previous, 400))
+	if previous != "" {
+		b.WriteString("\n\nPrevious output:\n")
+		b.WriteString(segmentvalidate.ElideDebugString(previous, 400))
+	}
 	return strings.TrimSpace(b.String())
+}
+
+// retryDelay is the wait after a failed attempt, counted from 0: it doubles each time, and up to a
+// quarter is taken off so that strings that failed together do not ask again together.
+func retryDelay(attempt int) time.Duration {
+	delay := min(translationRetryBaseDelay<<attempt, translationRetryMaxDelay)
+	return delay - rand.N(delay/4)
 }
 
 func translateWithAPIRetries(ctx context.Context, translate Func, request translator.Request) (string, error) {
 	var lastErr error
-	for attempt := 0; attempt < translationAPIMaxAttempts; attempt++ {
+	for attempt := range translationAPIMaxAttempts {
 		translated, err := translate(ctx, request)
 		if err == nil {
 			return translated, nil
@@ -260,11 +343,7 @@ func translateWithAPIRetries(ctx context.Context, translate Func, request transl
 		if !translator.ClassifyFailure(err).Transient() || attempt+1 >= translationAPIMaxAttempts {
 			break
 		}
-		delay := translationRetryBaseDelay << attempt
-		if delay > translationRetryMaxDelay {
-			delay = translationRetryMaxDelay
-		}
-		if Sleep(ctx, delay) != nil {
+		if Sleep(ctx, retryDelay(attempt)) != nil {
 			// Out of time while waiting: the model's last error says why, not the deadline.
 			break
 		}

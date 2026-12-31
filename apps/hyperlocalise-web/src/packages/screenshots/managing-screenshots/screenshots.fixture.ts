@@ -10,7 +10,6 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
-import type { ProjectScreenshotUploadRow } from "@/packages/screenshots/describing-screenshots/screenshot";
 import type { ProjectScreenshot } from "@/packages/screenshots/describing-screenshots/screenshot";
 
 function placeholderImage(label: string, color: string) {
@@ -76,13 +75,4 @@ export const projectScreenshotsFixture: ProjectScreenshot[] = [
     source: "capture",
     createdAt: "2026-11-18T08:00:00Z",
   }),
-];
-
-export const projectScreenshotFilesFixture = ["locales/en/app.json", "locales/en/checkout.json"];
-
-export const projectScreenshotUploadsFixture: ProjectScreenshotUploadRow[] = [
-  { id: "upload-a", name: "home.png", status: "done" },
-  { id: "upload-b", name: "cart.png", status: "uploading" },
-  { id: "upload-c", name: "profile.png", status: "queued" },
-  { id: "upload-d", name: "notes.pdf", status: "failed", failure: "invalid_type" },
 ];

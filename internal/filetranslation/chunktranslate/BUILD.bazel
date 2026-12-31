@@ -1,4 +1,4 @@
-load("@rules_go//go:def.bzl", "go_library")
+load("@rules_go//go:def.bzl", "go_library", "go_test")
 
 go_library(
     name = "chunktranslate",
@@ -12,7 +12,20 @@ go_library(
         "//internal/aipolicy",
         "//internal/filetranslation/joblifecycle",
         "//internal/filetranslation/promptctx",
+        "//internal/i18n/answercheck",
         "//internal/i18n/segmentvalidate",
         "//internal/i18n/translator",
+    ],
+)
+
+go_test(
+    name = "chunktranslate_test",
+    srcs = ["translate_test.go"],
+    embed = [":chunktranslate"],
+    deps = [
+        "//internal/filetranslation/promptctx",
+        "//internal/i18n/answercheck",
+        "//internal/i18n/translator",
+        "@com_github_stretchr_testify//require",
     ],
 )

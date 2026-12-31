@@ -83,6 +83,13 @@ of its strings under one operation id, which the activity log undoes together.
 A refused edit with text of its own, or a refused `setTranslationStatus`, stays in the browser until
 the person changes that string again or calls `dismiss`. A new status never clears refused text.
 
+When the server no longer takes this version of the app, `onEdits` reports `isUpdateRequired` with
+`connection: "offline"`. The client stops connecting, but still takes edits and stores them. They go
+out after the update.
+
+The browser can hold edits that an older version of the app stored. `restoreQueue` adds the message
+fields that version did not have, since encoding fails without them.
+
 An edit is based on the version the person saw. When one of their own edits to a string is confirmed,
 the edits queued behind it for that string move to the new version, so text saved and then approved
 offline is approved. Someone else's change still refuses both.
@@ -129,8 +136,29 @@ and sorts by `position`, then name, then id, with position zero last.
 
 Rows, and the first page of each opened list, are saved for a quick start. They are dropped on sign-out, in every tab, and when another
 person or workspace opens. Use `SignOutLink` for every link that signs out: it asks about unsaved
-work before it ends live sync. Edits that were not sent
-stay until the same person is back in that workspace.
+work before it ends live sync.
+
+Edits that were not sent, and refused ones, are nowhere else. They stay while the person is signed in,
+also when they switch workspace. Signing out deletes them in every workspace, because a refused edit
+also holds what someone else wrote and their name, which the next person at a shared computer could
+read. `signOut` asks first when there are any. When someone's session ended without signing out, their
+edits stay for them, and are deleted when another person opens the app in this browser.
+
+The rows are in the database `harmonia-rows`, apart from the unsent edits in `harmonia`, because it is
+deleted as a whole: Firefox and Safari leave rows that are only cleared in their files. Signing out
+deletes the database of the saved lists, `content-editor`, for the same reason.
+
+The web app keeps up to `MAX_WEB_ROWS_BYTES` of rows, 100 MB counted by `chunkBytes`. When a file does
+not fit, those opened longest ago are removed, but never one that a tab has open: each tab holds a
+[lock](https://developer.mozilla.org/docs/Web/API/Web_Locks_API) for its open files. A file that does
+not fit even then is not stored, and is read from the server the next time. Unsent edits do not count
+and are never removed. Without `maxBytes` a replica has no limit. Where people choose what to keep, as
+in Iris, `exempt` names the scopes that do not count and always stay. [The measurements](../../../scripts/harmonia-replica-bench/README.md) say where
+100 MB comes from.
+
+The browser can clear its storage while the app is open. The databases are then opened again on their
+next use, the edits that wait are put back from memory, and an open file is stored again with its next
+change.
 
 ## Who else is here
 
@@ -169,6 +197,13 @@ same file open, the one that saved it last saves it alone until it has been quie
 A scope without a `kind` is a file in one locale. Other kinds cover a project's rows and leave out
 the branch and file; the gateway refuses a kind it has no source for, and the page reads over REST.
 
+`FILE_STRINGS` and `FILE_ACTIVITY` are parts of one file, for files too large to follow whole. The first
+has the strings named in `keyIds` (at most `MAX_SCOPE_STRINGS`, sorted). The second has the file's people,
+its marks and the strings added to it. Edits to such a file go to its activity scope, and show in every
+part that has the string: `editsKey` is the same for a file and all of its parts. Neither is stored in the
+browser. `FileParts` (`file-parts.ts`) puts the strings
+in parts and shows them as one view of the file. Iris uses it too.
+
 `PROJECT_STATUS` says when a project's jobs, QA scans and source file imports change. It is a signal,
 not a replica: it holds the ids and states of what is going on, and nothing of it is stored in the
 browser. Follow it with `useProjectStatusChanges`, which calls back when the page should read again
@@ -182,7 +217,11 @@ projects that someone follows once a second, in one query, and sends what differ
 only: over HTTP the page polls.
 
 `PROJECT_QUERIES` holds a project's queries and replies, for people who may read the whole project in a
-workspace whose plan has queries. Read them with `useSyncedQuery` and `useSyncedQueryList`. A synced
+workspace whose plan has queries. The app asks for `recentQueries`: the ones that are open, or changed in
+the last 30 days. An older one arrives with all its replies as soon as anything of it changes, so a query
+that is in the rows always has all its replies. Lists, search and counts come from REST, which has every
+query. For a query that is not in the rows, `repliesAfter` has only what the person just wrote
+(`hasAllReplies`), and `oldQueryDeletes` says when to read REST again. Read them with `useSyncedQuery` and `useSyncedQueryList`. A synced
 change shows at once, and each one also has the page read REST again, for what does not sync: activity,
 what the person may change, and which rows belong in a filtered list. Send a reply, a changed field
 (`queryChange`) or a column value with `sendQueryEdit` when `reads.canEditQueries(projectId)`, always
@@ -206,7 +245,8 @@ from the change log, so it also works over the HTTP fallback. None of these sign
 browser.
 
 `SyncedLists` also keeps what REST last answered for these lists (`saved-answers.ts`), and shows it on the
-next visit until REST answers again. To keep another query, add the first part of its key to
+next visit until REST answers again. It does the same for glossaries, memories, dictionaries, QA scans,
+queries, automations and reports, which have no signal, so their pages read them again when they open. To keep another query, add the first part of its key to
 `SAVED_QUERIES`, with the workspace's slug as the second part. Raise `SAVED_ANSWERS_VERSION` when the data
 of a kept query changes its shape: a browser can hold an answer from an older version of the app.
 A form that starts from a kept query must take over newer data that arrives while it is open, or send only

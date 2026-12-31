@@ -62,6 +62,7 @@ import {
   seedEntries,
   snapshotEntries,
 } from "../helpers/translation-memory-fixture";
+import { textSettingButton } from "../helpers/text-setting";
 import { uiText } from "../helpers/ui-text";
 
 const TEST_TIMEOUT_MS = 300_000;
@@ -74,7 +75,7 @@ async function provisionWorld(role: "localization_manager" | "translator") {
   await page.context().clearCookies();
   const owner = await loginAsAdmin(page);
   const suffix = randomUUID().slice(0, 8);
-  const project = await provisionNativeProjectFixture(owner, "Memory settings");
+  const project = await provisionNativeProjectFixture(owner, "Translation memory settings");
   const sourceText = `Welcome aboard the ${suffix} ferry`;
   const file = await seedSourceFile(project, `locales/settings-${suffix}.json`, [
     { key: STRING_KEY, sourceText },
@@ -82,7 +83,16 @@ async function provisionWorld(role: "localization_manager" | "translator") {
   const memory = await seedMemory(project.organizationId, `Settings memory ${suffix}`);
   await attachMemoryWithRole(project, memory.id, "working", { priority: 0 });
   await signInMember(page, owner, role);
-  return { page, slug: project.organizationSlug, suffix, project, sourceText, file, memory };
+  return {
+    page,
+    owner,
+    slug: project.organizationSlug,
+    suffix,
+    project,
+    sourceText,
+    file,
+    memory,
+  };
 }
 
 async function readSettings(memoryId: string) {
@@ -91,6 +101,7 @@ async function readSettings(memoryId: string) {
       suggestionMinScore: schema.memories.suggestionMinScore,
       draftPenalty: schema.memories.draftPenalty,
       autoAddFromProjects: schema.memories.autoAddFromProjects,
+      provenanceVisibility: schema.memories.provenanceVisibility,
       localeFallbacks: schema.memories.localeFallbacks,
     })
     .from(schema.memories)
@@ -102,6 +113,7 @@ const STARTING_SETTINGS = {
   suggestionMinScore: 50,
   draftPenalty: 0,
   autoAddFromProjects: true,
+  provenanceVisibility: "workspace",
   localeFallbacks: [],
 };
 
@@ -115,19 +127,19 @@ async function openSettings(page: Page, slug: string, memoryId: string) {
 }
 
 function minScoreBox(page: Page) {
-  return page.getByRole("spinbutton", { name: uiText(messages.minScore), exact: true });
+  return page.getByRole("textbox", { name: uiText(messages.minScore), exact: true });
 }
 
 function draftPenaltyBox(page: Page) {
-  return page.getByRole("spinbutton", { name: uiText(messages.draftPenalty), exact: true });
+  return page.getByRole("textbox", { name: uiText(messages.draftPenalty), exact: true });
 }
 
-function autoAddCheckbox(page: Page) {
-  return page.getByRole("checkbox", { name: uiText(messages.autoAdd), exact: true });
+function autoAddSwitch(page: Page) {
+  return page.getByRole("switch", { name: uiText(messages.autoAdd), exact: true });
 }
 
-function saveButton(page: Page) {
-  return page.getByRole("button", { name: uiText(messages.save), exact: true });
+function saveButton(page: Page, label: typeof messages.minScore) {
+  return textSettingButton(page, "save", uiText(label));
 }
 
 async function expectToast(page: Page, text: string) {
@@ -137,8 +149,8 @@ async function expectToast(page: Page, text: string) {
     .waitFor({ state: "visible", timeout: UI_TIMEOUT_MS });
 }
 
-async function save(page: Page) {
-  await saveButton(page).click();
+async function savePercent(page: Page, label: typeof messages.minScore) {
+  await saveButton(page, label).click();
   await waitForDone(page, doneMarkMessages.saved);
 }
 
@@ -167,6 +179,7 @@ describe("translation memory settings", () => {
   useE2eBrowser();
 
   // @journey tm.settings
+  // @journey editor.suggest.memory.related
   it(
     "HL-1641: borrows a match from a related language once a rule says so, and changes no entry",
     async () => {
@@ -192,7 +205,7 @@ describe("translation memory settings", () => {
       await page.getByRole("option").filter({ hasText: "fr-FR" }).click();
       await page.keyboard.press("Escape");
       await chooseLocale(settings, uiText(messages.fallbackSource), "fr-CA");
-      await save(page);
+      await waitForDone(page, doneMarkMessages.saved);
       const saved = {
         ...STARTING_SETTINGS,
         localeFallbacks: [{ locales: ["fr-FR"], fallbackLocale: "fr-CA", enabled: true }],
@@ -236,7 +249,7 @@ describe("translation memory settings", () => {
       await page
         .getByText(uiText(messages.draftPenaltyEffect, { score: 90 }), { exact: true })
         .waitFor({ state: "visible" });
-      await save(page);
+      await savePercent(page, messages.draftPenalty);
       await openStringWithTm(page, project, file.sourcePath, sourceText);
       const match = await waitForTmMatch(page, draft);
       await matchPercent(match, 90).waitFor({ state: "visible" });
@@ -247,7 +260,7 @@ describe("translation memory settings", () => {
       await page
         .getByText(uiText(messages.draftNeverSuggested, { score: 90 }), { exact: true })
         .waitFor({ state: "visible" });
-      await save(page);
+      await savePercent(page, messages.minScore);
       expect(await readSettings(memory.id)).toEqual({
         ...STARTING_SETTINGS,
         suggestionMinScore: 95,
@@ -270,8 +283,8 @@ describe("translation memory settings", () => {
       await attachMemoryWithRole(project, open.id, "working", { priority: 1 });
 
       await openSettings(page, slug, memory.id);
-      await autoAddCheckbox(page).click();
-      await save(page);
+      await autoAddSwitch(page).click();
+      await waitForDone(page, doneMarkMessages.saved);
       expect(await readSettings(memory.id)).toEqual({
         ...STARTING_SETTINGS,
         autoAddFromProjects: false,
@@ -295,6 +308,56 @@ describe("translation memory settings", () => {
     TEST_TIMEOUT_MS,
   );
 
+  // @journey tm.settings.people
+  // @journey editor.suggest.memory > editor.suggest.memory.provenance
+  it(
+    "shows a translator who approved a match and its project, until a manager hides them",
+    async () => {
+      const { page, owner, slug, suffix, project, sourceText, file, memory } =
+        await provisionWorld("localization_manager");
+      const { userId } = await signInMember(page, owner, "reviewer", {
+        firstName: "Ada",
+        lastName: `Lovelace ${suffix}`,
+      });
+      const translation = `Bienvenue à bord du ferry ${suffix}`;
+      const [entryId] = await seedEntries(memory.id, [
+        { sourceText, targetText: translation, projectId: project.projectId },
+      ]);
+      await db
+        .update(schema.memoryEntries)
+        .set({ provenance: "approved_job", reviewedByUserId: userId, reviewedAt: new Date() })
+        .where(eq(schema.memoryEntries.id, entryId!));
+      const approvedBy = uiText(tmMatchesMessages.matchApprovedBy, {
+        name: `Ada Lovelace ${suffix}`,
+      });
+      const projectLabel = uiText(tmMatchesMessages.matchProject, { project: "" }).trim();
+
+      await signInMember(page, owner, "translator");
+      await openStringWithTm(page, project, file.sourcePath, sourceText);
+      const named = await waitForTmMatch(page, translation);
+      await named.getByText(approvedBy, { exact: true }).waitFor({ state: "visible" });
+      expect(await named.innerText()).toContain(projectLabel);
+
+      await signInMember(page, owner, "localization_manager");
+      const { settings } = await openSettings(page, slug, memory.id);
+      await settings
+        .getByRole("radio", { name: uiText(messages.provenanceManagers), exact: true })
+        .click();
+      await waitForDone(page, doneMarkMessages.saved);
+      expect(await readSettings(memory.id)).toEqual({
+        ...STARTING_SETTINGS,
+        provenanceVisibility: "managers",
+      });
+
+      await signInMember(page, owner, "translator");
+      await openStringWithTm(page, project, file.sourcePath, sourceText);
+      const text = await (await waitForTmMatch(page, translation)).innerText();
+      expect(text).not.toContain("Lovelace");
+      expect(text).not.toContain(projectLabel);
+    },
+    TEST_TIMEOUT_MS,
+  );
+
   // @journey tm.settings.failed
   it(
     "HL-1641: keeps the changes when saving fails, and saves them on the next try",
@@ -302,7 +365,7 @@ describe("translation memory settings", () => {
       const { page, slug, suffix, memory } = await provisionWorld("localization_manager");
       await openSettings(page, slug, memory.id);
       await minScoreBox(page).fill("40");
-      await saveButton(page).click();
+      await saveButton(page, messages.minScore).click();
       await page
         .getByText(uiText(messages.minScoreError, { min: 50, max: 100 }), { exact: true })
         .waitFor({ state: "visible" });
@@ -316,7 +379,7 @@ describe("translation memory settings", () => {
         failure,
       );
       try {
-        await saveButton(page).click();
+        await saveButton(page, messages.minScore).click();
         await expectToast(page, failure);
         expect(failSave.wasFailed()).toBe(true);
       } finally {
@@ -324,7 +387,7 @@ describe("translation memory settings", () => {
       }
       expect(await readSettings(memory.id)).toEqual(STARTING_SETTINGS);
       expect(await minScoreBox(page).inputValue()).toBe("80");
-      await save(page);
+      await savePercent(page, messages.minScore);
       expect(await readSettings(memory.id)).toEqual({
         ...STARTING_SETTINGS,
         suggestionMinScore: 80,

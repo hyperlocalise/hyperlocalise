@@ -115,26 +115,81 @@ export const Checking: Story = {
   },
 };
 
+/** Each file says how far it is, and the bar counts the bytes of all of them. */
 export const Uploading: Story = {
-  args: { uploading: true, progress: { completed: 1, total: 2 }, onStop: fn() },
+  args: {
+    files: [CHECKOUT, XLIFF, CATALOG, SETTINGS],
+    uploading: true,
+    progress: { completed: 1, total: 4 },
+    sending: new Map([
+      [fileKey(CHECKOUT), { state: "uploaded" }],
+      [fileKey(XLIFF), { state: "finishing" }],
+      [fileKey(CATALOG), { state: "sending", sent: 105 * 1024 }],
+    ]),
+    onStop: fn(),
+  },
+  play: async ({ canvas }) => {
+    await expect(canvas.getByText("105 KB of 210 KB · 50%")).toBeVisible();
+    await expect(canvas.getByText("48 KB · Finishing")).toBeVisible();
+    await expect(canvas.getByText("1 KB · Waiting")).toBeVisible();
+    await expect(await canvas.findByText("155 KB of 261 KB · 59%")).toBeVisible();
+  },
 };
 
-/** Some files uploaded. The others are still in the list, with why. */
+/** One file fails and the rest go on. The bar leaves its bytes out. */
+export const UploadingAfterAFailure: Story = {
+  args: {
+    ...Uploading.args,
+    sending: new Map([
+      [fileKey(CHECKOUT), { state: "failed", reason: "The file is empty" }],
+      [fileKey(XLIFF), { state: "uploaded" }],
+      [fileKey(CATALOG), { state: "sending", sent: 160 * 1024 }],
+    ]),
+  },
+  play: async ({ canvas }) => {
+    await expect(canvas.getByText("Couldn't upload: The file is empty")).toBeVisible();
+    await expect(canvas.getByText("160 KB of 210 KB · 76%")).toBeVisible();
+  },
+};
+
+/** One file shows it too. Its server work goes on after the last byte. */
+export const FinishingOneFile: Story = {
+  args: {
+    files: [CATALOG],
+    uploading: true,
+    progress: { completed: 0, total: 1 },
+    sending: new Map([[fileKey(CATALOG), { state: "finishing" }]]),
+  },
+  play: async ({ canvas }) => {
+    await expect(canvas.getByText("Finishing the upload")).toBeVisible();
+  },
+};
+
+/** Some files uploaded. The others are still in the list, each with its own reason. */
 export const UploadedInPart: Story = {
   args: {
     result: (
       <SelectionResultNotice
         result={{
           title: "2 files uploaded",
-          reasons: [
-            "Couldn't upload marketing/new-checkout.json: The file is not valid JSON. Line 12 has a comma too many.",
-          ],
+          reasons: ["Couldn't upload 2 files"],
         }}
         onDismiss={() => undefined}
       />
     ),
+    sending: new Map([
+      [
+        fileKey(CHECKOUT),
+        {
+          state: "failed",
+          reason: "The file is not valid JSON. Line 12 has a comma too many.",
+        },
+      ],
+      [fileKey(SETTINGS), { state: "failed", reason: null }],
+    ]),
   },
   play: async ({ canvas }) => {
+    await expect(canvas.getByText(/^Couldn't upload: The file is not valid JSON/)).toBeVisible();
     await expect(canvas.getByText("2 files uploaded")).toBeVisible();
     await expect(canvas.getByRole("button", { name: "Upload" })).toBeEnabled();
   },
@@ -142,12 +197,11 @@ export const UploadedInPart: Story = {
 
 export const UploadFailed: Story = {
   args: {
-    result: (
-      <FailureNotice
-        title="Couldn't upload marketing/new-checkout.json: The file is empty"
-        onDismiss={() => undefined}
-      />
-    ),
+    result: <FailureNotice title="Couldn't upload 1 file" onDismiss={() => undefined} />,
+    files: [CHECKOUT],
+    sending: new Map([
+      [fileKey(CHECKOUT), { state: "failed", reason: "This branch is protected." }],
+    ]),
   },
 };
 
@@ -166,19 +220,19 @@ export const WithTranslations: Story = {
 export const StringCatalog: Story = {
   args: { files: [CATALOG], translations: translations([CATALOG, CATALOG_UPLOAD]) },
   play: async ({ canvas }) => {
-    await expect(canvas.getByText(/^String Catalog · .*→ 3 locales$/)).toBeVisible();
+    await expect(canvas.getByText(/^String Catalog · .*→ 3 languages$/)).toBeVisible();
     await expect(
       canvas.getByRole("checkbox", { name: /^Also import translations for German.*French/ }),
     ).toBeChecked();
     await expect(canvas.getByText(/de-DE 98 of 150, fr-FR 120 of 150/)).toBeVisible();
-    await expect(canvas.getByText(/pt-BR isn't a target locale, so it's skipped/)).toBeVisible();
+    await expect(canvas.getByText(/isn't a target language, so it's skipped/)).toBeVisible();
   },
 };
 
 export const NotATargetLocale: Story = {
   args: { files: [XLIFF], translations: translations([XLIFF, xliffInto("fr-CA")]) },
   play: async ({ canvas }) => {
-    await expect(canvas.getByText(/fr-CA isn't a target locale of this project/)).toBeVisible();
+    await expect(canvas.getByText(/isn't a target language of this project/)).toBeVisible();
     await expect(canvas.queryByRole("checkbox", { name: /Also import/ })).toBeNull();
   },
 };
@@ -213,6 +267,6 @@ export const WorstCase: Story = {
   },
   play: async ({ canvas }) => {
     await expect(canvas.getAllByRole("listitem")).toHaveLength(5);
-    await expect(canvas.getByText(/doesn't name its target locale/)).toBeVisible();
+    await expect(canvas.getByText(/doesn't name its target language/)).toBeVisible();
   },
 };

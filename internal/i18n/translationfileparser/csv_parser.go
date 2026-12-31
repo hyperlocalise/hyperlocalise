@@ -163,10 +163,7 @@ func MarshalCSV(template []byte, values map[string]string, parser CSVParser) ([]
 			continue
 		}
 		if keys == nil {
-			capHint := len(values) - len(seen)
-			if capHint < 1 {
-				capHint = 1
-			}
+			capHint := max(len(values)-len(seen), 1)
 			keys = make([]string, 0, capHint)
 		}
 		keys = append(keys, key)

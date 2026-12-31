@@ -24,6 +24,12 @@ export function fileKey(file: File) {
   return `${sourcePathForFile(file)}:${file.size}:${file.lastModified}`;
 }
 
+/** The files that `addPickedFiles` leaves out, because the upload is full. */
+export function filesOverLimit(picked: readonly File[], added: readonly File[]) {
+  const files = new Map([...picked, ...added].map((file) => [fileKey(file), file]));
+  return [...files.values()].slice(MAX_PICKED_FILES);
+}
+
 /** Adds files that aren't picked yet, up to `MAX_PICKED_FILES`. */
 export function addPickedFiles(picked: readonly File[], added: readonly File[]) {
   const files = new Map([...picked, ...added].map((file) => [fileKey(file), file]));

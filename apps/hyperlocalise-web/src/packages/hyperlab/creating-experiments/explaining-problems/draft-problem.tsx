@@ -34,11 +34,12 @@ const PROBLEM_MESSAGES: Record<CreateExperimentProblem, MessageDescriptor> = {
   schedule_order: messages.problemScheduleOrder,
 };
 
+/** What is wrong with a field, for the `error` of an `OptionRow`. */
+export function draftProblemText(code: CreateExperimentProblem | null) {
+  return code ? <FormattedMessage {...PROBLEM_MESSAGES[code]} /> : null;
+}
+
 /** What is wrong with a field, under it. */
 export function DraftProblem({ code }: { code: CreateExperimentProblem | null }) {
-  return code ? (
-    <FieldError>
-      <FormattedMessage {...PROBLEM_MESSAGES[code]} />
-    </FieldError>
-  ) : null;
+  return code ? <FieldError>{draftProblemText(code)}</FieldError> : null;
 }

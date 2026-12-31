@@ -10,6 +10,7 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { fetchReportingSent, type SentBytes } from "@/lib/file-storage/fetch-reporting-sent";
 import type {
   ProjectFileContentEditorVisualContextFinalizeResponse,
   ProjectFileContentEditorVisualContextMatchBody,
@@ -56,6 +57,8 @@ export async function uploadVisualContextScreenshotFile(input: {
   /** Version branch the screenshot belongs to. Omitted is main. */
   branch?: string;
   signal?: AbortSignal;
+  /** Called as the bytes leave the browser. */
+  onSent?: SentBytes;
 }): Promise<ProjectFileContentEditorVisualContextFinalizeResponse> {
   if (isVisualContextScreenshotTooLarge(input.file)) {
     throw new VisualContextScreenshotTooLargeError();
@@ -73,7 +76,7 @@ export async function uploadVisualContextScreenshotFile(input: {
     { signal: input.signal, ...(input.branch ? { query: { branch: input.branch } } : {}) },
   );
   try {
-    await putSignedScreenshotUpload(created.upload, input.file, input.signal);
+    await putSignedScreenshotUpload(created.upload, input.file, input.signal, input.onSent);
     return await input.client.cat.finalizeVisualContextScreenshot(
       input.organizationSlug,
       input.projectId,
@@ -93,6 +96,7 @@ async function putSignedScreenshotUpload(
   upload: { url: string; method: string; headers: Record<string, string[]> },
   file: File,
   signal?: AbortSignal,
+  onSent?: SentBytes,
 ) {
   const headers = new Headers();
   for (const [name, values] of Object.entries(upload.headers)) {
@@ -100,7 +104,8 @@ async function putSignedScreenshotUpload(
       headers.set(name, values.join(","));
     }
   }
-  const uploaded = await fetch(upload.url, {
+  const send = onSent ? fetchReportingSent(onSent) : fetch;
+  const uploaded = await send(upload.url, {
     method: upload.method,
     headers,
     body: file,
@@ -160,6 +165,7 @@ export async function uploadNativeVisualContextScreenshot(input: {
   match?: ProjectFileContentEditorVisualContextMatchBody;
   /** The string's version branch; the screenshot is created there. Omitted is main. */
   branch?: string;
+  onSent?: SentBytes;
 }): Promise<ContentEditorVisualContext> {
   await uploadVisualContextScreenshotFile({
     client: input.client,
@@ -169,6 +175,7 @@ export async function uploadNativeVisualContextScreenshot(input: {
     binding: { sourcePath: input.sourcePath, externalStringId: input.externalStringId },
     match: input.match,
     branch: input.branch,
+    onSent: input.onSent,
   });
   const { visualContext } = await input.client.cat.visualContext(
     input.organizationSlug,

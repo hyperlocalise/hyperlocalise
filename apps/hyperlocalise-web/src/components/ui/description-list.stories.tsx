@@ -63,6 +63,16 @@ export const Default: Story = {
   },
 };
 
+/** `divided` puts a line between items, for facts that people look up one at a time. */
+export const Divided: Story = {
+  args: { divided: true, labelWidth: "narrow" },
+  render: (args) => (
+    <DescriptionList {...args}>
+      <Items />
+    </DescriptionList>
+  ),
+};
+
 /** `stacked` puts each label above its value, for a few short facts in columns. */
 export const Stacked: Story = {
   render: () => (

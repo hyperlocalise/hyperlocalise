@@ -158,8 +158,8 @@ export const webhooksPageContentMessages = defineMessages({
     description: "First onboarding step instructions",
   },
   emptyStepTwo: {
-    defaultMessage: "Pick what matters",
-    id: "G0KuAQiGVl",
+    defaultMessage: "Choose what matters",
+    id: "wcgCU03iO2",
     description: "Second onboarding step heading",
   },
   emptyStepTwoDescription: {
@@ -177,11 +177,66 @@ export const webhooksPageContentMessages = defineMessages({
     id: "9ns1kt4P5h",
     description: "Third onboarding step instructions",
   },
-  endpointActionHelp: {
+  turnOffTitle: {
+    defaultMessage: "Turn off this endpoint?",
+    id: "RN8e/iPjOL",
+    description: "Title of the question before a webhook endpoint is turned off",
+  },
+  turnOffDescription: {
     defaultMessage:
-      "Send test sends a webhook.test event. Disable stops delivery and drops queued events; enable restores future delivery. Rotate signing secret shows a new secret once, with the old one valid during the grace period.",
-    id: "FiJ+8+kTH4",
-    description: "Brief explanation of the endpoint actions",
+      "It stops getting events, and those still waiting to be sent are dropped. You can turn it on again later.",
+    id: "RYjKFpvS6I",
+    description: "What turning off a webhook endpoint does, in the question before it",
+  },
+  rotateTitle: {
+    defaultMessage: "Rotate the signing secret?",
+    id: "RVOn2fZK+v",
+    description: "Title of the question before a webhook endpoint gets a new signing secret",
+  },
+  rotateDescription: {
+    defaultMessage:
+      "You see the new secret once. The old one keeps working for a day, so you can switch without missing events.",
+    id: "PzzudGBDfF",
+    description:
+      "What a new signing secret for a webhook endpoint means, in the question before it",
+  },
+  columnEndpoint: {
+    defaultMessage: "Endpoint",
+    id: "NN3IIq7h8i",
+    description: "Heading of the column with the addresses of webhook endpoints",
+  },
+  columnStatus: {
+    defaultMessage: "Status",
+    id: "sP/9I/1HvH",
+    description: "Heading of the column that says whether a webhook endpoint is on",
+  },
+  columnEvents: {
+    defaultMessage: "Changes",
+    id: "eCle2LLXDF",
+    description:
+      "Heading of the column with the changes that a webhook endpoint hears about, such as a new job",
+  },
+  columnActions: {
+    defaultMessage: "Actions",
+    id: "BL0Sf/Hs7q",
+    description:
+      "Heading, for screen readers, of the column with the menu of each webhook endpoint",
+  },
+  actionsFor: {
+    defaultMessage: "Actions for {url}",
+    id: "6nSlFUBaCi",
+    description: "Name of the menu of one webhook endpoint",
+  },
+  deliveriesOf: {
+    defaultMessage: "Recent deliveries to {url}",
+    id: "4bs2hcIQw6",
+    description: "Button before the address of a webhook endpoint that opens what was sent to it",
+  },
+  loadingDeliveries: {
+    defaultMessage: "Loading deliveries…",
+    id: "J/cdeS7APT",
+    description:
+      "Read out by screen readers while the recent deliveries of a webhook endpoint load",
   },
   pendingRedeliveryUnavailable: {
     defaultMessage: "Send again is available after this delivery finishes.",
@@ -194,8 +249,8 @@ export const webhooksPageContentMessages = defineMessages({
     description: "Explanation for why a test webhook event cannot be redelivered",
   },
   disabledRedeliveryUnavailable: {
-    defaultMessage: "Enable this endpoint before sending the event again.",
-    id: "Fvt/ce86QB",
+    defaultMessage: "Turn on this endpoint before sending the event again.",
+    id: "UJsbW3oKk4",
     description: "Explanation for why a delivery cannot be redelivered to a disabled endpoint",
   },
   allEvents: {
@@ -204,18 +259,18 @@ export const webhooksPageContentMessages = defineMessages({
     description: "Shown for an endpoint that receives every event type",
   },
   statusEnabled: {
-    defaultMessage: "Enabled",
-    id: "zUTzkuCY8C",
+    defaultMessage: "On",
+    id: "5xlum4oDd8",
     description: "Badge for an enabled webhook endpoint",
   },
   statusDisabled: {
-    defaultMessage: "Disabled",
-    id: "OwEU0Kwl34",
+    defaultMessage: "Off",
+    id: "Ad0wUKTGmg",
     description: "Badge for a disabled webhook endpoint",
   },
   statusAutoDisabled: {
-    defaultMessage: "Disabled after repeated failures",
-    id: "baC+vfP5oL",
+    defaultMessage: "Too many failures",
+    id: "EnvbYQy2Eu",
     description: "Badge for a webhook endpoint switched off after failing many times in a row",
   },
   sendTest: {
@@ -224,13 +279,13 @@ export const webhooksPageContentMessages = defineMessages({
     description: "Button that sends a test event to a webhook endpoint",
   },
   enableEndpoint: {
-    defaultMessage: "Enable endpoint",
-    id: "tK8skOdwTH",
+    defaultMessage: "Turn on endpoint",
+    id: "LhH3NlAW/M",
     description: "Button that enables a disabled webhook endpoint",
   },
   disableEndpoint: {
-    defaultMessage: "Disable endpoint",
-    id: "MwesATJRQA",
+    defaultMessage: "Turn off endpoint",
+    id: "efpZRKW9EL",
     description: "Button that disables an enabled webhook endpoint",
   },
   rotateSecret: {

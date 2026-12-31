@@ -11,6 +11,7 @@ The parts of a conversation with an agent: the box you write in, the reply, and 
 - `agent-todo-progress.tsx`: `AgentTodoProgress`, the steps the agent plans to take
 - `sources.tsx`: `Sources`, the pages a reply is based on
 - `conversation-empty-state.tsx`: `ConversationEmptyState`, before the first message
+- `agent-message-head.tsx`: `AgentMessageHead`, the agent's face and name above a reply, or what it does until the reply starts
 - `agent-pulse.tsx`: `AgentPulse`, the unicorn that moves while the agent works
 - `ai-element-error-boundary.tsx`: `AiElementErrorBoundary`, so one broken part doesn't take the conversation with it
 

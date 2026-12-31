@@ -29,6 +29,7 @@ type SimpleBrandIconProps = SVGProps<SVGSVGElement> & {
 const BRAND_MARKS: Partial<Record<string, { src: string } | { hex: string }>> = {
   atlassian: { hex: "1868DB" },
   bitbucket: { src: "/images/bitbucket-logo.svg" },
+  contentful: { src: "/images/contentful-logo.svg" },
   gitlab: { src: "/images/gitlab-logo.svg" },
   googledrive: { src: "/images/google-drive-logo.svg" },
   googlesearchconsole: { src: "/images/google-search-console-logo.svg" },

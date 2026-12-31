@@ -52,7 +52,7 @@ export const OnePair: Story = {
   args: { options: { ...initialMemoryExportOptions(["en-US", "fr-FR"]), format: "xliff" } },
   play: async () => {
     const dialog = within(await screen.findByRole("dialog"));
-    await expect(dialog.getByRole("button", { name: /^Target locale:/ })).toBeInTheDocument();
+    await expect(dialog.getByRole("button", { name: /^Target language:/ })).toBeInTheDocument();
   },
 };
 

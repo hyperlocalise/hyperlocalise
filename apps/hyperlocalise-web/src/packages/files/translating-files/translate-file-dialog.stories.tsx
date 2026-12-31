@@ -75,7 +75,7 @@ const meta = {
     pretranslationOptions: (
       <OptionRow label="AI translation">
         <OptionCheckbox checked onCheckedChange={() => undefined}>
-          Strings without a memory match go to AI
+          Strings without a TM match go to AI
         </OptionCheckbox>
       </OptionRow>
     ),
@@ -94,13 +94,13 @@ export const ManyLocales: Story = {
     await expect(
       await screen.findByRole("dialog", { name: "Translate with agent" }),
     ).toBeInTheDocument();
-    const locales = screen.getByRole("button", { name: /^Target locales:/ });
-    await expect(locales).toHaveTextContent("All 10 locales");
+    const locales = screen.getByRole("button", { name: /^Target languages:/ });
+    await expect(locales).toHaveTextContent("All 10 languages");
     await userEvent.click(locales);
     await userEvent.click(await screen.findByRole("option", { name: "Clear" }));
     await expect(submitButton()).toBeDisabled();
-    await expect(screen.getByText("Choose at least one target locale.")).toBeInTheDocument();
-    await userEvent.type(await screen.findByPlaceholderText("Search locales"), "japan");
+    await expect(screen.getByText("Choose at least one target language.")).toBeInTheDocument();
+    await userEvent.type(await screen.findByPlaceholderText("Search languages"), "japan");
     await userEvent.click(await screen.findByRole("option", { name: /Japanese \(Japan\)/ }));
     await userEvent.keyboard("{Escape}");
     await expect(locales).toHaveTextContent("Japanese (Japan)");
@@ -115,7 +115,7 @@ export const PretranslationForThisJob: Story = {
     await userEvent.click(await screen.findByRole("combobox", { name: "Pre-translation" }));
     await userEvent.click(await screen.findByRole("option", { name: "Change for this job" }));
     await expect(
-      await screen.findByRole("checkbox", { name: /Strings without a memory match go to AI/ }),
+      await screen.findByRole("checkbox", { name: /Strings without a TM match go to AI/ }),
     ).toBeChecked();
   },
 };
@@ -160,7 +160,7 @@ export const NoTargetLocales: Story = {
   args: { targetLocales: [], selectedLocales: [] },
   play: async () => {
     await expect(
-      await screen.findByText(/Add target locales in project settings/),
+      await screen.findByText(/Add target languages in project settings/),
     ).toBeInTheDocument();
     await expect(screen.queryByRole("button", { name: "Translate with agent" })).toBeNull();
   },

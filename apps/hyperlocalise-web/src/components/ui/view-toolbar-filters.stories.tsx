@@ -160,6 +160,7 @@ function useFields(): ViewToolbarFilterCategory<string>[] {
 function FilteredList({ initial = {} }: { initial?: Selection }) {
   const fields = useFields();
   const [selected, setSelected] = useState<Selection>(initial);
+  const [match, setMatch] = useState<"all" | "any">("all");
   const toggle = (id: string, value: string) =>
     setSelected((all) => {
       const current = all[id] ?? [];
@@ -201,6 +202,7 @@ function FilteredList({ initial = {} }: { initial?: Selection }) {
         onToggleValue={toggle}
         onRemove={(id) => setSelected((all) => ({ ...all, [id]: [] }))}
         onClearAll={() => setSelected({})}
+        match={{ value: match, onChange: setMatch }}
         trailing={
           <Text size="xsmall" tone="subtle">
             12 of 50 strings
@@ -275,6 +277,21 @@ export const ChangeActiveFilter: Story = {
     await expect(
       page.getByRole("button", { name: "Labels: none of. Change how it matches", hidden: true }),
     ).toBeInTheDocument();
+  },
+};
+
+/** With two filters or more, an item can match all of them or any of them. */
+export const MatchAnyFilter: Story = {
+  render: () => <FilteredList initial={some} />,
+  play: async ({ canvasElement }) => {
+    const page = within(canvasElement.ownerDocument.body);
+    await userEvent.click(page.getByRole("button", { name: "Match all filters. Change" }));
+    await userEvent.click(await page.findByRole("menuitemradio", { name: "Match any filter" }));
+    await expect(
+      await page.findByRole("button", { name: "Match any filter. Change" }),
+    ).toBeVisible();
+    await userEvent.click(page.getByRole("button", { name: "Remove Status filter" }));
+    await expect(page.queryByRole("button", { name: /^Match/ })).not.toBeInTheDocument();
   },
 };
 

@@ -19,6 +19,7 @@ import {
   ChatTextIcon,
   CodeIcon,
   CoinsIcon,
+  CreditCardIcon,
   EnvelopeIcon,
   FlagIcon,
   PlayIcon,
@@ -199,6 +200,13 @@ export function getNotificationListItemVisual(
         typeIconLabel: intl.formatMessage(inboxNotificationsMessages.commentType),
         badgeClassName: inboxBadgeIconNeutral,
         tone: "neutral",
+      };
+    case "comment_resolved":
+      return {
+        typeIcon: DoneIcon,
+        typeIconLabel: intl.formatMessage(inboxNotificationsMessages.commentResolvedType),
+        badgeClassName: inboxBadgeIconGreen,
+        tone: "green",
       };
     case "status_changed":
       return {
@@ -402,6 +410,20 @@ export function getNotificationListItemVisual(
         typeIconLabel: intl.formatMessage(inboxNotificationsMessages.aiCreditUsedUpType),
         badgeClassName: inboxBadgeIconRed,
         tone: "red",
+      };
+    case "auto_topup_failed":
+      return {
+        typeIcon: CoinsIcon,
+        typeIconLabel: intl.formatMessage(inboxNotificationsMessages.autoTopupFailedType),
+        badgeClassName: inboxBadgeIconRed,
+        tone: "red",
+      };
+    case "plan_change_requested":
+      return {
+        typeIcon: CreditCardIcon,
+        typeIconLabel: intl.formatMessage(inboxNotificationsMessages.planRequestType),
+        badgeClassName: inboxBadgeIconAmber,
+        tone: "amber",
       };
     case "webhook_stopped":
       return {

@@ -4,7 +4,7 @@ import (
 	"context"
 	"net/http"
 
-	"github.com/hyperlocalise/hyperlocalise/apps/go-svc/internal/tmscatalog"
+	"github.com/hyperlocalise/hyperlocalise/internal/tmscatalog"
 )
 
 // The web app's server uses these to open a TMS job's files. It checks access first; browsers use

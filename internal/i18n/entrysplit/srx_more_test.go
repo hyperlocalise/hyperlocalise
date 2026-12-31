@@ -130,7 +130,7 @@ func BenchmarkApplyToIngestEntries(b *testing.B) {
 		b.Fatal(err)
 	}
 	entries := make(map[string]translationfileparser.IngestEntry, 1000)
-	for i := 0; i < 1000; i++ {
+	for i := range 1000 {
 		key := "section." + strconv.Itoa(i%50) + ".key" + strconv.Itoa(i)
 		switch i % 4 {
 		case 0:

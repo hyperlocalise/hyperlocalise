@@ -17,10 +17,12 @@ import { useQuery } from "@tanstack/react-query";
 import { AutumnClientError, useCustomer, useListPlans } from "autumn-js/react";
 import { FormattedMessage, useIntl, type IntlShape } from "react-intl";
 
+import { OrgNavLink } from "@/components/app-shell/org-nav-link";
 import { PlanUsageHashScroll } from "@/components/billing/plan-usage-hash-scroll";
 import { clientAnalytics } from "@/lib/analytics/client";
 import { PRODUCT_USAGE_ANALYTICS_EVENTS } from "@/lib/analytics/events";
 import { autumnFeatureIds } from "@/lib/billing/autumn-ids";
+import { hasContractPlan, isSalesLedPlan } from "@/lib/billing/autumn-route-access";
 import {
   availablePlansSectionId,
   getActiveSubscription,
@@ -36,10 +38,12 @@ import { useGoSvcClient } from "@/lib/go-svc/use-go-svc-client";
 import {
   BillingNoticeView,
   BillingPageView,
+  BillingPageLoading,
 } from "@/packages/workspace/viewing-billing/billing-page-view";
 import { billingSettingsContentMessages as messages } from "@/packages/workspace/viewing-billing/billing.messages";
 
 import { BillingAiUsageCard } from "./billing-ai-usage-card";
+import { BillingAutoTopup } from "./billing-auto-topup";
 
 const workspaceResourceFeatureIds = [
   autumnFeatureIds.seats,
@@ -205,6 +209,13 @@ function ConfiguredBillingSettingsPanel({
     }
   }
 
+  const openPortal = () =>
+    change(() =>
+      openCustomerPortal({
+        returnUrl: `${window.location.origin}/org/${organizationSlug}/settings/billing`,
+      }),
+    );
+
   function selectPlan(planId: string) {
     clientAnalytics.track(PRODUCT_USAGE_ANALYTICS_EVENTS.checkoutStarted, {
       status: "started",
@@ -226,12 +237,7 @@ function ConfiguredBillingSettingsPanel({
   }
 
   if (isLoading) {
-    return (
-      <BillingNoticeView
-        title={<FormattedMessage {...messages.loadingTitle} />}
-        description={<FormattedMessage {...messages.loadingDescription} />}
-      />
-    );
+    return <BillingPageLoading />;
   }
 
   if (billingError) {
@@ -251,6 +257,7 @@ function ConfiguredBillingSettingsPanel({
         id: activePlanId,
         name: planUsageSummary.activePlanName,
         isActive: activeSubscription !== null,
+        hasContract: hasContractPlan(customer?.subscriptions),
         isScheduledForCancel: planUsageSummary.isScheduledForCancel,
         renewalLabel: planUsageSummary.renewalLabel,
         cycleStart,
@@ -259,24 +266,26 @@ function ConfiguredBillingSettingsPanel({
         limits: usageRows,
         invoices: customer?.invoices ?? [],
       }}
-      offers={plans ?? []}
+      offers={(plans ?? []).map((offer) => ({ ...offer, isSalesLed: isSalesLedPlan(offer.id) }))}
       canManageBilling={canManageBilling}
       aiCreditByFeature={
         <BillingAiUsageCard organizationSlug={organizationSlug} cycleStart={cycleStart} />
       }
+      autoTopup={
+        <BillingAutoTopup
+          organizationSlug={organizationSlug}
+          canManageBilling={canManageBilling}
+          onOpenPortal={openPortal}
+        />
+      }
       usageSectionId={planUsageSectionId}
       plansSectionId={availablePlansSectionId}
       onViewPlans={() => scrollToBillingSection(availablePlansSectionId)}
-      onOpenPortal={() =>
-        change(() =>
-          openCustomerPortal({
-            returnUrl: `${window.location.origin}/org/${organizationSlug}/settings/billing`,
-          }),
-        )
-      }
+      onOpenPortal={openPortal}
       onSelectPlan={selectPlan}
       onCancelPlan={() => updatePlan("cancel_end_of_cycle")}
       onRestorePlan={() => updatePlan("uncancel")}
+      renderContactLink={() => <OrgNavLink href="/contact" />}
     />
   );
 }

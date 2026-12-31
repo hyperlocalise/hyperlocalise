@@ -12,18 +12,19 @@
  * Version 2.0 or later.
  */
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import Link from "next/link";
+import { OrgNavLink } from "@/components/app-shell/org-nav-link";
 import { useRouter } from "next/navigation";
 import { useMemo, useState } from "react";
 import { useIntl } from "react-intl";
 
+import { useModelSettings } from "@/components/model-picker/use-model-settings";
 import { withGoSvcErrorReason } from "@/lib/go-svc/go-svc-error";
 import { useGoSvcClient } from "@/lib/go-svc/use-go-svc-client";
 import { formatLocaleDisplayName } from "@/lib/i18n/locale-display-names.messages";
 import { EvalList } from "@/packages/ai/comparing-versions/eval-list";
 import { NewEvalDialog } from "@/packages/ai/comparing-versions/new-eval-dialog";
 
-import { EVAL_MODELS, EVAL_START_MODELS } from "./eval-models";
+import { EVAL_START_MODELS, evalEngineGroups, evalModelGroups, modelInUse } from "./eval-models";
 import { evalQueryKeys, useEvalRunsQuery } from "./eval-queries";
 import { EvalStarter } from "./start-eval";
 
@@ -61,7 +62,10 @@ export function EvalsPageContent({ organizationSlug }: { organizationSlug: strin
     queryFn: async () => (await client.evals.listVersions(organizationSlug)).versions,
     enabled,
   });
-  const pageOf = (runId: string) => `/org/${organizationSlug}/evals/${runId}`;
+  const settings = useModelSettings(organizationSlug, open).data;
+  const models = useMemo(() => evalModelGroups(intl, settings), [intl, settings]);
+  const engines = useMemo(() => evalEngineGroups(intl, settings), [intl, settings]);
+  const pageOf = (path: string) => `/org/${organizationSlug}/evals/${path}`;
 
   return (
     <>
@@ -70,7 +74,7 @@ export function EvalsPageContent({ organizationSlug }: { organizationSlug: strin
         error={runsQuery.isError}
         onRetry={() => void runsQuery.refetch()}
         onNew={() => setOpen(true)}
-        renderLink={({ run }, name) => <Link href={pageOf(run.id)}>{name}</Link>}
+        renderLink={({ run }, name) => <OrgNavLink href={pageOf(run.id)}>{name}</OrgNavLink>}
       />
       <NewEvalDialog
         open={open}
@@ -79,14 +83,18 @@ export function EvalsPageContent({ organizationSlug }: { organizationSlug: strin
         projectsFailed={projectsQuery.isError}
         testSets={testSetsQuery.data ?? []}
         versions={versionsQuery.data ?? []}
-        models={EVAL_MODELS}
+        models={models}
+        engines={engines}
         startModels={EVAL_START_MODELS}
+        modelInUse={(locale) => settings && modelInUse(settings.preferences, locale)}
         languageName={(locale) => formatLocaleDisplayName(intl, locale)}
         onStart={async (newEval) => {
           try {
-            const runId = await withGoSvcErrorReason(starter.start(newEval));
+            const started = await withGoSvcErrorReason(starter.start(newEval));
             setOpen(false);
-            router.push(pageOf(runId));
+            router.push(
+              pageOf("batchId" in started ? `batches/${started.batchId}` : started.runId),
+            );
           } finally {
             // A failed start can leave a test set or a version behind, to choose next time.
             void queryClient.invalidateQueries({ queryKey: evalQueryKeys.all(organizationSlug) });

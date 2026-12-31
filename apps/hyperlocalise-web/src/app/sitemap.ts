@@ -11,6 +11,7 @@
  * Version 2.0 or later.
  */
 import { MetadataRoute } from "next";
+import { PHASE_PRODUCTION_BUILD } from "next/constants";
 
 import { alternativeSlugs } from "@/components/marketing/alternatives/alternative-content";
 import { compareSlugs } from "@/components/marketing/compare/compare-page-content";
@@ -20,7 +21,7 @@ import { useCaseSlugs } from "@/components/marketing/use-case/use-case-page-cont
 import { SUPPORTED_APP_LOCALES, type AppLocale } from "@/lib/app-i18n/locales";
 import { getAllPosts, getBlogPostLastModified, getPostBySlug } from "@/lib/blog/blog-post";
 import { getBlogPostPath } from "@/lib/blog/blog-post-path";
-import { listCompletedLocalisationAuditSlugs } from "@/lib/localisation-audit/store";
+import { readLocalisationAuditSitemap } from "@/lib/localisation-audit/page-reads";
 import {
   getLocalizedAbsoluteUrl,
   getSitemapLanguageAlternates,
@@ -31,6 +32,9 @@ import {
   type MarketingPagePath,
 } from "@/lib/seo/marketing-last-modified";
 import { SITE_URL } from "@/lib/seo/site-url";
+
+/** New audits reach the sitemap within an hour or two, not only with the next deployment. */
+export const revalidate = 3600;
 
 function localizedSitemapEntry({
   locale,
@@ -204,20 +208,22 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
 
   let auditEntries: MetadataRoute.Sitemap = [];
   try {
-    const audits = await listCompletedLocalisationAuditSlugs(200);
+    const audits = await readLocalisationAuditSitemap();
     auditEntries = SUPPORTED_APP_LOCALES.flatMap((locale) =>
       audits.map((audit) =>
         localizedSitemapEntry({
           locale,
           path: `/localisation-audit/${audit.domainSlug}`,
-          lastModified: audit.completedAt ?? getMarketingPageLastModified("/localisation-audit"),
+          lastModified: new Date(audit.completedAt),
           changeFrequency: "monthly",
           priority: 0.6,
         }),
       ),
     );
-  } catch {
-    auditEntries = [];
+  } catch (error) {
+    // A build goes on without the audits, and the next refresh adds them. A failed refresh must
+    // throw, because Next.js then keeps the last good sitemap.
+    if (process.env.NEXT_PHASE !== PHASE_PRODUCTION_BUILD) throw error;
   }
 
   return [

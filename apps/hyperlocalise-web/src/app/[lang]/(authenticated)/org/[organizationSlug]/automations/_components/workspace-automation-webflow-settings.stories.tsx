@@ -23,7 +23,10 @@ import {
   type WorkspaceAutomationFormState,
 } from "@/lib/agents/workspace-automation-view-model";
 
+import { useWebflowDefaults } from "./use-webflow-tool";
 import { WorkspaceAutomationWebflowSettings } from "./workspace-automation-webflow-settings";
+
+const CONNECTIONS = [webflowConnectionFixture];
 
 function WebflowSettingsStory({
   connected = true,
@@ -39,13 +42,21 @@ function WebflowSettingsStory({
     webflowEnabled: true,
     ...overrides,
   }));
+  const connections = connected ? CONNECTIONS : [];
+  useWebflowDefaults({
+    organizationSlug: "acme",
+    form,
+    webflowConnected: connected,
+    connections,
+    onChange: setForm,
+  });
   return (
     <WorkspaceAutomationWebflowSettings
       organizationSlug="acme"
       form={form}
       errors={errors}
       webflowConnected={connected}
-      connections={connected ? [webflowConnectionFixture] : []}
+      connections={connections}
       projectSourceLocale="en-US"
       projectTargetLocales={["fr-FR", "ja-JP"]}
       onChange={setForm}
@@ -65,7 +76,7 @@ type Story = StoryObj<typeof meta>;
 export const Loaded: Story = {
   play: async ({ canvas }) => {
     await waitFor(async () =>
-      expect(await canvas.findByRole("checkbox", { name: "Blog posts" })).toBeVisible(),
+      expect(await canvas.findByRole("button", { name: /^Collections:/ })).toBeVisible(),
     );
   },
 };
@@ -82,9 +93,7 @@ export const Empty: Story = {
 export const Loading: Story = {
   parameters: { msw: { handlers: createWebflowMswHandlers({ discoveryState: "loading" }) } },
   play: async ({ canvas }) => {
-    await waitFor(async () =>
-      expect(await canvas.findByText("Loading collections…")).toBeVisible(),
-    );
+    await waitFor(async () => expect(await canvas.findByText("Loading…")).toBeVisible());
   },
 };
 

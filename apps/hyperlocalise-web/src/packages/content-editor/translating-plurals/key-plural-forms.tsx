@@ -13,6 +13,8 @@
  * Version 2.0 or later.
  */
 
+import { insertTagsOnKey } from "@/packages/content-editor/writing-translations/insert-tags-textarea";
+import { switchLetterCaseOnKey } from "@/packages/content-editor/writing-translations/letter-case-textarea";
 import { NoValue } from "@/components/ui/no-value";
 import { contentLang } from "@/lib/i18n/content-language";
 import { MessageText } from "@/packages/strings/showing-messages/message-text";
@@ -27,6 +29,7 @@ import { pluralExamplesFor } from "@/packages/strings/showing-messages/plural-fo
 import { ContentEditorChangedSource } from "@/packages/content-editor/working-together/conflict-notice";
 import { ContentEditorPresenceField } from "@/packages/content-editor/working-together/presence-field";
 import { ContentEditorOutsideTaskBadge } from "@/packages/strings/describing-strings/outside-task-badge";
+import { stringOverLimit } from "@/packages/strings/describing-strings/length-limit";
 import { isContentEditorSegmentReadOnly } from "@/packages/strings/describing-strings/read-only";
 import type { ContentEditorSegment } from "@/packages/strings/describing-strings/string-types";
 import { List } from "@/components/ui/list";
@@ -40,7 +43,10 @@ import {
   ContentEditorPluralFormTokens,
   insertPluralFormToken,
 } from "./showing-forms/plural-forms-parts";
+import { PLURAL_FIELD_OVER_MARKS, PluralFormLimit } from "./showing-forms/plural-form-limit";
+import { STACKED_FIELD_TEXT_CLASS_NAME } from "./showing-forms/plural-forms-stacked";
 import {
+  CONDENSED_FIELD_TEXT_CLASS_NAME,
   PluralFormCard,
   PluralFormKey,
   PluralFormLine,
@@ -207,30 +213,43 @@ export const ContentEditorKeyPluralTargetForms = observer(
                     notes={notes}
                     className="min-w-0 flex-1"
                   >
-                    <textarea
-                      {...{ [PLURAL_FORM_FIELD_ATTRIBUTE]: "" }}
-                      dir="auto"
-                      lang={contentLang(locale)}
-                      rows={1}
+                    <PluralFormLimit
+                      locale={form.targetLocale}
                       value={form.targetText}
-                      disabled={disabled || isContentEditorSegmentReadOnly(form)}
-                      aria-label={intl.formatMessage(messages.fieldLabel, { form: category })}
-                      aria-invalid={hasError}
-                      aria-describedby={findingLines.size > 0 ? findingsId : undefined}
-                      placeholder={
-                        example && !example.includes(".")
-                          ? intl.formatMessage(messages.usedFor, { numbers: example })
-                          : example
-                      }
-                      onFocus={() => {
-                        if (form.id !== focusedFormId) onFocusForm(form.id);
-                      }}
-                      onChange={(event) => onFormChange(form.id, event.target.value)}
-                      className={cn(
-                        "block field-sizing-content min-h-(--editor-line-height) w-full min-w-0 flex-1 resize-none rounded-xs bg-background px-1 text-(length:--editor-font-size) leading-(--editor-line-height) [overflow-wrap:anywhere] outline-1 outline-ring/40 placeholder:text-muted-foreground focus:outline-ring disabled:cursor-not-allowed",
-                        hasError && "outline-destructive",
-                      )}
-                    />
+                      maxLength={form.maxLength}
+                      fieldClassName={CONDENSED_FIELD_TEXT_CLASS_NAME}
+                    >
+                      <textarea
+                        {...{ [PLURAL_FORM_FIELD_ATTRIBUTE]: "" }}
+                        dir="auto"
+                        lang={contentLang(locale)}
+                        rows={1}
+                        value={form.targetText}
+                        disabled={disabled || isContentEditorSegmentReadOnly(form)}
+                        aria-label={intl.formatMessage(messages.fieldLabel, { form: category })}
+                        aria-invalid={hasError}
+                        aria-describedby={findingLines.size > 0 ? findingsId : undefined}
+                        placeholder={
+                          example && !example.includes(".")
+                            ? intl.formatMessage(messages.usedFor, { numbers: example })
+                            : example
+                        }
+                        onFocus={() => {
+                          if (form.id !== focusedFormId) onFocusForm(form.id);
+                        }}
+                        onChange={(event) => onFormChange(form.id, event.target.value)}
+                        onKeyDown={(event) => {
+                          if (switchLetterCaseOnKey(event, { locale })) return;
+                          insertTagsOnKey(event, form);
+                        }}
+                        className={cn(
+                          CONDENSED_FIELD_TEXT_CLASS_NAME,
+                          "block field-sizing-content min-h-(--editor-line-height) w-full min-w-0 flex-1 resize-none outline-1 outline-ring/40 placeholder:text-muted-foreground focus:outline-ring disabled:cursor-not-allowed",
+                          form.maxLength && PLURAL_FIELD_OVER_MARKS,
+                          hasError && "outline-destructive",
+                        )}
+                      />
+                    </PluralFormLimit>
                   </ContentEditorPresenceField>
                 ) : (
                   <PluralFormText
@@ -239,7 +258,11 @@ export const ContentEditorKeyPluralTargetForms = observer(
                     subtle={form.targetText.trim().length === 0}
                   >
                     {form.targetText.trim().length > 0 ? (
-                      <MessageText text={form.targetText} source={form.sourceText} />
+                      <MessageText
+                        text={form.targetText}
+                        source={form.sourceText}
+                        overLimit={stringOverLimit(form)}
+                      />
                     ) : (
                       <NoValue />
                     )}
@@ -261,7 +284,7 @@ export const ContentEditorKeyPluralTargetForms = observer(
                   {[...findingLines].map(([label, categories]) => (
                     <Text tagName="li" key={label} breakBehavior="anywhere" size="inherit">
                       {intl.formatMessage(messages.formFinding, {
-                        form: categories.join(", "),
+                        form: intl.formatList(categories, { type: "unit" }),
                         finding: label,
                       })}
                     </Text>
@@ -404,25 +427,39 @@ const KeyPluralStackedForm = observer(function KeyPluralStackedForm({
         <MessageText text={form.sourceText} />
       </Text>
       <ContentEditorPresenceField segmentIds={[form.id]} targetLocale={form.targetLocale}>
-        <textarea
-          id={fieldId}
-          ref={fieldRef}
-          dir="auto"
-          lang={contentLang(form.targetLocale)}
-          rows={1}
+        <PluralFormLimit
+          locale={form.targetLocale}
           value={form.targetText}
-          disabled={disabled}
-          aria-label={intl.formatMessage(messages.fieldLabel, { form: category })}
-          placeholder={intl.formatMessage(messages.fieldPlaceholder, { form: category })}
-          aria-invalid={hasError}
-          aria-describedby={hasError ? findingsId : undefined}
-          onFocus={onFocus}
-          onChange={(event) => onChange(event.target.value)}
-          className={cn(
-            "block field-sizing-content min-h-10 w-full resize-none rounded-lg bg-muted-faint px-3 py-2 text-base [overflow-wrap:anywhere] outline-none placeholder:text-muted-foreground disabled:cursor-not-allowed",
-            hasError && form.targetText.trim().length === 0 && "bg-destructive-muted/40",
-          )}
-        />
+          maxLength={form.maxLength}
+          fieldClassName={STACKED_FIELD_TEXT_CLASS_NAME}
+        >
+          <textarea
+            id={fieldId}
+            {...{ [PLURAL_FORM_FIELD_ATTRIBUTE]: "" }}
+            ref={fieldRef}
+            dir="auto"
+            lang={contentLang(form.targetLocale)}
+            rows={1}
+            value={form.targetText}
+            disabled={disabled}
+            aria-label={intl.formatMessage(messages.fieldLabel, { form: category })}
+            placeholder={intl.formatMessage(messages.fieldPlaceholder, { form: category })}
+            aria-invalid={hasError}
+            aria-describedby={hasError ? findingsId : undefined}
+            onFocus={onFocus}
+            onChange={(event) => onChange(event.target.value)}
+            onKeyDown={(event) => {
+              if (switchLetterCaseOnKey(event, { locale: form.targetLocale })) return;
+              insertTagsOnKey(event, form);
+            }}
+            className={cn(
+              STACKED_FIELD_TEXT_CLASS_NAME,
+              "block field-sizing-content min-h-10 w-full resize-none outline-none placeholder:text-muted-foreground disabled:cursor-not-allowed",
+              form.maxLength && PLURAL_FIELD_OVER_MARKS,
+              hasError && form.targetText.trim().length === 0 && "bg-destructive-muted/40",
+            )}
+          />
+        </PluralFormLimit>
       </ContentEditorPresenceField>
       <Row
         spacing="1u"

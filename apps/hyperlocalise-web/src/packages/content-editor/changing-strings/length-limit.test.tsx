@@ -194,24 +194,23 @@ describe("ContentEditorSegmentMaxLengthEditor", () => {
   it("shows a meter that flags translations over the limit", () => {
     renderEditor({ maxLength: 20, characterCount: 28 });
 
-    expect(screen.getByText("28 / 20 characters")).toBeTruthy();
-    expect(screen.getByText("8 over limit")).toBeTruthy();
-    expect(screen.getByRole("meter")).toHaveAttribute("aria-valuenow", "20");
+    expect(screen.getByText("28 / 20")).toBeTruthy();
+    expect(screen.getByText("8 over")).toBeTruthy();
+    expect(screen.getByRole("group", { name: "28 of 20 characters used" })).toBeTruthy();
   });
 
   it("shows a meter within the limit", () => {
     renderEditor({ maxLength: 32, characterCount: 17 });
 
-    expect(screen.getByText("17 / 32 characters")).toBeTruthy();
-    expect(screen.getByText("Within limit")).toBeTruthy();
-    expect(screen.getByRole("meter")).toHaveAttribute("aria-valuenow", "17");
+    expect(screen.getByText("17 / 32")).toBeTruthy();
+    expect(screen.getByText("15 left")).toBeTruthy();
+    expect(screen.getByRole("group", { name: "17 of 32 characters used" })).toBeTruthy();
   });
 
-  it("shows the character count and no limit without a meter", () => {
+  it("shows only the character count without a limit", () => {
     renderEditor({ maxLength: undefined, characterCount: 59 });
 
     expect(screen.getByText("59 characters")).toBeTruthy();
-    expect(screen.getByText("No limit")).toBeTruthy();
-    expect(screen.queryByRole("meter")).toBeNull();
+    expect(screen.queryByText(/left|over/)).toBeNull();
   });
 });

@@ -12,7 +12,7 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
-import Link from "next/link";
+import { OrgNavLink } from "@/components/app-shell/org-nav-link";
 import { useQuery } from "@tanstack/react-query";
 import { useIntl } from "react-intl";
 
@@ -60,7 +60,7 @@ export function MemberProjectAccessSheet({
       error={query.isError ? query.error.message : null}
       data={query.data}
       renderProjectLink={(projectId, props) => (
-        <Link
+        <OrgNavLink
           {...props}
           ref={undefined}
           href={`/org/${organizationSlug}/projects/${encodeURIComponent(projectId)}/settings?section=people`}

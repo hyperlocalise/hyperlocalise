@@ -302,7 +302,7 @@ func TestOrgBulkActionsAssignSameIssueConcurrentSerializes(t *testing.T) {
 	var wg sync.WaitGroup
 	codes := make([]int, concurrency)
 	outcomes := make([]string, concurrency)
-	for i := 0; i < concurrency; i++ {
+	for i := range concurrency {
 		wg.Add(1)
 		go func(i int) {
 			defer wg.Done()

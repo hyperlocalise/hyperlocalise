@@ -11,7 +11,7 @@
  * Version 2.0 or later.
  */
 import { NextRequest, NextResponse } from "next/server";
-import { describe, expect, it, vi } from "vite-plus/test";
+import { afterEach, describe, expect, it, vi } from "vite-plus/test";
 
 import { APP_LOCALE_COOKIE_NAME, APP_LOCALE_HEADER_NAME } from "@/lib/app-i18n/locales";
 import { REQUEST_URL_HEADER } from "@/lib/workos/request-url-header";
@@ -222,7 +222,93 @@ describe("proxy", () => {
   });
 });
 
+describe("browser analytics", () => {
+  afterEach(() => {
+    vi.unstubAllEnvs();
+  });
+
+  it.each([
+    "/ingest/flags/?v=4",
+    "/ingest/e/",
+    "/ingest/array/phc_test/config",
+    "/ingest/static/a.js",
+  ])("lets %s through to the PostHog rewrite without AuthKit or our cookies", async (path) => {
+    vi.stubEnv("NEXT_PUBLIC_POSTHOG_PROJECT_TOKEN", "phc_test");
+    authkitProxyMock.mockReset();
+    const request = createRequest(path);
+    request.headers.set("cookie", "wos-session=sealed");
+    request.headers.set("content-type", "text/plain");
+
+    const response = await proxy(request, {} as never);
+
+    expect(response?.status).toBe(200);
+    expect(response?.headers.get("x-middleware-next")).toBe("1");
+    expect(authkitProxyMock).not.toHaveBeenCalled();
+    const forwarded = response?.headers.get("x-middleware-override-headers")?.split(",");
+    expect(forwarded).toContain("content-type");
+    expect(forwarded).not.toContain("cookie");
+    expect(response?.headers.getSetCookie()).toEqual([]);
+  });
+
+  it("still returns 404 for them when PostHog is not set up, and for paths that only look alike", async () => {
+    vi.stubEnv("NEXT_PUBLIC_POSTHOG_PROJECT_TOKEN", "");
+    expect((await proxy(createRequest("/ingest/e/"), {} as never))?.status).toBe(404);
+
+    vi.stubEnv("NEXT_PUBLIC_POSTHOG_PROJECT_TOKEN", "phc_test");
+    expect((await proxy(createRequest("/ingestion"), {} as never))?.status).toBe(404);
+  });
+});
+
 describe("proxy matcher", () => {
+  it("excludes the flag font, but no other path under /fonts", () => {
+    const regex = new RegExp(`^${config.matcher[0]}$`);
+
+    expect(regex.test("/fonts/twemoji-country-flags.woff2")).toBe(false);
+    expect(regex.test("/fonts/twemoji-country-flags.woff2/x")).toBe(true);
+    expect(regex.test("/fonts/missing.woff2")).toBe(true);
+  });
+
+  it.each([
+    "/_next/static/chunks/main.js",
+    "/_next/image",
+    "/favicon.ico",
+    "/images/founders/minh.png",
+    "/images/docs/opengraph-image",
+    "/api",
+    "/api/auth/callback",
+    "/.well-known/oauth-protected-resource",
+    "/install",
+    "/sitemap.xml",
+    "/robots.txt",
+    "/149e9513-01fa-4fb0-aad4-566afd725d1b/2d206a39-8ed7-437e-a3be-862e0f06eea3/a-4-a/c.js",
+  ])("excludes %s from the locale matcher", (pathname) => {
+    expect(new RegExp(`^${config.matcher[0]}$`).test(pathname)).toBe(false);
+  });
+
+  it.each([
+    "/api-docs",
+    "/api-docs/swagger.json",
+    "/api_docs",
+    "/apiclient/index.jsp",
+    "/mcp_servers.json",
+    "/images-old/logo.png",
+    "/installer",
+    "/sitemap.xml.gz",
+    "/robots.txt.bak",
+    "/llms-full.txt.",
+    "/favicon.ico.bak",
+    "/_next/image.git",
+  ])(
+    "sends %s, which only looks like an excluded address, to the proxy's 404",
+    async (pathname) => {
+      authkitProxyMock.mockReset();
+
+      expect(new RegExp(`^${config.matcher[0]}$`).test(pathname)).toBe(true);
+      expect((await proxy(createRequest(pathname), {} as never))?.status).toBe(404);
+      expect(authkitProxyMock).not.toHaveBeenCalled();
+    },
+  );
+
   it("excludes /auth.md from the locale AuthKit matcher", () => {
     const [localeMatcher] = config.matcher;
     const regex = new RegExp(`^${localeMatcher}$`);

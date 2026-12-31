@@ -14,6 +14,7 @@
  */
 import { SettingsSection } from "@/components/settings/settings-section";
 import { SettingsItem } from "@/components/settings/settings-item";
+import { StatusBadge } from "@/components/ui/status-badge";
 import { NoValue } from "@/components/ui/no-value";
 import { Text } from "@/components/ui/typography";
 import { FormattedMessage } from "react-intl";
@@ -56,18 +57,22 @@ export function ProjectSourceDetails({
             size="sm"
             render={<a href={providerUrl} target="_blank" rel="noopener noreferrer" />}
           >
-            <FormattedMessage {...messages.openInProvider} />
+            {providerName ? (
+              <FormattedMessage {...messages.openInProvider} values={{ providerName }} />
+            ) : (
+              <FormattedMessage {...messages.openProject} />
+            )}
           </Button>
         ) : null}
       </SettingsItem>
       <SettingsItem label={<FormattedMessage {...messages.providerProjectStatus} />}>
-        <Text tagName="span" size="small" tone="subtle">
+        <StatusBadge status={project.isActive ? "done" : "stopped"}>
           <FormattedMessage
             {...(project.isActive
               ? messages.providerProjectActive
               : messages.providerProjectInactive)}
           />
-        </Text>
+        </StatusBadge>
       </SettingsItem>
     </SettingsSection>
   );

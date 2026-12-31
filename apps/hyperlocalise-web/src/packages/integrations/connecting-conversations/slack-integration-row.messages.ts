@@ -41,8 +41,8 @@ export const slackIntegrationRowMessages = defineMessages({
     description: "Slack workspace identifier shown in the agent settings panel",
   },
   enableSlackAgentAriaLabel: {
-    defaultMessage: "Enable Slack agent",
-    id: "rYXZcW+sgJ",
+    defaultMessage: "Turn on Slack agent",
+    id: "2EJ+KWJme/",
     description: "Aria label for the Slack agent enable switch",
   },
   openingSlack: {

@@ -16,12 +16,11 @@ import { GlossariesIcon } from "@/components/ui/app-icons";
 import { PageHeader } from "@/components/ui/page-header";
 import { useQuery } from "@tanstack/react-query";
 import { FormattedMessage, useIntl } from "react-intl";
-import Link from "next/link";
+import { OrgNavLink } from "@/components/app-shell/org-nav-link";
 import { useRouter } from "next/navigation";
 
 import type { GlossaryConceptRecord } from "@/lib/glossary/glossary-api.schema";
 import { LoadError } from "@/components/ui/load-error";
-import { OrgNavLink } from "@/components/app-shell/org-nav-link";
 import { Badge } from "@/components/ui/badge";
 import { Box } from "@/components/ui/layout/box";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -137,10 +136,6 @@ export function ProviderGlossaryDetail({
     >
       <PageHeader
         titleVisibility="visible"
-        back={{
-          label: <FormattedMessage {...messages.backToList} />,
-          link: <OrgNavLink href={`/org/${organizationSlug}/glossaries`} />,
-        }}
         icon={GlossariesIcon}
         title={glossary.name}
         badge={
@@ -203,7 +198,7 @@ export function ProviderGlossaryDetail({
               }))}
               sourceLocale={sourceLanguage.locale}
               renderConceptLink={(conceptId, props) => (
-                <Link href={conceptHref(conceptId)} {...props} />
+                <OrgNavLink href={conceptHref(conceptId)} {...props} />
               )}
               onOpen={(conceptId) => router.push(conceptHref(conceptId))}
             />

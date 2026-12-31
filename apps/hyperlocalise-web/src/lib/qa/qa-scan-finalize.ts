@@ -437,8 +437,8 @@ export type SupersededFindingsContext = {
 /**
  * Closes older findings this run rechecked and no longer finds. Only findings of published
  * scans count. Left open: checks the policy turned off, spelling a locale skipped, guideline
- * checks that halted, were incomplete or did not run because Knowledge was off, estimates that
- * did not finish, checks outside a scoped scan, and keys this run could not check.
+ * checks that halted, were incomplete or did not run because Knowledge was off, estimates and
+ * grammar checks that did not finish, checks outside a scoped scan, and keys this run could not check.
  */
 export async function resolveSupersededTranslationQaFindings(
   executor: Pick<DatabaseTransaction, "execute">,
@@ -472,6 +472,7 @@ export async function resolveSupersededTranslationQaFindings(
       and not (old.check_type = 'spelling' and ${JSON.stringify(summary.skippedChecksByLocale ?? {})}::jsonb ? old.target_locale)
       and not (old.check_type = 'guideline' and ${guidelineUnchecked})
       and not (old.check_type = 'quality_estimate' and ${Boolean(summary.estimationIncomplete)})
+      and not (old.check_type = 'grammar' and ${Boolean(summary.grammarIncomplete)})
       and ${scopedFindingFilter(summary.scope)}
       ${uncheckedKeysFilter}
       and not exists (select 1 from translation_qa_findings current

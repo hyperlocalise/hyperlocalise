@@ -639,7 +639,7 @@ describe("project file translation download route", () => {
     const fixture = await sourceFileFixture("locales/messages.csv");
     await storeSourceVersion(fixture, "locales/messages.csv", {
       contentType: "text/csv",
-      content: `key,value\ngreeting,Hello\n${"#".repeat(25 * 1024 * 1024)}\n`,
+      content: `key,value\ngreeting,Hello\n${"#".repeat(50 * 1024 * 1024)}\n`,
     });
     await saveStringKeys(fixture, [{ key: "greeting", text: "Hello", translation: "Bonjour" }]);
 

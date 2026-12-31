@@ -94,7 +94,24 @@ export const GuidelineHalted: Story = {
   play: async ({ canvas }) => {
     await expect(
       canvas.getByText(
-        "Guideline checks stopped before every translation was reviewed. Findings from this scan are incomplete, and older guideline findings stay open.",
+        "Guideline checks stopped before every translation was reviewed. Issues from this scan are incomplete, and older guideline issues stay open.",
+      ),
+    ).toBeInTheDocument();
+  },
+};
+
+/** AI credit ran out, or AI was switched off, before the grammar check was done. */
+export const GrammarIncomplete: Story = {
+  args: {
+    report: {
+      ...qaWebsiteReport,
+      summary: { ...qaWebsiteReport.summary, grammarIncomplete: true },
+    },
+  },
+  play: async ({ canvas }) => {
+    await expect(
+      canvas.getByText(
+        "The grammar check did not reach every string. Older grammar issues stay open.",
       ),
     ).toBeInTheDocument();
   },

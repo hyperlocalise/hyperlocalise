@@ -135,8 +135,6 @@ export const FindingNotIgnored: Story = {
     await userEvent.click(await canvas.findByRole("button", { name: "Ignore" }));
     const items = await within(canvasElement.ownerDocument.body).findAllByRole("menuitem");
     await userEvent.click(items[0]!);
-    await expect(await canvas.findByRole("alert")).toHaveTextContent(
-      "Couldn't update this finding",
-    );
+    await expect(await canvas.findByRole("alert")).toHaveTextContent("Couldn't update this issue");
   },
 };

@@ -33,6 +33,7 @@ import {
   MIN_CONTRAST,
   PHONE,
   expectDialogFits,
+  expectDialogReturnsFocus,
   expectFocusReturns,
   expectInsideWindow,
   expectNoSidewaysScroll,
@@ -43,6 +44,8 @@ import {
   changeTranslation,
   createLiveDistribution,
   evenVariants,
+  distributionAction,
+  distributionMenu,
   openReleases,
   openReview,
   provisionReleasesFixture,
@@ -63,6 +66,14 @@ import { distributionDetailMessages as detailMessages } from "@/packages/release
 
 const TEST_TIMEOUT = 120_000;
 
+/** A view of the Releases page. Its name may end with how many there are. */
+function viewButton(page: Page, label: Parameters<typeof uiText>[0], locale?: AppLocale) {
+  return page
+    .getByTestId("page-project-releases")
+    .getByRole("button", { name: uiText(label, undefined, locale) })
+    .and(page.locator("[aria-pressed]"));
+}
+
 describe("Releases: keyboard and announcements", () => {
   useE2eBrowser();
 
@@ -82,12 +93,12 @@ describe("Releases: keyboard and announcements", () => {
         page.getByRole("button", { name: uiText(distributionsMessages.addButton) }),
         uiText(createMessages.dialogTitle),
       );
-      await expectFocusReturns(
+      const rowMenu = distributionMenu(page, "Keyboard", "list");
+      await (await distributionAction(page, "Keyboard", detailMessages.settings, "list")).click();
+      await expectDialogReturnsFocus(
         page,
-        page.getByRole("button", {
-          name: uiText(distributionsMessages.openSettingsLabel, { name: "Keyboard" }),
-        }),
-        uiText(settingsMessages.title),
+        page.getByRole("dialog", { name: uiText(settingsMessages.title) }),
+        rowMenu,
       );
       await expectFocusReturns(
         page,
@@ -101,10 +112,13 @@ describe("Releases: keyboard and announcements", () => {
         [changeMessages.rotate, uiText(changeMessages.rotateTitle)],
         [detailMessages.revoke, uiText(changeMessages.revokeTitle, { name: "Keyboard" })],
       ] as const) {
-        await expectFocusReturns(
+        await (await distributionAction(page, "Keyboard", button)).click();
+        await expectDialogReturnsFocus(
           page,
-          page.getByRole("button", { name: uiText(button), exact: true }),
-          title,
+          page
+            .getByRole("dialog", { name: title })
+            .or(page.getByRole("alertdialog", { name: title })),
+          distributionMenu(page, "Keyboard"),
         );
       }
     },
@@ -136,11 +150,7 @@ describe("Releases: keyboard and announcements", () => {
     await page.route(saving, (route) =>
       route.request().method() === "PATCH" ? route.abort() : route.fallback(),
     );
-    await page
-      .getByRole("button", {
-        name: uiText(distributionsMessages.openSettingsLabel, { name: "Errors" }),
-      })
-      .click();
+    await (await distributionAction(page, "Errors", detailMessages.settings, "list")).click();
     const settings = page.getByRole("dialog", { name: uiText(settingsMessages.title) });
     const name = settings.getByRole("textbox", {
       name: uiText(distributionFieldsMessages.nameLabel),
@@ -165,7 +175,7 @@ describe("Releases: keyboard and announcements", () => {
     await page.unroute(reviewing);
     await failed.getByRole("button", { name: uiText(loadErrorMessages.retry) }).click();
     await page
-      .getByRole("group", { name: uiText(reviewMessages.changeFilterLabel) })
+      .getByRole("radiogroup", { name: uiText(reviewMessages.changeFilterLabel) })
       .waitFor({ timeout: RELEASE_TIMEOUT_MS });
   });
 });
@@ -208,7 +218,6 @@ describe("Releases: layout", () => {
     await content.getByRole("link", { name, exact: true }).waitFor();
     await expectNoSidewaysScroll(page);
     for (const control of [
-      content.getByRole("searchbox"),
       // The tab's only select. Without its name: a new label has no German until the next sync.
       content.getByRole("combobox"),
       content.getByRole("link", {
@@ -318,8 +327,7 @@ describe("Releases: layout", () => {
       await page.evaluate(() => {
         document.documentElement.dir = "rtl";
       });
-      const tab = (label: Parameters<typeof uiText>[0]) =>
-        page.getByRole("tab", { name: uiText(label), exact: true });
+      const tab = (label: Parameters<typeof uiText>[0]) => viewButton(page, label);
       const first = (await tab(overviewMessages.tabDistributions).boundingBox())!;
       const last = (await tab(overviewMessages.tabActivity).boundingBox())!;
       expect(first.x).toBeGreaterThan(last.x);
@@ -357,12 +365,11 @@ describe("Releases: layout", () => {
       const queries: Record<string, string>[] = [{}, { distribution: id }, { tab: "experiments" }];
       for (const query of queries) {
         await openReleases(page, project, query, "de-DE");
-        await page
-          .getByRole("tab", {
-            name: uiText(overviewMessages.tabDistributions, undefined, "de-DE"),
-            exact: true,
-          })
-          .waitFor();
+        await (
+          query.distribution
+            ? page.getByTestId("distribution-detail")
+            : viewButton(page, overviewMessages.tabDistributions, "de-DE")
+        ).waitFor();
         await expectNoSidewaysScroll(page);
       }
       await expectExperimentsFit(page, experiment, "de-DE");

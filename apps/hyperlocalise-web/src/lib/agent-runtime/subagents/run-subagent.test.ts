@@ -62,6 +62,7 @@ describe("runSubagent", () => {
     expect(trackAiCallTokenUsageMock).toHaveBeenCalledWith({
       organizationId: "org_1",
       source: "project_file_string_context_lookup",
+      lineItemId: "ai.agent.tokens",
       tokenUsage: usage,
       modelId: "openai/gpt-6-luna",
       credentialSource: "gateway",

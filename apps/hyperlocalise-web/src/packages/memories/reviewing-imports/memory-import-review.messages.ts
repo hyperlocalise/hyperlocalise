@@ -66,18 +66,18 @@ export const memoryImportReviewMessages = defineMessages({
     description: "Option that leaves one language of an import file out",
   },
   otherLocale: {
-    defaultMessage: "Another locale…",
-    id: "0ELXxuesuA",
+    defaultMessage: "Another language…",
+    id: "opIlPTe3mo",
     description: "Option to type a locale that the list does not have",
   },
   otherLocaleLabel: {
-    defaultMessage: "Locale code",
-    id: "B5c/wGWQ7s",
+    defaultMessage: "Language code",
+    id: "WPirSF6mVV",
     description: "Label of the field for typing a locale code such as fr-LU",
   },
   invalidLocale: {
-    defaultMessage: "Enter a locale code such as fr-CA.",
-    id: "C3TnNr07sK",
+    defaultMessage: "Enter a language code such as fr-CA.",
+    id: "wdR3UFl8Cq",
     description: "Error when the typed locale code is not valid",
   },
   useLocale: {
@@ -181,8 +181,8 @@ export const memoryImportReviewMessages = defineMessages({
     description: "Column with the translation of a sample change",
   },
   localeColumn: {
-    defaultMessage: "Locale",
-    id: "y478sKdt7i",
+    defaultMessage: "Language",
+    id: "oCz4dLv4YB",
     description: "Column with the target locale of a sample change",
   },
   changeNew: {
@@ -201,8 +201,8 @@ export const memoryImportReviewMessages = defineMessages({
     description: "Badge on a unit that an import leaves out",
   },
   keptTranslation: {
-    defaultMessage: "In the memory: {text}",
-    id: "Ss9EW6foHF",
+    defaultMessage: "In the TM: {text}",
+    id: "gug93+kQqf",
     description: "The translation that stays because an import skips a different one",
   },
   downloadReport: {
@@ -232,13 +232,13 @@ export const memoryImportReviewMessages = defineMessages({
     description: "Reason units of an import are left out: their language is skipped",
   },
   reasonSameLocale: {
-    defaultMessage: "Source and target are saved as the same locale",
-    id: "nkiw8c7JAA",
+    defaultMessage: "Source and target are saved as the same language",
+    id: "nGzi+8FIBN",
     description: "Reason units of an import are left out",
   },
   reasonSourceExists: {
-    defaultMessage: "The memory already has a different translation",
-    id: "Q/xWGGO+O7",
+    defaultMessage: "The TM already has a different translation",
+    id: "eCbtIsmYxu",
     description: "Reason units of an import are left out: existing entries are kept",
   },
   reasonRepeated: {

@@ -22,9 +22,9 @@ import { db, schema } from "@/lib/database/client";
 
 import { captureJobStatus, recordAnalysis, recordCompletions } from "./capture";
 import {
+  analysesOfTakenStrings,
   ensureSummaryBuilt,
   markSummaryStrings,
-  rebuildDueProjects,
   refreshPendingSummary,
   refreshStrings,
   SUMMARY_VERSION,
@@ -980,33 +980,6 @@ describe("reporting daily summary", () => {
     expect((await summaryProject(project.id))?.rebuilding).toBe(true);
   });
 
-  it("rebuilds a project that changed every seven days", async () => {
-    const { organization, project, save } = await createWorkspace();
-    await save({ segment: "s1", text: "Hello world", locale: "fr-FR" });
-    await expectSummaryMatchesRecount(organization.id);
-    const scope = { organizationIds: [organization.id] };
-    expect(await rebuildDueProjects(scope)).toBe(0);
-    // A number something else made wrong.
-    await db
-      .update(schema.reportingDailyByTask)
-      .set({ arrivedWords: 999 })
-      .where(eq(schema.reportingDailyByTask.projectId, project.id));
-    const age = (rebuilt: string, refreshed: string) =>
-      db.execute(sql`
-        update reporting_summary_projects set rebuilt_at = now() - ${rebuilt}::interval,
-          refreshed_at = now() - ${refreshed}::interval
-        where project_id = ${project.id}`);
-    // Unchanged since it was last rebuilt.
-    await age("8 days", "9 days");
-    expect(await rebuildDueProjects(scope)).toBe(0);
-    await age("6 days", "1 day");
-    expect(await rebuildDueProjects(scope)).toBe(0);
-    await age("8 days", "1 day");
-    expect(await rebuildDueProjects(scope)).toBe(1);
-    await expectSummaryMatchesRecount(organization.id);
-    expect(await rebuildDueProjects(scope)).toBe(0);
-  });
-
   it("counts the strings of days marked by an older version", async () => {
     const { organization, project, save, finish } = await createWorkspace();
     await save({ segment: "s1", text: "Hello world", locale: "fr-FR", on: "2026-06-01" });
@@ -1034,6 +1007,36 @@ describe("reporting daily summary", () => {
     expect(left).toEqual([]);
     const days = (await summaryRows(organization.id)).map((row) => row.day);
     expect(days).toEqual(["2026-06-01", "2026-06-02", "2026-06-05"]);
+  });
+
+  it("looks the taken strings up one by one, whatever the planner expects of a join", async () => {
+    const { organization, project, save } = await createWorkspace();
+    await save({ segment: "taken", text: "Hello world", locale: "fr-FR" });
+    await save({ segment: "taken", text: "Hello world", locale: "de-DE" });
+    await save({ segment: "left", text: "Good morning", locale: "fr-FR" });
+    const ofProject = analysesOfTakenStrings({
+      organizationId: organization.id,
+      projectId: project.id,
+    });
+    await db.transaction(async (tx) => {
+      await tx.execute(sql`
+        create temp table reporting_summary_taken (
+          segment_id text primary key, segment_no integer generated always as identity
+        ) on commit drop
+      `);
+      await tx.execute(sql`insert into reporting_summary_taken (segment_id) values ('taken')`);
+      const found = await tx.execute<{ target_locale: string }>(ofProject);
+      expect(found.rows.map((row) => row.target_locale).sort()).toEqual(["de-DE", "fr-FR"]);
+
+      // Makes the planner avoid lookups wherever the query leaves it a choice, as it did in
+      // production, where it read millions of analyses to find those of 2,000 strings.
+      await tx.execute(sql`select set_config('enable_nestloop', 'off', true)`);
+      const plan = await tx.execute<{ "QUERY PLAN": string }>(sql`explain ${ofProject}`);
+      const lines = plan.rows.map((row) => row["QUERY PLAN"]).join("\n");
+      expect(lines).toContain("Nested Loop");
+      expect(lines).not.toMatch(/(Merge|Hash) Join/);
+      expect(lines).toMatch(/segment_id = t\.segment_id/);
+    });
   });
 
   it("counts a string once in the project's current rows, however many tasks hold it", async () => {
@@ -1221,6 +1224,57 @@ describe("reporting daily summary", () => {
     expect(await refreshPendingSummary({ organizationIds: [organization.id] })).toMatchObject({
       stringsRefreshed: 0,
     });
+  });
+
+  it("counts a task's unfinished strings by its status when nothing marked the change", async () => {
+    const { organization, project, save, finish, createJob } = await createWorkspace();
+    const task = await createJob();
+    const done = { segment: "s1", text: "Hello world", locale: "fr-FR", jobId: task.id };
+    await save({ ...done, on: "2026-06-01" });
+    await finish({ ...done, on: "2026-06-01" });
+    await save({ ...done, segment: "s2", text: "Good morning everyone", on: "2026-06-01" });
+    const scope = { organizationIds: [organization.id] };
+    const projectRow = async () =>
+      (
+        await db.execute<{ arrived: number; done: number; abandoned: number }>(sql`
+          select sum(arrived_words)::integer as arrived, sum(arrived_done_words)::integer as done,
+            sum(abandoned_words)::integer as abandoned
+          from reporting_daily_by_project where project_id = ${project.id} and source = ''`)
+      ).rows[0];
+    await expectSummaryMatchesRecount(organization.id);
+    expect(await projectRow()).toEqual({ arrived: 5, done: 2, abandoned: 0 });
+
+    for (const { status, abandoned } of [
+      { status: "failed", abandoned: 3 },
+      { status: "waiting_for_review", abandoned: 0 },
+      { status: "succeeded", abandoned: 3 },
+      { status: "queued", abandoned: 0 },
+    ] as const) {
+      await db.update(schema.jobs).set({ status }).where(eq(schema.jobs.id, task.id));
+      expect(await markedStrings(project.id)).toEqual([]);
+      await expectSummaryMatchesRecount(organization.id);
+      expect(await projectRow()).toEqual({ arrived: 5, done: 2, abandoned });
+      // Counted once, not on every run.
+      expect(await refreshPendingSummary(scope)).toMatchObject({ stringsRefreshed: 0 });
+    }
+  });
+
+  it("does not mark a changed task's strings again while its project waits", async () => {
+    const { organization, project, save, createJob } = await createWorkspace();
+    const ended = await createJob();
+    // Still running, so the project waits.
+    await createJob();
+    for (const segment of ["s1", "s2"])
+      await save({ segment, text: "Hello world", locale: "fr-FR", jobId: ended.id });
+    await expectSummaryMatchesRecount(organization.id);
+    await db.update(schema.jobs).set({ status: "failed" }).where(eq(schema.jobs.id, ended.id));
+
+    const held = { organizationIds: [organization.id], holdMarks: 2 };
+    expect(await refreshPendingSummary(held)).toMatchObject({ stringsRefreshed: 0 });
+    expect(await markedStrings(project.id)).toHaveLength(2);
+    expect(await refreshPendingSummary(held)).toMatchObject({ stringsRefreshed: 0 });
+    expect(await markedStrings(project.id)).toHaveLength(2);
+    await expectSummaryMatchesRecount(organization.id);
   });
 
   it("deletes a task whose string also has a content editor analysis of the same text", async () => {

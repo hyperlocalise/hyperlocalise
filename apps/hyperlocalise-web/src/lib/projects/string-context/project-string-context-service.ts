@@ -334,7 +334,6 @@ export class ProjectStringContextService extends ProjectServiceBase {
         {
           organizationId: input.organizationId,
           projectId: input.projectId,
-          stringKey: input.stringKey,
           outcome: "miss",
         },
         "project file string context cache lookup",
@@ -348,7 +347,6 @@ export class ProjectStringContextService extends ProjectServiceBase {
         {
           organizationId: input.organizationId,
           projectId: input.projectId,
-          stringKey: input.stringKey,
           outcome: "stale",
         },
         "project file string context cache lookup",
@@ -360,7 +358,6 @@ export class ProjectStringContextService extends ProjectServiceBase {
       {
         organizationId: input.organizationId,
         projectId: input.projectId,
-        stringKey: input.stringKey,
         outcome: "hit",
       },
       "project file string context cache lookup",
@@ -631,7 +628,6 @@ export class ProjectStringContextService extends ProjectServiceBase {
       {
         organizationId: input.organizationId,
         projectId: input.projectId,
-        stringKey: input.stringKey,
         summaryLength: input.summary.length,
       },
       "saved project file string context cache entry",
@@ -859,7 +855,6 @@ export class ProjectStringContextService extends ProjectServiceBase {
     const log = this.log.child({
       organizationId: input.organizationId,
       projectId: input.projectId,
-      stringKey: input.key,
       forceRefresh: input.forceRefresh ?? false,
     });
     log.debug("project file string context lookup started");
@@ -1119,6 +1114,7 @@ export class ProjectStringContextService extends ProjectServiceBase {
       );
 
       await trackSucceededAgentRuntimeUsage({
+        meter: { lineItemId: "ai.agent.tokens" },
         organizationId: input.organizationId,
         operationKey: usageOperationKey,
         dimensions: usageDimensions,
@@ -1311,7 +1307,10 @@ export class ProjectStringContextService extends ProjectServiceBase {
         },
         { usageSource: "issue_agent_reply" },
       );
-      await trackSucceededAgentRuntimeUsage(usage);
+      await trackSucceededAgentRuntimeUsage({
+        ...usage,
+        meter: { lineItemId: "ai.agent.tokens" },
+      });
       const answer = parseBatchFindContextAnswer(result.text, 1).get(0);
       if (!answer?.summary) {
         log.warn({ code: "agent_failed" }, "string question lookup returned no answer");
@@ -1667,6 +1666,7 @@ export class ProjectStringContextService extends ProjectServiceBase {
       }
 
       await trackSucceededAgentRuntimeUsage({
+        meter: { lineItemId: "ai.agent.tokens" },
         organizationId: input.organizationId,
         operationKey: input.usageOperationKey,
         dimensions: usageDimensions,
@@ -1704,7 +1704,6 @@ export class ProjectStringContextService extends ProjectServiceBase {
     const log = this.log.child({
       organizationId: input.organizationId,
       projectId: input.projectId,
-      stringKey: input.key,
     });
     log.debug("project file string cached context lookup started");
 

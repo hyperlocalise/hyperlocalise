@@ -157,7 +157,7 @@ func TestNotificationsListOrdering(t *testing.T) {
 	issueID, _ := mustOrgIssueFull(t, scope, scope.ProjectID, 1, "x", "", "", nil)
 	fixed := time.Date(2026, 1, 1, 0, 0, 0, 0, time.UTC)
 	ids := make([]string, 0, 3)
-	for i := 0; i < 3; i++ {
+	for i := range 3 {
 		id := mustNotification(t, scope, scope.ProjectID, issueID, scope.UserID, "assigned", fmt.Sprintf("d%d", i), nil, nil)
 		_, err := scope.Pool.Exec(t.Context(), `update issue_notifications set created_at=$1 where id=$2`, fixed, id)
 		require.NoError(t, err)

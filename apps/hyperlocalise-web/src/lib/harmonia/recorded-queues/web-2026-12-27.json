@@ -1,0 +1,357 @@
+{
+  "clientId": "00000000-0000-4000-9000-000000000003",
+  "counter": {
+    "$bigint": "9"
+  },
+  "edits": [
+    {
+      "scope": {
+        "$typeName": "harmonia.v1.Scope",
+        "organizationId": "org-1",
+        "projectId": "project-1",
+        "branch": "main",
+        "fileId": "file-1",
+        "locale": "fr",
+        "kind": 0,
+        "userId": "",
+        "recentQueries": false
+      },
+      "mutation": {
+        "$typeName": "harmonia.v1.Mutation",
+        "mutationId": "00000000-0000-4000-9000-000000000002",
+        "counter": {
+          "$bigint": "1"
+        },
+        "baseVersion": {
+          "$bigint": "0"
+        },
+        "subscriptionId": "",
+        "intent": {
+          "case": "saveTranslation",
+          "value": {
+            "$typeName": "harmonia.v1.SaveTranslation",
+            "keyId": "00000000-0000-4000-8000-000000000001",
+            "locale": "fr",
+            "text": "Bonjour",
+            "approve": false
+          }
+        }
+      },
+      "createdAt": 1798468973619
+    },
+    {
+      "scope": {
+        "$typeName": "harmonia.v1.Scope",
+        "organizationId": "org-1",
+        "projectId": "project-1",
+        "branch": "main",
+        "fileId": "file-1",
+        "locale": "fr",
+        "kind": 0,
+        "userId": "",
+        "recentQueries": false
+      },
+      "mutation": {
+        "$typeName": "harmonia.v1.Mutation",
+        "mutationId": "00000000-0000-4000-9000-000000000004",
+        "counter": {
+          "$bigint": "2"
+        },
+        "baseVersion": {
+          "$bigint": "0"
+        },
+        "subscriptionId": "",
+        "intent": {
+          "case": "saveTranslation",
+          "value": {
+            "$typeName": "harmonia.v1.SaveTranslation",
+            "keyId": "00000000-0000-4000-8000-000000000001",
+            "locale": "fr",
+            "text": "Salut",
+            "approve": true,
+            "group": {
+              "$typeName": "harmonia.v1.SaveGroup",
+              "sourcePath": "locales/app.json",
+              "sourcePaths": [],
+              "occurrenceIds": [
+                "00000000-0000-4000-8000-000000000001"
+              ],
+              "base": {
+                "$typeName": "harmonia.v1.SaveGroupBase",
+                "texts": [
+                  "Bonjour"
+                ]
+              }
+            },
+            "qa": {
+              "$typeName": "harmonia.v1.SaveQaReport",
+              "overridden": true,
+              "failed": [
+                {
+                  "$typeName": "harmonia.v1.SaveQaFailure",
+                  "id": "terminology",
+                  "status": "warning",
+                  "category": "terminology"
+                }
+              ]
+            },
+            "baseSourceText": "Hello"
+          }
+        }
+      },
+      "createdAt": 1798468973620
+    },
+    {
+      "scope": {
+        "$typeName": "harmonia.v1.Scope",
+        "organizationId": "org-1",
+        "projectId": "project-1",
+        "branch": "main",
+        "fileId": "file-1",
+        "locale": "fr",
+        "kind": 0,
+        "userId": "",
+        "recentQueries": false
+      },
+      "mutation": {
+        "$typeName": "harmonia.v1.Mutation",
+        "mutationId": "00000000-0000-4000-9000-000000000005",
+        "counter": {
+          "$bigint": "3"
+        },
+        "baseVersion": {
+          "$bigint": "0"
+        },
+        "subscriptionId": "",
+        "intent": {
+          "case": "setTranslationStatus",
+          "value": {
+            "$typeName": "harmonia.v1.SetTranslationStatus",
+            "keyId": "00000000-0000-4000-8000-000000000001",
+            "locale": "fr",
+            "status": 2,
+            "baseSourceText": "Hello"
+          }
+        }
+      },
+      "createdAt": 1798468973620
+    },
+    {
+      "scope": {
+        "$typeName": "harmonia.v1.Scope",
+        "organizationId": "org-1",
+        "projectId": "project-1",
+        "branch": "main",
+        "fileId": "file-1",
+        "locale": "fr",
+        "kind": 0,
+        "userId": "",
+        "recentQueries": false
+      },
+      "mutation": {
+        "$typeName": "harmonia.v1.Mutation",
+        "mutationId": "00000000-0000-4000-9000-000000000006",
+        "counter": {
+          "$bigint": "4"
+        },
+        "baseVersion": {
+          "$bigint": "0"
+        },
+        "subscriptionId": "",
+        "intent": {
+          "case": "addComment",
+          "value": {
+            "$typeName": "harmonia.v1.AddComment",
+            "commentId": "00000000-0000-4000-8000-000000000002",
+            "keyId": "00000000-0000-4000-8000-000000000001",
+            "locale": "fr",
+            "type": 1,
+            "text": "Question",
+            "parentId": "",
+            "mentionedUserIds": [],
+            "issueType": ""
+          }
+        }
+      },
+      "createdAt": 1798468973620
+    },
+    {
+      "scope": {
+        "$typeName": "harmonia.v1.Scope",
+        "organizationId": "org-1",
+        "projectId": "project-1",
+        "branch": "main",
+        "fileId": "file-1",
+        "locale": "fr",
+        "kind": 0,
+        "userId": "",
+        "recentQueries": false
+      },
+      "mutation": {
+        "$typeName": "harmonia.v1.Mutation",
+        "mutationId": "00000000-0000-4000-9000-000000000007",
+        "counter": {
+          "$bigint": "5"
+        },
+        "baseVersion": {
+          "$bigint": "0"
+        },
+        "subscriptionId": "",
+        "intent": {
+          "case": "addComment",
+          "value": {
+            "$typeName": "harmonia.v1.AddComment",
+            "commentId": "00000000-0000-4000-8000-000000000003",
+            "keyId": "00000000-0000-4000-8000-000000000001",
+            "locale": "fr",
+            "type": 1,
+            "text": "Reply",
+            "parentId": "00000000-0000-4000-8000-000000000002",
+            "mentionedUserIds": [],
+            "issueType": ""
+          }
+        }
+      },
+      "createdAt": 1798468973620
+    },
+    {
+      "scope": {
+        "$typeName": "harmonia.v1.Scope",
+        "organizationId": "org-1",
+        "projectId": "project-1",
+        "branch": "main",
+        "fileId": "file-1",
+        "locale": "fr",
+        "kind": 0,
+        "userId": "",
+        "recentQueries": false
+      },
+      "mutation": {
+        "$typeName": "harmonia.v1.Mutation",
+        "mutationId": "00000000-0000-4000-9000-000000000008",
+        "counter": {
+          "$bigint": "6"
+        },
+        "baseVersion": {
+          "$bigint": "0"
+        },
+        "subscriptionId": "",
+        "intent": {
+          "case": "resolveComment",
+          "value": {
+            "$typeName": "harmonia.v1.ResolveComment",
+            "commentId": "00000000-0000-4000-8000-000000000002",
+            "resolved": true
+          }
+        }
+      },
+      "createdAt": 1798468973620
+    },
+    {
+      "scope": {
+        "$typeName": "harmonia.v1.Scope",
+        "organizationId": "org-1",
+        "projectId": "project-1",
+        "branch": "",
+        "fileId": "",
+        "locale": "",
+        "kind": 2,
+        "userId": "",
+        "recentQueries": true
+      },
+      "mutation": {
+        "$typeName": "harmonia.v1.Mutation",
+        "mutationId": "00000000-0000-4000-9000-000000000010",
+        "counter": {
+          "$bigint": "7"
+        },
+        "baseVersion": {
+          "$bigint": "0"
+        },
+        "subscriptionId": "",
+        "intent": {
+          "case": "addQueryReply",
+          "value": {
+            "$typeName": "harmonia.v1.AddQueryReply",
+            "replyId": "00000000-0000-4000-8000-000000000005",
+            "queryId": "00000000-0000-4000-8000-000000000004",
+            "body": "A greeting.",
+            "parentId": "",
+            "mentionedUserIds": [],
+            "mentionedQueryIds": []
+          }
+        }
+      },
+      "createdAt": 1798468973620
+    },
+    {
+      "scope": {
+        "$typeName": "harmonia.v1.Scope",
+        "organizationId": "org-1",
+        "projectId": "project-1",
+        "branch": "",
+        "fileId": "",
+        "locale": "",
+        "kind": 2,
+        "userId": "",
+        "recentQueries": true
+      },
+      "mutation": {
+        "$typeName": "harmonia.v1.Mutation",
+        "mutationId": "00000000-0000-4000-9000-000000000011",
+        "counter": {
+          "$bigint": "8"
+        },
+        "baseVersion": {
+          "$bigint": "0"
+        },
+        "subscriptionId": "",
+        "intent": {
+          "case": "updateQuery",
+          "value": {
+            "$typeName": "harmonia.v1.UpdateQuery",
+            "queryId": "00000000-0000-4000-8000-000000000004",
+            "title": "Which greeting?",
+            "status": "resolved",
+            "targetLocale": ""
+          }
+        }
+      },
+      "createdAt": 1798468973620
+    },
+    {
+      "scope": {
+        "$typeName": "harmonia.v1.Scope",
+        "organizationId": "org-1",
+        "projectId": "project-1",
+        "branch": "",
+        "fileId": "",
+        "locale": "",
+        "kind": 2,
+        "userId": "",
+        "recentQueries": true
+      },
+      "mutation": {
+        "$typeName": "harmonia.v1.Mutation",
+        "mutationId": "00000000-0000-4000-9000-000000000012",
+        "counter": {
+          "$bigint": "9"
+        },
+        "baseVersion": {
+          "$bigint": "0"
+        },
+        "subscriptionId": "",
+        "intent": {
+          "case": "setQueryValue",
+          "value": {
+            "$typeName": "harmonia.v1.SetQueryValue",
+            "queryId": "00000000-0000-4000-8000-000000000004",
+            "columnKey": "priority",
+            "value": "\"P1\""
+          }
+        }
+      },
+      "createdAt": 1798468973620
+    }
+  ]
+}

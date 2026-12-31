@@ -11,7 +11,10 @@
  * Version 2.0 or later.
  */
 import type { Meta, StoryObj } from "@storybook/nextjs-vite";
-import { expect } from "storybook/test";
+import { expect, fn } from "storybook/test";
+
+import { FailureNotice } from "@/components/ui/failure-notice";
+import { NothingFound } from "@/components/ui/nothing-found";
 
 import { JobsLoadError, JobsSection } from "./jobs-section";
 import { renderStoryJobLink, storyNow, trackedJobs } from "./tracked-jobs.fixture";
@@ -27,7 +30,6 @@ const meta = {
     jobs: trackedJobs,
     now: storyNow,
     isLoading: false,
-    isFiltered: false,
     showProject: true,
     renderJobLink: renderStoryJobLink,
   },
@@ -39,6 +41,42 @@ type Story = StoryObj<typeof meta>;
 export const List: Story = {};
 
 export const Board: Story = { args: { view: "kanban" } };
+
+export const DownloadFailed: Story = {
+  args: {
+    downloadNotice: (
+      <FailureNotice
+        title="Couldn't download the jobs"
+        reason="The server took too long to answer."
+      />
+    ),
+  },
+};
+
+const manyJobs = Array.from({ length: 128 }, (_, index) => ({
+  ...trackedJobs[index % trackedJobs.length]!,
+  id: `job-many-${index}`,
+}));
+
+/** Fifty jobs at a time. The ones that show stay where they are. */
+export const ManyJobs: Story = {
+  args: { jobs: manyJobs },
+  play: async ({ canvas, userEvent }) => {
+    await expect(canvas.getByRole("status")).toHaveTextContent("Showing 50 of 128 jobs");
+    await userEvent.click(canvas.getByRole("button", { name: "Show 50 more" }));
+    await userEvent.click(canvas.getByRole("button", { name: "Show 28 more" }));
+    await expect(canvas.getByRole("status")).toHaveTextContent("128 jobs");
+  },
+};
+
+/** The service has more than it hands out at once. The rest is read when people ask for it. */
+export const MoreOnTheServer: Story = {
+  args: { jobs: manyJobs.slice(0, 50), more: { onLoad: fn(), isLoading: false } },
+  play: async ({ canvas, args, userEvent }) => {
+    await userEvent.click(canvas.getByRole("button", { name: "Show more" }));
+    await expect(args.more?.onLoad).toHaveBeenCalled();
+  },
+};
 
 export const Loading: Story = { args: { jobs: [], isLoading: true } };
 
@@ -54,9 +92,12 @@ export const EmptyTms: Story = { args: { jobs: [], fromTms: true } };
 
 /** There are jobs, but none match. */
 export const NoMatches: Story = {
-  args: { jobs: [], isFiltered: true },
+  args: {
+    jobs: [],
+    nothingFound: <NothingFound things="jobs" size="compact" query="Spring" onClearSearch={fn()} />,
+  },
   play: async ({ canvas }) => {
-    await expect(canvas.getByText("No jobs match your search or filters.")).toBeInTheDocument();
+    await expect(canvas.getByText("No jobs match “Spring”")).toBeInTheDocument();
   },
 };
 

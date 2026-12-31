@@ -16,7 +16,7 @@ import { useState, type ReactNode } from "react";
 import { FloppyDiskIcon, LinkBreakIcon } from "@phosphor-icons/react";
 import { FormattedMessage, useIntl, type MessageDescriptor } from "react-intl";
 
-import { Badge } from "@/components/ui/badge";
+import { StatusBadge } from "@/components/ui/status-badge";
 import { Button } from "@/components/ui/button";
 import { useDoneMark } from "@/components/ui/done-mark";
 import { doneMarkMessages } from "@/components/ui/done-mark.messages";
@@ -169,9 +169,9 @@ export function ConnectionsRow<Connection extends ListedConnection>({
             renderActions={(connection) => (
               <>
                 {connection.enabled ? (
-                  <Badge variant="secondary">
+                  <StatusBadge status="done">
                     <FormattedMessage {...messages.enabled} />
-                  </Badge>
+                  </StatusBadge>
                 ) : null}
                 {renderActions?.(connection)}
                 <EditOnly>

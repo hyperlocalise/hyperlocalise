@@ -12,6 +12,9 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { LoadingRows } from "@/components/ui/loading-shapes";
+import { PersonAvatar } from "@/components/ui/person-avatar";
+import { LoadError } from "@/components/ui/load-error";
 import { useState } from "react";
 import { PlusIcon, TrashIcon, UserMinusIcon } from "@phosphor-icons/react";
 import { FormattedMessage, useIntl } from "react-intl";
@@ -27,7 +30,6 @@ import { Row } from "@/components/ui/layout/row";
 import { List } from "@/components/ui/list";
 import { PageHeader } from "@/components/ui/page-header";
 import { PageShell } from "@/components/ui/page-shell";
-import { Spinner } from "@/components/ui/spinner";
 import { Text, TypographyP } from "@/components/ui/typography";
 import { useAction } from "@/hooks/use-action";
 import { useRemovedRow } from "@/hooks/use-removed-row";
@@ -111,13 +113,13 @@ export function MyTeam({
       </PageHeader>
 
       {!team && loadError === undefined ? (
-        <Box display="flex" alignX="center" paddingY="5u">
-          <Spinner />
-        </Box>
+        <LoadingRows rows={4} density="two-lines" icon value frame="outline" />
       ) : loadError !== undefined ? (
-        <TypographyP size="small" tone="critical">
-          {loadError || intl.formatMessage(messages.loadFailed)}
-        </TypographyP>
+        <LoadError
+          title={intl.formatMessage(messages.loadFailed)}
+          description={loadError || undefined}
+          onRetry={() => void onReload()}
+        />
       ) : team ? (
         <List variant="divided" frame="outline">
           {removed.rows.map((member) => {
@@ -133,6 +135,7 @@ export function MyTeam({
                 paddingX="2u"
                 paddingY="1.5u"
               >
+                <PersonAvatar userId={member.id} name={member.name} size="default" />
                 <Box display="grid" minWidth="0" flexSize="grow" spacing="0.25u">
                   <Row
                     spacing="1u"

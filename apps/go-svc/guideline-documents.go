@@ -47,6 +47,8 @@ type guidelineDocumentAPI struct {
 	// pipes reads the documents that guidelines are linked to; nil switches linking off.
 	pipes     *pipesAPI
 	extractor *textextract.Extractor
+	// usageBilling is the flag for the new billing; nil means it is off.
+	usageBilling usageBillingFlag
 }
 
 func newGuidelineDocumentAPI(knowledge *knowledgeMemoryAPI, objects *objectstore.Registry, publisher guidelineIngestPublisher) *guidelineDocumentAPI {
@@ -326,7 +328,7 @@ func (api *guidelineDocumentAPI) upload(_ http.ResponseWriter, r *http.Request, 
 	}
 	title := upload.metadata.title
 	if title == nil {
-		title = stringPointer(defaultGuidelineTitle(upload.filename))
+		title = new(defaultGuidelineTitle(upload.filename))
 	}
 	record, err := insertGuidelineDocument(r.Context(), api.knowledge.workspace.pool, scope, guidelineDocumentInsert{
 		id: id, revisionID: revisionID, title: *title, filename: upload.filename, contentType: upload.contentType,
@@ -500,6 +502,7 @@ func (api *guidelineDocumentAPI) sweep(w http.ResponseWriter, r *http.Request) {
 		}
 		err := api.publisher.Publish(ctx, ingest.Message{
 			Operation: ingest.OperationExtractIndex, OrganizationID: record.organizationID, DocumentID: record.ID, RevisionID: record.RevisionID,
+			Metered: usageBillingEnabled(ctx, api.usageBilling, record.organizationID),
 		})
 		if err != nil {
 			if record.Status == "failed" {
@@ -526,6 +529,7 @@ func (api *guidelineDocumentAPI) publishExtract(ctx context.Context, record guid
 	defer cancel()
 	err := api.publisher.Publish(publishCtx, ingest.Message{
 		Operation: ingest.OperationExtractIndex, OrganizationID: record.organizationID, DocumentID: record.ID, RevisionID: record.RevisionID,
+		Metered: usageBillingEnabled(publishCtx, api.usageBilling, record.organizationID),
 	})
 	if err == nil {
 		return record
@@ -539,7 +543,7 @@ func (api *guidelineDocumentAPI) publishExtract(ctx context.Context, record guid
 		return record
 	}
 	record.Status = "failed"
-	record.ErrorCode = stringPointer("guideline_ingest_enqueue_failed")
+	record.ErrorCode = new("guideline_ingest_enqueue_failed")
 	return record
 }
 

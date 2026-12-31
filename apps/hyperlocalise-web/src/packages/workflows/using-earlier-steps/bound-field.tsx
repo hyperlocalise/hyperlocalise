@@ -133,6 +133,7 @@ function FieldOption({ field }: { field: UpstreamField }) {
 export function WorkflowBoundField({
   id,
   label,
+  optional = false,
   value,
   onChange,
   placeholder,
@@ -146,6 +147,8 @@ export function WorkflowBoundField({
 }: {
   id: string;
   label: string;
+  /** People can leave it empty. */
+  optional?: boolean;
   value: string;
   onChange: (value: string) => void;
   placeholder?: string;
@@ -256,6 +259,7 @@ export function WorkflowBoundField({
         <PortMark type={port.type} filled={port.source !== undefined} />
         <Label
           id={labelId}
+          optional={optional}
           onClick={port.source || !editable ? undefined : () => editorRef.current?.focus()}
         >
           {label}

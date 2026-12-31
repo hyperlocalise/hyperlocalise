@@ -12,7 +12,7 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
-import Link from "next/link";
+import { OrgNavLink } from "@/components/app-shell/org-nav-link";
 import { useRouter } from "next/navigation";
 import { useIntl } from "react-intl";
 
@@ -148,8 +148,11 @@ export function WorkspaceJobSourceFiles({
           editorHref: editorHref(file, targetLocale),
         };
       }}
-      renderLink={(href) => <Link href={href} />}
-      onOpenEditor={(href) => router.push(href)}
+      renderLink={(href) => <OrgNavLink href={href} />}
+      onOpenEditor={(href, { inNewTab }) => {
+        if (inNewTab) window.open(href, "_blank", "noopener");
+        else router.push(href);
+      }}
     />
   );
 }

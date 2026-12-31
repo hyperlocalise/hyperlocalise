@@ -11,48 +11,29 @@
  * Version 2.0 or later.
  */
 import type { Meta, StoryObj } from "@storybook/nextjs-vite";
-import { expect, fn, userEvent } from "storybook/test";
+import { expect, fn, screen, userEvent } from "storybook/test";
+
+import { Button } from "@/components/ui/button";
 
 import { DistributionList } from "./distribution-list";
-import { liveDistribution } from "./distribution.fixture";
+import { distributionsFixture } from "./distribution.fixture";
+import { ReleasesLoadingRows } from "./releases-states";
 
 const meta = {
   title: "Packages/Releases/Browsing distributions/List",
   component: DistributionList,
   args: {
-    distributions: [
-      liveDistribution,
-      {
-        ...liveDistribution,
-        id: "dist_2",
-        name: "Northwind mobile app, checkout and onboarding for returning customers",
-        format: "android_xml",
-        branchName: "feature/checkout-redesign-for-the-spring-campaign",
-        destinationId: "dest_1",
-        destinationName: "Northwind production bucket",
-        latestRelease: null,
-        manifestUrl: null,
-        unreleasedChanges: [],
-      },
-      {
-        ...liveDistribution,
-        id: "dist_3",
-        name: "iOS",
-        format: "ios_strings",
-        latestRelease: { ...liveDistribution.latestRelease!, status: "failed" },
-        unreleasedChanges: [],
-      },
-      {
-        ...liveDistribution,
-        id: "dist_4",
-        name: "Old website",
-        manifestUrl: null,
-        revokedAt: "2026-12-02T10:00:00.000Z",
-      },
-    ],
+    distributions: distributionsFixture,
     canManage: true,
     renderMark: () => null,
-    onOpen: fn(),
+    views: null,
+    createAction: (
+      <Button size="sm" variant="outline">
+        New distribution
+      </Button>
+    ),
+    distributionLink: ({ id }) => <a href={`#${id}`} />,
+    onCopyUrl: fn(),
     onOpenSettings: fn(),
     onReview: fn(),
   },
@@ -63,17 +44,39 @@ type Story = StoryObj<typeof meta>;
 
 export const Default: Story = {
   play: async ({ canvas, args }) => {
-    await userEvent.click(canvas.getByRole("button", { name: "Website production" }));
-    await expect(args.onOpen).toHaveBeenCalledWith(args.distributions[0]);
+    await expect(canvas.getByRole("link", { name: "Website production" })).toHaveAttribute(
+      "href",
+      "#dist_1",
+    );
+    await userEvent.click(canvas.getByRole("button", { name: "Actions for Website production" }));
+    await userEvent.click(await screen.findByRole("menuitem", { name: "Settings" }));
+    await expect(args.onOpenSettings).toHaveBeenCalledWith(args.distributions[0]);
   },
 };
 
 export const NoMatches: Story = {
   play: async ({ canvas }) => {
     await userEvent.type(canvas.getByRole("searchbox"), "nothing has this name");
-    await userEvent.click(await canvas.findByRole("button", { name: "Clear filters" }));
-    await expect(canvas.getByRole("button", { name: "Website production" })).toBeInTheDocument();
+    await expect(
+      await canvas.findByText("No distributions match “nothing has this name”"),
+    ).toBeInTheDocument();
+    await userEvent.click(canvas.getAllByRole("button", { name: "Clear search" }).at(-1)!);
+    await expect(canvas.getByRole("link", { name: "Website production" })).toBeInTheDocument();
   },
+};
+
+/** All of the list is sorted, not only the page that shows. */
+export const SortedByName: Story = {
+  play: async ({ canvas }) => {
+    await userEvent.click(canvas.getAllByRole("button", { name: /^Name/ })[0]!);
+    const names = canvas.getAllByRole("rowheader").map((row) => row.textContent);
+    await expect(names).toEqual(names.toSorted((a, b) => a.localeCompare(b, "en")));
+  },
+};
+
+/** The line with the views stays while the list is on its way. */
+export const Loading: Story = {
+  args: { distributions: [], instead: <ReleasesLoadingRows /> },
 };
 
 export const ReadOnly: Story = { args: { canManage: false } };

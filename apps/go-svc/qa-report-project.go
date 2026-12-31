@@ -116,6 +116,18 @@ func qaChecksFromPolicy(policy []byte) map[string]qaCheckSetting {
 	if _, ok := checks[qapolicy.CustomCheckType]; !ok {
 		checks[qapolicy.CustomCheckType] = qaCheckSetting{Enabled: true, Severity: "warning"}
 	}
+	if _, ok := checks[qapolicy.GrammarCheckType]; !ok {
+		checks[qapolicy.GrammarCheckType] = qaCheckSetting{Enabled: false, Severity: "warning"}
+	}
+	if _, ok := checks[qapolicy.UneditedMatchCheckType]; !ok {
+		checks[qapolicy.UneditedMatchCheckType] = qaCheckSetting{Enabled: false, Severity: "warning"}
+	}
+	if _, ok := checks[qapolicy.StrayTextCheckType]; !ok {
+		checks[qapolicy.StrayTextCheckType] = qaCheckSetting{Enabled: true, Severity: "warning"}
+	}
+	if _, ok := checks[qapolicy.TagSpacesCheckType]; !ok {
+		checks[qapolicy.TagSpacesCheckType] = qaCheckSetting{Enabled: true, Severity: "warning"}
+	}
 	return checks
 }
 
@@ -370,12 +382,38 @@ func keepCustomChecks(checks map[string]qaCheckSetting, saved []byte) {
 	}
 }
 
+// keepNewerChecks puts the project's saved rules back into a request that does not name them: an app
+// from before a check existed sends every other check, and must not switch it off.
+func keepNewerChecks(checks map[string]qaCheckSetting, saved []byte) {
+	if checks == nil {
+		return
+	}
+	for _, checkType := range []string{qapolicy.GrammarCheckType, qapolicy.UneditedMatchCheckType, qapolicy.StrayTextCheckType, qapolicy.TagSpacesCheckType} {
+		if _, named := checks[checkType]; !named {
+			checks[checkType] = qaChecksFromPolicy(saved)[checkType]
+		}
+	}
+}
+
+// keepAISpelling puts the project's saved choice about AI spelling back into a request that does not
+// name it: an app from before the choice existed must not switch it off.
+func keepAISpelling(checks map[string]qaCheckSetting, saved []byte) {
+	requested, named := checks[qapolicy.SpellingCheckType]
+	if !named || requested.AI != nil {
+		return
+	}
+	requested.AI = qaChecksFromPolicy(saved)[qapolicy.SpellingCheckType].AI
+	checks[qapolicy.SpellingCheckType] = requested
+}
+
 func (api *qaReportAPI) patchProjectQaSettings(ctx context.Context, actor qaReportActor, project nativeQaProject, r *http.Request) (any, int, error) {
 	var body qaSettingsBody
 	if err := readQaReportBody(r, &body); err != nil {
 		return nil, 0, err
 	}
 	keepCustomChecks(body.Checks, project.QaCheckPolicy)
+	keepNewerChecks(body.Checks, project.QaCheckPolicy)
+	keepAISpelling(body.Checks, project.QaCheckPolicy)
 	cadence := project.QaScanCadence
 	if body.Cadence != nil {
 		cadence = strings.TrimSpace(*body.Cadence)
@@ -540,128 +578,120 @@ func (api *qaReportAPI) getProjectQaRunDetail(ctx context.Context, actor qaRepor
 	}
 
 	filters := []any{actor.organizationID, projectID, runID}
-	filterSQL := `
-        organization_id = $1 and project_id = $2 and run_id = $3`
-	arg := 4
+	// Conditions on a finding's columns, each with the number of its argument.
+	type condition struct {
+		sql string
+		arg int
+	}
+	var conditions []condition
+	filterBy := func(sql string, value any) {
+		filters = append(filters, value)
+		conditions = append(conditions, condition{sql: sql, arg: len(filters)})
+	}
 	if project.ReadLocales != nil {
-		filterSQL += fmt.Sprintf(" and target_locale = any($%d)", arg)
-		filters = append(filters, project.ReadLocales)
-		arg++
+		filterBy("target_locale = any($%d)", project.ReadLocales)
 	}
 	if locale != "" {
-		filterSQL += fmt.Sprintf(" and target_locale = $%d", arg)
-		filters = append(filters, locale)
-		arg++
+		filterBy("target_locale = $%d", locale)
 	}
 	if checkType != "" {
-		filterSQL += fmt.Sprintf(" and check_type = $%d", arg)
-		filters = append(filters, checkType)
-		arg++
+		filterBy("check_type = $%d", checkType)
 	}
 	if severity != "" {
-		filterSQL += fmt.Sprintf(" and severity = $%d", arg)
-		filters = append(filters, severity)
-		arg++
+		filterBy("severity = $%d", severity)
 	}
-
 	status, err := qaFindingStatus(r)
 	if err != nil {
 		return nil, 0, err
 	}
 	if status != "" && status != "all" {
-		filterSQL += fmt.Sprintf(" and status = $%d", arg)
-		filters = append(filters, status)
-		arg++
+		filterBy("status = $%d", status)
 	}
 	search, err := qaFindingSearch(r)
 	if err != nil {
 		return nil, 0, err
 	}
+	searchN := 0
 	if search != "" {
-		filterSQL += " and " + qaFindingSearchSQL("", arg)
 		filters = append(filters, search)
-		arg++
+		searchN = len(filters)
 	}
-	var total int
-	countSQL := `select count(*)::int from translation_qa_findings where ` + filterSQL
-	if err := api.pool.QueryRow(ctx, countSQL, filters...).Scan(&total); err != nil {
-		return nil, 0, err
+	page := qaFindingPage{
+		scans: `scan as (select $3::uuid as id)`,
+		from:  `scan lr`,
+		matches: func(alias string) string {
+			f := alias + "."
+			var filterSQL strings.Builder
+			filterSQL.WriteString(f + "organization_id = $1 and " + f + "project_id = $2")
+			for _, condition := range conditions {
+				filterSQL.WriteString(" and " + f + fmt.Sprintf(condition.sql, condition.arg))
+			}
+			if searchN > 0 {
+				filterSQL.WriteString(" and " + qaFindingSearchSQL(f, search, searchN))
+			}
+			return filterSQL.String()
+		},
+		args: filters,
 	}
-
-	listSQL := `
-        -- Sorts ids only, and reads the texts of this page's findings after it.
-        with page as materialized (
-            select id,
-                -- Rank each key's group by its worst finding so errors come first and a
-                -- group's findings stay together across pages.
-                min(severity) over (partition by source_path, key, target_locale) as worst
-            from translation_qa_findings
-            where ` + filterSQL + `
-            order by worst, target_locale, key, source_path, severity, id
-            limit $` + strconv.Itoa(arg) + ` offset $` + strconv.Itoa(arg+1) + `
-        )
-        select f.id, f.run_id, f.key, f.source_path, f.target_locale, f.check_type, f.severity, f.category, f.message,
-               f.related_tokens, f.source_text, f.target_text, f.passage_id, f.passage_text, f.reasoning_available
-        from page
-        inner join translation_qa_findings f on f.id = page.id
-        order by page.worst, f.target_locale, f.key, f.source_path, f.severity, f.id`
-	listArgs := append(filters, limit, offset)
-	rows, err := api.pool.Query(ctx, listSQL, listArgs...)
+	counts, err := page.count(ctx, api.pool)
 	if err != nil {
 		return nil, 0, err
 	}
-	defer rows.Close()
+	const columns = `f.id, f.run_id, f.key, f.source_path, f.target_locale, f.check_type, f.severity, f.category, f.message,
+               f.related_tokens, f.source_text, f.target_text, f.passage_id, f.passage_text, f.reasoning_available`
 
 	findings := []map[string]any{}
-	for rows.Next() {
-		var (
-			id, runIDStr, key, targetLocale, checkTypeVal, severityVal, category, message string
-			sourceText, targetText                                                        string
-			sourcePath, passageID, passageText                                            *string
-			relatedTokensRaw                                                              []byte
-			reasoningAvailable                                                            bool
-		)
-		if err := rows.Scan(
-			&id, &runIDStr, &key, &sourcePath, &targetLocale, &checkTypeVal, &severityVal, &category, &message,
-			&relatedTokensRaw, &sourceText, &targetText, &passageID, &passageText, &reasoningAvailable,
-		); err != nil {
-			return nil, 0, err
+	err = page.read(ctx, api.pool, columns, counts, limit, offset, func(rows pgx.Rows) error {
+		for rows.Next() {
+			var (
+				id, runIDStr, key, targetLocale, checkTypeVal, severityVal, category, message string
+				sourceText, targetText                                                        string
+				sourcePath, passageID, passageText                                            *string
+				relatedTokensRaw                                                              []byte
+				reasoningAvailable                                                            bool
+			)
+			if err := rows.Scan(
+				&id, &runIDStr, &key, &sourcePath, &targetLocale, &checkTypeVal, &severityVal, &category, &message,
+				&relatedTokensRaw, &sourceText, &targetText, &passageID, &passageText, &reasoningAvailable,
+			); err != nil {
+				return err
+			}
+			relatedTokens := []string{}
+			if len(relatedTokensRaw) > 0 {
+				_ = json.Unmarshal(relatedTokensRaw, &relatedTokens)
+			}
+			findings = append(findings, map[string]any{
+				"id":                 id,
+				"runId":              runIDStr,
+				"projectId":          projectID,
+				"key":                key,
+				"sourcePath":         sourcePath,
+				"targetLocale":       targetLocale,
+				"checkType":          checkTypeVal,
+				"severity":           severityVal,
+				"category":           category,
+				"message":            message,
+				"relatedTokens":      relatedTokens,
+				"sourceText":         sourceText,
+				"targetText":         targetText,
+				"passageId":          passageID,
+				"passageText":        passageText,
+				"reasoningAvailable": reasoningAvailable,
+				"editorHref":         buildTranslationQaFindingHref(actor.organizationSlug, projectID, sourcePath, targetLocale, key),
+			})
 		}
-		relatedTokens := []string{}
-		if len(relatedTokensRaw) > 0 {
-			_ = json.Unmarshal(relatedTokensRaw, &relatedTokens)
-		}
-		findings = append(findings, map[string]any{
-			"id":                 id,
-			"runId":              runIDStr,
-			"projectId":          projectID,
-			"key":                key,
-			"sourcePath":         sourcePath,
-			"targetLocale":       targetLocale,
-			"checkType":          checkTypeVal,
-			"severity":           severityVal,
-			"category":           category,
-			"message":            message,
-			"relatedTokens":      relatedTokens,
-			"sourceText":         sourceText,
-			"targetText":         targetText,
-			"passageId":          passageID,
-			"passageText":        passageText,
-			"reasoningAvailable": reasoningAvailable,
-			"editorHref":         buildTranslationQaFindingHref(actor.organizationSlug, projectID, sourcePath, targetLocale, key),
-		})
-	}
-	if err := rows.Err(); err != nil {
+		return rows.Err()
+	})
+	if err != nil {
 		return nil, 0, err
 	}
-	rows.Close()
 	if err := api.enrichQaFindings(ctx, actor.organizationID, findings); err != nil {
 		return nil, 0, err
 	}
 	return map[string]any{
 		"report":   serializeQaRunRow(row),
 		"findings": findings,
-		"total":    total,
+		"total":    counts.total,
 		"limit":    limit,
 		"offset":   offset,
 	}, 200, nil

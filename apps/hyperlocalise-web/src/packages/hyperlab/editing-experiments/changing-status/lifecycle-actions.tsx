@@ -51,6 +51,7 @@ import { experimentWordsMessages } from "@/packages/hyperlab/running-experiments
 
 import type { ExperimentChanges } from "../experiment-changes";
 import { lifecycleActionsMessages as messages } from "./lifecycle-actions.messages";
+import { formatTimeZone, formatTimestamp } from "@/lib/time-zone/format-timestamp";
 
 const ACTIONS: Record<
   LifecycleAction,
@@ -171,10 +172,11 @@ export function HyperlabLifecycleActions({
   const issues = refused.length > 0 ? refused : known;
   const isBlocked = issues.some((issue) => issue.blocking);
   const formatMoment = (iso: string) =>
-    intl.formatDate(iso, {
-      dateStyle: "medium",
-      timeStyle: "short",
-      timeZone: experiment.timezone || "UTC",
+    formatTimestamp(iso, {
+      // In the experiment's own time zone, which is named after the end.
+      formatDate: (at, options) =>
+        // oxlint-disable-next-line hyperlocalise/one-date-look -- The shared function gives the options.
+        intl.formatDate(at, { ...options, timeZone: experiment.timezone || "UTC" }),
     });
   const buttonMessage = (item: LifecycleAction) =>
     item === "activate" && startsLater ? experimentWordsMessages.schedule : ACTIONS[item].button;
@@ -246,7 +248,7 @@ export function HyperlabLifecycleActions({
             values={{
               name: experiment.name,
               start: formatMoment(experiment.startAt),
-              end: formatMoment(experiment.endAt),
+              end: `${formatMoment(experiment.endAt)}, ${formatTimeZone(experiment.endAt, { locale: intl.locale, timeZone: experiment.timezone || "UTC" })}`,
             }}
           />
         }

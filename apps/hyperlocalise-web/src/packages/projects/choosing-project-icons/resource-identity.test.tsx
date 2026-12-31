@@ -31,4 +31,19 @@ describe("ResourceIdentity", () => {
     expect(tile.style.getPropertyValue("--project-icon-bg")).toBe(swatch.background);
     expect(tile.style.getPropertyValue("--project-icon-bg-dark")).toBe(swatch.darkBackground);
   });
+
+  it("shows its own icon in place of the icon of its kind", () => {
+    const { container } = render(
+      <ResourceIdentity
+        id="glossary-42"
+        kind="glossary"
+        icon={{ type: "emoji", emoji: "🚀", color: "mint" }}
+        name="Product terms"
+      />,
+    );
+    const tile = container.querySelector<HTMLElement>('[data-slot="project-icon-tile"]')!;
+
+    expect(tile.dataset.color).toBe("mint");
+    expect(tile.textContent).toBe("🚀");
+  });
 });

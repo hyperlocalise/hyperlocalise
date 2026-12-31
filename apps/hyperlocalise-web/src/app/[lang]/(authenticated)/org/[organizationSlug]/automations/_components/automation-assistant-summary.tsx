@@ -12,7 +12,7 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
-import Link from "next/link";
+import { OrgNavLink } from "@/components/app-shell/org-nav-link";
 import { useIntl } from "react-intl";
 
 import { AssistantSummary } from "@/packages/automations/asking-the-assistant/assistant-summary";
@@ -44,9 +44,14 @@ export function AutomationAssistantSummary({ organizationSlug }: { organizationS
           : step,
       )}
       renderIntegrationsLink={(words) => (
-        <Link href={`/org/${organizationSlug}/integrations`} target="_blank" className="underline">
+        // oxlint-disable-next-line hyperlocalise/own-pages-same-tab -- The automation is not saved yet.
+        <OrgNavLink
+          href={`/org/${organizationSlug}/integrations`}
+          target="_blank"
+          className="underline"
+        >
           {words}
-        </Link>
+        </OrgNavLink>
       )}
     />
   );

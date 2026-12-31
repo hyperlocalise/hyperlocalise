@@ -258,7 +258,7 @@ Có. Visual Audit đánh giá các trang đã được bản địa hóa sau khi
 
 Không nhất thiết. Điểm số là một chỉ báo về tình trạng sức khỏe. Luôn xem xét từng phát hiện riêng lẻ và mức độ nghiêm trọng của chúng. Một trang web có thể có điểm tổng thể tốt nhưng vẫn tồn tại một vấn đề nghiêm trọng ảnh hưởng đến một trang quan trọng hoặc luồng thao tác của người dùng.
 
-## Phát hiện các vấn đề bản địa hóa trước khi người dùng của bạn nhận ra դրանք.
+## Phát hiện các vấn đề bản địa hóa trước khi người dùng của bạn nhận ra chúng
 
 Các cuộc kiểm tra website truyền thống đo lường hiệu suất, khả năng tiếp cận và SEO. QA bản dịch đo lường độ chính xác, ngữ pháp và độ trôi chảy. Một cuộc kiểm tra bản địa hóa đặt ra đồng thời bốn câu hỏi:
 

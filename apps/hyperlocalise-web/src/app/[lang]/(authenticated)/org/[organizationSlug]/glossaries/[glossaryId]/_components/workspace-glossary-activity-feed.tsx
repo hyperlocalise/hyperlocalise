@@ -11,7 +11,7 @@
  * Version 2.0 or later.
  */
 import { useEffect, useMemo, useState } from "react";
-import Link from "next/link";
+import { OrgNavLink } from "@/components/app-shell/org-nav-link";
 import { useInfiniteQuery, useMutation, useQuery } from "@tanstack/react-query";
 import { useIntl } from "react-intl";
 
@@ -129,9 +129,9 @@ export function WorkspaceGlossaryActivityFeed({
       onExport={() => exportLog.mutate()}
       links={{
         importReport: (runId) => (
-          <Link href={`${glossaryHref}/imports/${encodeURIComponent(runId)}`} />
+          <OrgNavLink href={`${glossaryHref}/imports/${encodeURIComponent(runId)}`} />
         ),
-        concept: (conceptId) => <Link href={`${glossaryHref}/concepts/${conceptId}`} />,
+        concept: (conceptId) => <OrgNavLink href={`${glossaryHref}/concepts/${conceptId}`} />,
       }}
     />
   );

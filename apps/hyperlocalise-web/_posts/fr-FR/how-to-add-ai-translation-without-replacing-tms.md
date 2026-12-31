@@ -105,7 +105,7 @@ Cela donne également aux entreprises davantage de contrôle sur leur stratégie
 
 C’est important, car la traduction par IA n’est pas une fonctionnalité que l’on achète une fois pour toutes. C’est un modèle opérationnel. Les entreprises qui tireront le plus de valeur de l’IA ne se contenteront pas de traduire davantage de mots plus rapidement. Elles mettront en place de meilleurs systèmes pour recueillir le contexte, faire preuve de discernement, mesurer la qualité et tirer des enseignements de chaque décision de localisation.
 
-## Ajouter une traduction IA sans recommencer encirclediyanas
+## Ajouter une traduction IA sans repartir de zéro
 
 Phrase, Lokalise, Crowdin et Smartling se sont tous fortement tournés vers la localisation basée sur l’IA. C’est une bonne chose pour le secteur. Cela montre que l’IA devient un élément essentiel de la façon dont les contenus mondiaux seront créés, traduits, révisés et gérés.
 

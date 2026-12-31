@@ -44,6 +44,8 @@ import {
   waitForSettledPage,
 } from "../fixtures/browser";
 import {
+  addTool,
+  changeToolSettings,
   chooseFormMenuItem,
   formButton,
   readAutomation,
@@ -163,12 +165,20 @@ async function openNewAutomation(page: Page, project: NativeProjectFixture, quer
 
 /** Picks a template in the open form, and creates the automation. Returns the names on offer. */
 async function createWithTemplate(page: Page, name: string) {
-  await page
-    .getByLabel(uiText(connectorSettingsMessages.brazeEmailTemplates))
-    .click({ timeout: UI_TIMEOUT_MS });
-  await page.getByRole("option", { name }).click({ timeout: UI_TIMEOUT_MS });
-  const offered = await page.getByRole("option").allTextContents();
-  await page.keyboard.press("Escape");
+  const offered = await changeToolSettings(page, uiText(formMessages.syncBrazeTitle), async () => {
+    await page
+      .getByRole("button", {
+        name: new RegExp(`^${uiText(connectorSettingsMessages.brazeEmailTemplates)}:`),
+      })
+      .click({ timeout: UI_TIMEOUT_MS });
+    await page.getByRole("option", { name }).click({ timeout: UI_TIMEOUT_MS });
+    // Each name has the number key that picks it after it.
+    const names = (await page.getByRole("option").allTextContents()).map((text) =>
+      text.replace(/\d$/, ""),
+    );
+    await page.keyboard.press("Escape");
+    return names;
+  });
   await formButton(page, uiText(newPageMessages.createAutomation)).click();
   await page.waitForURL(/\/automations\/[0-9a-f-]{36}$/, { timeout: 60_000 });
   return { automationId: new URL(page.url()).pathname.split("/").at(-1)!, offered };
@@ -222,14 +232,14 @@ describe("Braze emails", () => {
       await page
         .getByPlaceholder(uiText(formMessages.instructionsPlaceholder))
         .fill("Import the emails.");
-      await chooseFormMenuItem(
-        page,
-        uiText(formMessages.addTool),
-        uiText(formMessages.syncBrazeTitle),
-      );
+      await addTool(page, uiText(formMessages.syncBrazeTitle));
       const { automationId, offered } = await createWithTemplate(page, "Ferry welcome");
       // Copies in other languages are not offered.
-      expect(offered.toSorted()).toEqual(["Ferry welcome", "Spring sale"]);
+      expect(offered.toSorted()).toEqual([
+        uiText(connectorSettingsMessages.allEmailTemplates),
+        "Ferry welcome",
+        "Spring sale",
+      ]);
       expect(await readAutomation(automationId)).toMatchObject({
         toolConfig: { braze: { workosUserId: owner.workosUserId, templateIds: [FERRY] } },
       });

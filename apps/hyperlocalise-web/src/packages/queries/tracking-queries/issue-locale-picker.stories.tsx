@@ -68,8 +68,8 @@ export const FilterAnyLocale: Story = {
     allowAny: true,
   },
   play: async ({ canvas }) => {
-    await expect(canvas.getByRole("combobox", { name: "Select locale" })).toHaveTextContent(
-      "Any locale",
+    await expect(canvas.getByRole("combobox", { name: "Select language" })).toHaveTextContent(
+      "Any language",
     );
   },
 };
@@ -80,10 +80,10 @@ export const FilterSelectLocale: Story = {
   },
   play: async ({ canvas, canvasElement, args }) => {
     const body = within(canvasElement.ownerDocument.body);
-    await userEvent.click(canvas.getByRole("combobox", { name: "Select locale" }));
+    await userEvent.click(canvas.getByRole("combobox", { name: "Select language" }));
     await userEvent.click(await body.findByRole("option", { name: /German \(Germany\)/i }));
     await expect(args.onValueChange).toHaveBeenCalledWith("de-DE");
-    await expect(canvas.getByRole("combobox", { name: "Select locale" })).toHaveTextContent(
+    await expect(canvas.getByRole("combobox", { name: "Select language" })).toHaveTextContent(
       "German (Germany)",
     );
   },
@@ -96,11 +96,11 @@ export const CreateClearable: Story = {
   },
   play: async ({ canvas, canvasElement, args }) => {
     const body = within(canvasElement.ownerDocument.body);
-    await expect(canvas.getByRole("combobox", { name: "Select locale" })).toHaveTextContent(
+    await expect(canvas.getByRole("combobox", { name: "Select language" })).toHaveTextContent(
       "French (France)",
     );
-    await userEvent.click(canvas.getByRole("combobox", { name: "Select locale" }));
-    await userEvent.click(await body.findByRole("option", { name: "No locale" }));
+    await userEvent.click(canvas.getByRole("combobox", { name: "Select language" }));
+    await userEvent.click(await body.findByRole("option", { name: "No language" }));
     await expect(args.onValueChange).toHaveBeenCalledWith(null);
   },
 };
@@ -112,7 +112,7 @@ export const EmptyProjectLocales: Story = {
   },
   play: async ({ canvas, canvasElement }) => {
     const body = within(canvasElement.ownerDocument.body);
-    await userEvent.click(canvas.getByRole("combobox", { name: "Select locale" }));
-    await expect(body.getByText("No project locales configured")).toBeInTheDocument();
+    await userEvent.click(canvas.getByRole("combobox", { name: "Select language" }));
+    await expect(body.getByText("No project languages configured")).toBeInTheDocument();
   },
 };

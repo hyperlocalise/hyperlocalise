@@ -21,6 +21,11 @@ const (
 	// presenceDebounce merges the presence changes to one scope that arrive this close together
 	// into one read of its peers.
 	presenceDebounce = 50 * time.Millisecond
+	// presenceCrowd is how many subscribers a node tells about each other at that pace. Everyone gets
+	// the whole list, so twice the people is four times the work, and the wait grows with it: 200
+	// people in one file wait 0.8 seconds. It stops at presenceMaxWait.
+	presenceCrowd   = 50
+	presenceMaxWait = 20 * time.Second
 	// presenceUpdateRate and presenceUpdateBurst limit how often one connection writes its focus.
 	presenceUpdateRate  = rate.Limit(10)
 	presenceUpdateBurst = 5
@@ -32,7 +37,8 @@ type subscription struct {
 	id          string
 	scope       *harmoniav1.Scope
 	source      ScopeSource
-	presenceKey string // the scope's key; only a file's is used for presence
+	key         string // the scope's key
+	presenceKey string // whose peers it shows; only a file has presence
 
 	ctx    context.Context
 	cancel context.CancelFunc
@@ -121,7 +127,8 @@ func (c *connection) subscribe(requestID uint64, request *harmoniav1.Subscribe) 
 		id:          id,
 		scope:       scope,
 		source:      source,
-		presenceKey: key,
+		key:         key,
+		presenceKey: presenceScopeKey(scope),
 		ctx:         subCtx,
 		cancel:      subCancel,
 		done:        make(chan struct{}),
@@ -151,7 +158,7 @@ func (c *connection) admitSubscription(id, key string) (taken, sameScope, full b
 			if sub.ctx.Err() != nil {
 				anyEnding = sub
 			}
-			if subID != id && sub.presenceKey != key {
+			if subID != id && sub.key != key {
 				continue
 			}
 			if sub.ctx.Err() != nil {
@@ -292,14 +299,18 @@ func (s *subscription) start(requestID uint64, cursor string) (string, bool) {
 		}
 		return snapshot, true
 	}
-	var pending *harmoniav1.Snapshot
+	var pending *snapshotPage
+	send := func(page *snapshotPage, rest *harmoniav1.Snapshot) bool {
+		rest.SubscriptionId = s.id
+		return s.c.sendFrame(s.ctx, frame{snapshot: &sharedSnapshot{requestID: requestID, page: page, rest: rest}})
+	}
 	ctx, finish := g.cfg.StartSpan(s.ctx, "harmonia.snapshot")
-	snapshot, err := s.source.Store.Snapshot(ctx, s.scope, g.cfg.SnapshotPageSize, func(records []*harmoniav1.Record) error {
-		if pending != nil && !s.send(snapshotMessage(requestID, pending)) {
+	snapshot, err := g.shareSnapshot(ctx, s.source, s.scope, s.c.format, func(page *snapshotPage) error {
+		if pending != nil && !send(pending, &harmoniav1.Snapshot{}) {
 			return context.Canceled
 		}
-		pending = &harmoniav1.Snapshot{SubscriptionId: s.id, Records: records}
-		s.snapshot.add(pending)
+		pending = page
+		s.snapshot.addPage(page)
 		return nil
 	})
 	finish(err)
@@ -317,12 +328,10 @@ func (s *subscription) start(requestID uint64, cursor string) (string, bool) {
 		return "", false
 	}
 	if pending == nil {
-		pending = &harmoniav1.Snapshot{SubscriptionId: s.id}
+		pending = &snapshotPage{}
 	}
-	pending.Complete = true
-	pending.Cursor = encoded
 	g.measureSnapshot(s.snapshot)
-	return snapshot, s.send(snapshotMessage(requestID, pending))
+	return snapshot, send(pending, &harmoniav1.Snapshot{Complete: true, Cursor: encoded})
 }
 
 // failFeed ends the subscription for a feed error: a Reset for a cursor the feed cannot serve,
@@ -420,7 +429,7 @@ func (g *Gateway) delta(ctx context.Context, subscriptionID string, source Scope
 	}
 	var out []*harmoniav1.Change
 	if len(changes) > 0 {
-		if out, err = source.Store.Changes(ctx, scope, changes); err != nil {
+		if out, err = g.readChanges(ctx, source, scope, batch.Cursor, changes); err != nil {
 			return nil, false, err
 		}
 	}
@@ -449,10 +458,11 @@ func subscriptionError(code harmoniav1.ErrorCode, message string, retryable bool
 }
 
 // joinPresence lists the connection in its scope and sends the scope's peers. Only a file has
-// presence: it says who is on which string.
+// presence: it says who is on which string. Whoever follows some of its strings has it through the
+// file's activity.
 func (s *subscription) joinPresence() {
 	g := s.c.g
-	if g.cfg.Presence == nil || s.scope.GetKind() != kindFile {
+	if g.cfg.Presence == nil || s.scope.GetKind() != kindFile && s.scope.GetKind() != kindFileActivity {
 		return
 	}
 	person, err := s.person()
@@ -464,6 +474,13 @@ func (s *subscription) joinPresence() {
 		}
 		return
 	}
+	// Before the subscription is in presenceLocal: from then on a refresh can send it the scope's
+	// peers, and without a vendor team it would get all of them.
+	s.mu.Lock()
+	s.present = true
+	s.peer.UserName, s.peer.VendorTeamID = person.Name, person.VendorTeamID
+	peer := s.peer
+	s.mu.Unlock()
 	g.mu.Lock()
 	local := g.presenceLocal[s.presenceKey]
 	if local == nil {
@@ -472,11 +489,6 @@ func (s *subscription) joinPresence() {
 	}
 	local[s] = struct{}{}
 	g.mu.Unlock()
-	s.mu.Lock()
-	s.present = true
-	s.peer.UserName, s.peer.VendorTeamID = person.Name, person.VendorTeamID
-	peer := s.peer
-	s.mu.Unlock()
 	ctx, cancel := context.WithTimeout(s.ctx, presenceTimeout)
 	defer cancel()
 	if _, err := g.cfg.Presence.Put(ctx, s.presenceKey, peer); err != nil {
@@ -646,9 +658,18 @@ func (g *Gateway) presenceChanged(scope string) {
 	go g.refreshPresence(scope, refresh)
 }
 
+// presencePace is how long changes to a scope with this many local subscribers are merged.
+func presencePace(subscribers int) time.Duration {
+	wait := presenceDebounce * time.Duration(subscribers*subscribers) / (presenceCrowd * presenceCrowd)
+	return min(max(wait, presenceDebounce), presenceMaxWait)
+}
+
 func (g *Gateway) refreshPresence(scope string, refresh *presenceRefresh) {
 	for {
-		time.Sleep(presenceDebounce)
+		g.mu.Lock()
+		crowd := len(g.presenceLocal[scope])
+		g.mu.Unlock()
+		time.Sleep(presencePace(crowd))
 		g.mu.Lock()
 		refresh.dirty = false
 		subs := make([]*subscription, 0, len(g.presenceLocal[scope]))
@@ -804,7 +825,8 @@ func (c *connection) presenceLoop() {
 			if err != nil && sub.ctx.Err() == nil {
 				c.g.log.WarnContext(sub.ctx, "harmonia_presence_failed", "error", err)
 			}
-			sub.pushPresence()
+			// Merged with the other connections in the scope, which come round as often.
+			c.g.presenceChanged(sub.presenceKey)
 		}
 	}
 }

@@ -63,7 +63,7 @@ export const Default: Story = {
           <StatusPanelRow
             status="failed"
             statusLabel="Failed"
-            label="Locales"
+            label="Languages"
             detail={
               <>
                 1 of 4
@@ -78,7 +78,7 @@ export const Default: Story = {
           </StatusPanelRow>
           <StatusPanelRow
             status="passed"
-            statusLabel="Finished"
+            statusLabel="Done"
             label="More than twelve parts"
             detail={
               <StatusPanelBar
@@ -87,12 +87,7 @@ export const Default: Story = {
               />
             }
           />
-          <StatusPanelRow
-            status="passed"
-            statusLabel="Finished"
-            label="Glossary"
-            detail="12 terms"
-          />
+          <StatusPanelRow status="passed" statusLabel="Done" label="Glossary" detail="12 terms" />
           <StatusPanelRow status="stopped" statusLabel="Stopped" label="Strings" />
         </StatusPanelGroup>
       </StatusPanel>
@@ -115,7 +110,7 @@ export const Pills: Story = {
       <StatusPanel phoneLayout="pills" aria-label="Query properties">
         <StatusPanelGroup title="Properties">
           <StatusPanelControl>
-            <PropertyPill icon={<StatusIcon status="waiting" size="small" />}>Open</PropertyPill>
+            <PropertyPill icon={<StatusIcon status="waiting" />}>Open</PropertyPill>
           </StatusPanelControl>
           <StatusPanelControl>
             <PropertyPill icon={<PlusIcon />} empty>

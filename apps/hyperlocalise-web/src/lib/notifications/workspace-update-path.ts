@@ -10,12 +10,12 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
-import { buildPlanUsageHref } from "@/lib/billing/plan-usage";
+import { buildPlanUsageHref, buildAvailablePlansHref } from "@/lib/billing/plan-usage";
 import type { IssueNotificationPayload } from "@/lib/database/schema/issue-sheet";
 
 /**
  * Where to act on an update about a whole project or the workspace: the project, the plan's usage,
- * the webhooks, or the sync that failed. Null for every other type.
+ * the plans to choose from, the webhooks, or the sync that failed. Null for every other type.
  */
 export function workspaceUpdatePath(
   organizationSlug: string,
@@ -33,7 +33,10 @@ export function workspaceUpdatePath(
   switch (type) {
     case "ai_credit_low":
     case "ai_credit_used_up":
+    case "auto_topup_failed":
       return buildPlanUsageHref(organizationSlug);
+    case "plan_change_requested":
+      return buildAvailablePlansHref(organizationSlug);
     case "webhook_stopped":
       return `${workspace}/settings/webhooks`;
   }

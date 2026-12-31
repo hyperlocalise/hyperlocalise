@@ -129,6 +129,23 @@ describe("ConnectionProvider", () => {
     expect(sign()).toBe("Back online2 edits sent");
   });
 
+  it("does not count a setting that waits as an edit", async () => {
+    show();
+    onlineManager.setOnline(false);
+    reach.reachInternet.mockResolvedValue(false);
+    await act(async () => {
+      void queryClient
+        .getMutationCache()
+        .build(queryClient, { mutationFn: async () => {}, meta: { isPersonsWork: false } })
+        .execute(undefined);
+    });
+    await fails();
+    expect(sign()).toBe("You're offline");
+    const closing = new Event("beforeunload", { cancelable: true });
+    window.dispatchEvent(closing);
+    expect(closing.defaultPrevented).toBe(false);
+  });
+
   it("warns about changes that only the tab has, and before the tab closes", async () => {
     show();
     const closing = () => {

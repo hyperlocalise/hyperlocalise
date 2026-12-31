@@ -12,7 +12,12 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
-import { ArrowsClockwiseIcon, PencilSimpleIcon, PlugIcon } from "@phosphor-icons/react";
+import {
+  ArrowsClockwiseIcon,
+  DatabaseIcon,
+  PencilSimpleIcon,
+  PlugIcon,
+} from "@phosphor-icons/react";
 import type { ReactNode } from "react";
 import { useIntl } from "react-intl";
 
@@ -32,13 +37,14 @@ import {
 import { memoryLibraryFiltersMessages as messages } from "./memory-library-filters.messages";
 import { translationMemoriesPageViewMessages as pageMessages } from "../translation-memories-page-view.messages";
 
-type Field = "project" | "tmsProject" | "provider" | "sync" | "access" | "drafts";
+type Field = "source" | "project" | "tmsProject" | "provider" | "sync" | "access" | "drafts";
 
 /** The value of the one option that the drafts filter has. */
 const WITH_DRAFTS = "with-drafts";
 
 /** The changes that turn a field off. */
 const FIELD_OFF: Record<Field, Partial<Filters>> = {
+  source: { sourceFilter: NO_MEMORY_FILTERS.sourceFilter },
   project: { projectFilter: NO_MEMORY_FILTERS.projectFilter },
   tmsProject: { tmsProjectFilter: NO_MEMORY_FILTERS.tmsProjectFilter },
   provider: { providerFilter: NO_MEMORY_FILTERS.providerFilter },
@@ -49,6 +55,8 @@ const FIELD_OFF: Record<Field, Partial<Filters>> = {
 
 function fieldChange(field: Field, value: string): Partial<Filters> {
   switch (field) {
+    case "source":
+      return { sourceFilter: value === "native" ? "native" : "external_tms" };
     case "project":
       return { projectFilter: value };
     case "tmsProject":
@@ -72,6 +80,8 @@ export type MemoryLibraryFilterOptions = {
   tmsProjects: { options: readonly { id: string; name: string }[]; loading: boolean } | null;
   /** The providers that manage memories here. */
   providerKinds: readonly string[];
+  /** False when every memory is from the workspace, so there is no source to pick. */
+  offersSource: boolean;
   /** The logo of a TMS. */
   renderProviderIcon: (providerKind: string) => ReactNode;
 };
@@ -83,12 +93,24 @@ function useMemoryFilterMenu({
   tmsProjects,
   providerKinds,
   renderProviderIcon,
+  offersSource,
 }: MemoryLibraryFilterOptions) {
   const intl = useIntl();
   // Memories of the workspace have no provider, and those read live have no sync state.
   const offersProvider = providerKinds.length > 0 && filters.sourceFilter !== "native";
   const iconProps = { className: "size-4", "aria-hidden": true } as const;
   const fields: ViewToolbarFilterCategory<Field>[] = [
+    {
+      id: "source",
+      label: intl.formatMessage(pageMessages.sourceLabel),
+      icon: <DatabaseIcon {...iconProps} />,
+      options: offersSource
+        ? [
+            { value: "native", label: intl.formatMessage(pageMessages.sourceNative) },
+            { value: "external_tms", label: intl.formatMessage(pageMessages.sourceExternalTms) },
+          ]
+        : [],
+    },
     {
       id: "project",
       label: intl.formatMessage(messages.projectLabel),
@@ -150,6 +172,7 @@ function useMemoryFilterMenu({
 
   const chosen = (value: string) => (value === "all" || value === "" ? [] : [value]);
   const selectedValues: Record<Field, readonly string[]> = {
+    source: chosen(filters.sourceFilter),
     project: chosen(filters.projectFilter),
     tmsProject: chosen(filters.tmsProjectFilter),
     provider: chosen(filters.providerFilter),
@@ -183,7 +206,13 @@ export function MemoryLibraryFilterMenu(props: MemoryLibraryFilterOptions) {
 }
 
 /** The filters that are on. People change or remove them here. */
-export function MemoryLibraryActiveFilters(props: MemoryLibraryFilterOptions) {
+export function MemoryLibraryActiveFilters({
+  trailing,
+  ...props
+}: MemoryLibraryFilterOptions & {
+  /** How many memories match. */
+  trailing?: ReactNode;
+}) {
   const { activeFilters, ...menu } = useMemoryFilterMenu(props);
   if (activeFilters.length === 0) return null;
   return (
@@ -192,6 +221,7 @@ export function MemoryLibraryActiveFilters(props: MemoryLibraryFilterOptions) {
       filters={activeFilters}
       onRemove={(field) => props.onChange(FIELD_OFF[field])}
       onClearAll={() => props.onChange(Object.assign({}, ...Object.values(FIELD_OFF)))}
+      trailing={trailing}
       variant="page"
     />
   );

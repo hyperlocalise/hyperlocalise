@@ -12,14 +12,12 @@
  */
 "use client";
 
-import { useState } from "react";
-import Link from "next/link";
+import { useState, type ReactNode } from "react";
+import { OrgNavLink } from "@/components/app-shell/org-nav-link";
 import { useSearchParams } from "next/navigation";
-import { useIntl } from "react-intl";
 
 import { buildHyperlabPath, buildProjectPath } from "@/components/app-shell/navigation-config";
 import { assertNever } from "@/lib/primitives/assert-never/assert-never";
-import { displayTimeZone } from "@/lib/time-zone/calendar-day";
 import {
   EMPTY_ACTIVITY_FILTERS,
   type ReleaseActivityEntry,
@@ -61,8 +59,11 @@ function entryHref(
 }
 
 /** What happened to this project's releases, newest first, with links to each thing. */
-export function ReleasesActivityTab({ organizationSlug, projectId }: DistributionsScope) {
-  const intl = useIntl();
+export function ReleasesActivityTab({
+  organizationSlug,
+  projectId,
+  views,
+}: DistributionsScope & { views?: ReactNode }) {
   const searchParams = useSearchParams();
   const [filters, setFilters] = useState<ReleaseActivityFilters>(() => ({
     ...EMPTY_ACTIVITY_FILTERS,
@@ -74,19 +75,17 @@ export function ReleasesActivityTab({ organizationSlug, projectId }: Distributio
   const distributions = useOtaDistributionsQuery(organizationSlug, projectId).data?.distributions;
 
   // A failed older page keeps the entries already on screen.
-  if (!query.data || (query.isError && !query.isFetchNextPageError)) {
-    return <ReleasesLoadState query={query} />;
-  }
-
-  const { pages } = query.data;
+  const isReady = query.data && (!query.isError || query.isFetchNextPageError);
+  const pages = query.data?.pages ?? [];
   return (
     <ReleaseActivity
+      views={views}
+      instead={isReady ? undefined : <ReleasesLoadState query={query} />}
       entries={pages.flatMap((page) => page.activity)}
       people={pages[0]?.people ?? []}
       distributions={distributions}
       showsExperiments={pages[0]?.experimentsIncluded ?? false}
       filters={filters}
-      timeZone={displayTimeZone(intl)}
       isRefreshing={query.isPlaceholderData}
       older={
         query.hasNextPage
@@ -97,11 +96,7 @@ export function ReleasesActivityTab({ organizationSlug, projectId }: Distributio
             }
           : null
       }
-      renderEntryLink={({ entry, className, children }) => (
-        <Link href={entryHref(scope, entry)} className={className}>
-          {children}
-        </Link>
-      )}
+      entryLink={(entry) => <OrgNavLink href={entryHref(scope, entry)} />}
       onFiltersChange={setFilters}
     />
   );

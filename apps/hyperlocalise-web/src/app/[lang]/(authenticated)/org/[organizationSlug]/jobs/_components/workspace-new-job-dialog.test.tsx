@@ -337,18 +337,16 @@ describe("WorkspaceNewJobDialog", () => {
 
     expect(screen.getByRole("dialog", { name: "New job" })).toBeInTheDocument();
     expect(screen.getByLabelText("Title")).toBeInTheDocument();
-    expect(screen.queryByLabelText("Source locale")).not.toBeInTheDocument();
-    expect(screen.getByRole("button", { name: /^Target locales:/ })).toHaveTextContent(
-      "All 2 locales",
+    expect(screen.queryByLabelText("Source language")).not.toBeInTheDocument();
+    expect(screen.getByRole("button", { name: /^Target languages:/ })).toHaveTextContent(
+      "All 2 languages",
     );
     // A translation goes to the agent unless people are picked.
     expect(screen.getByRole("button", { name: /^Assignees:/ })).toHaveTextContent(
       "Hyperlocalise agent",
     );
-    expect(screen.getByRole("button", { name: /^Task type:/ })).toHaveTextContent("Translation");
+    expect(screen.getByRole("button", { name: /^Job type:/ })).toHaveTextContent("Translation");
     expect(screen.getByLabelText("Description")).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: "Create job" })).toBeDisabled();
-
     expect(await screen.findByRole("group", { name: "Files" })).toBeInTheDocument();
     expect(screen.getByRole("checkbox", { name: "marketing/home.json" })).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Collapse marketing" })).toBeInTheDocument();
@@ -415,8 +413,8 @@ describe("WorkspaceNewJobDialog", () => {
     const user = userEvent.setup();
     renderDialog();
 
-    await user.click(screen.getByRole("button", { name: /^Target locales:/ }));
-    const localeList = await screen.findByRole("listbox", { name: "Target locales" });
+    await user.click(screen.getByRole("button", { name: /^Target languages:/ }));
+    const localeList = await screen.findByRole("listbox", { name: "Target languages" });
     expect(localeList).toHaveAttribute("aria-multiselectable", "true");
     expect(screen.getByRole("option", { name: /French \(France\)/ })).toHaveAttribute(
       "aria-checked",
@@ -438,7 +436,7 @@ describe("WorkspaceNewJobDialog", () => {
     );
     await user.keyboard("{Escape}");
 
-    await user.click(screen.getByRole("button", { name: /^Target locales:/ }));
+    await user.click(screen.getByRole("button", { name: /^Target languages:/ }));
     expect(screen.getByRole("option", { name: /French \(France\)/ })).toHaveAttribute(
       "aria-checked",
       "false",
@@ -593,7 +591,8 @@ describe("WorkspaceNewJobDialog", () => {
     await user.paste("a".repeat(20_001));
 
     expect(screen.getByText("Shorten the context to 20,000 characters")).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: "Create job" })).toBeDisabled();
+    await user.click(screen.getByRole("button", { name: "Create job" }));
+    expect(apiMocks.nativeJobsPost).not.toHaveBeenCalled();
   });
 
   it("creates a native job from the composer", async () => {
@@ -604,7 +603,7 @@ describe("WorkspaceNewJobDialog", () => {
 
     await user.type(screen.getByLabelText("Title"), "Release notes");
     await user.type(screen.getByLabelText("Description"), "Ship JP and KO first.");
-    await user.click(screen.getByRole("button", { name: /^Task type:/ }));
+    await user.click(screen.getByRole("button", { name: /^Job type:/ }));
     const taskTypeList = await screen.findByRole("listbox");
     await user.click(within(taskTypeList).getByRole("option", { name: /^Proofread/ }));
     await user.click(await screen.findByRole("checkbox", { name: "marketing/home.json" }));
@@ -694,15 +693,15 @@ describe("WorkspaceNewJobDialog", () => {
       }),
     });
 
-    expect(screen.getByRole("button", { name: /^Task type:/ })).toHaveTextContent("Translation");
+    expect(screen.getByRole("button", { name: /^Job type:/ })).toHaveTextContent("Translation");
     expect(screen.getByLabelText("Description")).toBeInTheDocument();
     expect(screen.getByRole("button", { name: /^Assignees:/ })).toHaveTextContent("Assign people");
-    expect(screen.queryByLabelText("Source locale")).not.toBeInTheDocument();
+    expect(screen.queryByLabelText("Source language")).not.toBeInTheDocument();
 
-    await user.click(screen.getByRole("button", { name: /^Task type:/ }));
+    await user.click(screen.getByRole("button", { name: /^Job type:/ }));
     const listbox = await screen.findByRole("listbox");
     await user.click(within(listbox).getByRole("option", { name: /^Proofread/ }));
-    expect(screen.getByRole("button", { name: /^Task type:/ })).toHaveTextContent("Proofread");
+    expect(screen.getByRole("button", { name: /^Job type:/ })).toHaveTextContent("Proofread");
   });
 
   it("creates Crowdin jobs with selected files, locales, and description", async () => {
@@ -882,7 +881,7 @@ describe("WorkspaceNewJobDialog", () => {
 
     await waitFor(() =>
       expect(apiMocks.toastInfo).toHaveBeenCalledWith(
-        "2 strings were left out: they are already in open tasks.",
+        "2 strings were left out: they are already in open jobs.",
       ),
     );
   });
@@ -901,7 +900,7 @@ describe("WorkspaceNewJobDialog", () => {
     expect(await screen.findByRole("alert")).toHaveTextContent(
       "The proofreader also translates these files",
     );
-    expect(screen.getByRole("button", { name: "Create job" })).toBeDisabled();
+    await user.click(screen.getByRole("button", { name: "Create job" }));
     expect(apiMocks.nativeJobsPost).not.toHaveBeenCalled();
 
     // Someone else may proofread, and the server is told to keep it that way.
@@ -933,7 +932,7 @@ describe("WorkspaceNewJobDialog", () => {
     expect(await screen.findByRole("alert")).toHaveTextContent(
       "The proofreader also translates these files",
     );
-    expect(screen.getByRole("button", { name: "Create job" })).toBeDisabled();
+    await user.click(screen.getByRole("button", { name: "Create job" }));
     expect(apiMocks.nativeJobsPost).not.toHaveBeenCalled();
 
     await user.click(screen.getByRole("button", { name: /^Proofreader:/ }));
@@ -1030,7 +1029,7 @@ describe("WorkspaceNewJobDialog", () => {
         expect(onCreated).toHaveBeenCalledWith(["job_a", "job_a_review", "job_b", "job_b_review"]),
       );
       expect(apiMocks.toastInfo).toHaveBeenCalledWith(
-        "3 strings were left out: they are already in open tasks.",
+        "3 strings were left out: they are already in open jobs.",
       );
       expect(apiMocks.nativeJobsPost).not.toHaveBeenCalled();
     });
@@ -1044,7 +1043,7 @@ describe("WorkspaceNewJobDialog", () => {
       expect(await screen.findByRole("alert")).toHaveTextContent(
         "The proofreader also translates these files",
       );
-      expect(screen.getByRole("button", { name: "Create job" })).toBeDisabled();
+      await user.click(screen.getByRole("button", { name: "Create job" }));
       expect(apiMocks.createSplit).not.toHaveBeenCalled();
     });
 
@@ -1052,7 +1051,7 @@ describe("WorkspaceNewJobDialog", () => {
       apiMocks.createSplit.mockRejectedValue(
         new GoSvcClientError({
           code: "strings_in_active_task",
-          message: "Some strings are in an open task",
+          message: "Some strings are in an open job",
           status: 409,
           details: null,
         }),
@@ -1195,7 +1194,9 @@ describe("WorkspaceNewJobDialog", () => {
   it("starts with the project's due date only while that is ahead", async () => {
     const year = new Date().getFullYear() + 1;
     const { unmount } = renderDialog({ projectDueAt: `${year}-03-15T12:00:00.000Z` });
-    expect(await screen.findByRole("button", { name: "Due date Due Mar 15" })).toBeInTheDocument();
+    expect(
+      await screen.findByRole("button", { name: `Due date Due Mar 15, ${year}` }),
+    ).toBeInTheDocument();
     unmount();
 
     renderDialog({ projectDueAt: "2020-03-15T12:00:00.000Z" });

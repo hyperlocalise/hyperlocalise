@@ -13,9 +13,11 @@
  * Version 2.0 or later.
  */
 import type { Meta, StoryObj } from "@storybook/nextjs-vite";
+import { useSampleAgent } from "@/packages/content-editor/asking-the-agent/picture-agent.fixture";
 import { sampleAiCost } from "@/components/ui/ai-cost.fixture";
-import { expect, fn, userEvent, waitFor } from "storybook/test";
+import { expect, fireEvent, fn, userEvent, waitFor } from "storybook/test";
 
+import { SampleLanguages } from "@/packages/content-editor/arranging-pictures/picture-languages.fixture";
 import {
   EMPTY_VIDEO_REFINEMENTS,
   type VideoRefinements,
@@ -73,6 +75,14 @@ const meta = {
   title: "Packages/Content editor/Editing videos/Video Workspace",
   component: ContentEditorVideoWorkspace,
   parameters: { layout: "fullscreen" },
+  // As high as the window, like in the app.
+  decorators: [
+    (Story) => (
+      <div className="flex h-dvh flex-col">
+        <Story />
+      </div>
+    ),
+  ],
   argTypes: {
     refinementRequestsFor: {
       control: { type: "inline-radio" },
@@ -100,13 +110,59 @@ const meta = {
 export default meta;
 type Story = StoryObj<typeof meta>;
 
+/** Every language with its own small picture. The original opens on the same stage. */
+export const WithLanguages: Story = {
+  args: {
+    languages: (stage) => (
+      <SampleLanguages
+        {...stage}
+        kind="video"
+        sourceSrc={SAMPLE_VIDEO_EN}
+        targetSrc={SAMPLE_VIDEO_DE}
+      />
+    ),
+  },
+  play: async ({ canvas }) => {
+    const original = await canvas.findByRole("button", { name: /^English.*Original/ });
+    await userEvent.click(original);
+    await expect(original).toHaveAttribute("aria-current", "true");
+    await expect(canvas.getByRole("heading", { name: /^Original/ })).toBeVisible();
+    await userEvent.click(canvas.getByRole("button", { name: /^German.*Needs review/ }));
+    await expect(canvas.getByRole("heading", { name: /^Localised/ })).toBeVisible();
+  },
+};
+
 export const Translated: Story = {};
+
+/** The same line as for images. The agent's words change the draft, never the video itself. */
+export const AskTheAgent: Story = {
+  render: function AskTheAgentStory(args) {
+    const agent = useSampleAgent([
+      { answer: "I made text 2 shorter.", words: { 2: "Geschenke, die bleiben" } },
+      { problem: "Couldn't finish the reply. Send your message again." },
+    ]);
+    return <ContentEditorVideoWorkspace {...args} agent={agent} />;
+  },
+  play: async ({ canvas }) => {
+    const ask = await canvas.findByRole("textbox", { name: "Ask the agent to change the words" });
+    const field = await canvas.findByRole("textbox", { name: "Exact replacement 2 (de)" });
+    const before = (field as HTMLTextAreaElement).value;
+    await userEvent.type(ask, "Shorter{Enter}");
+    await canvas.findByText("I made text 2 shorter.");
+    await waitFor(() => expect(field).toHaveValue("Geschenke, die bleiben"));
+    await userEvent.click(canvas.getByRole("button", { name: "Undo, text 2" }));
+    await expect(field).toHaveValue(before);
+
+    await userEvent.type(ask, "Again{Enter}");
+    await expect(await canvas.findByText(/^Couldn't finish the reply/)).toBeVisible();
+  },
+};
 
 /** A text goes to its moment, where its frame has the same number, and back again with Escape. */
 export const FramesAndMarks: Story = {
   play: async ({ canvas }) => {
     const mark = await canvas.findByRole("button", {
-      name: "Texts 3–4, at 00:06.0: Needs update",
+      name: "Texts 3–4, at 0:06.0: Needs update",
     });
     await userEvent.click(mark);
     const third = canvas.getByRole("textbox", { name: "Exact replacement 3 (de)" });
@@ -118,7 +174,7 @@ export const FramesAndMarks: Story = {
     const frame = canvas.getByRole("button", { name: "Select text layer 4: Needs update" });
     await expect(frame).toHaveFocus();
     await expect(frame).toHaveAttribute("aria-pressed", "true");
-    await userEvent.click(canvas.getByRole("button", { name: "Go to text 5, at 00:10.0" }));
+    await userEvent.click(canvas.getByRole("button", { name: "Go to text 5, at 0:10.0" }));
     await expect(
       canvas.queryByRole("button", { name: "Select text layer 4: Needs update" }),
     ).toBeNull();
@@ -139,9 +195,10 @@ export const SaveAndGenerate: Story = {
     await userEvent.click(save);
     await waitFor(() => expect(save).toBeDisabled());
     await expect(canvas.getByText(/^Saved, but not in the video yet/)).toBeVisible();
-    await userEvent.click(canvas.getByRole("button", { name: "Generate new version" }));
+    await userEvent.click(canvas.getByRole("button", { name: "Update video" }));
     await waitFor(() => expect(canvas.queryByText(/need update/)).toBeNull());
-    await expect(canvas.getByText("Ready to review")).toBeVisible();
+    // Nothing is waiting any more, so making it again is not the next step.
+    await expect(canvas.getByRole("button", { name: "Regenerate video" })).toBeVisible();
   },
 };
 
@@ -172,6 +229,20 @@ export const HoldToCompare: Story = {
   },
 };
 
+/** The other language comes at the same moment. */
+export const SwitchLanguage: Story = {
+  tags: ["!autodocs"],
+  play: async ({ canvas }) => {
+    const playhead = canvas.getByRole("slider", { name: "Video playhead" });
+    await waitFor(() => expect(playhead).toBeEnabled(), { timeout: 5000 });
+    await fireEvent.change(playhead, { target: { value: "6" } });
+    await userEvent.click(canvas.getByRole("radio", { name: "English" }));
+    await expect(canvas.getByRole("region", { name: "Original" })).toBeVisible();
+    await expect(canvas.queryByRole("region", { name: "Localised" })).toBeNull();
+    await expect(playhead).toHaveValue("6");
+  },
+};
+
 /**
  * Long, tiny, overlapping, unreadable and right to left texts. The `refinementRequestsFor` control
  * switches between the demo data, this, one text, no text and 20 texts.
@@ -196,7 +267,6 @@ export const FindsText: Story = {
     await userEvent.click(find);
     const slow = { timeout: 5000 };
     await expect(await canvas.findByDisplayValue("NORTHWIND", {}, slow)).toBeVisible();
-    await expect(canvas.getByText("Ready to review")).toBeVisible();
     await waitFor(() => expect(canvas.getByRole("button", { name: "Save" })).toBeDisabled());
     await waitFor(() => expect(find).toBeEnabled(), slow);
     await userEvent.click(find);

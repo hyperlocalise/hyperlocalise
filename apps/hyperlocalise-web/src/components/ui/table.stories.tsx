@@ -59,7 +59,7 @@ type Story = StoryObj<typeof meta>;
 
 const LANGUAGES = [
   { name: "French", code: "fr-FR", strings: 1284, reviewed: 1190, status: "Live" },
-  { name: "Japanese", code: "ja-JP", strings: 1284, reviewed: 640, status: "In review" },
+  { name: "Japanese", code: "ja-JP", strings: 1284, reviewed: 640, status: "Needs review" },
   { name: "Portuguese (Brazil)", code: "pt-BR", strings: 971, reviewed: 88, status: "Draft" },
   { name: "Vietnamese", code: "vi-VN", strings: 1111, reviewed: 1111, status: "Live" },
 ];
@@ -345,7 +345,7 @@ export const StackedOnPhones: Story = {
             <TableCell label="Strings" numeric>
               {language.strings}
             </TableCell>
-            <TableCell label="Reviewed" numeric>
+            <TableCell label="Approved" numeric>
               {language.reviewed}
             </TableCell>
             <TableCell label="Status">
@@ -356,6 +356,47 @@ export const StackedOnPhones: Story = {
       </TableBody>
     </Table>
   ),
+};
+
+/** A table with more columns than fit on any screen keeps the names in view at every width. */
+export const FirstColumnStaysAtEveryWidth: Story = {
+  render: () => (
+    <Table
+      frame="card"
+      layout="fixed"
+      rowHover
+      stickyFirstColumn
+      stickyOn="all"
+      minWidth={{ rem: 110 }}
+      aria-label="Languages"
+    >
+      <LanguageHeader />
+      <TableBody>
+        {LANGUAGES.map((language, index) => (
+          <TableRow key={language.code} selected={index === 1}>
+            <TableRowHeader>{language.name}</TableRowHeader>
+            <TableCell mono tone="subtle">
+              {language.code}
+            </TableCell>
+            <TableCell numeric>{language.strings}</TableCell>
+            <TableCell numeric>{language.reviewed}</TableCell>
+            <TableCell>
+              <Badge variant="outline">{language.status}</Badge>
+            </TableCell>
+          </TableRow>
+        ))}
+      </TableBody>
+    </Table>
+  ),
+  play: async ({ canvas }) => {
+    const container = canvas.getByRole("table", { name: "Languages" }).parentElement!;
+    const [first] = canvas.getAllByRole("rowheader");
+    const start = first!.getBoundingClientRect().left;
+    const end = container.scrollWidth - container.clientWidth;
+    container.scrollLeft = getComputedStyle(container).direction === "rtl" ? -end : end;
+    await expect(end).toBeGreaterThan(0);
+    await expect(Math.abs(first!.getBoundingClientRect().left - start)).toBeLessThanOrEqual(1);
+  },
 };
 
 /** Numbers keep their columns on a phone. The first column stays while the others slide. */

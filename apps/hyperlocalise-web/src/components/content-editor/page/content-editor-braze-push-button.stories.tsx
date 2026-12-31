@@ -246,7 +246,7 @@ export const SelectsAllThatCanBePushed: Story = {
     await userEvent.click(dialog.getByRole("button", { name: "Select all" }));
     await expect(dialog.getByRole("button", { name: "Push 2 templates" })).toBeEnabled();
     await waitFor(() =>
-      expect(dialog.getByText("Pushes approved text in 2 locales")).toBeVisible(),
+      expect(dialog.getByText("Pushes approved text in 2 languages")).toBeVisible(),
     );
 
     await userEvent.click(dialog.getByRole("button", { name: "Clear" }));
@@ -308,7 +308,7 @@ export const LongNamesAndManyLocales: Story = {
   },
   play: async ({ canvasElement }) => {
     const dialog = await openDialog(canvasElement);
-    await userEvent.click(await dialog.findByRole("button", { name: "Show 34 more locales" }));
+    await userEvent.click(await dialog.findByRole("button", { name: "Show 34 more languages" }));
     await expect(dialog.getByText("zh-Hant-HK")).toBeInTheDocument();
   },
 };

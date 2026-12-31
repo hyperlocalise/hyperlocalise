@@ -194,12 +194,8 @@ describe("GuidelineDocumentDetailContent", () => {
       "href",
       "/org/acme/projects/project_1",
     );
-    expect(screen.getByRole("link", { name: "Back to Guideline" })).toHaveAttribute(
-      "href",
-      "/org/acme/knowledge",
-    );
     expect(screen.getByRole("switch", { name: "Always apply" })).toBeChecked();
-    expect(screen.getByText("All locales")).toBeTruthy();
+    expect(screen.getByText("All languages")).toBeTruthy();
   });
 
   it("toggles the mandatory switch", async () => {
@@ -274,10 +270,6 @@ describe("GuidelineDocumentDetailContent", () => {
 
     expect(await screen.findByRole("heading", { name: "Mobile copy" })).toBeTruthy();
     expect(screen.queryByRole("heading", { name: "Projects" })).toBeNull();
-    expect(screen.getByRole("link", { name: "Back to Guideline" })).toHaveAttribute(
-      "href",
-      "/org/acme/projects/project_1/knowledge",
-    );
   });
 
   it("downloads the original file", async () => {

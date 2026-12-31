@@ -67,35 +67,20 @@ export const quoteDialogMessages = defineMessages({
     description: "Error when the browser blocked the window the quote prints from",
   },
   quoteHeading: {
-    id: "ADCACm3JCm",
+    id: "tsVkxJJqXy",
     defaultMessage: "Quote",
-    description: "Heading of the printed quote",
+    description: "Printed quote: what it is, before its reference, such as: Quote PO-77",
   },
   forLabel: {
-    id: "GNRst3mkEp",
+    id: "bqnsMlP8m5",
     defaultMessage: "For",
-    description: "Printed quote: label before the client's name",
-  },
-  referenceLabel: {
-    id: "HbgaiK6lwD",
-    defaultMessage: "Reference",
-    description: "Printed quote: label before the reference",
-  },
-  dateLabel: {
-    id: "NEQy77Ea4m",
-    defaultMessage: "Date",
-    description: "Printed quote: label before the day it was made",
+    description: "Printed quote: before the client's name, such as: For Globex",
   },
   validUntilLabel: {
-    id: "JJyz0weOSs",
+    id: "BGUWrPTaM6",
     defaultMessage: "Valid until",
-    description: "Printed quote: label before the last day it is valid",
-  },
-  unitsLabel: {
-    id: "yeRN72drMy",
-    defaultMessage: "Units",
     description:
-      "Printed quote: label before what the quantities count, such as Words or Characters with spaces",
+      "Printed quote: before the last day it is valid, such as: Valid until January 11, 2027",
   },
   languageColumn: {
     id: "9kMg9gI45r",
@@ -118,9 +103,9 @@ export const quoteDialogMessages = defineMessages({
     description: "Printed quote column: what the line costs",
   },
   fixedFee: {
-    id: "louTermQ9O",
+    id: "15PPOnK7SG",
     defaultMessage: "Fixed fee: {task}",
-    description: "Printed quote line for a task's fixed fee",
+    description: "Printed quote line for a job's fixed fee",
   },
   total: {
     id: "f5pHV2eXjV",
@@ -137,6 +122,11 @@ export const quoteDialogMessages = defineMessages({
     id: "0xSyRfkQnM",
     defaultMessage: "No rate",
     description: "Printed quote: shown instead of a rate when the language has none",
+  },
+  notInTotal: {
+    defaultMessage: "Not in total",
+    id: "yHo9WvNrom",
+    description: "Printed quote: shown instead of an amount when the language has no rate",
   },
   unpricedNote: {
     id: "szOL5qoqCJ",
@@ -155,10 +145,28 @@ export const quoteDialogMessages = defineMessages({
     defaultMessage: "Some hourly work has no time estimate and is not in the total.",
     description: "Printed quote note when an hourly line has no time estimate",
   },
-  postEditNote: {
-    id: "+mf+eK5IV5",
+  uncountedNote: {
+    id: "pYH1R3hNNc",
     defaultMessage:
-      "Lines set to post-edit pricing are estimated from memory match; pay is by how much the text changes.",
+      "{count, plural, one {# string couldn't be counted and is not in the total.} other {# strings couldn't be counted and are not in the total.}}",
+    description: "Quote note when the units of some strings are not known",
+  },
+  fixedFeesNote: {
+    id: "7ReFtdgf5w",
+    defaultMessage:
+      "{count, plural, one {# fixed fee is not in the total, because the estimate is for one language.} other {# fixed fees are not in the total, because the estimate is for one language.}}",
+    description:
+      "Quote note when a language is chosen, which fees for a whole job do not count for",
+  },
+  notExactTitle: {
+    id: "YVh+xwTTdq",
+    defaultMessage: "This quote is not exact",
+    description: "Title of the warning in the quote dialog, above what the total leaves out",
+  },
+  postEditNote: {
+    id: "ApaAb53k13",
+    defaultMessage:
+      "Lines set to post-edit pricing are estimated from TM matches; pay is by how much the text changes.",
     description: "Printed quote note when a rate line pays by post-edit band",
   },
   validUntil: {

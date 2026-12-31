@@ -7,6 +7,7 @@ import (
 	"strings"
 
 	"github.com/hyperlocalise/hyperlocalise/internal/dataforseo"
+	"github.com/hyperlocalise/hyperlocalise/internal/servicelog"
 )
 
 const (
@@ -170,8 +171,27 @@ func anyFloat(value any) float64 {
 	}
 }
 
+// writeJSON answers with body. The code of an error answer goes on the request's access line, unless
+// the handler already noted one.
 func writeJSON(w http.ResponseWriter, status int, body any) {
+	if status >= http.StatusBadRequest {
+		if code := errorBodyCode(body); code != "" {
+			servicelog.NoteCode(w, code)
+		}
+	}
 	w.Header().Set("Content-Type", "application/json")
 	w.WriteHeader(status)
 	_ = json.NewEncoder(w).Encode(body)
+}
+
+func errorBodyCode(body any) string {
+	switch fields := body.(type) {
+	case map[string]string:
+		return fields["error"]
+	case map[string]any:
+		code, _ := fields["error"].(string)
+		return code
+	default:
+		return ""
+	}
 }

@@ -49,6 +49,9 @@ const mocks = vi.hoisted(() => {
 });
 
 // Only the React build that Next bundles has this; the one the tests run on does not.
+vi.mock("@/components/app-shell/store/use-app-shell-breadcrumb", () => ({
+  useAppShellBreadcrumbAppend: () => undefined,
+}));
 vi.mock("react", async (importOriginal) => ({
   ...(await importOriginal<typeof import("react")>()),
   addTransitionType: vi.fn(),
@@ -87,14 +90,8 @@ function renderPage(page: ReactNode) {
   );
 }
 
-async function findField(id: string) {
-  return waitFor(() => {
-    const field = document.getElementById(id);
-    if (!(field instanceof HTMLInputElement) && !(field instanceof HTMLTextAreaElement)) {
-      throw new Error(`No field with id ${id}`);
-    }
-    return field;
-  });
+function findField(name: string) {
+  return screen.findByRole("textbox", { name });
 }
 
 function clickInboxLink() {
@@ -146,7 +143,7 @@ describe("HyperlabFlagDetail leave guard", () => {
 
   it("does not interrupt leaving while nothing is changed", async () => {
     renderFlag();
-    await findField("hyperlab-flag-description");
+    await findField("Description");
 
     expect(clickInboxLink()).toBe(true);
     expect(screen.queryByText("Leave without saving?")).toBeNull();
@@ -155,7 +152,7 @@ describe("HyperlabFlagDetail leave guard", () => {
   it("asks before leaving with an unsaved description, and keeps it when told to stay", async () => {
     const user = userEvent.setup();
     renderFlag();
-    const description = await findField("hyperlab-flag-description");
+    const description = await findField("Description");
 
     await user.type(description, " v2");
 
@@ -172,7 +169,7 @@ describe("HyperlabFlagDetail leave guard", () => {
     const user = userEvent.setup();
     renderFlag();
 
-    await user.type(await findField("hyperlab-flag-description"), " v2");
+    await user.type(await findField("Description"), " v2");
     await user.click(screen.getByRole("button", { name: "Delete flag" }));
     await user.click(
       within(await screen.findByRole("alertdialog")).getByRole("button", { name: "Delete flag" }),
@@ -201,7 +198,7 @@ describe("HyperlabExperimentDetail leave guard", () => {
   it("does not interrupt leaving while nothing is changed", async () => {
     renderExperiment();
     fireEvent.click(await screen.findByRole("tab", { name: "Audience and traffic" }));
-    await findField("hyperlab-experiment-name");
+    await findField("Name");
 
     expect(clickInboxLink()).toBe(true);
     expect(screen.queryByText("Leave without saving?")).toBeNull();
@@ -212,7 +209,7 @@ describe("HyperlabExperimentDetail leave guard", () => {
     renderExperiment();
     fireEvent.click(await screen.findByRole("tab", { name: "Audience and traffic" }));
 
-    await user.type(await findField("hyperlab-experiment-name"), " v2");
+    await user.type(await findField("Name"), " v2");
 
     expect(clickInboxLink()).toBe(false);
     expect(await screen.findByText("Leave without saving?")).toBeInTheDocument();
@@ -232,7 +229,7 @@ describe("HyperlabAudienceDetail leave guard", () => {
 
   it("does not interrupt leaving while nothing is changed", async () => {
     renderAudience();
-    await findField("hyperlab-audience-name");
+    await findField("Name");
 
     expect(clickInboxLink()).toBe(true);
     expect(screen.queryByText("Leave without saving?")).toBeNull();
@@ -242,7 +239,7 @@ describe("HyperlabAudienceDetail leave guard", () => {
     const user = userEvent.setup();
     renderAudience();
 
-    await user.type(await findField("hyperlab-audience-name"), " v2");
+    await user.type(await findField("Name"), " v2");
 
     expect(clickInboxLink()).toBe(false);
     expect(await screen.findByText("Leave without saving?")).toBeInTheDocument();

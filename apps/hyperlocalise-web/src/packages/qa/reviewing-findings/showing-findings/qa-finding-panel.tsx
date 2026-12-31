@@ -12,7 +12,7 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
-import { useSyncExternalStore, type ReactNode } from "react";
+import type { ReactNode } from "react";
 import { CaretDownIcon, CaretUpIcon, XIcon } from "@phosphor-icons/react";
 import { useIntl } from "react-intl";
 
@@ -20,7 +20,7 @@ import { Button } from "@/components/ui/button";
 import { Box } from "@/components/ui/layout/box";
 import { Row } from "@/components/ui/layout/row";
 import { Rows } from "@/components/ui/layout/rows";
-import { Sheet, SheetContent, SheetTitle } from "@/components/ui/sheet";
+import { SidePanel } from "@/components/ui/side-panel";
 import { Shortcut } from "@/components/ui/shortcuts/shortcut";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { Text } from "@/components/ui/typography";
@@ -29,23 +29,6 @@ import { qaFindingsTableMessages as messages } from "../qa-findings-table.messag
 
 export const QA_NEXT_KEY = "j";
 export const QA_PREVIOUS_KEY = "k";
-
-const PANEL_QUERY = "(min-width: 64rem)";
-
-function subscribeToPanelQuery(onChange: () => void) {
-  const query = window.matchMedia(PANEL_QUERY);
-  query.addEventListener("change", onChange);
-  return () => query.removeEventListener("change", onChange);
-}
-
-/** Whether the details fit beside the list. */
-export function useHasRoomForPanel() {
-  return useSyncExternalStore(
-    subscribeToPanelQuery,
-    () => window.matchMedia(PANEL_QUERY).matches,
-    () => true,
-  );
-}
 
 type QaFindingPanelProps = {
   /** Each finding starts at the top of the panel. */
@@ -73,33 +56,17 @@ type QaFindingPanelProps = {
  */
 export function QaFindingPanel(props: QaFindingPanelProps) {
   const intl = useIntl();
-  const { beside, onClose, title } = props;
-  if (!beside) {
-    return (
-      <Sheet open side="bottom" onOpenChange={(open) => (open ? undefined : onClose())}>
-        <SheetContent showCloseButton={false}>
-          <SheetTitle visuallyHidden>{title}</SheetTitle>
-          <PanelContent {...props} />
-        </SheetContent>
-      </Sheet>
-    );
-  }
   return (
-    <Box
-      tagName="aside"
-      aria-label={intl.formatMessage(messages.detailsLabel)}
-      position="sticky"
-      entrance={props.glides ? "slide" : undefined}
-      display="flex"
-      flexDirection="column"
-      minWidth="0"
-      overflow="hidden"
-      borderRadius="panel"
-      border="standard"
-      background="surface"
+    <SidePanel
+      label={props.beside ? intl.formatMessage(messages.detailsLabel) : props.title}
+      open
+      onClose={props.onClose}
+      ownHeader
+      layout="card"
+      glides={props.glides}
     >
       <PanelContent {...props} />
-    </Box>
+    </SidePanel>
   );
 }
 

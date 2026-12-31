@@ -1,10 +1,11 @@
 // Command file-translation-finish-lambda finishes a file translation job once all its chunks have
-// settled, one SQS message per job. It does what the web app's file translation workflow did after
+// settled. While the job still translates, a message makes it save the strings finished so far to
+// the project, so people can start to review them. At the end it does what the web app's file translation workflow did after
 // its chunk pipeline returned: it saves every locale's finished strings to the project, its memory
 // and Reports, writes each locale's file from the source file and stores it, records the locale
-// outcomes, queues a follow-up job for the locales that failed, and completes (and bills) or fails
-// the job. The translate Lambda that settles a job's last chunk sends the message; the sweeper
-// sends it again for a run still finishing later. Finishing twice changes nothing.
+// outcomes, and completes (and bills) or fails the job. The translate Lambda that settles a job's
+// last chunk sends the last message; the sweeper sends it again for a run still finishing later.
+// Finishing twice changes nothing.
 package main
 
 import (
@@ -19,11 +20,8 @@ import (
 	"github.com/aws/aws-lambda-go/lambda"
 	"github.com/aws/aws-sdk-go-v2/config"
 	awssecretsmanager "github.com/aws/aws-sdk-go-v2/service/secretsmanager"
-	"github.com/aws/aws-sdk-go-v2/service/sqs"
-	"github.com/google/uuid"
 	"github.com/hyperlocalise/hyperlocalise/internal/autumn"
 	"github.com/hyperlocalise/hyperlocalise/internal/filetranslation/joblifecycle"
-	"github.com/hyperlocalise/hyperlocalise/internal/filetranslation/pipeline"
 	"github.com/hyperlocalise/hyperlocalise/internal/objectstore"
 	"github.com/hyperlocalise/hyperlocalise/internal/objectstore/s3compat"
 	"github.com/hyperlocalise/hyperlocalise/internal/objectstore/vercelblob"
@@ -94,29 +92,15 @@ func main() {
 		lambdalog.Fatal("configure_billing", err)
 	}
 
-	prepareQueueURL := strings.TrimSpace(os.Getenv("FILE_TRANSLATION_PREPARE_QUEUE_URL"))
-	if prepareQueueURL == "" {
-		lambdalog.FatalEnv("FILE_TRANSLATION_PREPARE_QUEUE_URL")
-	}
-	sqsClient := sqs.NewFromConfig(awsConfig)
-
 	lifecycle := &joblifecycle.Store{Pool: pool, Autumn: autumnClient, Logger: logger}
-	if queueURL := strings.TrimSpace(os.Getenv(activityLogQueueURLEnv)); queueURL != "" {
-		lifecycle.Activity = &sqsActivityPublisher{client: sqsClient, queueURL: queueURL, now: time.Now, newID: uuid.NewString}
-	} else {
-		logger.Warn("activity_log_publisher_disabled", "reason", "missing_queue_url", "environment_variable", activityLogQueueURLEnv)
-	}
-
 	handler := &finishHandler{
 		logger:      logger,
 		store:       &postgresStore{pool: pool, lockPool: lockPool},
 		results:     &postgresResults{pool: pool},
 		files:       &storedFiles{service: &storedfile.Service{DB: pool, Objects: objects}},
 		jobs:        lifecycleJobs{Store: lifecycle},
-		prepare:     &pipeline.SQSQueue{Client: sqsClient, QueueURL: prepareQueueURL},
 		maxReceives: intFromEnv("FILE_TRANSLATION_FINISH_MAX_RECEIVES", defaultMaxReceives),
 		now:         time.Now,
-		newRunID:    newPipelineRunID(uuid.NewString),
 	}
 	lambda.Start(handler.Handle)
 }

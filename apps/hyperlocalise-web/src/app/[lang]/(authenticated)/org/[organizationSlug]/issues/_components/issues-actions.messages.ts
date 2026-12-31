@@ -16,8 +16,8 @@ import { defineMessages } from "react-intl";
 
 export const issuesActionsMessages = defineMessages({
   issue: {
-    defaultMessage: "Issue",
-    id: "QKWLDi+L9H",
+    defaultMessage: "Query",
+    id: "wLosNeTgpS",
     description: "Button to open the create issue dialog on the workspace issues page",
   },
 });

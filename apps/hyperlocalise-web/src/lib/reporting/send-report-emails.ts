@@ -13,7 +13,7 @@
 import { render } from "@react-email/render";
 import { Resend } from "resend";
 
-import { brandLogomarkDarkModePngSrc } from "@/lib/brand/brand-assets";
+import { EMAIL_IMAGES_PATH } from "@/lib/brand/brand-assets";
 import { reportEmailQuery } from "@/components/reports/report-email-query";
 import {
   isReportEmailReport,
@@ -37,6 +37,7 @@ import {
   reportEmailContent,
   reportEmailFilters,
 } from "@/lib/reporting/report-email-content";
+import { reportWeekStart } from "@/lib/user-preferences/user-preferences";
 
 const logger = createLogger("report-emails");
 
@@ -77,7 +78,13 @@ async function buildEmail(
   const body = {
     organizationId: due.organizationId,
     userId: due.userId,
-    query: reportEmailQuery(due.organizationSlug, report, state, today),
+    query: reportEmailQuery(
+      due.organizationSlug,
+      report,
+      state,
+      today,
+      reportWeekStart(due.weekStart ?? "auto"),
+    ),
   };
   const answer = await reports.internal(report, body, { signal });
   const file = await reports.internalCsv(report, body, { signal });
@@ -97,8 +104,7 @@ async function buildEmail(
     attached,
     reportUrl,
     settingsUrl: `${reportUrl}#${REPORT_EMAILS_HASH}`,
-    // Not the SVG: Gmail and Outlook do not show one.
-    brandLogoUrl: `${appOrigin()}${brandLogomarkDarkModePngSrc}`,
+    imagesUrl: `${appOrigin()}${EMAIL_IMAGES_PATH}`,
   };
   return {
     subject: reportEmailSubject(props),

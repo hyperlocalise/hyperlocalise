@@ -23,8 +23,8 @@ export const srxEditorMessages = defineMessages({
   },
   cascadeHint: {
     defaultMessage:
-      "When enabled, rules are evaluated top to bottom and later rules can override earlier ones.",
-    id: "bWKdTq2/9D",
+      "When turned on, rules are evaluated top to bottom and later rules can override earlier ones.",
+    id: "4qrodu+u4O",
     description: "Help text for SRX cascade",
   },
   languageRulesHeading: {

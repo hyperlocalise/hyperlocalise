@@ -12,7 +12,6 @@
  */
 import type { Meta, StoryObj } from "@storybook/nextjs-vite";
 import { useState } from "react";
-import { PlugIcon } from "@phosphor-icons/react";
 import { expect, fn, waitFor, within } from "storybook/test";
 
 import { Button } from "@/components/ui/button";
@@ -23,6 +22,7 @@ import {
   glossariesFixture,
   glossaryLinksFixture,
 } from "./glossaries.fixture";
+import { expectToLoadInPlace, LoadsInPlace } from "@/lib/primitives/loads-in-place/loads-in-place";
 import { GlossariesPageView } from "./glossaries-page-view";
 
 const nativeGlossaries = glossariesFixture.filter((glossary) => glossary.source === "native");
@@ -46,11 +46,9 @@ const meta = {
     externalQuery: { isLoading: false, isError: false, isSuccess: true, error: null },
     allowCreateGlossaries: true,
     hasConnectedProvider: true,
-    connectedProviderKinds: ["phrase", "crowdin"],
     useLiveProviderGlossaries: false,
     useLiveCrowdinGlossaries: false,
     isProviderProjectChosen: false,
-    renderProviderIcon: () => <PlugIcon className="size-4 text-muted-foreground" />,
     searchQuery: "",
     onSearchQueryChange: fn(),
     hasActiveFilters: false,
@@ -135,7 +133,6 @@ export const LiveProviderGlossary: Story = {
       </Button>
     ),
     useLiveCrowdinGlossaries: true,
-    connectedProviderKinds: ["crowdin"],
   },
   play: async ({ canvas }) => {
     await expect(canvas.getByText("Live Crowdin Glossary")).toBeInTheDocument();
@@ -164,9 +161,8 @@ export const Loading: Story = {
   },
   play: async ({ canvas }) => {
     await expect(canvas.getByRole("table", { name: "Glossaries" })).toBeInTheDocument();
-    await expect(canvas.getByText("Hyperlocalise")).toBeInTheDocument();
-    await expect(canvas.getByText("Phrase")).toBeInTheDocument();
-    await expect(canvas.getByText("Crowdin")).toBeInTheDocument();
+    // One list from the start, as it is once it has loaded.
+    await expect(canvas.getAllByRole("table")).toHaveLength(1);
   },
 };
 
@@ -189,6 +185,7 @@ export const Empty: Story = {
   },
 };
 
+/** Without a connected TMS the page doesn't speak of one. Integrations is where to connect it. */
 export const NoProviderConnected: Story = {
   args: {
     nativeGlossaries: [],
@@ -199,16 +196,10 @@ export const NoProviderConnected: Story = {
     externalQuery: { isLoading: false, isError: false, isSuccess: true, error: null },
     allowCreateGlossaries: false,
     hasConnectedProvider: false,
-    connectedProviderKinds: [],
   },
   play: async ({ canvas }) => {
-    await expect(await canvas.findByText("Hyperlocalise")).toBeInTheDocument();
-    await expect(await canvas.findByText("TMS")).toBeInTheDocument();
-    await expect(await canvas.findByText("No Hyperlocalise glossaries")).toBeInTheDocument();
-    await expect(await canvas.findByText("Connect a TMS provider")).toBeInTheDocument();
-    await expect(
-      (await canvas.findAllByRole("link", { name: "Connect a provider" })).length,
-    ).toBeGreaterThan(0);
+    await expect(await canvas.findByText("No glossaries yet")).toBeInTheDocument();
+    await expect(canvas.queryByText(/TMS|provider/)).not.toBeInTheDocument();
   },
 };
 
@@ -222,7 +213,6 @@ export const CanCreateWithoutProvider: Story = {
     externalQuery: { isLoading: false, isError: false, isSuccess: true, error: null },
     allowCreateGlossaries: true,
     hasConnectedProvider: false,
-    connectedProviderKinds: [],
   },
   play: async ({ canvas }) => {
     await expect(
@@ -230,10 +220,7 @@ export const CanCreateWithoutProvider: Story = {
         name: "Keep your brand terms the same in every language",
       }),
     ).toBeInTheDocument();
-    await expect(await canvas.findByRole("link", { name: "Connect a provider" })).toHaveAttribute(
-      "href",
-      "/org/acme/integrations",
-    );
+    await expect(canvas.queryByText(/TMS|provider/)).not.toBeInTheDocument();
   },
 };
 
@@ -242,6 +229,9 @@ export const ReadOnly: Story = {
     allowCreateGlossaries: false,
   },
   play: async ({ canvas }) => {
+    // One list for everyone, with glossaries of a TMS among the others.
+    await expect(canvas.getAllByRole("table")).toHaveLength(1);
+    await expect(canvas.getByText("Phrase Term Base")).toBeInTheDocument();
     await expect(canvas.queryByRole("button", { name: "Create glossary" })).not.toBeInTheDocument();
   },
 };
@@ -279,12 +269,14 @@ export const CreateDialogOpen: Story = {
     ).toBeInTheDocument();
 
     // No project is written in German, so both go.
-    await userEvent.click(dialog.getByRole("button", { name: /^Source locale:/ }));
-    await userEvent.type(await body.findByPlaceholderText("Search locales"), "de-DE{Enter}");
+    await userEvent.click(dialog.getByRole("button", { name: /^Source language:/ }));
+    await userEvent.type(await body.findByPlaceholderText("Search languages"), "de-DE{Enter}");
     await userEvent.click(
       await dialog.findByRole("button", { name: "Projects: Assign to projects" }),
     );
-    await expect(await body.findByText("No projects use this source locale.")).toBeInTheDocument();
+    await expect(
+      await body.findByText("No projects use this source language."),
+    ).toBeInTheDocument();
     await userEvent.keyboard("{Escape}");
 
     await userEvent.type(name, "Product terms{Enter}");
@@ -351,12 +343,11 @@ export const LiveAllProjects: Story = {
     externalQuery: { isLoading: false, isError: false, isSuccess: true, error: null },
     useLiveProviderGlossaries: false,
     useLiveCrowdinGlossaries: true,
-    connectedProviderKinds: ["crowdin"],
     allowCreateGlossaries: false,
   },
   play: async ({ canvas }) => {
-    await expect(canvas.getByText("Hyperlocalise")).toBeInTheDocument();
-    await expect(canvas.getByText("Crowdin")).toBeInTheDocument();
+    await expect(canvas.getByText("No glossaries yet")).toBeInTheDocument();
+    await expect(canvas.getAllByRole("table")).toHaveLength(1);
   },
 };
 
@@ -372,11 +363,7 @@ export const NoSearchMatches: Story = {
     searchQuery: "missing glossary",
   },
   play: async ({ canvas }) => {
-    await expect(
-      canvas.getByText((content) =>
-        content.includes("No glossaries match your search and filters."),
-      ),
-    ).toBeInTheDocument();
+    await expect(canvas.getByText("No glossaries match “missing glossary”")).toBeInTheDocument();
   },
 };
 
@@ -406,8 +393,23 @@ export const LoadMore: Story = {
   play: async ({ canvas, args, userEvent }) => {
     // The TMS rows wait: Workspace glossaries that have not loaded could come before them.
     await expect(canvas.queryByText("Phrase Term Base")).not.toBeInTheDocument();
-    await userEvent.click(canvas.getByRole("button", { name: "Load more" }));
+    await userEvent.click(canvas.getByRole("button", { name: /^Show( \d+)? more$/ }));
     await expect(args.onNativeLoadMore).toHaveBeenCalledTimes(1);
     await expect(args.onExternalLoadMore).not.toHaveBeenCalled();
+  },
+};
+
+/** What shows while the page loads stays where it is once the data is there. */
+export const LoadsWithoutJumps: Story = {
+  render: (args) => (
+    <LoadsInPlace>
+      {(isLoading) => <GlossariesPageView {...args} {...(isLoading ? Loading.args : null)} />}
+    </LoadsInPlace>
+  ),
+  play: async ({ canvasElement }) => {
+    await expectToLoadInPlace(canvasElement, {
+      selectors: ["h1", "[data-slot=view-toolbar]", "thead", "tbody tr:nth-child(2)"],
+      loadedText: "Phrase",
+    });
   },
 };

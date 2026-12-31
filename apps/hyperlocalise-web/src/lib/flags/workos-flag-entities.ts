@@ -20,6 +20,7 @@ export const WORKSPACE_AUTOMATION_WORKFLOW_FLAG = "automation_workflow";
 export const WORKSPACE_VISUAL_WORKFLOWS_FLAG = WORKSPACE_AUTOMATION_WORKFLOW_FLAG;
 /** Autumn boolean feature id for Queries / issue sheet surfaces. */
 export const WORKSPACE_QUERIES_BOARD_FLAG = "queries-board";
+export const WORKSPACE_EXTERNAL_TMS_FLAG = "workspace-external-tms";
 export const WORKSPACE_GLOSSARY_SEARCH_FLAG = "workspace-glossary-search";
 /**
  * Image and video inputs on the visual workflow Decide node. They go to Gemini Decision 1, so the
@@ -42,6 +43,11 @@ export const WORKSPACE_TRANSLATE_VISUAL_CONTEXT_FLAG = "workspace-translate-visu
  */
 export const WORKSPACE_FILE_TRANSLATION_PIPELINE_FLAG = "workspace-file-translation-pipeline";
 /**
+ * New billing: the billing service charges the workspace's AI usage instead of Autumn directly.
+ * go-svc reads the same flag. See `docs/contributing/usage-metering.mdx`.
+ */
+export const WORKSPACE_USAGE_BILLING_FLAG = "workspace-usage-billing";
+/**
  * QA scans run their rule checks in the qa-validate Lambda instead of a sandbox with a released
  * `hl`. Off until both find the same on real projects (HL-2065).
  */
@@ -56,6 +62,11 @@ export const WORKSPACE_HARMONIA_READS_FLAG = "workspace-harmonia-reads";
  * the first runs with real models look right.
  */
 export const WORKSPACE_EVALS_FLAG = "workspace-evals";
+/**
+ * UX audits: a website checked as visitors from several markets. go-svc checks the same flag. Off
+ * until audits of real sites look right.
+ */
+export const WORKSPACE_UX_AUDIT_FLAG = "workspace-ux-audit";
 /**
  * People can mention the Hyperlocalise agent in a query, and it replies with the string's context
  * from the project's repositories. go-svc checks it too (`issue-comment-agent-reply.go`).
@@ -93,6 +104,8 @@ export type WorkspaceFeatureFlagState = {
   visualWorkflows: boolean;
   queriesBoard: boolean;
   glossarySearch: boolean;
+  uxAudit: boolean;
+  externalTms: boolean;
 };
 
 export const DISABLED_WORKSPACE_FEATURE_FLAGS: WorkspaceFeatureFlagState = {
@@ -105,4 +118,6 @@ export const DISABLED_WORKSPACE_FEATURE_FLAGS: WorkspaceFeatureFlagState = {
   visualWorkflows: false,
   queriesBoard: false,
   glossarySearch: false,
+  uxAudit: false,
+  externalTms: false,
 };

@@ -26,6 +26,8 @@ import { contentEditorFormatChecksMessages } from "../../packages/content-editor
 import { qaCleanScanMessages } from "@/packages/qa/reviewing-findings/qa-clean-scan.messages";
 import { qaCheckMessages } from "@/packages/qa/setting-checks/qa-check-label.messages";
 import { db, schema } from "@/lib/database/client";
+import { uneditedMatchMessage } from "@/lib/qa/unedited-match";
+import { memoryMatchScore } from "@/lib/reporting/memory-match-index";
 import type {
   TranslationQaCheckType,
   TranslationQaSeverity,
@@ -53,6 +55,13 @@ import {
   filterFindings,
   runScan,
 } from "../helpers/qa-findings-fixture";
+import { attachGlossary } from "../helpers/glossary-access-fixture";
+import {
+  attachMemory,
+  seedGlossary,
+  seedMemory,
+  seedMemoryEntries,
+} from "../helpers/library-fixture";
 import { uiText } from "../helpers/ui-text";
 
 const UI_TIMEOUT_MS = 30_000;
@@ -360,6 +369,176 @@ describe("QA checks", () => {
     TEST_TIMEOUT_MS,
   );
 
+  // Not in a scan: the pinned release is older than this check.
+  // @journey qa.check.tag-space
+  it(
+    "find a missing and an extra space beside a tag, and accept French punctuation",
+    async () => {
+      const problem = (difference: string): ExpectedCheck => ({
+        checkType: "tag_spaces",
+        severity: "warning",
+        message: `The spaces around tags differ from the source: ${difference}.`,
+      });
+      const missing = "Open <b>Settings</b> now";
+      const extra = "Read the <b>guide</b> first";
+      const french = "Save <b>now</b>!";
+      const { page, project, file } = await provisionProject([
+        { key: "missing", sourceText: missing, text: "Ouvrez<b>Paramètres</b> maintenant" },
+        { key: "extra", sourceText: extra, text: "Lisez d’abord le <b> guide</b>" },
+        { key: "french", sourceText: french, text: "Enregistrez <b>maintenant</b>\u00a0!" },
+      ]);
+
+      await openContentEditor(page, project, file.sourcePath);
+      await openQaPanel(page);
+      // A row shows a tag as a chip, so its text has only the words.
+      await expectEditorProblem(page, "Settings", problem("missing space before <b>"));
+      await expectEditorProblem(page, "guide", problem("extra space after <b>"));
+      await expectEditorProblem(page, "Save", null);
+
+      await changeQaSettings(page, project, "tabChecks", async (dialog) => {
+        await chooseQaLevel(
+          qaLevelField(dialog, uiText(qaCheckMessages.tag_spaces)),
+          qaSettingsDialogMessages.levelOff,
+        );
+      });
+      await openContentEditor(page, project, file.sourcePath);
+      await openQaPanel(page);
+      await expectEditorProblem(page, "Settings", null);
+    },
+    TEST_TIMEOUT_MS,
+  );
+
+  // Not in a scan: the pinned release is older than this check.
+  // @journey qa.check.stray
+  it(
+    "find what an AI model left in a translation, and accept a glossary term in another script",
+    async () => {
+      const stray = (message: string): ExpectedCheck => ({
+        checkType: "stray_text",
+        severity: "warning",
+        message,
+      });
+      const { page, project, file } = await provisionProject([
+        { key: "script", sourceText: "Open the shop", text: "Ouvrir la boutique 商店" },
+        {
+          key: "notes",
+          sourceText: "There is no text in the source.",
+          text: "La source ne contient rien : no source text.",
+        },
+        { key: "symbols", sourceText: "Confirm the order", text: "Confirmer la commande】" },
+        { key: "term", sourceText: "Follow us on WeChat", text: "Suivez-nous sur 微信" },
+        { key: "fine", sourceText: "Pay now", text: "Payer maintenant" },
+      ]);
+      const glossary = await seedGlossary(project.organizationId, {
+        concepts: { WeChat: { "en-US": "WeChat", "fr-FR": "微信" } },
+      });
+      await attachGlossary(project, glossary.id);
+      // A French dictionary has none of the stray words either, and this test is not about it.
+      await changeQaSettings(page, project, "tabChecks", async (dialog) => {
+        await chooseQaLevel(
+          qaLevelField(dialog, uiText(qaCheckMessages.spelling)),
+          qaSettingsDialogMessages.levelOff,
+        );
+      });
+
+      await openContentEditor(page, project, file.sourcePath);
+      await openQaPanel(page);
+      await expectEditorProblem(
+        page,
+        "Open the shop",
+        stray("Target has Han characters, which neither the target language nor the source uses."),
+      );
+      await expectEditorProblem(
+        page,
+        "There is no text",
+        stray("Target has an AI model's notes or marks in it."),
+      );
+      await expectEditorProblem(
+        page,
+        "Confirm the order",
+        stray(
+          "Target has stray symbols: broken characters, repeated symbols or brackets out of place.",
+        ),
+      );
+      await expectEditorProblem(page, "Follow us", null);
+      await expectEditorProblem(page, "Pay now", null);
+
+      await changeQaSettings(page, project, "tabChecks", async (dialog) => {
+        await chooseQaLevel(
+          qaLevelField(dialog, uiText(qaCheckMessages.stray_text)),
+          qaSettingsDialogMessages.levelOff,
+        );
+      });
+      await openContentEditor(page, project, file.sourcePath);
+      await openQaPanel(page);
+      await expectEditorProblem(page, "Open the shop", null);
+    },
+    TEST_TIMEOUT_MS,
+  );
+
+  // Not in a scan: the pinned release is older than the checks of game text.
+  // @journey files.format.games
+  it(
+    "find the plural forms that a translation of Unity or Unreal text leaves out",
+    async () => {
+      const POLISH = "pl-PL";
+      const status = "needs_review" as const;
+      const unity = "{0:plural:{} gem|{} gems} in your bag";
+      const unreal = "{Count} {Count}|plural(one=arrow,other=arrows)";
+      const { page, project, file } = await provisionProject(
+        [
+          { key: "unity.wrong", sourceText: `First bag: ${unity}` },
+          { key: "unity.correct", sourceText: `Second bag: ${unity}` },
+          { key: "unreal.wrong", sourceText: `First quiver: ${unreal}` },
+          { key: "unreal.correct", sourceText: `Second quiver: ${unreal}` },
+        ],
+        [POLISH],
+      );
+      await seedTranslations(project, POLISH, {
+        "unity.wrong": {
+          text: "Pierwsza torba: {0:plural:{} klejnot|{} klejnoty} w torbie",
+          status,
+        },
+        "unity.correct": {
+          text: "Druga torba: {0:plural:{} klejnot|{} klejnoty|{} klejnotów} w torbie",
+          status,
+        },
+        "unreal.wrong": {
+          text: "Pierwszy kołczan: {Count} {Count}|plural(one=strzała,other=strzały)",
+          status,
+        },
+        // Spell check must not read the names of the forms: "few" and "many" are not in the source.
+        "unreal.correct": {
+          text: "Drugi kołczan: {Count} {Count}|plural(one=strzała,few=strzały,many=strzał,other=strzały)",
+          status,
+        },
+      });
+      const missingForms = (message: string): ExpectedCheck => ({
+        checkType: "format",
+        severity: "error",
+        message,
+      });
+
+      await openContentEditor(page, project, file.sourcePath, undefined, POLISH);
+      await openQaPanel(page);
+      await expectEditorProblem(
+        page,
+        "First bag",
+        missingForms(
+          `Unity needs 3 plural forms for {0} in locale ${POLISH}, separated by |. The translation has 2.`,
+        ),
+      );
+      await expectEditorProblem(page, "Second bag", null);
+      await expectEditorProblem(
+        page,
+        "First quiver",
+        missingForms(`Locale ${POLISH} needs plural cases "few", "many".`),
+      );
+      await expectEditorProblem(page, "Second quiver", null);
+    },
+    TEST_TIMEOUT_MS,
+  );
+
   // @journey qa.check.same
   it(
     "warn about a brand name and a placeholder that equal their source",
@@ -425,6 +604,58 @@ describe("QA checks", () => {
       expect(await readFindings(run.id)).toEqual([findingLine("compare", custom)]);
 
       await changeTranslation(file.keyIds.compare!, "Comparez notre cloud avec les autres");
+      const last = await runScan(page, project);
+      expect(await readFindings(last.id)).toEqual([]);
+    },
+    TEST_TIMEOUT_MS,
+  );
+
+  // @journey qa.check.unedited
+  it(
+    "warn about a close memory match that nobody edited, once an admin turns the check on",
+    async () => {
+      const close = "Your invoice is ready to download";
+      const translated = "Votre facture est prête à être téléchargée";
+      const copied = "Your invoices are ready to download";
+      const known = "The invoice is ready to download";
+      const { page, project, file } = await provisionProject([
+        { key: "invoices", sourceText: copied, text: translated },
+        // The other memory entry says that this one is right.
+        { key: "known", sourceText: known, text: translated },
+      ]);
+      const memory = await seedMemory(project.organizationId);
+      await seedMemoryEntries(memory.id, { [close]: translated, [known]: translated });
+      await attachMemory(project, memory.id);
+      const unedited: ExpectedCheck = {
+        checkType: "unedited_match",
+        severity: "warning",
+        message: uneditedMatchMessage({
+          sourceText: close,
+          matchPercent: memoryMatchScore(copied, close),
+        }),
+      };
+
+      // Off by default.
+      const first = await runScan(page, project);
+      expect(await readFindings(first.id)).toEqual([]);
+
+      await changeQaSettings(page, project, "tabChecks", async (dialog) => {
+        await chooseQaLevel(
+          qaLevelField(dialog, uiText(qaCheckMessages.unedited_match)),
+          qaSettingsDialogMessages.levelWarning,
+        );
+      });
+      await openContentEditor(page, project, file.sourcePath);
+      await openQaPanel(page);
+      await expectEditorProblem(page, copied, unedited);
+      await expectEditorProblem(page, known, null);
+      const second = await runScan(page, project);
+      expect(await readFindings(second.id)).toEqual([findingLine("invoices", unedited)]);
+
+      await changeTranslation(
+        file.keyIds.invoices!,
+        "Vos factures sont prêtes à être téléchargées",
+      );
       const last = await runScan(page, project);
       expect(await readFindings(last.id)).toEqual([]);
     },

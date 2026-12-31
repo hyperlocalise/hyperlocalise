@@ -23,6 +23,7 @@ const savedSettings = {
   suggestionMinScore: 75,
   draftPenalty: 5,
   autoAddFromProjects: true,
+  provenanceVisibility: "workspace",
   localeFallbacks: [
     { locales: ["fr-CA"], fallbackLocale: "fr-FR", enabled: true },
     { locales: ["de-AT", "de-CH"], fallbackLocale: "de-DE", enabled: true },
@@ -66,8 +67,7 @@ type Story = StoryObj<typeof meta>;
 
 export const Default: Story = {
   play: async ({ canvas }) => {
-    await expect(await canvas.findByLabelText("Minimum match to suggest")).toHaveValue(75);
-    await expect(canvas.getByRole("button", { name: "Save settings" })).toBeDisabled();
+    await expect(await canvas.findByLabelText("Minimum match to suggest")).toHaveValue("75");
   },
 };
 
@@ -77,24 +77,21 @@ export const DraftsNeverSuggested: Story = {
     await userEvent.clear(penalty);
     await userEvent.type(penalty, "30");
     await expect(canvas.getByText(/Drafts score 70% at most/)).toBeVisible();
-    await userEvent.click(canvas.getByRole("button", { name: "Save settings" }));
-    await waitFor(() =>
-      expect(canvas.getByRole("button", { name: /Save settings|Saved/ })).toBeDisabled(),
-    );
+    await userEvent.click(canvas.getByRole("button", { name: "Save Penalty for drafts" }));
+    await waitFor(() => expect(canvas.getByText("Saved")).toBeVisible());
   },
 };
 
 export const UnfinishedRule: Story = {
   play: async ({ canvas }) => {
     await userEvent.click(await canvas.findByRole("button", { name: "Add fallback rule" }));
-    await userEvent.click(canvas.getByRole("button", { name: "Save settings" }));
-    await expect(await canvas.findByText(/Choose at least one locale/)).toBeVisible();
+    await expect(await canvas.findByText(/Choose at least one language/)).toBeVisible();
   },
 };
 
 export const ReadOnly: Story = {
   parameters: { msw: { handlers: [memoryHandler(false), ...settingsHandlers] } },
   play: async ({ canvas }) => {
-    await expect(await canvas.findByText("You can't change this memory's settings")).toBeVisible();
+    await expect(await canvas.findByText("You can't change this TM's settings")).toBeVisible();
   },
 };

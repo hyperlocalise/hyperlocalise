@@ -44,11 +44,14 @@ import {
   normalizeContentEditorLayout,
   openContentEditorLayoutView,
   placeContentEditorLayoutViewBeside,
+  readContentEditorLayoutSideSizes,
+  resizeContentEditorLayoutSide,
   selectVisibleLayoutViews,
   toggleContentEditorLayoutCenterMaximized,
   type ContentEditorLayoutCollapsedSidebars,
   type ContentEditorLayoutFamily,
   type ContentEditorLayoutModel,
+  type ContentEditorLayoutSideSizes,
   type ContentEditorLayoutTabset,
 } from "./layout-model";
 import {
@@ -98,6 +101,19 @@ export function isContentEditorLayoutChangeBlockedByLock(reason: string) {
 
 /** An entry on the undo stack; toasts undo their own change only, by id. */
 type UndoEntry = { id: number; model: ContentEditorLayoutModel };
+
+type LayoutReading = {
+  view: ContentEditorViewId;
+  before: ContentEditorLayoutSideSizes;
+  /** The size it was given. Another one means that someone changed it. */
+  side: string;
+};
+
+function endLayoutReading(model: ContentEditorLayoutModel, reading: LayoutReading) {
+  return readContentEditorLayoutSideSizes(model, reading.view)?.side === reading.side
+    ? resizeContentEditorLayoutSide(model, reading.view, reading.before)
+    : model;
+}
 
 export type ContentEditorLayoutLastChange = {
   id: number;
@@ -225,6 +241,12 @@ export class ContentEditorLayoutStore {
   unavailableViews: ReadonlySet<ContentEditorViewId> = new Set();
   /** Starting layouts picked in this visit, by family; saved for later visits. */
   readonly pickedPresets = new Map<ContentEditorLayoutFamily, ContentEditorLayoutPresetId>();
+  /** The side area that is wider while someone reads a file in it. */
+  private reading: LayoutReading | null = null;
+  /** Someone changed the width while they were reading, so it is theirs from then on. */
+  private readingWidthIsOwn = false;
+  /** The centre is maximized for the wide view of a picture, not because someone asked for it. */
+  private isWideForPicture = false;
   private undoStack: UndoEntry[] = [];
   private nextUndoId = 1;
   private applyingUndo = false;
@@ -247,6 +269,9 @@ export class ContentEditorLayoutStore {
     makeAutoObservable<
       this,
       | "undoStack"
+      | "reading"
+      | "readingWidthIsOwn"
+      | "isWideForPicture"
       | "nextUndoId"
       | "applyingUndo"
       | "pendingOwn"
@@ -262,6 +287,9 @@ export class ContentEditorLayoutStore {
         unavailableViews: observableRef,
         lastChange: observableRef,
         undoStack: observableRef,
+        reading: observableRef,
+        readingWidthIsOwn: false,
+        isWideForPicture: false,
         nextUndoId: false,
         applyingUndo: false,
         pendingOwn: false,
@@ -458,9 +486,15 @@ export class ContentEditorLayoutStore {
     this.tuckUnavailableAreas();
   }
 
-  /** The layout as it is saved: without the areas tucked away for the open file. */
+  /** The layout as it is saved: without the areas tucked away, or widened, for the open file. */
   get savedModel() {
-    return this.model ? untuckContentEditorLayoutAreas(this.model) : null;
+    if (!this.model) return null;
+    const { maximizedTabsetId, ...untucked } = untuckContentEditorLayoutAreas(this.model);
+    const model = {
+      ...untucked,
+      ...(maximizedTabsetId && !this.isWideForPicture ? { maximizedTabsetId } : {}),
+    };
+    return this.reading ? endLayoutReading(model, this.reading) : model;
   }
 
   /** Tucking follows the open file, not someone's choice: it isn't saved to the account. */
@@ -638,6 +672,44 @@ export class ContentEditorLayoutStore {
     });
   }
 
+  /**
+   * Gives a side panel `width` pixels to read something in, until `endReading`. Someone who has set
+   * the width themselves since keeps it.
+   */
+  startReading(id: ContentEditorViewId, width: number) {
+    const base = this.baseModel;
+    const before = base && readContentEditorLayoutSideSizes(base, id);
+    if (!before || this.reading || this.readingWidthIsOwn || this.isInPopout(id)) {
+      return;
+    }
+    this.reading = { view: id, before, side: `${Math.round(width)}px` };
+    this.requestReadingChange((model) =>
+      resizeContentEditorLayoutSide(model, id, {
+        side: `${Math.round(width)}px`,
+        center: undefined,
+      }),
+    );
+  }
+
+  /** The side goes back to the width it had. */
+  endReading() {
+    const { reading, baseModel } = this;
+    if (!reading || !baseModel) {
+      return;
+    }
+    if (readContentEditorLayoutSideSizes(baseModel, reading.view)?.side !== reading.side) {
+      this.readingWidthIsOwn = true;
+    }
+    this.requestReadingChange((model) => endLayoutReading(model, reading));
+    this.reading = null;
+  }
+
+  private requestReadingChange(
+    change: (model: ContentEditorLayoutModel) => ContentEditorLayoutModel,
+  ) {
+    this.requestChange(change, null, { undoable: false, own: false });
+  }
+
   /** Replaces the layout with a starting layout. */
   applyPreset(preset: ContentEditorLayoutPresetId) {
     if (this.family) {
@@ -680,6 +752,21 @@ export class ContentEditorLayoutStore {
   /** Maximizes the centre over the other panels, or restores them. */
   toggleCenterMaximized() {
     this.requestChange(toggleContentEditorLayoutCenterMaximized, null, { undoable: false });
+  }
+
+  /** The wide view of a picture takes the place of the other panels for as long as it lasts. */
+  setWideForPicture(isWide: boolean) {
+    if (isWide === this.isWideForPicture) return;
+    const isMaximized = this.baseModel?.maximizedTabsetId !== undefined;
+    // Maximized by hand already: then it also stays so afterwards.
+    if (isWide && isMaximized) return;
+    this.isWideForPicture = isWide;
+    if (isWide !== isMaximized) {
+      this.requestChange(toggleContentEditorLayoutCenterMaximized, null, {
+        undoable: false,
+        own: false,
+      });
+    }
   }
 
   undo() {

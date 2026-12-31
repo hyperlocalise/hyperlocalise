@@ -58,17 +58,18 @@ describe("ContentEditorActivityLogButton", () => {
       />,
     );
 
-    await user.click(screen.getByRole("button", { name: "Show file activity" }));
+    await user.click(screen.getByRole("button", { name: "Show file history" }));
 
-    expect(await screen.findByRole("heading", { name: "Activity" })).toBeInTheDocument();
-    expect(screen.getByText(/approved a string/)).toBeInTheDocument();
+    expect(await screen.findByRole("heading", { name: "History" })).toBeInTheDocument();
+    expect(screen.getByText(/approved the translation/)).toBeInTheDocument();
     expect(activityLogsMock).toHaveBeenCalledWith(
       "acme",
       "project-1",
       {
         sourcePath: "locales/en.json",
         cursor: undefined,
-        limit: 50,
+        limit: 100,
+        include: "details",
       },
       { signal: expect.any(AbortSignal) },
     );

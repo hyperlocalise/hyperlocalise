@@ -1,6 +1,7 @@
 package main
 
 import (
+	"errors"
 	"strings"
 	"testing"
 
@@ -97,7 +98,7 @@ func TestConfigureValkeyDisabled(t *testing.T) {
 	t.Setenv("VALKEY_PORT", "")
 	t.Setenv("VALKEY_TLS", "")
 
-	client, err := configureValkey(t.Context())
+	client, err := configureValkey()
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -110,11 +111,25 @@ func TestConfigureValkeyInvalidURL(t *testing.T) {
 	t.Setenv("VALKEY_URL", "http://127.0.0.1:6379")
 	t.Setenv("VALKEY_ADDR", "")
 
-	_, err := configureValkey(t.Context())
+	_, err := configureValkey()
 	if err == nil {
 		t.Fatal("expected error")
 	}
 	if !strings.Contains(err.Error(), "parse URL") {
 		t.Fatalf("error = %v", err)
+	}
+}
+
+func TestConfigureValkeyStartsWithoutAServer(t *testing.T) {
+	t.Setenv("VALKEY_URL", "redis://127.0.0.1:1")
+	t.Setenv("VALKEY_ADDR", "")
+
+	client, err := configureValkey()
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer client.Close()
+	if err := client.Ping(t.Context()); !errors.Is(err, gosvcvalkey.ErrNotConnected) {
+		t.Fatalf("Ping error = %v", err)
 	}
 }

@@ -16,8 +16,8 @@ import { defineMessages } from "react-intl";
 
 export const issueDuplicateBannerMessages = defineMessages({
   title: {
-    defaultMessage: "This issue is a duplicate",
-    id: "AE4hE6vozP",
+    defaultMessage: "This query is a duplicate",
+    id: "cH51yHGbXi",
     description: "Title of the banner shown when an issue is marked as a duplicate",
   },
   description: {
@@ -26,8 +26,8 @@ export const issueDuplicateBannerMessages = defineMessages({
     description: "Description of the duplicate banner, {title} is the canonical issue's title",
   },
   viewCanonical: {
-    defaultMessage: "View original issue",
-    id: "C0LtvlP3Fa",
+    defaultMessage: "View original query",
+    id: "VlQ9C9P3JF",
     description: "Link to the canonical issue this one is a duplicate of",
   },
 });

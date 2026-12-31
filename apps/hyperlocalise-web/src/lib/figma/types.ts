@@ -120,6 +120,9 @@ export type FigmaLocalePageStatusName = FigmaJobStatusName | "missing" | "idle";
 export type FigmaLocalePageStatus = {
   pageId: string;
   status: FigmaLocalePageStatusName;
+  /** The page's visible strings, and how many have a translation. Only for translations. */
+  stringCount?: number;
+  translatedCount?: number;
 };
 
 export type FigmaLocaleStatus = {

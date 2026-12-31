@@ -13,7 +13,7 @@
 "use client";
 
 import { useMemo } from "react";
-import Link from "next/link";
+import { OrgNavLink } from "@/components/app-shell/org-nav-link";
 import { useIntl } from "react-intl";
 
 import { BrandLogomark } from "@/components/brand/brand-logomark";
@@ -53,6 +53,8 @@ import { WorkspaceIterableConnectionPanel } from "./workspace-iterable-connectio
 import { WorkspaceLoopsConnectionPanel } from "./workspace-loops-connection-panel";
 import { WorkspaceMailchimpConnectionPanel } from "./workspace-mailchimp-connection-panel";
 import { WorkspaceSlackIntegrationRow } from "./workspace-slack-integration-row";
+
+const ISSUE_TRACKER_SLUGS = [JIRA_PIPES_SLUG, LINEAR_PIPES_SLUG];
 
 type AgentIntegrationsSectionProps = {
   organizationSlug: string;
@@ -176,12 +178,22 @@ export function CollaborationIntegrationsSection({
   organizationSlug,
   userCanManage,
   userIsAdmin,
+  userCanSeeConnections,
   userCanConnectIssueTrackers,
-}: AgentIntegrationsSectionProps & { userIsAdmin: boolean; userCanConnectIssueTrackers: boolean }) {
+}: AgentIntegrationsSectionProps & {
+  userIsAdmin: boolean;
+  /** Without it, only the issue trackers people connect with their own account show. */
+  userCanSeeConnections: boolean;
+  userCanConnectIssueTrackers: boolean;
+}) {
   const comingSoonCollaborationAgents = useWorkspaceIntegrations(
     workspaceComingSoonCollaborationSlugs,
   );
+  const issueTrackerSlugs = userCanConnectIssueTrackers ? ISSUE_TRACKER_SLUGS : [];
 
+  if (!userCanSeeConnections) {
+    return <PipesIntegrationList organizationSlug={organizationSlug} slugs={issueTrackerSlugs} />;
+  }
   return (
     <>
       <WorkspaceSlackIntegrationRow
@@ -196,7 +208,7 @@ export function CollaborationIntegrationsSection({
         organizationSlug={organizationSlug}
         slugs={workspacePipesCollaborationSlugs}
         disabled={!userIsAdmin}
-        enabledSlugs={userCanConnectIssueTrackers ? [JIRA_PIPES_SLUG, LINEAR_PIPES_SLUG] : []}
+        enabledSlugs={issueTrackerSlugs}
       />
       {comingSoonCollaborationAgents.map((agent) => (
         <ComingSoonIntegrationRow key={agent.slug} integration={agent} />
@@ -235,11 +247,9 @@ export function GuidelineIntegrationsSection({
 export function CustomerEngagementIntegrationsSection({
   organizationSlug,
   userIsAdmin,
-  showPipes = false,
 }: {
   organizationSlug: string;
   userIsAdmin: boolean;
-  showPipes?: boolean;
 }) {
   const comingSoonCustomerEngagementAgents = useWorkspaceIntegrations(
     workspaceComingSoonCustomerEngagementSlugs,
@@ -247,52 +257,42 @@ export function CustomerEngagementIntegrationsSection({
 
   return (
     <>
-      {showPipes ? (
-        <>
-          <WorkspaceIntercomConnectionPanel
-            organizationSlug={organizationSlug}
-            disabled={!userIsAdmin}
-          />
-          <WorkspaceBrazeConnectionPanel
-            organizationSlug={organizationSlug}
-            disabled={!userIsAdmin}
-          />
-          <WorkspaceCustomerIoConnectionPanel
-            organizationSlug={organizationSlug}
-            disabled={!userIsAdmin}
-          />
-          <WorkspaceIterableConnectionPanel
-            organizationSlug={organizationSlug}
-            disabled={!userIsAdmin}
-          />
-          <WorkspaceLoopsConnectionPanel
-            organizationSlug={organizationSlug}
-            disabled={!userIsAdmin}
-          />
-          <WorkspaceHubspotConnectionPanel
-            organizationSlug={organizationSlug}
-            disabled={!userIsAdmin}
-          />
-          <WorkspaceMailchimpConnectionPanel
-            organizationSlug={organizationSlug}
-            disabled={!userIsAdmin}
-          />
-          <PipesIntegrationList
-            organizationSlug={organizationSlug}
-            slugs={workspacePipesCustomerEngagementSlugs.filter(
-              (slug) =>
-                slug !== "intercom" &&
-                slug !== "braze" &&
-                slug !== "customer-io" &&
-                slug !== "iterable" &&
-                slug !== "loops" &&
-                slug !== "hubspot" &&
-                slug !== "mailchimp",
-            )}
-            disabled={!userIsAdmin}
-          />
-        </>
-      ) : null}
+      <WorkspaceIntercomConnectionPanel
+        organizationSlug={organizationSlug}
+        disabled={!userIsAdmin}
+      />
+      <WorkspaceBrazeConnectionPanel organizationSlug={organizationSlug} disabled={!userIsAdmin} />
+      <WorkspaceCustomerIoConnectionPanel
+        organizationSlug={organizationSlug}
+        disabled={!userIsAdmin}
+      />
+      <WorkspaceIterableConnectionPanel
+        organizationSlug={organizationSlug}
+        disabled={!userIsAdmin}
+      />
+      <WorkspaceLoopsConnectionPanel organizationSlug={organizationSlug} disabled={!userIsAdmin} />
+      <WorkspaceHubspotConnectionPanel
+        organizationSlug={organizationSlug}
+        disabled={!userIsAdmin}
+      />
+      <WorkspaceMailchimpConnectionPanel
+        organizationSlug={organizationSlug}
+        disabled={!userIsAdmin}
+      />
+      <PipesIntegrationList
+        organizationSlug={organizationSlug}
+        slugs={workspacePipesCustomerEngagementSlugs.filter(
+          (slug) =>
+            slug !== "intercom" &&
+            slug !== "braze" &&
+            slug !== "customer-io" &&
+            slug !== "iterable" &&
+            slug !== "loops" &&
+            slug !== "hubspot" &&
+            slug !== "mailchimp",
+        )}
+        disabled={!userIsAdmin}
+      />
       {comingSoonCustomerEngagementAgents.map((agent) => (
         <ComingSoonIntegrationRow key={agent.slug} integration={agent} />
       ))}
@@ -317,7 +317,7 @@ export function ExperimentationIntegrationsSection({
         description={intl.formatMessage(integrationsPageContentMessages.hyperlabDetail)}
         icon={<BrandLogomark alt="" width={20} height={20} />}
         action="open"
-        openLink={<Link href={`/org/${organizationSlug}/hyperlab`} />}
+        openLink={<OrgNavLink href={`/org/${organizationSlug}/hyperlab`} />}
       />
       {comingSoonExperimentation.map((integration) => (
         <ComingSoonIntegrationRow key={integration.slug} integration={integration} />

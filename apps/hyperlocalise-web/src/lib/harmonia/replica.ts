@@ -10,7 +10,13 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
-import { create, type MessageInitShape } from "@bufbuild/protobuf";
+import {
+  create,
+  type DescField,
+  type DescMessage,
+  isMessage,
+  type MessageInitShape,
+} from "@bufbuild/protobuf";
 import { timestampFromMs } from "@bufbuild/protobuf/wkt";
 import {
   CommentSchema,
@@ -35,8 +41,13 @@ import {
   type SourceImportStatus,
   type Translation,
 } from "./gen/harmonia/v1/entities_pb";
-import { type Mutation, MutationSchema, type Rejected } from "./gen/harmonia/v1/mutation_pb";
-import { type Scope, ScopeKind } from "./gen/harmonia/v1/subscribe_pb";
+import {
+  type Mutation,
+  MutationSchema,
+  type Rejected,
+  RejectedSchema,
+} from "./gen/harmonia/v1/mutation_pb";
+import { type Scope, ScopeKind, ScopeSchema } from "./gen/harmonia/v1/subscribe_pb";
 import type { Delta } from "./gen/harmonia/v1/delta_pb";
 
 export type Owner = { userId: string; organizationId: string };
@@ -110,6 +121,11 @@ export type RejectedEdit = Pending & {
 export type Outcome = { version: bigint } | { rejection: Rejected };
 export type EditIntent = NonNullable<MessageInitShape<typeof MutationSchema>["intent"]>;
 export type Queue = {
+  /**
+   * Stays the same for as long as the queue is stored. Another one means that the browser cleared
+   * its storage. Missing in queues stored before this existed.
+   */
+  storedId?: string;
   clientId: string;
   counter: bigint;
   edits: Pending[];
@@ -131,14 +147,57 @@ export function emptyCache(cursor = ""): Cache {
   return { cursor, ...maps } as Cache;
 }
 
-/** Browsers hold rows under this key, so a file's must stay as it is. */
+/**
+ * Browsers hold rows under this key, so a file's must stay as it is. It leaves out whether a scope of
+ * queries is for recent ones only: a browser that has all of them can keep them.
+ */
 export function scopeKey(scope: Scope) {
-  const { organizationId, projectId, branch, fileId, locale, kind, userId } = scope;
+  const { organizationId, projectId, branch, fileId, locale, kind, userId, keyIds } = scope;
   const parts: (string | number)[] = [organizationId, projectId, branch, fileId, locale];
   // A scope queued with an edit before kinds existed has none.
   if (kind) parts.push(kind);
   if (userId) parts.push(userId);
+  if (keyIds?.length) parts.push(keyIds.join());
   return JSON.stringify(parts);
+}
+
+/** Whether a {@link scopeKey} is of a whole file in one language. Every other scope has more parts. */
+export function isWholeFileKey(key: string) {
+  const parts: unknown[] = JSON.parse(key);
+  return parts.length === 5 && parts[3] !== "";
+}
+
+/** The most strings that one scope can name. The server refuses more. */
+export const MAX_SCOPE_STRINGS = 500;
+
+/** The kinds that cover a part of a file, for files too large to follow whole. */
+const FILE_PART_KINDS: readonly ScopeKind[] = [ScopeKind.FILE_STRINGS, ScopeKind.FILE_ACTIVITY];
+
+/**
+ * What the edits of a scope are kept together by. An edit belongs to its file, whichever part of the
+ * file is followed when it is made, shown or answered.
+ */
+export function editsKey(scope: Scope) {
+  return FILE_PART_KINDS.includes(scope.kind)
+    ? scopeKey({ ...scope, kind: ScopeKind.UNSPECIFIED, keyIds: [] })
+    : scopeKey(scope);
+}
+
+/** Finds the string of a comment. */
+type CommentStrings = { comments: Pick<ReadonlyMap<string, { keyId: string }>, "get"> };
+
+/** The string an edit is about. */
+export function editedKey(cache: CommentStrings | undefined, { mutation: { intent } }: Pending) {
+  if (intent.case === "resolveComment") return cache?.comments.get(intent.value.commentId)?.keyId;
+  return intent.value && "keyId" in intent.value ? intent.value.keyId : undefined;
+}
+
+/** Whether the rows of a scope are the ones that an edit with the same {@link editsKey} changes. */
+export function holdsEdit(scope: Scope, cache: CommentStrings, edit: Pending) {
+  if (scope.kind === ScopeKind.FILE_ACTIVITY) return false;
+  if (scope.kind !== ScopeKind.FILE_STRINGS) return true;
+  const keyId = editedKey(cache, edit);
+  return keyId !== undefined && scope.keyIds.includes(keyId);
 }
 
 /** The server compares these every second or two, and tells only those on a WebSocket. */
@@ -157,12 +216,18 @@ export const needsWebSocket = ({ kind }: Scope) => WEBSOCKET_KINDS.includes(kind
 /** Progress comes from the change log, so unlike the other signals it also works over HTTP. */
 const SIGNAL_KINDS: readonly ScopeKind[] = [...WEBSOCKET_KINDS, ScopeKind.PROJECT_PROGRESS];
 
-/** Whether the browser keeps a scope's rows. A status is of no use on the next visit. */
-export const isStored = ({ kind }: Scope) => !SIGNAL_KINDS.includes(kind);
+/**
+ * Whether the browser keeps a scope's rows. A status is of no use on the next visit. The parts of a
+ * large file are small to read again, and every scroll and filter makes new ones.
+ */
+export const isStored = ({ kind }: Scope) =>
+  !SIGNAL_KINDS.includes(kind) && !FILE_PART_KINDS.includes(kind);
 
 export interface Replica {
   load(owner: Owner, scope: Scope): Promise<Cache>;
   store(owner: Owner, scope: Scope, cache: Cache): Promise<void>;
+  /** Says that a loaded scope is no longer open, so that its rows can make room for others. */
+  release?(owner: Owner, scope: Scope): void;
   /** Forgets a scope's rows, for one the owner may no longer read. */
   remove(owner: Owner, scope: Scope): Promise<void>;
   queue(owner: Owner): Promise<Queue>;
@@ -264,7 +329,7 @@ export function changesSameCell(left: Pending, right: Pending) {
   return (
     keyId !== undefined &&
     keyId === translationKeyId(right) &&
-    scopeKey(left.scope) === scopeKey(right.scope)
+    editsKey(left.scope) === editsKey(right.scope)
   );
 }
 
@@ -278,6 +343,46 @@ export function supersedes(edit: Pending, refused: Pending) {
     (edit.mutation.intent.case === "saveTranslation" ||
       refused.mutation.intent.case === "setTranslationStatus")
   );
+}
+
+/** The messages that a field holds. */
+function messagesIn(field: DescField, value: unknown): unknown[] {
+  if (!value) return [];
+  if (field.fieldKind === "list") return value as unknown[];
+  return field.fieldKind === "map" ? Object.values(value) : [value];
+}
+
+/**
+ * Adds the fields that a stored message lacks, because the app that stored it did not have them yet.
+ * Encoding fails without them. Fields that this version does not know stay as they are.
+ */
+function addMissingFields(schema: DescMessage, message: unknown) {
+  if (!isMessage(message, schema)) return;
+  const values = message as unknown as Record<string, unknown>;
+  for (const [name, value] of Object.entries(create(schema))) values[name] ??= value;
+  for (const member of schema.members) {
+    let field: DescField | undefined;
+    let value = values[member.localName];
+    if (member.kind === "oneof") {
+      const chosen = value as { case?: string; value?: unknown };
+      field = member.fields.find(({ localName }) => localName === chosen.case);
+      value = chosen.value;
+    } else {
+      field = member;
+    }
+    if (!field?.message) continue;
+    for (const nested of messagesIn(field, value)) addMissingFields(field.message, nested);
+  }
+}
+
+/** Makes a queue that an older version of the app stored one that this version can send. */
+export function restoreQueue(queue: Queue): Queue {
+  for (const edit of [...queue.edits, ...(queue.rejected ?? [])]) {
+    addMissingFields(ScopeSchema, edit.scope);
+    addMissingFields(MutationSchema, edit.mutation);
+  }
+  for (const { rejection } of queue.rejected ?? []) addMissingFields(RejectedSchema, rejection);
+  return queue;
 }
 
 /** Takes the first edit off the queue, as {@link Replica.settle} does. */
@@ -608,6 +713,21 @@ function applyTombstone(
     case EntityKind.GLOSSARY_CONCEPT:
       cache.concepts.delete(id);
   }
+}
+
+/**
+ * How many queries and replies a delta deletes that the browser does not have, because they belong to
+ * a query that was closed long ago. A page that got them from REST has to read them again.
+ */
+export function deletesOfOldQueries(cache: Cache, { changes }: Delta) {
+  return changes.filter(({ change }) => {
+    if (change.case !== "tombstone") return false;
+    const { kind, id } = change.value;
+    return (
+      (kind === EntityKind.QUERY && !cache.queries.has(id)) ||
+      (kind === EntityKind.QUERY_REPLY && !cache.queryReplies.has(id))
+    );
+  }).length;
 }
 
 export function applyDelta(cache: Cache, delta: Delta) {

@@ -148,6 +148,7 @@ import {
   ContentEditorUnansweredSaveError,
   type ContentEditorLiveSync,
 } from "./live-sync/content-editor-live-sync";
+import { projectFileCatSegmentCommentsQueryKey } from "./content-editor-segment-comments-key";
 import { useContentEditorMutations } from "./use-content-editor-mutations";
 import { projectFileCatSegmentTargetQueryKey } from "./content-editor-segment-target-key";
 import type { ContentEditorQueueRowSync } from "./queue-sync/content-editor-queue-sync";
@@ -1709,6 +1710,116 @@ describe("useContentEditorMutations optimistic queue rows", () => {
     await waitFor(() => expect(queueSyncFake.rowMutations[1]!.reject).toHaveBeenCalledTimes(1));
   });
 
+  it("sets one character limit on several strings, and on every copy of a merged row", async () => {
+    const setMaxLengths = vi.fn().mockResolvedValue({ updatedCount: 1, maxLength: 24 });
+    const goSvcClient = { cat: { setMaxLengths } } as unknown as GoSvcClient;
+    const groupScope = { sourcePath: contentEditorApiTestContext.sourcePath };
+    const { result } = renderCatMutations(
+      nativeFileWith([
+        createCatSegment(),
+        createCatSegment({ externalStringId: "segment-2" }),
+        createCatSegment({ externalStringId: "segment-3", occurrenceCount: 3 }),
+      ]),
+      goSvcClient,
+      undefined,
+      undefined,
+      groupScope,
+    );
+
+    await act(async () => {
+      await result.current.setMaxLengths({
+        externalStringIds: ["segment-1", "segment-3", "segment-2"],
+        maxLength: 24,
+      });
+    });
+
+    expect(setMaxLengths.mock.calls.map((call) => call[2])).toEqual([
+      {
+        sourcePath: contentEditorApiTestContext.sourcePath,
+        externalStringIds: ["segment-1", "segment-2"],
+        maxLength: 24,
+      },
+      {
+        sourcePath: contentEditorApiTestContext.sourcePath,
+        externalStringIds: ["segment-3"],
+        maxLength: 24,
+        group: groupScope,
+      },
+    ]);
+    expect(queueSyncFake.rowMutations.map((entry) => entry.mutation)).toEqual([
+      {
+        kind: "set_max_length",
+        segmentIds: ["segment-1", "segment-3", "segment-2"],
+        maxLength: 24,
+      },
+    ]);
+    expect(queueSyncFake.rowMutations[0]!.confirm).toHaveBeenCalledTimes(1);
+    // The limit of the other copies comes from the server.
+    expect(queueSyncFake.sync.refreshRows).toHaveBeenCalledWith(["segment-3"]);
+  });
+
+  it("puts the old limits back when the server refuses one for several strings", async () => {
+    const setMaxLengths = vi.fn().mockRejectedValue(new Error("limits failed"));
+    const goSvcClient = { cat: { setMaxLengths } } as unknown as GoSvcClient;
+    const { result } = renderCatMutations(undefined, goSvcClient);
+    await expect(
+      result.current.setMaxLengths({ externalStringIds: ["segment-1"], maxLength: null }),
+    ).rejects.toThrow();
+    await waitFor(() => expect(queueSyncFake.rowMutations[0]!.reject).toHaveBeenCalledTimes(1));
+    expect(queueSyncFake.sync.refreshRows).toHaveBeenCalledWith(["segment-1"]);
+  });
+
+  it("deletes comments in batches, and reads them again after a batch fails", async () => {
+    const deleteComments = vi
+      .fn()
+      .mockResolvedValueOnce({ deletedCount: 5 })
+      .mockResolvedValueOnce({ deletedCount: 2 })
+      .mockResolvedValueOnce({ deletedCount: 1 })
+      .mockRejectedValueOnce(new Error("The connection was lost."));
+    const goSvcClient = { cat: { deleteComments } } as unknown as GoSvcClient;
+    const queryClient = new QueryClient();
+    const { result } = renderCatMutations(undefined, goSvcClient, queryClient);
+    const externalStringIds = Array.from({ length: 201 }, (_, index) => `segment-${index + 1}`);
+    const keyOf = (externalStringId: string, targetLocale: string) =>
+      projectFileCatSegmentCommentsQueryKey({
+        ...contentEditorApiTestContext,
+        externalStringId,
+        targetLocale,
+      });
+    const { targetLocale } = contentEditorApiTestContext;
+    const isStale = (key: readonly unknown[]) => queryClient.getQueryState(key)?.isInvalidated;
+    const ticked = keyOf("segment-201", targetLocale);
+    const others = [keyOf("segment-900", targetLocale), keyOf("segment-201", "ja-JP")];
+    for (const key of [ticked, ...others]) queryClient.setQueryData(key, []);
+    const onProgress = vi.fn();
+
+    await act(async () => {
+      expect(
+        await result.current.deleteComments({ externalStringIds, onlyResolved: true, onProgress }),
+      ).toEqual({ deletedCount: 7 });
+    });
+    expect(deleteComments.mock.calls.map((call) => call[2])).toEqual(
+      [externalStringIds.slice(0, 200), ["segment-201"]].map((ids) => ({
+        sourcePath: contentEditorApiTestContext.sourcePath,
+        targetLocale,
+        externalStringIds: ids,
+        onlyResolved: true,
+      })),
+    );
+    expect(onProgress).toHaveBeenLastCalledWith(201, 201);
+    expect(isStale(ticked)).toBe(true);
+    expect(others.map(isStale)).toEqual([false, false]);
+    expect(queueSyncFake.sync.noteRowsChanged).toHaveBeenCalledWith(externalStringIds);
+
+    queryClient.setQueryData(ticked, []);
+    await act(async () => {
+      await expect(
+        result.current.deleteComments({ externalStringIds, onlyResolved: false }),
+      ).rejects.toThrow();
+    });
+    expect(isStale(ticked)).toBe(true);
+  });
+
   it("drops tags the server refuses without touching other cached lists", async () => {
     const setTags = vi.fn().mockRejectedValue(new Error("tags failed"));
     const goSvcClient = { cat: { setTags } } as unknown as GoSvcClient;
@@ -2104,6 +2215,80 @@ describe("useContentEditorMutations optimistic queue rows", () => {
       expect(live.addComment).toHaveBeenCalledTimes(1);
       expect(rest.saveTranslation).not.toHaveBeenCalled();
       expect(rest.saveComment).not.toHaveBeenCalled();
+    });
+
+    it("stores a comment's picture with the file and language of the comment", async () => {
+      const uploadCommentImage = vi.fn().mockResolvedValue({ id: "file_1", url: "/files/file_1" });
+      Object.assign(rest, { uploadCommentImage });
+      const { result } = renderLive("live");
+      const image = new File(["png"], "checkout.png", { type: "image/png" });
+      const upload = (targetLocale?: string) =>
+        result.current.uploadCommentImage(image, { externalStringId: "segment-1", targetLocale });
+      await expect(upload()).resolves.toMatchObject({ url: "/files/file_1" });
+      await upload("de-DE");
+      expect(uploadCommentImage.mock.calls.map((call) => call[3])).toEqual([
+        {
+          sourcePath: contentEditorApiTestContext.sourcePath,
+          targetLocale: contentEditorApiTestContext.targetLocale,
+        },
+        { sourcePath: contentEditorApiTestContext.sourcePath, targetLocale: "de-DE" },
+      ]);
+      uploadCommentImage.mockRejectedValueOnce(
+        new GoSvcClientError({ code: "file_upload_too_large", message: "Too large", status: 413 }),
+      );
+      await expect(upload()).rejects.toThrow("image_too_large");
+    });
+
+    it("follows a thread in the file and language of its comment", async () => {
+      const followedThreads = vi.fn().mockResolvedValue(["thread-1"]);
+      const setThreadFollowed = vi.fn().mockResolvedValue(undefined);
+      Object.assign(rest, { followedThreads, setThreadFollowed });
+      const { result } = renderLive("live");
+      const { sourcePath, targetLocale } = contentEditorApiTestContext;
+      await expect(result.current.listFollowedThreads("segment-1")).resolves.toEqual(["thread-1"]);
+      expect(followedThreads.mock.lastCall!.slice(2, 4)).toEqual([
+        "segment-1",
+        { sourcePath, targetLocale },
+      ]);
+      await result.current.setThreadFollowed({
+        externalStringId: "segment-1",
+        externalCommentId: "thread-1",
+        following: true,
+        targetLocale: "de-DE",
+      });
+      expect(setThreadFollowed.mock.lastCall!.slice(2, 5)).toEqual([
+        "thread-1",
+        true,
+        { sourcePath, targetLocale: "de-DE" },
+      ]);
+    });
+
+    it("changes and deletes a comment in the file and language it is in", async () => {
+      const { sourcePath } = contentEditorApiTestContext;
+      const place = { sourcePath, targetLocale: "de-DE" };
+      const target = {
+        externalStringId: "segment-1",
+        externalCommentId: "thread-1",
+        targetLocale: "de-DE",
+      };
+      const editComment = vi.fn().mockResolvedValue({ externalCommentId: "thread-1", text: "New" });
+      const deleteComment = vi.fn().mockResolvedValue(undefined);
+      Object.assign(rest, { editComment, deleteComment });
+      const { result } = renderLive("live");
+      await result.current.editComment({ ...target, text: "New", mentionedUserIds: ["user-1"] });
+      expect(editComment.mock.lastCall!.slice(2, 5)).toEqual([
+        "thread-1",
+        { text: "New", mentionedUserIds: ["user-1"] },
+        place,
+      ]);
+
+      const onDeleted = vi.fn();
+      deleteComment.mockRejectedValueOnce(new Error("forbidden"));
+      await expect(result.current.deleteComment({ ...target, onDeleted })).rejects.toThrow();
+      expect(onDeleted).not.toHaveBeenCalled();
+      await result.current.deleteComment({ ...target, onDeleted });
+      expect(deleteComment.mock.lastCall!.slice(2, 4)).toEqual(["thread-1", place]);
+      expect(onDeleted).toHaveBeenCalledOnce();
     });
 
     it("refuses a document's paragraph that the server refused or did not answer", async () => {

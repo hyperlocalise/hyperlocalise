@@ -141,6 +141,12 @@ export function createWorkspaceToolsFixture() {
 
       return {
         context,
+        initialize: async () =>
+          (await rpc("initialize", {
+            protocolVersion: "2025-06-18",
+            capabilities: {},
+            clientInfo: { name: "test", version: "1.0.0" },
+          })) as { instructions?: string },
         listTools: async () =>
           (
             (await rpc("tools/list", {})) as {

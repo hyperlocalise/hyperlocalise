@@ -31,9 +31,8 @@ export const checkingWorkflowsMessages = defineMessages({
     description: "Validation issue for nested retry",
   },
   invalidRetry: {
-    defaultMessage:
-      "Wire the steps to retry from Attempt, and carry on from Succeeded or Exhausted.",
-    id: "FA90V8BUuU",
+    defaultMessage: "Wire the steps to retry from Attempt, and carry on from Done or Exhausted.",
+    id: "bcacxokpGX",
     description: "Validation issue for invalid retry graph",
   },
   retryForEachNesting: {
@@ -43,8 +42,8 @@ export const checkingWorkflowsMessages = defineMessages({
   },
   triggerProjectRequired: {
     defaultMessage:
-      "Choose the project: Use translation as source would otherwise send finished tasks from every project. To mean that, tick Send tasks from any project on each Use translation as source step.",
-    id: "OuhJgSgMVm",
+      "Choose the project: Use translation as source would otherwise send finished jobs from every project. To mean that, tick Send jobs from any project on each Use translation as source step.",
+    id: "sD3/vIFmnZ",
     description:
       "Validation issue on a Job changed trigger with no project in a workflow that has a Use translation as source step",
   },
@@ -100,8 +99,8 @@ export const checkingWorkflowsMessages = defineMessages({
     description: "Validation message when an edge references a missing node",
   },
   invalidTriggerConfig: {
-    defaultMessage: "Fix the trigger configuration before activating this workflow.",
-    id: "7j13INCpbH",
+    defaultMessage: "Fix the trigger configuration before you turn on this workflow.",
+    id: "ImHsUvFR1d",
     description: "Validation message when trigger config is invalid for activation",
   },
   nestedForEach: {

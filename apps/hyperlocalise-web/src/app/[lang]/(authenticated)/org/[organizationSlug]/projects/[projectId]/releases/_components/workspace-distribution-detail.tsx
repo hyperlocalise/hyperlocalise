@@ -12,22 +12,27 @@
  */
 "use client";
 
-import { useState, type ReactNode } from "react";
-import Link from "next/link";
-import { useIntl } from "react-intl";
+import { useState, type ComponentProps, type ReactElement, type ReactNode } from "react";
+import { OrgNavLink } from "@/components/app-shell/org-nav-link";
+import { FormattedMessage, useIntl } from "react-intl";
 
 import { buildProjectPath } from "@/components/app-shell/navigation-config";
+import { Button } from "@/components/ui/button";
+import { Rows } from "@/components/ui/layout/rows";
+import { PageHeader } from "@/components/ui/page-header";
 import { buildProjectSourceFileContentEditorHref } from "@/lib/projects/project-file-content-editor-routing";
 import type { Distribution } from "@/packages/releases/browsing-distributions/distribution";
 import { distributionsMessages } from "@/packages/releases/browsing-distributions/distributions.messages";
 import type { CleanupStatus } from "@/packages/releases/changing-distributions/distribution-change";
-import { FIRST_HISTORY_PAGE } from "@/packages/releases/comparing-releases/release-comparisons";
+import { EMPTY_HISTORY_FILTERS } from "@/packages/releases/comparing-releases/release-comparisons";
+import { distributionDeliveryMessages } from "@/packages/releases/delivering-languages/distribution-delivery.messages";
 import { DistributionDetail } from "@/packages/releases/viewing-distributions/distribution-detail";
 import { distributionDetailMessages as messages } from "@/packages/releases/viewing-distributions/distribution-detail.messages";
 import { LinkedExperiments } from "@/packages/releases/viewing-distributions/linked-experiments";
 import { PreviousAddresses } from "@/packages/releases/viewing-distributions/previous-addresses";
-import { TranslationReadiness } from "@/packages/releases/viewing-distributions/translation-readiness";
 
+import { useDeliveryQuery } from "./delivery-api";
+import { DistributionPath, ReleasesLink } from "./distribution-path";
 import {
   distributionsApi,
   requireOk,
@@ -35,8 +40,10 @@ import {
   type DistributionsScope,
   type OtaDistributionsData,
 } from "./distributions-api";
+import { useReleaseHistoryQuery } from "./release-history-api";
 import {
   ACTIVITY_DISTRIBUTION_SEARCH_PARAM,
+  distributionLocationSearch,
   RELEASES_TAB_SEARCH_PARAM,
   type DistributionLocation,
 } from "./releases-overview-model";
@@ -53,7 +60,7 @@ import {
 import { WorkspaceDistributionIntegration } from "./workspace-distribution-integration";
 import { WorkspaceReleaseComparison, WorkspaceReleaseHistory } from "./workspace-release-history";
 
-/** One distribution, with what each of its tabs loads and saves. */
+/** One distribution, or a page under it, with what each of its parts loads and saves. */
 export function WorkspaceDistributionDetail({
   scope,
   distribution,
@@ -62,7 +69,6 @@ export function WorkspaceDistributionDetail({
   view,
   releaseId,
   onNavigate,
-  onBack,
   onOpenSettings,
   settingsMark,
   onReview,
@@ -75,7 +81,6 @@ export function WorkspaceDistributionDetail({
   view: DistributionLocation["view"];
   releaseId: string | null;
   onNavigate: (to: Pick<DistributionLocation, "view" | "releaseId">) => void;
-  onBack: () => void;
   onOpenSettings: () => void;
   /** "Saved" beside the Settings button. */
   settingsMark?: ReactNode;
@@ -83,15 +88,28 @@ export function WorkspaceDistributionDetail({
   onChanged: () => Promise<void>;
 }) {
   const intl = useIntl();
-  // Here, not in the history: opening a comparison replaces it, and going back must find its place.
-  const [historyPosition, setHistoryPosition] = useState(FIRST_HISTORY_PAGE);
+  // Here, not in the history: opening a comparison replaces it, and going back must find the same filters.
+  const [historyFilters, setHistoryFilters] = useState(EMPTY_HISTORY_FILTERS);
   const { organizationSlug, projectId } = scope;
-  const param = { ...scope, distributionId: distribution.id };
-  const actionFailed = intl.formatMessage(distributionsMessages.actionFailed);
-  const pathById = new Map(data.files.map((file) => [file.id, file.sourcePath]));
-  const sourcePaths = distribution.fileIds
-    .map((fileId) => pathById.get(fileId))
-    .filter((path): path is string => path !== undefined);
+  const isRevoked = distribution.revokedAt !== null;
+  const canEdit = canManage && !isRevoked;
+  const releasesPath = buildProjectPath(organizationSlug, projectId, "releases");
+  const pageHref = (to: DistributionLocation["view"]) =>
+    `${releasesPath}${distributionLocationSearch({
+      distributionId: distribution.id,
+      view: to,
+      releaseId: null,
+    })}`;
+
+  const renderPath = (page?: string) => (
+    <DistributionPath
+      scope={scope}
+      name={distribution.name}
+      isLoading={false}
+      distributionHref={pageHref("overview")}
+      page={page}
+    />
+  );
 
   if (view === "history" && releaseId !== null) {
     return (
@@ -100,73 +118,172 @@ export function WorkspaceDistributionDetail({
         scope={scope}
         distribution={distribution}
         releaseId={releaseId}
-        onBack={() => onNavigate({ view: "history", releaseId: null })}
+        renderPath={renderPath}
+        onBack={() => onNavigate({ view: "overview", releaseId: null })}
       />
     );
   }
-
-  const deliveryProps = {
-    scope,
-    distribution,
-    canEdit: canManage && distribution.revokedAt === null,
-    onChanged,
-  };
-  return (
-    <DistributionDetail
-      distribution={distribution}
-      sourcePaths={sourcePaths}
-      canManage={canManage}
-      view={view === "mapping" ? "delivery" : view}
-      settingsMark={settingsMark}
-      renderActivityLink={({ className, children }) => (
-        <Link
-          className={className}
-          href={`${buildProjectPath(organizationSlug, projectId, "releases")}?${new URLSearchParams(
-            {
-              [RELEASES_TAB_SEARCH_PARAM]: "activity",
-              [ACTIVITY_DISTRIBUTION_SEARCH_PARAM]: distribution.id,
-            },
-          ).toString()}`}
-        >
-          {children}
-        </Link>
-      )}
-      history={
-        <WorkspaceReleaseHistory
+  if (view === "mapping") {
+    return (
+      <>
+        {renderPath(intl.formatMessage(distributionDeliveryMessages.openMapping))}
+        <WorkspaceLanguageMapping
           scope={scope}
-          distributionId={distribution.id}
-          position={historyPosition}
-          onPositionChange={setHistoryPosition}
-          onOpenRelease={(id) => onNavigate({ view: "history", releaseId: id })}
+          distribution={distribution}
+          canEdit={canEdit}
+          onOpenSettings={onOpenSettings}
+          onReview={onReview}
+          onChanged={onChanged}
         />
-      }
-      delivery={
-        view === "mapping" ? (
-          <WorkspaceLanguageMapping
-            {...deliveryProps}
-            onBack={() => onNavigate({ view: "delivery", releaseId: null })}
-            onOpenSettings={onOpenSettings}
-            onReview={onReview}
-          />
-        ) : (
-          <WorkspaceDistributionDelivery
-            {...deliveryProps}
-            onOpenMapping={() => onNavigate({ view: "mapping", releaseId: null })}
-          />
-        )
-      }
-      integration={
+      </>
+    );
+  }
+  if (view === "integration") {
+    return (
+      <Rows spacing="3u">
+        {renderPath(intl.formatMessage(messages.connectApp))}
+        <PageHeader
+          titleVisibility="visible"
+          title={<FormattedMessage {...messages.connectApp} />}
+        />
         <WorkspaceDistributionIntegration
           scope={scope}
           distribution={distribution}
           onReview={onReview}
         />
-      }
-      readiness={
-        <WorkspaceTranslationReadiness
+      </Rows>
+    );
+  }
+  return (
+    <>
+      {renderPath()}
+      <DistributionOverview
+        scope={scope}
+        distribution={distribution}
+        data={data}
+        canManage={canManage}
+        settingsMark={settingsMark}
+        connectLink={
+          <ReleasesLink
+            href={pageHref("integration")}
+            onOpen={() => onNavigate({ view: "integration", releaseId: null })}
+          />
+        }
+        mappingLink={
+          <ReleasesLink
+            href={pageHref("mapping")}
+            onOpen={() => onNavigate({ view: "mapping", releaseId: null })}
+          />
+        }
+        releases={
+          <WorkspaceReleaseHistory
+            scope={scope}
+            distributionId={distribution.id}
+            filters={historyFilters}
+            onFiltersChange={setHistoryFilters}
+            actions={
+              <Button
+                size="sm"
+                variant="quiet"
+                render={
+                  <OrgNavLink
+                    href={`${releasesPath}?${new URLSearchParams({
+                      [RELEASES_TAB_SEARCH_PARAM]: "activity",
+                      [ACTIVITY_DISTRIBUTION_SEARCH_PARAM]: distribution.id,
+                    }).toString()}`}
+                  />
+                }
+              >
+                <FormattedMessage {...messages.allActivity} />
+              </Button>
+            }
+            onOpenRelease={(id) => onNavigate({ view: "history", releaseId: id })}
+          />
+        }
+        onOpenSettings={onOpenSettings}
+        onReview={onReview}
+        onChanged={onChanged}
+      />
+    </>
+  );
+}
+
+function DistributionOverview({
+  scope,
+  distribution,
+  data,
+  canManage,
+  mappingLink,
+  onChanged,
+  ...detail
+}: Pick<
+  ComponentProps<typeof DistributionDetail>,
+  | "distribution"
+  | "canManage"
+  | "settingsMark"
+  | "connectLink"
+  | "releases"
+  | "onOpenSettings"
+  | "onReview"
+> & {
+  scope: DistributionsScope;
+  data: OtaDistributionsData;
+  mappingLink: ReactElement;
+  onChanged: () => Promise<void>;
+}) {
+  const intl = useIntl();
+  const { organizationSlug, projectId } = scope;
+  const param = { ...scope, distributionId: distribution.id };
+  const actionFailed = intl.formatMessage(distributionsMessages.actionFailed);
+  const isRevoked = distribution.revokedAt !== null;
+  const pathById = new Map(data.files.map((file) => [file.id, file.sourcePath]));
+  const sourcePaths = distribution.fileIds
+    .map((fileId) => pathById.get(fileId))
+    .filter((path): path is string => path !== undefined);
+  const [firstSourcePath] = sourcePaths;
+
+  const delivery = useDeliveryQuery(scope, distribution.id);
+  // The newest releases without filters, so the live one is among them whatever people filter.
+  const history = useReleaseHistoryQuery(scope, distribution.id, EMPTY_HISTORY_FILTERS);
+  const review = useReleaseReviewQuery(
+    scope,
+    distribution.id,
+    intl.formatMessage(messages.reviewFailed),
+    { enabled: !isRevoked, refetchOnWindowFocus: false },
+  );
+
+  return (
+    <DistributionDetail
+      {...detail}
+      distribution={distribution}
+      sourcePaths={sourcePaths}
+      canManage={canManage}
+      delivery={delivery}
+      liveRelease={history.data?.pages[0]?.releases.find(({ isLive }) => isLive)}
+      next={review}
+      languages={
+        <WorkspaceDistributionDelivery
           scope={scope}
           distribution={distribution}
-          firstSourcePath={sourcePaths[0] ?? null}
+          canEdit={canManage && !isRevoked}
+          next={isRevoked ? null : review}
+          renderEditorLink={
+            firstSourcePath === undefined
+              ? undefined
+              : (locale) => (
+                  <OrgNavLink
+                    href={buildProjectSourceFileContentEditorHref(
+                      organizationSlug,
+                      projectId,
+                      firstSourcePath,
+                      locale,
+                      distribution.branchName,
+                    )}
+                  />
+                )
+          }
+          mappingLink={mappingLink}
+          onChanged={onChanged}
         />
       }
       experiments={
@@ -218,47 +335,6 @@ export function WorkspaceDistributionDetail({
           onChanged={onChanged}
         />
       )}
-      onViewChange={(next) => onNavigate({ view: next, releaseId: null })}
-      onBack={onBack}
-      onOpenSettings={onOpenSettings}
-      onReview={onReview}
-    />
-  );
-}
-
-function WorkspaceTranslationReadiness({
-  scope,
-  distribution,
-  firstSourcePath,
-}: {
-  scope: DistributionsScope;
-  distribution: Distribution;
-  firstSourcePath: string | null;
-}) {
-  const intl = useIntl();
-  const review = useReleaseReviewQuery(
-    scope,
-    distribution.id,
-    intl.formatMessage(messages.readinessFailed),
-  );
-  return (
-    <TranslationReadiness
-      review={review}
-      renderEditorLink={
-        firstSourcePath === null
-          ? undefined
-          : (locale) => (
-              <Link
-                href={buildProjectSourceFileContentEditorHref(
-                  scope.organizationSlug,
-                  scope.projectId,
-                  firstSourcePath,
-                  locale,
-                  distribution.branchName,
-                )}
-              />
-            )
-      }
     />
   );
 }

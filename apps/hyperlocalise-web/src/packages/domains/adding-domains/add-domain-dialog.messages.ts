@@ -26,13 +26,13 @@ export const addDomainDialogMessages = defineMessages({
     description: "Dialog description",
   },
   editLocalesTitle: {
-    id: "aMDdzu5mOx",
-    defaultMessage: "Edit locales",
+    id: "5GNYqRMz0+",
+    defaultMessage: "Edit languages",
     description: "Dialog title when editing saved research locales",
   },
   editLocalesHelp: {
-    id: "YT+yFQwxhg",
-    defaultMessage: "These locales apply to every research view for {domain}.",
+    id: "O8Ixm+Rsvu",
+    defaultMessage: "These languages apply to every research view for {domain}.",
     description: "Help text when editing saved research locales",
   },
   detailsStep: {
@@ -314,5 +314,10 @@ export const addDomainDialogMessages = defineMessages({
     defaultMessage: "Couldn't load your projects.",
     id: "V8Iy2Bz+2h",
     description: "In the project menu of Add a domain, over the choices that don't need a project",
+  },
+  domainRequired: {
+    defaultMessage: "Enter a domain, such as example.com.",
+    id: "iBpDXE36q9",
+    description: "Error when people continue without a domain",
   },
 });

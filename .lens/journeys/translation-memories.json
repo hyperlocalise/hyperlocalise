@@ -59,6 +59,11 @@
               "who": "Manager"
             },
             {
+              "id": "tm.settings.people",
+              "title": "Choose who sees the people and projects behind matches",
+              "who": "Manager"
+            },
+            {
               "id": "tm.settings.failed",
               "title": "Saving fails, and is tried again",
               "who": "Manager"
@@ -257,12 +262,6 @@
             {
               "id": "tm.import.system",
               "title": "Copy a memory from Crowdin, Phrase or Smartling",
-              "bugs": [
-                {
-                  "ticket": "HL-2429",
-                  "title": "Copies from Smartling use addresses that Smartling doesn't document"
-                }
-              ],
               "who": "Manager"
             },
             {
@@ -361,6 +360,16 @@
           "title": "Remove rejected entries and copies of the source",
           "who": "Manager",
           "steps": [
+            {
+              "id": "tm.tidy.differing",
+              "title": "Choose between different translations of the same text, and undo",
+              "who": "Manager"
+            },
+            {
+              "id": "tm.tidy.orphans",
+              "title": "Delete entries whose text is no longer in a project",
+              "who": "Manager"
+            },
             {
               "id": "tm.tidy.unused",
               "title": "Find entries nobody was offered for six months",

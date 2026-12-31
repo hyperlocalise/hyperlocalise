@@ -23,6 +23,7 @@ import { openPage } from "../fixtures/browser";
 import { waitForDone } from "./done-mark";
 import type { EmulatorIdentity } from "./emulator-identity";
 import { callGithub, type GithubDelivery, type GithubRepository } from "./github-fixture";
+import { textSettingButton } from "./text-setting";
 import { uiText } from "./ui-text";
 
 const UI_TIMEOUT = 30_000;
@@ -60,21 +61,22 @@ export async function setAutoReview(
     .getByRole("button", { name: uiText(messages.configure), exact: true })
     .click({ timeout: UI_TIMEOUT });
   const settings = page.getByRole("dialog", { name: uiText(messages.title), exact: true });
-  await settings
-    .getByRole("switch", { name: uiText(messages.enabledLabel), exact: true })
-    .setChecked(input.enabled, { timeout: UI_TIMEOUT });
-  if (input.repository) {
-    await settings
-      .getByRole("checkbox", { name: input.repository.fullName, exact: true })
-      .check({ timeout: UI_TIMEOUT });
-  }
+  // Each is saved by itself, and only when it changes.
+  const turn = async (name: string, on: boolean) => {
+    const control = settings.getByRole("switch", { name, exact: true });
+    await control.waitFor({ timeout: UI_TIMEOUT });
+    if ((await control.isChecked()) === on) return;
+    await control.click({ timeout: UI_TIMEOUT });
+    await waitForDone(page, doneMarkMessages.saved);
+  };
+  if (input.repository) await turn(input.repository.fullName, true);
   if (input.additionalPrompt !== undefined) {
-    await settings
-      .getByLabel(uiText(messages.additionalPromptLabel), { exact: true })
-      .fill(input.additionalPrompt);
+    const label = uiText(messages.additionalPromptLabel);
+    await settings.getByLabel(label, { exact: true }).fill(input.additionalPrompt);
+    await textSettingButton(settings, "save", label).click();
+    await waitForDone(page, doneMarkMessages.saved);
   }
-  await settings.getByRole("button", { name: uiText(messages.save), exact: true }).click();
-  await waitForDone(page, doneMarkMessages.saved);
+  await turn(uiText(messages.enabledLabel), input.enabled);
 }
 
 /** Makes a person or bot on GitHub, with this role on the repository or none. */

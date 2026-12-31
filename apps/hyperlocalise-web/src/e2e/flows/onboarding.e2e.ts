@@ -204,6 +204,7 @@ describe("onboarding", () => {
   });
 
   // @journey people.setup
+  // @journey people.setup.content
   it("creates a workspace and sets it up: project, file, glossary, memory and an invite", async () => {
     const page = getE2ePage();
     const stamp = Date.now();

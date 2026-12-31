@@ -21,12 +21,14 @@ import { useFailureNotice } from "@/components/ui/failure-notice";
 import { Box } from "@/components/ui/layout/box";
 import { Row } from "@/components/ui/layout/row";
 import { List, ListItem } from "@/components/ui/list";
+import { LoadingRows } from "@/components/ui/loading-shapes";
 import { StatusBadge } from "@/components/ui/status-badge";
 import { Text } from "@/components/ui/typography";
 import { useAction } from "@/hooks/use-action";
 
 import type { WebhookDelivery } from "./webhooks";
 import { webhooksPageContentMessages as messages } from "./webhooks.messages";
+import { ExactTime } from "@/components/ui/relative-time";
 
 const DELIVERY_STATUS_LABELS: Record<WebhookDelivery["status"], MessageDescriptor> = {
   succeeded: messages.deliverySucceeded,
@@ -68,7 +70,7 @@ export function WebhookDeliveries({
   });
 
   if (isPending) {
-    return null;
+    return <LoadingRows label={<FormattedMessage {...messages.loadingDeliveries} />} rows={3} />;
   }
   if (isError) {
     return (
@@ -86,75 +88,73 @@ export function WebhookDeliveries({
   }
 
   return (
-    <Box background="muted" padding="1u" borderRadius="standard">
-      <List spacing="0.5u" size="xsmall">
-        {deliveries.map((delivery) => (
-          <ListItem key={delivery.id}>
-            <Row
-              spacing="1.5u"
-              spacingY="0.5u"
-              alignY="center"
-              wrap="wrap"
-              constrainChildren={false}
-              width="auto"
+    <List spacing="0.5u" size="xsmall">
+      {deliveries.map((delivery) => (
+        <ListItem key={delivery.id}>
+          <Row
+            spacing="1.5u"
+            spacingY="0.5u"
+            alignY="center"
+            wrap="wrap"
+            constrainChildren={false}
+            width="auto"
+          >
+            <Text tagName="span" font="mono" size="inherit">
+              {delivery.eventType}
+            </Text>
+            <StatusBadge
+              status={
+                delivery.status === "succeeded"
+                  ? "done"
+                  : delivery.status === "pending"
+                    ? "queued"
+                    : "failed"
+              }
             >
-              <Text tagName="span" font="mono" size="inherit">
-                {delivery.eventType}
+              <FormattedMessage {...DELIVERY_STATUS_LABELS[delivery.status]} />
+            </StatusBadge>
+            <Text tagName="span" tone="subtle" size="inherit">
+              <FormattedMessage
+                {...messages.deliveryAttempts}
+                values={{ count: delivery.attemptCount }}
+              />
+            </Text>
+            {delivery.lastResponseStatus || delivery.lastError ? (
+              <Text tagName="span" font="mono" tone="subtle" size="inherit">
+                {delivery.lastResponseStatus ?? delivery.lastError}
               </Text>
-              <StatusBadge
-                status={
-                  delivery.status === "succeeded"
-                    ? "done"
-                    : delivery.status === "pending"
-                      ? "queued"
-                      : "failed"
-                }
+            ) : null}
+            <Text tagName="span" tone="subtle" size="inherit">
+              <ExactTime value={delivery.createdAt} />
+            </Text>
+            {done.markAt(delivery.id)}
+            {delivery.status !== "pending" && delivery.eventId !== null && endpointEnabled ? (
+              <Button
+                type="button"
+                size="xs"
+                variant="ghost"
+                disabled={redeliver.isPending}
+                onClick={() => redeliver.start(delivery.id)}
               >
-                <FormattedMessage {...DELIVERY_STATUS_LABELS[delivery.status]} />
-              </StatusBadge>
+                <FormattedMessage {...messages.redeliver} />
+              </Button>
+            ) : (
               <Text tagName="span" tone="subtle" size="inherit">
                 <FormattedMessage
-                  {...messages.deliveryAttempts}
-                  values={{ count: delivery.attemptCount }}
+                  {...(delivery.eventId === null
+                    ? messages.testRedeliveryUnavailable
+                    : delivery.status === "pending"
+                      ? messages.pendingRedeliveryUnavailable
+                      : messages.disabledRedeliveryUnavailable)}
                 />
               </Text>
-              {delivery.lastResponseStatus || delivery.lastError ? (
-                <Text tagName="span" font="mono" tone="subtle" size="inherit">
-                  {delivery.lastResponseStatus ?? delivery.lastError}
-                </Text>
-              ) : null}
-              <Text tagName="span" tone="subtle" size="inherit">
-                {intl.formatDate(delivery.createdAt, { dateStyle: "medium", timeStyle: "short" })}
-              </Text>
-              {done.markAt(delivery.id)}
-              {delivery.status !== "pending" && delivery.eventId !== null && endpointEnabled ? (
-                <Button
-                  type="button"
-                  size="xs"
-                  variant="ghost"
-                  disabled={redeliver.isPending}
-                  onClick={() => redeliver.start(delivery.id)}
-                >
-                  <FormattedMessage {...messages.redeliver} />
-                </Button>
-              ) : (
-                <Text tagName="span" tone="subtle" size="inherit">
-                  <FormattedMessage
-                    {...(delivery.eventId === null
-                      ? messages.testRedeliveryUnavailable
-                      : delivery.status === "pending"
-                        ? messages.pendingRedeliveryUnavailable
-                        : messages.disabledRedeliveryUnavailable)}
-                  />
-                </Text>
-              )}
-            </Row>
-            {failedId === delivery.id && failure.notice ? (
-              <Box paddingY="1u">{failure.notice}</Box>
-            ) : null}
-          </ListItem>
-        ))}
-      </List>
-    </Box>
+            )}
+          </Row>
+          {failedId === delivery.id && failure.notice ? (
+            <Box paddingY="1u">{failure.notice}</Box>
+          ) : null}
+        </ListItem>
+      ))}
+    </List>
   );
 }

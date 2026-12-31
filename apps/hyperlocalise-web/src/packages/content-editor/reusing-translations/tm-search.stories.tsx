@@ -36,6 +36,7 @@ const found: ContentEditorTmSearch = {
     glossaryTerms: [
       {
         conceptId: "changes",
+        glossaryId: "glossary-product",
         glossaryName: "Product terms",
         sourceTerm: "changes",
         targetTerm: "Modifikationen",

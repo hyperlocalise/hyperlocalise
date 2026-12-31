@@ -1880,6 +1880,45 @@ describe("reconcileSourceFileTranslationKeys for a GitLab sync", () => {
     });
   });
 
+  it("counts what each version added, changed and removed", async () => {
+    const { organization, project } = await createStoredProjectFixture();
+    const read = async (runId: string, entries: { key: string; text: string }[]) => {
+      const { fileId } = await syncSnapshot({
+        organizationId: organization.id,
+        projectId: project.id,
+        runId,
+        entries,
+      });
+      const [version] = await db
+        .select({ stringChanges: schema.repositorySourceFileVersions.stringChanges })
+        .from(schema.repositorySourceFileVersions)
+        .where(eq(schema.repositorySourceFileVersions.repositorySourceFileId, fileId))
+        .orderBy(desc(schema.repositorySourceFileVersions.createdAt))
+        .limit(1);
+      return version?.stringChanges;
+    };
+    const keep = { key: "keep", text: "Keep" };
+
+    expect(await read("run_count_1", [keep, { key: "leaves", text: "Leaves" }])).toEqual({
+      added: 2,
+      changed: 0,
+      removed: 0,
+    });
+    expect(
+      await read("run_count_2", [
+        { ...keep, text: "Keep this" },
+        { key: "new", text: "New" },
+      ]),
+    ).toEqual({ added: 1, changed: 1, removed: 1 });
+    // "leaves" was only hidden: it is back, with another text.
+    expect(
+      await read("run_count_3", [
+        { ...keep, text: "Keep this" },
+        { key: "leaves", text: "It leaves" },
+      ]),
+    ).toEqual({ added: 1, changed: 0, removed: 1 });
+  });
+
   it("stores a count when ingest hides more keys than the report keeps", async () => {
     const { organization, project } = await createStoredProjectFixture();
     const keys = Array.from({ length: SYNC_REPORT_KEY_LIMIT + 1 }, (_, index) => ({

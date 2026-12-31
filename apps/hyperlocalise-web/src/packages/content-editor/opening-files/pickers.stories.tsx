@@ -43,11 +43,42 @@ type Story = StoryObj<typeof meta>;
 
 export const Language: Story = {
   play: async ({ canvas, args }) => {
-    await userEvent.click(canvas.getByRole("combobox", { name: "Target locale" }));
+    await userEvent.click(canvas.getByRole("combobox", { name: "Target language" }));
     const option = await screen.findByRole("option", { name: /Japanese/ });
     await waitFor(() => expect(option).toBeVisible());
     await userEvent.click(option);
     await expect(args.onTargetLocaleChange).toHaveBeenCalledWith("ja-JP");
+  },
+};
+
+/** With how much of the project is translated (the bar and the number) and approved (green). */
+export const LanguageProgress: Story = {
+  args: {
+    targetLocales: ["vi", "fr-FR", "de-DE", "es-419", "ar-SA", "zh-Hant-TW", "ca-ES"],
+    selectedTargetLocale: "vi",
+    progress: new Map([
+      ["vi", { translated: 64, approved: 52 }],
+      ["fr-FR", { translated: 100, approved: 100 }],
+      ["de-DE", { translated: 99.6, approved: 70 }],
+      ["es-419", { translated: 78, approved: 40 }],
+      ["ar-SA", { translated: 0.4, approved: 0 }],
+      ["zh-Hant-TW", { translated: 12, approved: 0 }],
+    ]),
+  },
+  play: async ({ canvas }) => {
+    await userEvent.click(canvas.getByRole("combobox", { name: "Target language" }));
+    const option = await screen.findByRole("option", { name: /Chinese/ });
+    await waitFor(() => expect(option).toBeVisible());
+    await expect(option).toHaveTextContent("12% translated, 0% approved");
+  },
+};
+
+/** Plain text: there is nothing to choose. */
+export const OneLanguage: Story = {
+  args: { targetLocales: ["vi"], selectedTargetLocale: "vi" },
+  play: async ({ canvas }) => {
+    await expect(canvas.queryByRole("combobox")).toBeNull();
+    await expect(canvas.getByRole("group", { name: "Target language" })).toBeVisible();
   },
 };
 

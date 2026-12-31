@@ -60,8 +60,8 @@ export const distributionSettingsDialogMessages = defineMessages({
     description: "Lowercase name of the format setting, used inside a list of changed settings",
   },
   changeLocales: {
-    defaultMessage: "locales",
-    id: "R+fORZjBSW",
+    defaultMessage: "languages",
+    id: "pCXfLyzl++",
     description: "Lowercase name of the locales setting, used inside a list of changed settings",
   },
   changeFiles: {
@@ -91,8 +91,8 @@ export const distributionSettingsDialogMessages = defineMessages({
     description: "Label of the published version's format",
   },
   publishedLocales: {
-    defaultMessage: "Locales",
-    id: "RX3H0HXsdf",
+    defaultMessage: "Languages",
+    id: "C5TsmTIBrp",
     description: "Label of the published version's locales",
   },
   publishedFiles: {
@@ -137,8 +137,8 @@ export const distributionSettingsDialogMessages = defineMessages({
   },
   removedLocales: {
     defaultMessage:
-      "Removed: {locales}. Apps stop getting updates for these locales after the next release.",
-    id: "NwOuQNCD2B",
+      "Removed: {locales}. Apps stop getting updates for these languages after the next release.",
+    id: "4nF5gHX93m",
     description: "Warning listing locales removed from a CDN distribution",
   },
   destinationLockedHint: {
@@ -161,26 +161,6 @@ export const distributionSettingsDialogMessages = defineMessages({
     defaultMessage: "Changes not saved",
     id: "6fy2weyoCK",
     description: "Title of the error shown when saving CDN distribution settings fails",
-  },
-  discardTitle: {
-    defaultMessage: "Discard unsaved changes?",
-    id: "uFJ3nRm5FJ",
-    description: "Title of the confirmation shown when closing settings with unsaved changes",
-  },
-  discardDescription: {
-    defaultMessage: "Your changes to this distribution's settings will be lost.",
-    id: "LxVBOj7DyZ",
-    description: "Description of the confirmation shown when closing settings with unsaved changes",
-  },
-  keepEditing: {
-    defaultMessage: "Keep editing",
-    id: "67m/fyuk/b",
-    description: "Button that returns to the settings dialog instead of discarding changes",
-  },
-  discard: {
-    defaultMessage: "Discard",
-    id: "XMEHDoOlUm",
-    description: "Button that discards unsaved CDN distribution settings",
   },
   viewOnly: {
     defaultMessage: "Ask an admin or localization manager to change this distribution.",

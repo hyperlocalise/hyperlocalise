@@ -141,6 +141,29 @@ func TestActivityLogListSuccess(t *testing.T) {
 	require.Nil(t, body.NextCursor)
 }
 
+func TestActivityLogKeepsNewEventTypesFromOlderClients(t *testing.T) {
+	api, scope := activityLogTestAPI(t, "admin")
+	mustActivityEvent(t, scope, "user", "project_created", "project", scope.ProjectID, []byte(`{}`), testActivityTime, &scope.UserID)
+	mustActivityEvent(t, scope, "user", "job_reference_file_opened", "job", "job_1", []byte(`{}`), testActivityTime, &scope.UserID)
+
+	for query, want := range map[string][]string{
+		"":                    {"project_created"},
+		"?newEventTypes=true": {"job_reference_file_opened", "project_created"},
+		// Only a client that knows the type can ask for it.
+		"?eventTypes=job_reference_file_opened": {"job_reference_file_opened"},
+	} {
+		rec := activityLogRequest(api, scope, http.MethodGet, scope.OrgPath("/activity-logs")+query)
+		require.Equal(t, 200, rec.Code, rec.Body.String())
+		var body activityLogListResult
+		require.NoError(t, json.Unmarshal(rec.Body.Bytes(), &body))
+		got := []string{}
+		for _, item := range body.ActivityLogs {
+			got = append(got, item.EventType)
+		}
+		require.ElementsMatch(t, want, got, query)
+	}
+}
+
 func TestActivityLogJobTargetUsesTextIDs(t *testing.T) {
 	api, scope := activityLogTestAPI(t, "admin")
 	jobID := "job_abc123"

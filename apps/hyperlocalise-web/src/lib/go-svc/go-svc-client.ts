@@ -15,10 +15,12 @@ import { GoSvcApiKeyApi } from "./go-svc-api-key-api";
 import { GoSvcAutomationApi } from "./go-svc-automation-api";
 import { GoSvcBillingApi } from "./go-svc-billing-api";
 import { GoSvcCatApi } from "./go-svc-cat-api";
+import { GoSvcConnectedAgentApi } from "./go-svc-connected-agent-api";
 import { GoSvcConversationApi } from "./go-svc-conversation-api";
 import { GoSvcDictionaryApi } from "./go-svc-dictionary-api";
 import { GoSvcEditorExportApi } from "./go-svc-editor-export-api";
 import { GoSvcEvalsApi } from "./go-svc-evals-api";
+import { GoSvcUxAuditsApi } from "./go-svc-ux-audits-api";
 import { GoSvcGitlabApi } from "./go-svc-gitlab-api";
 import { GoSvcGlossaryApi } from "./go-svc-glossary-api";
 import { GoSvcGuidelinesApi } from "./go-svc-guidelines-api";
@@ -26,6 +28,8 @@ import { GoSvcIssueSheetApi } from "./go-svc-issue-sheet-api";
 import { GoSvcInboxApi } from "./go-svc-inbox-api";
 import { GoSvcJobApi } from "./go-svc-job-api";
 import { GoSvcJobTemplateApi } from "./go-svc-job-template-api";
+import { GoSvcLocalisationAuditsApi } from "./go-svc-localisation-audits-api";
+import { GoSvcNotificationEmailApi } from "./go-svc-notification-email-api";
 import { GoSvcMemoryApi } from "./go-svc-memory-api";
 import { GoSvcQaReportApi } from "./go-svc-qa-report-api";
 import { GoSvcReportsApi } from "./go-svc-reports-api";
@@ -41,6 +45,7 @@ import { GoSvcMemberApi } from "./go-svc-member-api";
 import { GoSvcOverviewApi } from "./go-svc-overview-api";
 import { GoSvcGoogleDriveApi } from "./go-svc-google-drive-api";
 import { GoSvcNotionApi } from "./go-svc-notion-api";
+import { GoSvcCustomFieldApi } from "./go-svc-custom-field-api";
 import { GoSvcSavedViewApi } from "./go-svc-saved-view-api";
 import { GoSvcSettingsApi } from "./go-svc-settings-api";
 import { GoSvcMarketingApi } from "./go-svc-marketing-api";
@@ -59,6 +64,7 @@ import { GoSvcTmsApi } from "./go-svc-tms-api";
 import { GoSvcStoredFileApi } from "./go-svc-stored-file-api";
 import { GoSvcTranslationFileApi } from "./go-svc-translation-file-api";
 import { GoSvcAccountApi } from "./go-svc-account-api";
+import { GoSvcUserSessionApi } from "./go-svc-user-session-api";
 import { GoSvcWorkspaceApi } from "./go-svc-workspace-api";
 
 export { DEFAULT_GO_SVC_BASE_URL, GoSvcClientError, type GoSvcClientOptions };
@@ -69,6 +75,7 @@ export class GoSvcClient {
   readonly account: GoSvcAccountApi;
   readonly activityLog: GoSvcActivityLogApi;
   readonly apiKey: GoSvcApiKeyApi;
+  readonly connectedAgent: GoSvcConnectedAgentApi;
   readonly automation: GoSvcAutomationApi;
   readonly billing: GoSvcBillingApi;
   readonly cat: GoSvcCatApi;
@@ -77,6 +84,7 @@ export class GoSvcClient {
   readonly editorExport: GoSvcEditorExportApi;
   readonly domains: GoSvcDomainsApi;
   readonly evals: GoSvcEvalsApi;
+  readonly uxAudits: GoSvcUxAuditsApi;
   readonly glossary: GoSvcGlossaryApi;
   readonly gitlab: GoSvcGitlabApi;
   readonly guidelines: GoSvcGuidelinesApi;
@@ -85,11 +93,14 @@ export class GoSvcClient {
   readonly inbox: GoSvcInboxApi;
   readonly job: GoSvcJobApi;
   readonly jobTemplate: GoSvcJobTemplateApi;
+  readonly localisationAudits: GoSvcLocalisationAuditsApi;
+  readonly notificationEmail: GoSvcNotificationEmailApi;
   readonly member: GoSvcMemberApi;
   readonly memory: GoSvcMemoryApi;
   readonly overview: GoSvcOverviewApi;
   readonly googleDrive: GoSvcGoogleDriveApi;
   readonly notion: GoSvcNotionApi;
+  readonly customField: GoSvcCustomFieldApi;
   readonly savedView: GoSvcSavedViewApi;
   readonly settings: GoSvcSettingsApi;
   readonly marketing: GoSvcMarketingApi;
@@ -109,6 +120,7 @@ export class GoSvcClient {
   readonly tms: GoSvcTmsApi;
   readonly storedFile: GoSvcStoredFileApi;
   readonly translationFile: GoSvcTranslationFileApi;
+  readonly userSession: GoSvcUserSessionApi;
   readonly workspace: GoSvcWorkspaceApi;
 
   constructor(options: GoSvcClientOptions) {
@@ -117,6 +129,7 @@ export class GoSvcClient {
     this.account = new GoSvcAccountApi(request);
     this.activityLog = new GoSvcActivityLogApi(request);
     this.apiKey = new GoSvcApiKeyApi(request);
+    this.connectedAgent = new GoSvcConnectedAgentApi(request);
     this.automation = new GoSvcAutomationApi(request);
     this.billing = new GoSvcBillingApi(request);
     this.cat = new GoSvcCatApi(request);
@@ -125,6 +138,7 @@ export class GoSvcClient {
     this.editorExport = new GoSvcEditorExportApi(request);
     this.domains = new GoSvcDomainsApi(request);
     this.evals = new GoSvcEvalsApi(request);
+    this.uxAudits = new GoSvcUxAuditsApi(request);
     this.glossary = new GoSvcGlossaryApi(request);
     this.gitlab = new GoSvcGitlabApi(request);
     this.guidelines = new GoSvcGuidelinesApi(request);
@@ -133,11 +147,14 @@ export class GoSvcClient {
     this.inbox = new GoSvcInboxApi(request);
     this.job = new GoSvcJobApi(request);
     this.jobTemplate = new GoSvcJobTemplateApi(request);
+    this.localisationAudits = new GoSvcLocalisationAuditsApi(request);
+    this.notificationEmail = new GoSvcNotificationEmailApi(request);
     this.member = new GoSvcMemberApi(request);
     this.memory = new GoSvcMemoryApi(request);
     this.overview = new GoSvcOverviewApi(request);
     this.googleDrive = new GoSvcGoogleDriveApi(request);
     this.notion = new GoSvcNotionApi(request);
+    this.customField = new GoSvcCustomFieldApi(request);
     this.savedView = new GoSvcSavedViewApi(request);
     this.settings = new GoSvcSettingsApi(request);
     this.marketing = new GoSvcMarketingApi(request);
@@ -157,6 +174,7 @@ export class GoSvcClient {
     this.tms = new GoSvcTmsApi(request);
     this.storedFile = new GoSvcStoredFileApi(request);
     this.translationFile = new GoSvcTranslationFileApi(request);
+    this.userSession = new GoSvcUserSessionApi(request);
     this.workspace = new GoSvcWorkspaceApi(request);
   }
 }

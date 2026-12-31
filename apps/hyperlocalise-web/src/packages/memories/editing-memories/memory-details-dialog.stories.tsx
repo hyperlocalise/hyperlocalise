@@ -35,9 +35,9 @@ type Story = StoryObj<typeof meta>;
 
 export const Default: Story = {
   play: async () => {
-    await screen.findByRole("dialog", { name: "Memory details" });
+    await screen.findByRole("dialog", { name: "Translation memory details" });
     // An entry has fixed the source locale, so there is nothing to press.
-    await expect(screen.queryByRole("button", { name: /^Source locale/ })).toBeNull();
+    await expect(screen.queryByRole("button", { name: /^Source language/ })).toBeNull();
   },
 };
 

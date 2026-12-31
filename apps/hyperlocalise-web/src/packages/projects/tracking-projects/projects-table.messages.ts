@@ -93,8 +93,8 @@ export const projectsTableMessages = defineMessages({
     description: "Menu item to delete a project",
   },
   localesLabel: {
-    defaultMessage: "Locales",
-    id: "LHjP+HTMcQ",
+    defaultMessage: "Languages",
+    id: "IjrkJElWHc",
     description: "Project card metadata label for locales",
   },
   openJobsLabel: {
@@ -128,25 +128,21 @@ export const projectsTableMessages = defineMessages({
     id: "DBBFqQ55km",
     description: "Description when the TMS projects list is empty",
   },
-  loadingProjects: {
-    defaultMessage: "Loading projects",
-    id: "vGGfZ3wAHV",
-    description: "Accessible label while project cards are loading",
-  },
   loadFailedTitle: {
     defaultMessage: "Couldn't load projects.",
     id: "Jype4d8end",
     description: "Error title when the projects list fails to load",
   },
+  loadSourceFailedTitle: {
+    defaultMessage: "Couldn't load projects from {source}.",
+    id: "5ReJSYXM36",
+    description:
+      "Error title when the projects of one source fail to load. {source} is a product name, such as Crowdin",
+  },
   loadFailedFallback: {
     defaultMessage: "Refresh the page to try again.",
     id: "xy0kgWsXSb",
     description: "Fallback error detail when projects fail to load without a message",
-  },
-  loadMore: {
-    defaultMessage: "Load more",
-    id: "C31IoV3z9k",
-    description: "Button to load more projects in the list",
   },
   nativeSource: {
     defaultMessage: "Native",

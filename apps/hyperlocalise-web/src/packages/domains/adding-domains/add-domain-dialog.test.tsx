@@ -56,7 +56,7 @@ describe("AddDomainDialog edit locales", () => {
       </IntlProvider>,
     );
 
-    expect(screen.getByRole("heading", { name: "Edit locales" })).toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: "Edit languages" })).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "Back" })).not.toBeInTheDocument();
     expect(screen.queryByRole("button", { name: /^Project/ })).not.toBeInTheDocument();
 

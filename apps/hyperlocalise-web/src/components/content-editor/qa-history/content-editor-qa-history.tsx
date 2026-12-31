@@ -14,6 +14,7 @@
  */
 import { useInfiniteQuery } from "@tanstack/react-query";
 
+import { PlanHistoryLimit } from "@/components/billing/plan-button";
 import { useGoSvcClient } from "@/lib/go-svc/use-go-svc-client";
 import { translationQaCheckLabel } from "@/lib/qa/map-finding-to-format-check";
 import { CheckHistory } from "@/packages/content-editor/viewing-check-history/check-history-list";
@@ -59,6 +60,8 @@ export function ContentEditorQaHistory({
     getNextPageParam: (lastPage) => lastPage.nextCursor ?? undefined,
   });
 
+  const limitedPage = historyQuery.data?.pages.find((page) => page.olderHidden);
+
   return (
     <CheckHistory
       history={{
@@ -70,6 +73,11 @@ export function ContentEditorQaHistory({
         onLoadMore: () => void historyQuery.fetchNextPage(),
         onRetry: () => void historyQuery.refetch(),
       }}
+      olderNotice={
+        limitedPage?.historyDays ? (
+          <PlanHistoryLimit organizationSlug={organizationSlug} days={limitedPage.historyDays} />
+        ) : null
+      }
       checkLabel={translationQaCheckLabel}
     />
   );

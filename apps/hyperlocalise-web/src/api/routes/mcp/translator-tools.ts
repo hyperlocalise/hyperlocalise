@@ -11,7 +11,7 @@
  * Version 2.0 or later.
  */
 import { mcpActivityActor } from "@/api/routes/mcp/mcp-activity-actor";
-import type { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
+import type { McpServer } from "@modelcontextprotocol/server";
 import { z } from "zod";
 
 import {
@@ -27,6 +27,7 @@ import {
   mcpToolJson,
 } from "@/api/routes/mcp/mcp-tool-result";
 import {
+  MCP_SAVED_TRANSLATION_STATUSES,
   setMcpTranslationStatus,
   updateMcpTranslation,
 } from "@/api/routes/mcp/mcp-update-translation";
@@ -53,6 +54,12 @@ import {
   getNativeProjectContentEditorSegmentDetail,
   saveNativeProjectContentEditorComment,
 } from "@/lib/projects/content-editor/native-content-editor-service";
+
+/**
+ * How long a bulk save starts new rows. Many MCP clients wait 60 seconds, and one row can take 15
+ * when its checks are slow.
+ */
+const BULK_UPDATE_BUDGET_MS = 40_000;
 
 export const MCP_BULK_TRANSLATION_UPDATE_MAX_ITEMS = 50;
 const MCP_TRANSLATION_COMMENT_MAX_LENGTH = 16_384;
@@ -84,19 +91,38 @@ const mcpSetTranslationStatusInputSchema = z.object({
   ),
 });
 
+export const mcpSavedTranslationStatusField = z
+  .enum(MCP_SAVED_TRANSLATION_STATUSES)
+  .optional()
+  .describe(
+    "What to leave the translation as: draft (the default), or needs_review when it is ready for a reviewer. Not with approve.",
+  );
+
+/** Approving already says what the status becomes. */
+export const savesOneStatus = (update: { approve?: boolean; status?: string }) =>
+  !update.approve || update.status === undefined;
+
+export const SAVES_ONE_STATUS_MESSAGE = "Pass either approve or status, not both.";
+
+export const mcpTargetTextDescription =
+  "New translated text to save. Markdown, such as a link or inline code, can be written as the lists return it, or with the source text's markers.";
+
 const mcpUpdateTranslationsInputSchema = z.object({
   projectId: translationRefShape.projectId,
   updates: z
     .array(
-      z.object({
-        translationKeyId: translationRefShape.translationKeyId,
-        targetLocale: translationRefShape.targetLocale,
-        targetText: z.string().max(100_000).describe("New translated text to save."),
-        approve: z
-          .boolean()
-          .optional()
-          .describe("Approve the translation after saving it. Defaults to false."),
-      }),
+      z
+        .object({
+          translationKeyId: translationRefShape.translationKeyId,
+          targetLocale: translationRefShape.targetLocale,
+          targetText: z.string().max(100_000).describe(mcpTargetTextDescription),
+          approve: z
+            .boolean()
+            .optional()
+            .describe("Approve the translation after saving it. Defaults to false."),
+          status: mcpSavedTranslationStatusField,
+        })
+        .refine(savesOneStatus, SAVES_ONE_STATUS_MESSAGE),
     )
     .min(1)
     .max(MCP_BULK_TRANSLATION_UPDATE_MAX_ITEMS)
@@ -295,7 +321,7 @@ export function registerTranslatorMcpTools(server: McpServer, apiAuth: ApiAuthCo
         openWorldHint: false,
       },
       description:
-        "Record a review decision on one translation without changing its text: approve it, reject it, or send it back to needs_review. Pair a rejection with add_translation_comment to explain why.",
+        "Record a review decision on one translation without changing its text: approve it, reject it, or send it back to needs_review. Changing an approved translation needs the right to approve in its language, as in the Content Editor. Pair a rejection with add_translation_comment to explain why.",
       inputSchema: mcpSetTranslationStatusInputSchema,
     },
     async ({ projectId, translationKeyId, targetLocale, status }) => {
@@ -319,7 +345,8 @@ export function registerTranslatorMcpTools(server: McpServer, apiAuth: ApiAuthCo
       if (!project.targetLocales.includes(targetLocale)) {
         return translationNotFound();
       }
-      // Sending back to review is an edit; approving or rejecting is a review decision.
+      // Sending back to review is an edit, unless the translation is approved; approving or
+      // rejecting is a review decision.
       if (
         !projectAllowsLocale(project, status === "needs_review" ? "edit" : "approve", targetLocale)
       ) {
@@ -332,6 +359,9 @@ export function registerTranslatorMcpTools(server: McpServer, apiAuth: ApiAuthCo
         translationKeyId,
         targetLocale,
         status,
+        canApprove:
+          isWriteBackApproveAllowed(actorRole) &&
+          projectAllowsLocale(project, "approve", targetLocale),
         actorUserId,
         actorRole,
       });
@@ -344,13 +374,13 @@ export function registerTranslatorMcpTools(server: McpServer, apiAuth: ApiAuthCo
           case "outside_assigned_task":
             return mcpOutsideAssignedTask();
           case "invalid_translation":
-            return mcpToolError(
-              "invalid_translation",
-              "Translation has invalid placeholders or ICU syntax",
-              { issues: result.issues },
-            );
+            return mcpToolError(result.error, result.message, {
+              issues: result.issues,
+              missingMarkers: result.missingMarkers,
+            });
           case "qa_must_fix_failed":
           case "qa_check_unavailable":
+          case "translation_approved":
           case "source_review_pending":
             return mcpToolError(result.error, result.message);
         }
@@ -394,7 +424,7 @@ export function registerTranslatorMcpTools(server: McpServer, apiAuth: ApiAuthCo
         idempotentHint: false,
         openWorldHint: false,
       },
-      description: `Save and optionally approve up to ${MCP_BULK_TRANSLATION_UPDATE_MAX_ITEMS} translations in one project. Each row is validated for placeholders and ICU syntax and saved independently, so one invalid row does not block the rest. Returns a per-row result.`,
+      description: `Save and optionally approve up to ${MCP_BULK_TRANSLATION_UPDATE_MAX_ITEMS} translations in one project. Each row is validated for placeholders and ICU syntax and saved independently, so one invalid row does not block the rest. A saved row becomes a draft, also when it was in review before, unless you pass \`status\` or \`approve\`. Changing an approved translation needs the right to approve in its language, as in the Content Editor. Returns a per-row result.`,
       inputSchema: mcpUpdateTranslationsInputSchema,
     },
     async ({ projectId, updates }) => {
@@ -418,7 +448,27 @@ export function registerTranslatorMcpTools(server: McpServer, apiAuth: ApiAuthCo
       const results = [];
 
       // Sequential on purpose: each save reads and writes the same project rows.
+      // Once a check cannot run or the time is up, the rows after it are not tried: the agent would
+      // stop waiting, and only the answer says which rows were saved.
+      const deadline = Date.now() + BULK_UPDATE_BUDGET_MS;
+      let stopped: { error: "qa_check_unavailable" | "not_attempted"; message: string } | null =
+        null;
       for (const update of updates) {
+        if (!stopped && Date.now() >= deadline) {
+          stopped = {
+            error: "not_attempted",
+            message: "The call ran out of time before this row. Send it again.",
+          };
+        }
+        if (stopped) {
+          results.push({
+            translationKeyId: update.translationKeyId,
+            targetLocale: update.targetLocale,
+            ok: false as const,
+            ...stopped,
+          });
+          continue;
+        }
         if (!project.targetLocales.includes(update.targetLocale)) {
           results.push({
             translationKeyId: update.translationKeyId,
@@ -448,11 +498,18 @@ export function registerTranslatorMcpTools(server: McpServer, apiAuth: ApiAuthCo
           targetLocale: update.targetLocale,
           targetText: update.targetText,
           approve: update.approve,
+          status: update.status,
+          canApprove:
+            isWriteBackApproveAllowed(actorRole) &&
+            projectAllowsLocale(project, "approve", update.targetLocale),
           actorUserId,
           actorRole,
         });
 
         if (!result.ok) {
+          if (result.error === "qa_check_unavailable") {
+            stopped = { error: result.error, message: result.message };
+          }
           results.push({
             translationKeyId: update.translationKeyId,
             targetLocale: update.targetLocale,
@@ -460,6 +517,7 @@ export function registerTranslatorMcpTools(server: McpServer, apiAuth: ApiAuthCo
             error: result.error,
             ...(result.error === "invalid_translation" ? { issues: result.issues } : {}),
             ...("message" in result ? { message: result.message } : {}),
+            ...("missingMarkers" in result ? { missingMarkers: result.missingMarkers } : {}),
           });
           continue;
         }

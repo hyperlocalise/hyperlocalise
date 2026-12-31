@@ -12,9 +12,10 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
-import Link from "next/link";
+import { OrgNavLink } from "@/components/app-shell/org-nav-link";
 
 import { buildHyperlabPath, buildProjectPath } from "@/components/app-shell/navigation-config";
+import { SearchMatch } from "@/components/ui/search-match";
 
 /**
  * Where a shared library lives: in one project's Releases, or in Hyperlab. The items are the same
@@ -39,21 +40,21 @@ export function hyperlabLinks(organizationSlug: string) {
     buildHyperlabPath(organizationSlug, `experiments/${encodeURIComponent(id)}`);
   return {
     renderExperimentLink: ({ id, name }: { id: string; name: string }) => (
-      <Link
+      <OrgNavLink
         href={experiment(id)}
         className="font-medium break-words underline-offset-4 hover:underline"
       >
-        {name}
-      </Link>
+        <SearchMatch text={name} />
+      </OrgNavLink>
     ),
     /** In a sentence about a problem, where only the underline tells that it is a link. */
     renderIssueLink: (id: string, name: string | undefined) => (
-      <Link href={experiment(id)} className="underline underline-offset-4">
+      <OrgNavLink href={experiment(id)} className="underline underline-offset-4">
         {name}
-      </Link>
+      </OrgNavLink>
     ),
     renderAudienceLink: (id: string) => (
-      <Link href={libraryPaths(organizationSlug, "audiences").item(id)} />
+      <OrgNavLink href={libraryPaths(organizationSlug, "audiences").item(id)} />
     ),
   };
 }

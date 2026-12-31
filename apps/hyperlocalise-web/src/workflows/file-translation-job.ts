@@ -35,7 +35,11 @@ import {
 import { planFilePretranslation } from "@/lib/projects/translations/plan-file-pretranslation";
 import { fileTranslationAnswerOutcome } from "@/workflows/file-translation-answer-outcome";
 import { isScannedPdfCliOutput, scannedPdfEntries } from "@/lib/projects/files/scanned-pdf-entries";
-import { fileKeysByStoredKey, hlEntriesPayloadToStringMap } from "@/lib/projects/files/hl-entries";
+import {
+  fileKeysByStoredKey,
+  hlEntriesPayloadToStringMap,
+  type HlEntriesPayload,
+} from "@/lib/projects/files/hl-entries";
 import { htmlCopySourcePrefills } from "@/lib/projects/files/html-copy-source";
 import {
   excelTargetColumnMissingMessage,
@@ -64,6 +68,11 @@ import {
   type CliBilledTokenUsage,
 } from "@/lib/translation/cli-token-usage";
 import { isBilingualDocumentFilename } from "@/lib/projects/files/bilingual-file-inspection";
+import {
+  excelLocalesWithoutTargetColumn,
+  readsWorkbookThroughGoSvc,
+  readsOfficeAltText,
+} from "@/lib/projects/files/source-file-import-settings-schema";
 import { jobOutputFilename, withLocaleSuffix } from "@/lib/translation/job-output-filename";
 import { fileLocaleMemoryChunks } from "@/lib/translation/file-locale-memory-chunks";
 import {
@@ -151,6 +160,17 @@ import {
   renderPdfTranslationStep,
 } from "./file-translation-pdf";
 import {
+  officeHlSourceFilename,
+  readOfficeWithAltTextStep,
+  renderOfficeTranslationStep,
+} from "./file-translation-office";
+import {
+  readWorkbookStringsStep,
+  renderWorkbookTranslationStep,
+  workbookHlSourceContent,
+  workbookHlSourceFilename,
+} from "./file-translation-workbook";
+import {
   convertBilingualDocumentStep,
   renderBilingualDocumentStep,
 } from "./file-translation-bilingual";
@@ -165,6 +185,7 @@ import {
   type TranslationModelChoice,
   type TranslationModelGroup,
 } from "@/lib/translation/translation-model-choice";
+import { safeErrorMessage } from "@/lib/safe-error-log-fields";
 
 const PDF_SCRIPT_UNSUPPORTED_MESSAGE = "pdf script unsupported";
 const PDF_RENDER_FAILED_MESSAGE = "pdf render failed";
@@ -943,7 +964,6 @@ async function stopSandboxStep(sandboxId: string) {
 
 async function logDiagnosticsStep(
   jobId: string,
-  sourceFilename: string,
   targetLocale: string,
   content: Buffer,
   outputFilename: string,
@@ -954,7 +974,6 @@ async function logDiagnosticsStep(
   return logTranslatedFileDiagnostics(
     jobId,
     "file-translation",
-    sourceFilename,
     targetLocale,
     content,
     outputFilename,
@@ -1598,6 +1617,8 @@ export async function fileTranslationJobWorkflow(event: TranslationJobEventData)
   // Languages where all that is missing are strings Lara got wrong. The same request would give
   // the same answer, so no follow-up asks again. Set once the strings are known.
   let onlyRejectedStringsLeft = (_locale: string) => false;
+  // Strings without a translation, not even one to hold for people.
+  let untranslatedKeys = (_locale: string): string[] => [];
   const enqueueFollowUpForLocales = async (leftoverLocales: string[]) => {
     const locales = leftoverLocales.filter(
       (locale) =>
@@ -1733,6 +1754,16 @@ export async function fileTranslationJobWorkflow(event: TranslationJobEventData)
           branchName: parsedInput.branch,
         })
       : null;
+    // The released CLI does not know every import setting of a workbook.
+    const workbookSettings =
+      importSettings && readsWorkbookThroughGoSvc(sourceFile.filename, importSettings)
+        ? importSettings
+        : null;
+    // The same for picture descriptions in Word and PowerPoint files.
+    const altTextSettings =
+      importSettings && readsOfficeAltText(sourceFile.filename, importSettings)
+        ? importSettings
+        : null;
     // Stores each finished language's file and completes the job; both translation paths end here.
     const finishFileTranslation = async (finish: {
       failedLocales: string[];
@@ -1804,6 +1835,25 @@ export async function fileTranslationJobWorkflow(event: TranslationJobEventData)
               });
             }
             translatedContent = rendered.content;
+          } else if (workbookSettings) {
+            translatedContent = await renderWorkbookTranslationStep({
+              sandboxId,
+              valuesFilename: getSandboxOutputFilename(hlOutputBaseFilename, targetLocale),
+              template: sourceContent,
+              untranslatedKeys: untranslatedKeys(targetLocale),
+              sourceLocale: parsedInput.sourceLocale,
+              targetLocale,
+              importSettings: workbookSettings,
+            });
+          } else if (altTextSettings) {
+            translatedContent = await renderOfficeTranslationStep({
+              sandboxId,
+              valuesFilename: getSandboxOutputFilename(hlOutputBaseFilename, targetLocale),
+              template: sourceContent,
+              sourcePath: sourceFile.filename,
+              untranslatedKeys: untranslatedKeys(targetLocale),
+              targetLocale,
+            });
           } else if (bilingualDocument) {
             translatedContent = await renderBilingualDocumentStep({
               sandboxId,
@@ -1820,13 +1870,7 @@ export async function fileTranslationJobWorkflow(event: TranslationJobEventData)
           } else {
             translatedContent = await readOutputStep(sandboxId, sandboxOutputFilename, 2);
           }
-          await logDiagnosticsStep(
-            claim.job.id,
-            sourceFile.filename,
-            targetLocale,
-            translatedContent,
-            outputFilename,
-          );
+          await logDiagnosticsStep(claim.job.id, targetLocale, translatedContent, outputFilename);
           const storedOutput = await storeOutputFileStep({
             organizationId,
             projectId: claim.job.projectId,
@@ -1948,12 +1992,30 @@ export async function fileTranslationJobWorkflow(event: TranslationJobEventData)
     };
 
     stage = "extract";
-    let extracted: Awaited<ReturnType<typeof extractEntriesStep>> = await extractEntriesStep(
-      sandboxId,
-      inputFilename,
-      sandboxEntriesLocaleOptions(inputFilename, parsedInput.sourceLocale),
-      importSettings,
-    );
+    let officeEntries: HlEntriesPayload | null = null;
+    let extracted: Awaited<ReturnType<typeof extractEntriesStep>>;
+    if (workbookSettings) {
+      officeEntries = await readWorkbookStringsStep({
+        content: sourceContent,
+        sourceLocale: parsedInput.sourceLocale,
+        importSettings: workbookSettings,
+      });
+      extracted = { ok: true, entries: hlEntriesPayloadToStringMap(officeEntries) };
+    } else if (altTextSettings) {
+      officeEntries = await readOfficeWithAltTextStep({
+        content: sourceContent,
+        sourcePath: sourceFile.filename,
+        importSettings: altTextSettings,
+      });
+      extracted = { ok: true, entries: hlEntriesPayloadToStringMap(officeEntries) };
+    } else {
+      extracted = await extractEntriesStep(
+        sandboxId,
+        inputFilename,
+        sandboxEntriesLocaleOptions(inputFilename, parsedInput.sourceLocale),
+        importSettings,
+      );
+    }
     if (!extracted.ok && extracted.isScannedPdf) {
       // Usually read when the file was uploaded, so this finds the saved text.
       const scan = await readScannedPdf({
@@ -1980,13 +2042,26 @@ export async function fileTranslationJobWorkflow(event: TranslationJobEventData)
       Object.hasOwn(fileKeyByStoredKey, storedKey) ? fileKeyByStoredKey[storedKey]! : storedKey;
     stage = "prepare";
     // PDF block keys are layout positions that a rewritten PDF renumbers, so hl
-    // translates a JSON copy and the PDF is rendered from its output.
-    const hlSourceFilename = sourceIsPdf ? pdfHlSourceFilename(inputFilename) : inputFilename;
-    const hlSourceContent = sourceIsPdf ? pdfHlSourceContent(sourceEntries) : sourceContent;
-    if (sourceIsPdf) {
+    // translates a JSON copy and the PDF is rendered from its output. A workbook with
+    // import settings the released CLI does not know, or a document with picture descriptions,
+    // goes the same way.
+    let hlSourceFilename = inputFilename;
+    let hlSourceContent: Buffer | string = sourceContent;
+    let hlOutputBaseFilename = sandboxSourceFilename;
+    if (sourceIsPdf || officeEntries) {
+      hlSourceFilename = altTextSettings
+        ? officeHlSourceFilename(inputFilename)
+        : officeEntries
+          ? workbookHlSourceFilename(inputFilename)
+          : pdfHlSourceFilename(inputFilename);
+      hlSourceContent = officeEntries
+        ? workbookHlSourceContent(officeEntries)
+        : pdfHlSourceContent(sourceEntries);
+      hlOutputBaseFilename = hlSourceFilename;
       await writeSourceFileStep(sandboxId, hlSourceFilename, hlSourceContent);
     }
-    const hlOutputBaseFilename = sourceIsPdf ? hlSourceFilename : sandboxSourceFilename;
+    // The JSON copy was already read through the file's settings.
+    const hlImportSettings = officeEntries ? null : importSettings;
     // Strings the project stores for this file that the job's results matched, so a job
     // whose results reach none of them does not report success.
     let projectMatchedKeyCount = 0;
@@ -2063,6 +2138,7 @@ export async function fileTranslationJobWorkflow(event: TranslationJobEventData)
           )
           .map((key) => ({ [failureCausesByLocale[locale]?.[key] ?? "no_answer"]: 1 })),
       );
+    untranslatedKeys = (locale) => translatableKeys.filter((key) => !hasTranslation(locale, key));
     onlyRejectedStringsLeft = (locale) =>
       (rejectedKeysByLocale[locale]?.size ?? 0) > 0 &&
       translatableKeys.every((key) => hasTranslation(locale, key));
@@ -2400,7 +2476,7 @@ export async function fileTranslationJobWorkflow(event: TranslationJobEventData)
             organizationId,
             jobId: claim.job.id,
             model: modelGroupOf(locales[0]!).model,
-            importSettings,
+            importSettings: hlImportSettings,
           },
         );
         if (!run.ok) throw new FileTranslationWorkflowError(run.reason, run.reason);
@@ -2424,7 +2500,7 @@ export async function fileTranslationJobWorkflow(event: TranslationJobEventData)
           sandboxId,
           targetLocales: locales,
           attempt,
-          error: message,
+          error: safeErrorMessage(message),
         });
         try {
           translation = await runOnce(false);
@@ -2440,7 +2516,7 @@ export async function fileTranslationJobWorkflow(event: TranslationJobEventData)
             previousSandboxId: sandboxId,
             targetLocales: locales,
             attempt,
-            error: retryMessage,
+            error: safeErrorMessage(retryMessage),
           });
           const recreated = await recreateSandboxWithSourceStep({
             previousSandboxId: sandboxId,
@@ -2586,7 +2662,7 @@ export async function fileTranslationJobWorkflow(event: TranslationJobEventData)
           sourceLocale: parsedInput.sourceLocale,
           confirmed: confirmedByLocale,
           writtenKeysByLocale: result.writtenKeysByLocale,
-          importSettings,
+          importSettings: hlImportSettings,
           hlRunFingerprint: `${page}:${attempt}:${result.succeeded}:${result.failed}:${result.exitCode ?? "na"}`,
         });
         let acceptedCount = 0;
@@ -2629,6 +2705,8 @@ export async function fileTranslationJobWorkflow(event: TranslationJobEventData)
               translatedText,
               patterns: placeholderPatterns,
               approvedText: approvedByLocale[targetLocale]?.[key],
+              // `hl run` checks these itself in a document, but not in the JSON copy of one.
+              officeMarkup: Boolean(altTextSettings),
             });
             const retried = (glossaryRetriedKeysByLocale[targetLocale] ??= new Set());
             const outcome = fileTranslationAnswerOutcome({
@@ -2876,6 +2954,23 @@ export async function fileTranslationJobWorkflow(event: TranslationJobEventData)
       failureCausesByLocale[locale] = Object.fromEntries(
         translatableKeys.map((key) => [key, "model_language_unsupported" as const]),
       );
+    }
+    if (workbookSettings) {
+      // `hl run` reports this for other workbooks, but here it does not write the workbook.
+      const missingTargetColumnLocales = excelLocalesWithoutTargetColumn(
+        workbookSettings.excel,
+        parsedInput.sourceLocale,
+        parsedInput.targetLocales,
+      );
+      if (missingTargetColumnLocales.length > 0) {
+        leftoverFailure = new FileTranslationWorkflowError(
+          "excel_target_column_missing",
+          excelTargetColumnMissingMessage(missingTargetColumnLocales),
+        );
+        failedLocales.push(
+          ...missingTargetColumnLocales.filter((locale) => !failedLocales.includes(locale)),
+        );
+      }
     }
     const runLocales = parsedInput.targetLocales.filter(
       (locale) => !failedLocales.includes(locale),

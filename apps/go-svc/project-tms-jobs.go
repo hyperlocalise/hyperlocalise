@@ -11,7 +11,8 @@ import (
 	"sync"
 	"time"
 
-	"github.com/hyperlocalise/hyperlocalise/apps/go-svc/internal/tmscatalog"
+	"github.com/hyperlocalise/hyperlocalise/internal/tmscatalog"
+	"github.com/hyperlocalise/hyperlocalise/internal/tmsconnect"
 )
 
 const (
@@ -116,7 +117,7 @@ func (api *projectAPI) liveJobOperator(ctx context.Context, actor projectActor, 
 	if api.tms == nil {
 		return nil, tmsConnection{}, projectFailure(http.StatusServiceUnavailable, "tms_unavailable", "TMS projects are unavailable on this server")
 	}
-	conn, err := activeTMSConnection(ctx, api.pool, actor.organizationID)
+	conn, err := tmsconnect.Active(ctx, api.pool, actor.organizationID)
 	if err != nil {
 		return nil, tmsConnection{}, err
 	}
@@ -129,11 +130,11 @@ func (api *projectAPI) liveJobOperator(ctx context.Context, actor projectActor, 
 	if !tmscatalog.JobsSupported(conn.ProviderKind) {
 		return nil, tmsConnection{}, projectFailure(http.StatusNotImplemented, "tms_jobs_unsupported", "Jobs from "+conn.DisplayName+" aren't supported yet")
 	}
-	credentials, err := api.tms.credentials(ctx, api.pool, *conn, actor.organizationID, actor.userID)
+	credentials, err := api.tms.Credentials(ctx, api.pool, *conn, actor.organizationID, actor.userID)
 	if err != nil {
 		return nil, tmsConnection{}, asProjectFailure(err)
 	}
-	operator, err := tmscatalog.NewJobOperator(conn.ProviderKind, credentials, api.tms.http)
+	operator, err := tmscatalog.NewJobOperator(conn.ProviderKind, credentials, api.tms.HTTP)
 	if errors.Is(err, tmscatalog.ErrUnsupported) {
 		return nil, tmsConnection{}, projectFailure(http.StatusNotImplemented, "tms_jobs_unsupported", "Jobs from "+conn.DisplayName+" aren't supported with this connection")
 	}
@@ -263,7 +264,7 @@ func (api *projectAPI) liveJobStatus(r *http.Request, actor projectActor, id liv
 	}
 	envelope := publicJobStatusEnvelope{
 		ID:          detail.ID,
-		ProjectID:   stringPtrValue(detail.ProjectID),
+		ProjectID:   new(detail.ProjectID),
 		Kind:        detail.Kind,
 		Type:        detail.Type,
 		Status:      detail.Status,
@@ -727,7 +728,7 @@ func (api *projectAPI) liveJobComments(r *http.Request, actor projectActor, id l
 		return nil, 0, err
 	}
 	if !tmscatalog.JobFeaturesFor(conn.ProviderKind).Comments {
-		return nil, 0, projectFailure(http.StatusNotImplemented, "provider_comments_read_unsupported", "Task comments are not available for "+conn.ProviderKind)
+		return nil, 0, projectFailure(http.StatusNotImplemented, "provider_comments_read_unsupported", "Job comments are not available for "+conn.ProviderKind)
 	}
 	comments, err := operator.ListTaskComments(ctx, id.externalProjectID, taskID)
 	if err != nil {
@@ -897,9 +898,7 @@ func createLiveJobs(ctx context.Context, operator tmscatalog.JobOperator, provid
 	)
 	workers := min(liveJobCreateConcurrency, len(body.TargetLocales))
 	for range workers {
-		wg.Add(1)
-		go func() {
-			defer wg.Done()
+		wg.Go(func() {
 			for {
 				mu.Lock()
 				if stop || next >= len(body.TargetLocales) {
@@ -926,7 +925,7 @@ func createLiveJobs(ctx context.Context, operator tmscatalog.JobOperator, provid
 				}
 				mu.Unlock()
 			}
-		}()
+		})
 	}
 	wg.Wait()
 	jobs := []liveJobRecord{}
@@ -957,7 +956,7 @@ func liveJob(providerKind, externalProjectID, projectName string, task tmscatalo
 	updatedAt := liveJobTimestamp(task.UpdatedAt, createdAt)
 	title := strings.TrimSpace(task.Title)
 	if title == "" {
-		title = "Untitled task"
+		title = "Untitled job"
 	}
 	targets := task.TargetLocales
 	if targets == nil {
@@ -979,7 +978,7 @@ func liveJob(providerKind, externalProjectID, projectName string, task tmscatalo
 	return liveJobRecord{
 		ID:                    encodeLiveJobID(providerKind, externalProjectID, task.ExternalID),
 		ProjectID:             encodeLiveProjectID(providerKind, externalProjectID),
-		ProjectName:           stringPtr(name),
+		ProjectName:           new(name),
 		Kind:                  task.Kind,
 		Status:                status,
 		CreatedAt:             createdAt,
@@ -1108,10 +1107,6 @@ func derefStrings(values *[]string) []string {
 	return *values
 }
 
-func stringPtrValue(value string) *string {
-	return &value
-}
-
 func mapLiveProjectJobs(ctx context.Context, projects []tmscatalog.Project, fn func(context.Context, tmscatalog.Project) ([]liveJobRecord, error)) ([][]liveJobRecord, error) {
 	results := make([][]liveJobRecord, len(projects))
 	ctx, cancel := context.WithCancel(ctx)
@@ -1126,9 +1121,7 @@ func mapLiveProjectJobs(ctx context.Context, projects []tmscatalog.Project, fn f
 		select {
 		case <-ctx.Done():
 		case slots <- struct{}{}:
-			wg.Add(1)
-			go func() {
-				defer wg.Done()
+			wg.Go(func() {
 				defer func() { <-slots }()
 				result, err := fn(ctx, project)
 				if err != nil {
@@ -1136,7 +1129,7 @@ func mapLiveProjectJobs(ctx context.Context, projects []tmscatalog.Project, fn f
 					return
 				}
 				results[index] = result
-			}()
+			})
 		}
 	}
 	wg.Wait()

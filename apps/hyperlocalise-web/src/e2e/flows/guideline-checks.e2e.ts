@@ -135,6 +135,7 @@ describe("Guideline checks", () => {
   useE2eBrowser();
 
   // @journey guide.check
+  // @journey guide.check.why
   it(
     "shows a broken guideline in the editor, explains it and clears it once the text is fixed",
     async () => {
@@ -226,6 +227,7 @@ describe("Guideline checks", () => {
   );
 
   // @journey guide.check.scan
+  // @journey guide.check.why
   it(
     "explains a finding of a QA scan and keeps the guideline text it cites",
     async () => {

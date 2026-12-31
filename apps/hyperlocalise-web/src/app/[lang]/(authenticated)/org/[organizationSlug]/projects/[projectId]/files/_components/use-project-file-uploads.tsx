@@ -10,11 +10,15 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
-import { useCallback, useEffect, useMemo, useState, type ComponentProps } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, type ComponentProps } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useIntl } from "react-intl";
 
-import { useFailureNotice } from "@/components/ui/failure-notice";
+import {
+  useFollowUpload,
+  type UploadFollower,
+} from "@/components/app-shell/uploads/followed-uploads";
+import { failureReason, useFailureNotice } from "@/components/ui/failure-notice";
 import { SelectionResultNotice, useSelectionResult } from "@/components/ui/selection-result";
 import { useBulkRun } from "@/hooks/use-bulk-run";
 import { goSvcErrorMessage } from "@/lib/go-svc/go-svc-error";
@@ -37,7 +41,13 @@ import { importTranslationsDialogMessages } from "@/packages/files/importing-tra
 import { allowedTranslationImportProtections } from "@/packages/files/importing-translations/translation-import-options";
 import type { StartedTranslationImport } from "@/packages/files/importing-translations/translation-import-results";
 import type { FilesToUpload } from "@/packages/files/uploading-files/files-to-upload";
-import { fileKey, sourcePathForFile } from "@/packages/files/uploading-files/picked-files";
+import { fileProgress, type FileSending } from "@/packages/files/uploading-files/file-sending";
+import {
+  fileKey,
+  filesOverLimit,
+  MAX_PICKED_FILES,
+  sourcePathForFile,
+} from "@/packages/files/uploading-files/picked-files";
 import {
   translatedUpload,
   type TranslatedUpload,
@@ -54,6 +64,7 @@ import {
 /** The files picked on the Files page: reads them, uploads them, and starts their imports. */
 export function useProjectFileUploads({
   isProviderProject,
+  projectName,
   branch,
   sourceLocale,
   targetLocales,
@@ -63,6 +74,7 @@ export function useProjectFileUploads({
   onImportsStarted,
 }: {
   isProviderProject: boolean;
+  projectName?: string;
   branch: string | null;
   /** Undefined until the project is loaded. */
   sourceLocale: string | null | undefined;
@@ -163,10 +175,30 @@ export function useProjectFileUploads({
   const uploadResult = useSelectionResult();
   const uploadFailure = useFailureNotice();
   const uploadRun = useBulkRun<"upload">();
+  const [sending, setSending] = useState<ReadonlyMap<string, FileSending>>(() => new Map());
+  const followUpload = useFollowUpload();
+  const follower = useRef<UploadFollower | null>(null);
+  const showSending = (file: File, next: FileSending) => {
+    setSending((current) => new Map(current).set(fileKey(file), next));
+    follower.current?.update(
+      fileKey(file),
+      fileProgress(file, next, true),
+      next.state === "failed" ? next.reason : null,
+    );
+  };
+  // Each file shows its own reason in the list. Without the list, the failure has to say it.
+  const isListShown = useRef(false);
+  useEffect(() => {
+    isListShown.current = true;
+    return () => {
+      isListShown.current = false;
+    };
+  }, []);
   const uploadFiles = useMutation({
     onMutate: () => {
       uploadResult.clear();
       uploadFailure.clear();
+      setSending(new Map());
     },
     mutationFn: async ({
       files,
@@ -190,6 +222,18 @@ export function useProjectFileUploads({
       // run for the drop. A file on its own is its own batch and needs none.
       const uploadBatchId = files.length > 1 ? `files-page-${crypto.randomUUID()}` : null;
       const started: StartedTranslationImport[] = [];
+      follower.current = followUpload(
+        {
+          page: "files",
+          href: `/org/${organizationSlug}/projects/${projectId}/files${branch ? `?${new URLSearchParams({ branch })}` : ""}`,
+          projectName,
+        },
+        files.map((file) => ({
+          key: fileKey(file),
+          name: sourcePathForFile(file),
+          size: file.size,
+        })),
+      );
       const uploadSource = async (file: File) => {
         const fallbackMessage = intl.formatMessage(messages.uploadFileFailed, {
           sourcePath: sourcePathForFile(file),
@@ -201,7 +245,10 @@ export function useProjectFileUploads({
             purpose: "project_source",
             file,
             fallbackMessage,
+            onSent: (sent, total) =>
+              showSending(file, sent < total ? { state: "sending", sent } : { state: "finishing" }),
           });
+          showSending(file, { state: "finishing" });
           await goSvcClient.project.uploadFile(organizationSlug, projectId, {
             uploadId,
             sourcePath: sourcePathForFile(file),
@@ -213,6 +260,10 @@ export function useProjectFileUploads({
           });
         } catch (error) {
           const reason = goSvcErrorMessage(error, fallbackMessage);
+          showSending(file, {
+            state: "failed",
+            reason: failureReason(reason, fallbackMessage),
+          });
           throw new Error(
             reason === fallbackMessage
               ? fallbackMessage
@@ -263,7 +314,9 @@ export function useProjectFileUploads({
       const result = await uploadRun.run("upload", {
         items: [...files],
         run: async ([file]) => {
+          showSending(file, { state: "sending", sent: 0 });
           await uploadSource(file);
+          showSending(file, { state: "uploaded" });
           // The import waits for the source to be read, so it can start right away.
           for (const translationImport of translationImports) {
             if (translationImport.file === file) await startImport(translationImport);
@@ -272,7 +325,10 @@ export function useProjectFileUploads({
       });
       return { result, started };
     },
+    onSettled: () => follower.current?.end(),
     onSuccess: async ({ result, started }) => {
+      // The checks stay until the files are in the project's list below.
+      await refreshUploadedFiles();
       // Files that did not upload stay in the list with their options, so Upload sends only those.
       for (const file of result.succeeded) pageStore.removeSelectedFile(file);
       if (result.failed.length + result.skipped.length === 0) {
@@ -285,7 +341,6 @@ export function useProjectFileUploads({
       if (started.length > 0) {
         onImportsStarted(started);
       }
-      await refreshUploadedFiles();
       const succeeded = result.succeeded.length;
       const failed = result.failed.length;
       const uploaded = intl.formatMessage(messages.uploadSuccess, { count: succeeded });
@@ -299,8 +354,10 @@ export function useProjectFileUploads({
           ? result.firstError.message
           : intl.formatMessage(messages.uploadFailed);
       if (succeeded === 0 && result.skipped.length === 0) {
-        if (failed === 1) uploadFailure.show(reason);
-        else uploadFailure.show(intl.formatMessage(messages.uploadNone, { count: failed }), reason);
+        uploadFailure.show(
+          intl.formatMessage(messages.uploadNone, { count: failed }),
+          isListShown.current ? undefined : reason,
+        );
         return;
       }
       uploadResult.show({
@@ -308,8 +365,8 @@ export function useProjectFileUploads({
         reasons: [
           ...(failed > 0
             ? [
-                failed === 1 ? reason : intl.formatMessage(messages.uploadNone, { count: failed }),
-                ...(failed === 1 ? [] : [reason]),
+                intl.formatMessage(messages.uploadNone, { count: failed }),
+                ...(isListShown.current ? [] : [reason]),
               ]
             : []),
           ...(result.skipped.length > 0
@@ -321,14 +378,29 @@ export function useProjectFileUploads({
   });
 
   const { clear: clearUploadResult } = uploadResult;
-  const { clear: clearUploadFailure } = uploadFailure;
+  const { clear: clearUploadFailure, show: showUploadFailure } = uploadFailure;
   const addSelectedFiles = useCallback(
     (nextFiles: File[]) => {
       clearUploadResult();
       clearUploadFailure();
+      const leftOut = filesOverLimit(pageStore.selectedFiles, nextFiles).map(sourcePathForFile);
       pageStore.addSelectedFiles(nextFiles);
+      if (leftOut.length === 0) return;
+      // Room for the names of a few. A folder can hold thousands.
+      const named = leftOut.length > 4 ? leftOut.slice(0, 3) : leftOut;
+      const more = leftOut.length - named.length;
+      showUploadFailure(
+        intl.formatMessage(messages.uploadLimit, { count: leftOut.length }),
+        intl.formatMessage(messages.uploadLimitHelp, {
+          max: MAX_PICKED_FILES,
+          names: intl.formatList([
+            ...named,
+            ...(more > 0 ? [intl.formatMessage(messages.uploadLimitMore, { count: more })] : []),
+          ]),
+        }),
+      );
     },
-    [clearUploadFailure, clearUploadResult, pageStore],
+    [clearUploadFailure, clearUploadResult, intl, pageStore, showUploadFailure],
   );
 
   // A provider project's files belong to its TMS, which knows their languages.
@@ -410,6 +482,7 @@ export function useProjectFileUploads({
     },
     uploading: uploadFiles.isPending,
     progress: uploadRun.progress,
+    sending,
     stopping: uploadRun.isStopping,
     onStop: uploadRun.stop,
     result:
@@ -417,7 +490,15 @@ export function useProjectFileUploads({
       (uploadResult.shown ? (
         <SelectionResultNotice result={uploadResult.shown} onDismiss={uploadResult.clear} />
       ) : null),
-    onRemoveFile: (file) => pageStore.removeSelectedFile(file),
+    onRemoveFile: (file) => {
+      pageStore.removeSelectedFile(file);
+      // Picked again, it starts without the old reason.
+      setSending((current) => {
+        const next = new Map(current);
+        next.delete(fileKey(file));
+        return next;
+      });
+    },
     onUpload: uploadSelectedFiles,
   };
 

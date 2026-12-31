@@ -46,7 +46,7 @@ export const shownUpdatesFixture: readonly ShownUpdate[] = [
     icon: ShieldCheckIcon,
     tone: "category-5",
     title: words("Vendor teams"),
-    text: words("People from an agency see only the tasks you give them."),
+    text: words("People from an agency see only the jobs you give them."),
     href: "/org/acme/settings/teams",
     action: words("Open Teams"),
     unread: false,

@@ -282,7 +282,7 @@ describe("rank tracking", () => {
 describe("prompts and brand", () => {
   it("shows the answers without a form that can't run a prompt", async () => {
     renderSurface("prompts", <DomainPromptsView linkedDomainId={linkedDomainId} />);
-    expect(await screen.findByText(liveCatalog().prompt)).toBeInTheDocument();
+    expect(await screen.findByText(new RegExp(liveCatalog().prompt))).toBeInTheDocument();
     expect(screen.queryByRole("textbox")).not.toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "Run prompt" })).not.toBeInTheDocument();
   });

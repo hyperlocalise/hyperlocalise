@@ -16,7 +16,7 @@ import { Fragment, type ComponentProps } from "react";
 import { observer } from "mobx-react-lite";
 import { FormattedMessage } from "react-intl";
 
-import { Kbd, KbdGroup, type KbdGroupProps } from "@/components/ui/kbd";
+import { Kbd, KbdGroup, type KbdGroupProps, type KbdTone } from "@/components/ui/kbd";
 import {
   hideAboveClassNames,
   type LayoutBreakpoint,
@@ -30,7 +30,11 @@ import { activeKeys, joinKeyCaps, shortcutCaps } from "./shortcut-keys";
 import { shortcutStore } from "./shortcut-store";
 import { shortcutsMessages as messages } from "./shortcuts.messages";
 
-function Presses({ presses, ...props }: { presses: string[][] } & Omit<KbdGroupProps, "children">) {
+function Presses({
+  presses,
+  tone,
+  ...props
+}: { presses: string[][]; tone?: KbdTone } & Omit<KbdGroupProps, "children">) {
   return (
     <KbdGroup {...props}>
       {presses.map((caps, index) => (
@@ -41,7 +45,9 @@ function Presses({ presses, ...props }: { presses: string[][] } & Omit<KbdGroupP
             </span>
           ) : null}
           {caps.map((cap) => (
-            <Kbd key={cap}>{cap}</Kbd>
+            <Kbd key={cap} tone={tone}>
+              {cap}
+            </Kbd>
           ))}
         </Fragment>
       ))}
@@ -62,6 +68,8 @@ export const Shortcut = observer(function Shortcut({
   keys: string;
   /** Shows every way to run it, not only the first. */
   all?: boolean;
+  /** `onPrimary` inside a primary button. */
+  tone?: KbdTone;
 }) {
   const isMac = useIsMac();
   const alternatives = shortcutCaps(activeKeys(keys, shortcutStore.singleKeysEnabled), isMac);
@@ -122,7 +130,7 @@ export const ShortcutHint = observer(function ShortcutHint({
       data-slot="shortcut-hint"
       data-shortcut-hint={keys}
       className={cn(
-        "pointer-events-none absolute z-popover inline-flex h-4 w-fit min-w-4 items-center justify-center rounded-sm bg-foreground px-1 font-mono text-2xs leading-none font-medium whitespace-nowrap text-background shadow-resting ring-1 ring-background select-none",
+        "pointer-events-none absolute z-popover inline-flex h-4 w-fit min-w-4 items-center justify-center rounded-sm bg-tooltip px-1 font-mono text-2xs leading-none font-medium whitespace-nowrap text-tooltip-foreground shadow-resting ring-1 ring-background select-none",
         PLACEMENT_CLASS[placement],
         hideAbove && hideAboveClassNames[hideAbove],
       )}

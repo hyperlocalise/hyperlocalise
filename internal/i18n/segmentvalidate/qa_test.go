@@ -1,6 +1,9 @@
 package segmentvalidate
 
-import "testing"
+import (
+	"slices"
+	"testing"
+)
 
 func TestQAModesSameAsSource(t *testing.T) {
 	checks := ValidateSegment(Request{
@@ -136,16 +139,10 @@ func TestQAModesEscapedChar(t *testing.T) {
 
 func TestKnownQAModes(t *testing.T) {
 	modes := KnownQAModes()
-	if len(modes) != 8 {
-		t.Fatalf("expected 8 known QA modes, got %v", modes)
+	if len(modes) != 10 {
+		t.Fatalf("expected 10 known QA modes, got %v", modes)
 	}
-	found := false
-	for _, mode := range modes {
-		if mode == QAModeEscapedChar {
-			found = true
-			break
-		}
-	}
+	found := slices.Contains(modes, QAModeEscapedChar)
 	if !found {
 		t.Fatalf("expected %q in known QA modes, got %v", QAModeEscapedChar, modes)
 	}

@@ -14,9 +14,9 @@
  */
 import { FormattedMessage, useIntl } from "react-intl";
 
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { Box } from "@/components/ui/layout/box";
-import { TypographyP } from "@/components/ui/typography";
+import { Section } from "@/components/ui/section";
+import { Stat, StatGroup } from "@/components/ui/stat";
+import { Text } from "@/components/ui/typography";
 
 import type { MemoryImport } from "../memory-import";
 import { memoryImportReportMessages as messages } from "../memory-import-report.messages";
@@ -59,40 +59,26 @@ export function ImportResults({ memoryImport }: { memoryImport: MemoryImport }) 
   const intl = useIntl();
   const countItems = memoryImportCountItems(memoryImport);
   return (
-    <Card>
-      <CardHeader>
-        <CardTitle typographyRole="section-title">
-          <FormattedMessage {...messages.results} />
-        </CardTitle>
-      </CardHeader>
-      <CardContent>
-        {countItems.length > 0 ? (
-          <dl
-            className={
-              countItems.length === 1
-                ? "grid max-w-xs gap-3"
-                : "grid grid-cols-2 gap-3 sm:grid-cols-4 lg:grid-cols-7"
-            }
-          >
-            {countItems.map(({ label, value }) => (
-              <Box key={label.id} borderRadius="panel" background="faint" padding="1.5u">
-                <dt className="text-xs text-muted-foreground">
-                  <FormattedMessage {...label} />
-                </dt>
-                <dd className="mt-1 text-xl font-semibold">{intl.formatNumber(value)}</dd>
-              </Box>
-            ))}
-          </dl>
-        ) : (
-          <TypographyP size="small" tone="subtle">
-            <FormattedMessage
-              {...(memoryImport.operation === "export"
-                ? messages.pendingExportCounts
-                : messages.pendingCounts)}
+    <Section title={<FormattedMessage {...messages.results} />}>
+      {countItems.length > 0 ? (
+        <StatGroup minColumns={2}>
+          {countItems.map(({ label, value }) => (
+            <Stat
+              key={label.id}
+              label={intl.formatMessage(label)}
+              value={intl.formatNumber(value)}
             />
-          </TypographyP>
-        )}
-      </CardContent>
-    </Card>
+          ))}
+        </StatGroup>
+      ) : (
+        <Text size="small" tone="subtle">
+          <FormattedMessage
+            {...(memoryImport.operation === "export"
+              ? messages.pendingExportCounts
+              : messages.pendingCounts)}
+          />
+        </Text>
+      )}
+    </Section>
   );
 }

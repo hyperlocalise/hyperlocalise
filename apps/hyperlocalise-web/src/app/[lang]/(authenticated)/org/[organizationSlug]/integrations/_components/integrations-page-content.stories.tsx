@@ -13,7 +13,12 @@
 import type { Meta, StoryObj } from "@storybook/nextjs-vite";
 import { expect, screen, userEvent, waitFor, within } from "storybook/test";
 
+import { AppShellStoreProvider } from "@/components/app-shell/store/app-shell-store-context";
+import { DISABLED_WORKSPACE_FEATURE_FLAGS } from "@/lib/flags/workos-flag-entities";
+import { SUPPORT_EMAIL } from "@/lib/support-contact";
+
 import {
+  createIntegrationsSavedTmsMswHandlers,
   integrationsConnectedMswHandlers,
   integrationsDisconnectedMswHandlers,
   integrationsExpiredMswHandlers,
@@ -25,6 +30,19 @@ import { IntegrationsPageContent } from "./integrations-page-content";
 const meta = {
   title: "App/Integrations/Page",
   component: IntegrationsPageContent,
+  decorators: [
+    (Story, context) => (
+      <AppShellStoreProvider
+        defaultNavigationGroups={[]}
+        workspaceFeatureFlags={{
+          ...DISABLED_WORKSPACE_FEATURE_FLAGS,
+          externalTms: context.parameters.externalTms !== false,
+        }}
+      >
+        <Story />
+      </AppShellStoreProvider>
+    ),
+  ],
   parameters: {
     layout: "fullscreen",
     nextjs: {
@@ -38,7 +56,7 @@ const meta = {
   args: {
     organizationSlug: integrationsOrganizationSlug,
     membershipRole: "admin",
-    canManageProviderIntegrations: true,
+    canSeeConnections: true,
     errorCode: null,
   },
 } satisfies Meta<typeof IntegrationsPageContent>;
@@ -109,6 +127,69 @@ export const Default: Story = {
     await expect(await canvas.findByText("SendGrid")).toBeInTheDocument();
     await expect(await canvas.findByText("Resend")).toBeInTheDocument();
     await expect(canvas.queryByText("Open AI")).not.toBeInTheDocument();
+  },
+};
+
+/** Without a TMS turned on for the workspace, its rows say Ask us instead of Connect. */
+export const TmsOff: Story = {
+  parameters: { externalTms: false, msw: { handlers: integrationsConnectedMswHandlers } },
+  play: async ({ canvas, userEvent }) => {
+    const crowdin = within(await canvas.findByRole("group", { name: "Crowdin" }));
+    const link = await crowdin.findByRole("link", { name: "Ask us to connect Crowdin" });
+    await expect(link).toHaveTextContent("Ask us");
+    await expect(link.getAttribute("href")).toContain(`mailto:${SUPPORT_EMAIL}?`);
+    await expect(link.getAttribute("href")).toContain("Crowdin");
+    await expect(link.getAttribute("href")).toContain(integrationsOrganizationSlug);
+    await expect(crowdin.queryByRole("button")).not.toBeInTheDocument();
+    await expect(canvas.getAllByRole("link", { name: /^Ask us to connect/ })).toHaveLength(4);
+
+    const field = canvas.getByRole("searchbox", { name: "Search integrations" });
+    await userEvent.type(field, "crowd");
+    await waitFor(() => expect(canvas.queryByText("Semrush")).not.toBeInTheDocument());
+    await expect(canvas.getByRole("group", { name: "Crowdin" })).toBeInTheDocument();
+    await userEvent.clear(field);
+  },
+};
+
+/** A TMS that was connected before still takes one of the plan's integrations, until it's disconnected. */
+export const TmsOffStillConnected: Story = {
+  parameters: { externalTms: false, msw: { handlers: createIntegrationsSavedTmsMswHandlers() } },
+  play: async ({ canvas, userEvent }) => {
+    const inUse = within(await canvas.findByRole("region", { name: "In use" }));
+    const crowdin = within(await inUse.findByRole("group", { name: "Crowdin" }));
+    await expect(crowdin.getByRole("link", { name: /^Ask us/ })).toBeInTheDocument();
+    await userEvent.click(crowdin.getByRole("button", { name: "Disconnect Crowdin" }));
+    const dialog = within(await screen.findByRole("alertdialog"));
+    await userEvent.click(dialog.getByRole("button", { name: "Disconnect Crowdin" }));
+    await waitFor(() =>
+      expect(inUse.queryByRole("group", { name: "Crowdin" })).not.toBeInTheDocument(),
+    );
+    const row = within(canvas.getByRole("group", { name: "Crowdin" }));
+    await expect(row.getByRole("link", { name: /^Ask us/ })).toBeInTheDocument();
+    await expect(row.queryByRole("button")).not.toBeInTheDocument();
+  },
+};
+
+/** Where a saved link to something in a TMS leads while it is off. */
+export const TmsOffFromLink: Story = {
+  args: { fromTmsLink: true },
+  parameters: { externalTms: false, msw: { handlers: integrationsConnectedMswHandlers } },
+  play: async ({ canvas }) => {
+    await expect(
+      await canvas.findByText(/Connecting one is not turned on for this workspace/),
+    ).toBeInTheDocument();
+  },
+};
+
+/** Only people who can connect a service can ask us. */
+export const TmsOffMember: Story = {
+  args: { membershipRole: "member" },
+  parameters: { externalTms: false, msw: { handlers: integrationsConnectedMswHandlers } },
+  play: async ({ canvas }) => {
+    await expect(await canvas.findByRole("region", { name: "In use" })).toBeInTheDocument();
+    const crowdin = within(canvas.getByRole("group", { name: "Crowdin" }));
+    await expect(crowdin.getByText("Admins can ask us")).toBeInTheDocument();
+    await expect(crowdin.queryByRole("link")).not.toBeInTheDocument();
   },
 };
 
@@ -206,10 +287,11 @@ export const ReadOnly: Story = {
   },
 };
 
-export const WithoutProviderIntegrations: Story = {
+/** Reviewers may not see the workspace's connections. They connect their own Linear and Jira. */
+export const Reviewer: Story = {
   args: {
-    canManageProviderIntegrations: false,
-    membershipRole: "developer",
+    canSeeConnections: false,
+    membershipRole: "reviewer",
   },
   parameters: {
     msw: {
@@ -217,19 +299,19 @@ export const WithoutProviderIntegrations: Story = {
     },
   },
   play: async ({ canvas }) => {
-    await expect(await canvas.findByRole("heading", { name: "Integrations" })).toBeInTheDocument();
-    await expect(
-      await canvas.findByRole("heading", { name: "Source control" }),
-    ).toBeInTheDocument();
-    await expect(await canvas.findByRole("heading", { name: "Collaboration" })).toBeInTheDocument();
-    await expect(await canvas.findByRole("heading", { name: "Guidelines" })).toBeInTheDocument();
-    // A category without a product that these people can see does not show.
-    await expect(
-      canvas.queryByRole("heading", { name: "Customer engagement" }),
-    ).not.toBeInTheDocument();
-    await expect(canvas.queryByText("Zernio")).not.toBeInTheDocument();
-    await expect(canvas.queryByText("Translation Management System")).not.toBeInTheDocument();
-    await expect(canvas.queryByText("Model provider")).not.toBeInTheDocument();
+    const linear = within(await canvas.findByRole("group", { name: "Linear" }));
+    await expect(await linear.findByRole("button", { name: "Connect" })).toBeInTheDocument();
+    const jira = within(canvas.getByRole("group", { name: "Jira" }));
+    await expect(await jira.findByRole("button", { name: "Connect" })).toBeInTheDocument();
+    await expect(canvas.getByRole("heading", { name: "Collaboration" })).toBeInTheDocument();
+    await expect(await canvas.findByText(/what the workspace has connected/)).toBeInTheDocument();
+    await expect(canvas.queryByText(/Nothing is connected yet/)).not.toBeInTheDocument();
+    for (const name of ["Slack", "Email", "GitHub", "GitLab", "Google Drive", "Zernio"]) {
+      await expect(canvas.queryByText(name)).not.toBeInTheDocument();
+    }
+    for (const name of ["Source control", "Guidelines", "Customer engagement"]) {
+      await expect(canvas.queryByRole("heading", { name })).not.toBeInTheDocument();
+    }
   },
 };
 

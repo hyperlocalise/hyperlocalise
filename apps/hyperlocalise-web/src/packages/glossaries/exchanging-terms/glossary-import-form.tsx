@@ -10,22 +10,23 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
-import { useState, type ReactElement, type ReactNode } from "react";
+import { useState, type ReactNode } from "react";
 import { observer } from "mobx-react-lite";
 import { FormattedMessage, useIntl } from "react-intl";
 
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
-import { FileDropArea } from "@/components/ui/file-drop-area";
+import { FileDropArea, FileRow } from "@/components/ui/file-drop-area";
+import type { FileProgress } from "@/components/ui/file-progress";
 import { Label } from "@/components/ui/label";
 import { Box } from "@/components/ui/layout/box";
 import { Row } from "@/components/ui/layout/row";
 import { LoadError } from "@/components/ui/load-error";
+import { LoadingFields } from "@/components/ui/loading-shapes";
 import { OperationProgress, OperationSlowHint } from "@/components/ui/operation-progress";
 import { PageHeader } from "@/components/ui/page-header";
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
-import { Spinner } from "@/components/ui/spinner";
 import { Text, Title } from "@/components/ui/typography";
 import { getLocaleLabel } from "@/lib/i18n/locales";
 
@@ -72,11 +73,12 @@ export const GlossaryImportForm = observer(function GlossaryImportForm({
   store,
   glossaryName,
   conceptCount,
-  backLink,
   canManage,
+  offersTms = true,
   tmsGlossaries,
   tmsLoadError,
   onRetryTms,
+  uploadProgress,
   onUpload,
   onPreview,
 }: {
@@ -84,12 +86,15 @@ export const GlossaryImportForm = observer(function GlossaryImportForm({
   store: GlossaryImportStore;
   glossaryName: string;
   conceptCount: number;
-  backLink: ReactElement;
   canManage: boolean;
+  /** False when no TMS is connected: then a file is the only source, and there is nothing to choose. */
+  offersTms?: boolean;
   /** The glossaries of the connected TMS, once they are loaded. */
   tmsGlossaries?: TmsGlossaries;
   tmsLoadError?: string;
   onRetryTms: () => void;
+  /** How far the file is while `onUpload` runs. */
+  uploadProgress?: FileProgress;
   /** Uploads and reads a file. Rejects with an error whose message says why. */
   onUpload: (
     file: File,
@@ -99,8 +104,7 @@ export const GlossaryImportForm = observer(function GlossaryImportForm({
   onPreview: () => Promise<void>;
 }) {
   const intl = useIntl();
-  /** The name of the file being uploaded. */
-  const [uploading, setUploading] = useState<string | null>(null);
+  const [uploading, setUploading] = useState<File | null>(null);
   const [uploadError, setUploadError] = useState<string | null>(null);
   // Stays true after a preview has started, so the choices are locked until its page opens.
   const [starting, setStarting] = useState(false);
@@ -116,9 +120,10 @@ export const GlossaryImportForm = observer(function GlossaryImportForm({
       );
       return;
     }
-    setUploading(file.name);
+    setUploading(file);
     try {
-      store.finishUpload(sequence, { filename: file.name, ...(await onUpload(file, format)) });
+      const read = await onUpload(file, format);
+      store.finishUpload(sequence, { filename: file.name, ...read });
     } catch (error) {
       setUploadError(
         error instanceof Error ? error.message : intl.formatMessage(messages.uploadFailed),
@@ -153,10 +158,6 @@ export const GlossaryImportForm = observer(function GlossaryImportForm({
     >
       <PageHeader
         titleVisibility="visible"
-        back={{
-          label: <FormattedMessage {...messages.backToGlossary} />,
-          link: backLink,
-        }}
         title={<FormattedMessage {...messages.title} />}
         description={glossaryName}
       />
@@ -169,29 +170,32 @@ export const GlossaryImportForm = observer(function GlossaryImportForm({
         </Alert>
       ) : (
         <>
-          <RadioCards
-            legend={<FormattedMessage {...messages.sourceLegend} />}
-            disabled={starting}
-            value={store.source}
-            onChange={(source) => store.setSource(source)}
-            options={[
-              {
-                value: "file",
-                label: <FormattedMessage {...messages.sourceFile} />,
-                description: <FormattedMessage {...messages.sourceFileDescription} />,
-              },
-              {
-                value: "tms",
-                label: <FormattedMessage {...messages.sourceTms} />,
-                description: <FormattedMessage {...messages.sourceTmsDescription} />,
-              },
-            ]}
-          />
+          {offersTms ? (
+            <RadioCards
+              legend={<FormattedMessage {...messages.sourceLegend} />}
+              disabled={starting}
+              value={store.source}
+              onChange={(source) => store.setSource(source)}
+              options={[
+                {
+                  value: "file",
+                  label: <FormattedMessage {...messages.sourceFile} />,
+                  description: <FormattedMessage {...messages.sourceFileDescription} />,
+                },
+                {
+                  value: "tms",
+                  label: <FormattedMessage {...messages.sourceTms} />,
+                  description: <FormattedMessage {...messages.sourceTmsDescription} />,
+                },
+              ]}
+            />
+          ) : null}
 
           {store.source === "file" ? (
             <FileStep
               disabled={starting}
               uploading={uploading}
+              progress={uploadProgress}
               store={store}
               error={uploadError}
               onFile={(file) => void upload(file)}
@@ -335,13 +339,15 @@ const FileStep = observer(function FileStep({
   store,
   disabled,
   uploading,
+  progress,
   error,
   onFile,
 }: {
   store: GlossaryImportStore;
   disabled: boolean;
-  /** The name of the file being uploaded. */
-  uploading: string | null;
+  /** The file being uploaded and read. */
+  uploading: File | null;
+  progress?: FileProgress;
   error: string | null;
   onFile: (file: File) => void;
 }) {
@@ -350,33 +356,33 @@ const FileStep = observer(function FileStep({
 
   return (
     <Box tagName="section" display="grid" spacing="2u">
-      <FileDropArea
-        accept={GLOSSARY_FILE_ACCEPT}
-        maxSize={MAX_FILE_BYTES}
-        size={upload ? "compact" : "default"}
-        disabled={disabled}
-        busy={uploading !== null}
-        title={
-          uploading !== null ? (
-            <FormattedMessage {...messages.readingFile} values={{ filename: uploading }} />
-          ) : (
-            upload?.filename
-          )
-        }
-        hint={
-          uploading !== null ? (
+      {uploading ? (
+        <Box display="grid" spacing="0.5u">
+          <FileRow file={uploading} progress={progress} />
+          <Text size="xsmall" tone="subtle">
             <OperationSlowHint />
-          ) : upload ? (
-            <FormattedMessage {...messages.chooseAnotherFile} />
-          ) : (
-            <FormattedMessage {...messages.importFormats} />
-          )
-        }
-        error={error}
-        onFiles={([file]) => {
-          if (file) onFile(file);
-        }}
-      />
+          </Text>
+        </Box>
+      ) : (
+        <FileDropArea
+          accept={GLOSSARY_FILE_ACCEPT}
+          maxSize={MAX_FILE_BYTES}
+          size={upload ? "compact" : "default"}
+          disabled={disabled}
+          title={upload?.filename}
+          hint={
+            upload ? (
+              <FormattedMessage {...messages.chooseAnotherFile} />
+            ) : (
+              <FormattedMessage {...messages.importFormats} />
+            )
+          }
+          error={error}
+          onFiles={([file]) => {
+            if (file) onFile(file);
+          }}
+        />
+      )}
       {upload && !store.needsMapping ? (
         <Box display="grid" spacing="0.5u">
           <Text size="small">
@@ -455,20 +461,7 @@ const TmsStep = observer(function TmsStep({
     return <LoadError size="compact" title={error} onRetry={onRetry} />;
   }
   if (!data) {
-    return (
-      <Row
-        tagName="p"
-        spacing="1u"
-        alignY="center"
-        textSize="small"
-        textTone="subtle"
-        width="auto"
-        aria-live="polite"
-      >
-        <Spinner />
-        <FormattedMessage {...messages.tmsLoading} />
-      </Row>
-    );
+    return <LoadingFields label={<FormattedMessage {...messages.tmsLoading} />} fields={1} />;
   }
   if (!data.provider || data.glossaries.length === 0) {
     return (

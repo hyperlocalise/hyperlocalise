@@ -53,7 +53,7 @@ import type {
   ContentSyncRepositoryReader,
   ContentSyncRepositoryWriter,
 } from "./content-sync-provider";
-import type { ContentSyncConfig } from "./content-sync-types";
+import { DEFAULT_SYNC_COMMIT_MESSAGE, type ContentSyncConfig } from "./content-sync-types";
 
 const logger = createLogger("content-sync-gitlab-delivery");
 
@@ -326,7 +326,14 @@ export async function deliverGitLabTranslations(
   if (isErr(branch)) {
     return withError(summary, branch.error);
   }
-  const alreadyThere = branch.value !== null && branchHolds(branch.value, input.head, changes);
+  const commitMessage = input.syncConfig.commitMessage?.trim();
+  const alreadyThere =
+    branch.value !== null &&
+    branchHolds(branch.value, input.head, changes) &&
+    // The repository may refuse the message the branch has, so a new one makes the commit again.
+    (!commitMessage ||
+      branch.value.head.message === undefined ||
+      branch.value.head.message.trim() === commitMessage);
   if (alreadyThere && review.value?.state === "open" && review.value.fingerprint === fingerprint) {
     // The branch and its merge request already say all this: an edit would only add a note.
     return { ...summary, pullRequestUrl: review.value.url };
@@ -335,7 +342,9 @@ export async function deliverGitLabTranslations(
     const commit = await input.writer.commitFiles({
       branch: input.branchName,
       startFrom: input.head,
-      message: `chore(i18n): update ${sourceChanges > 0 ? "source text and translations" : "translations"} (${shortRun})`,
+      message:
+        commitMessage ||
+        `chore(i18n): update ${sourceChanges > 0 ? "source text and translations" : "translations"} (${shortRun})`,
       changes,
     });
     if (isErr(commit)) {
@@ -347,7 +356,7 @@ export async function deliverGitLabTranslations(
     targetBranch: input.head.branch,
     // The title is kept once the merge request is open, so it stays the same whatever it carries;
     // the description leads with any source text changes.
-    title: "chore(i18n): update translations",
+    title: commitMessage || DEFAULT_SYNC_COMMIT_MESSAGE,
     description: [
       "## Hyperlocalise translation sync",
       "",

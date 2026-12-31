@@ -12,33 +12,43 @@
  */
 import { beforeEach, describe, expect, it, vi } from "vite-plus/test";
 
-const { cache, countsMock, leaderboardMock } = vi.hoisted(() => ({
+const { cache, countsMock, envMock, leaderboardMock, revalidate } = vi.hoisted(() => ({
   cache: new Map<string, string>(),
   countsMock: vi.fn(),
+  envMock: {} as { LOCALISATION_AUDIT_SCORES_CACHE_SECONDS?: unknown },
   leaderboardMock: vi.fn(),
+  revalidate: [] as unknown[],
 }));
+
+vi.mock("@/lib/env", () => ({ env: envMock }));
 
 // Like Next.js, keeps results as JSON.
 vi.mock("next/cache", () => ({
-  unstable_cache: (load: () => Promise<unknown>, keyParts: string[]) => async () => {
-    const key = keyParts.join();
-    const hit = cache.get(key);
-    if (hit !== undefined) return JSON.parse(hit);
-    const value = await load();
-    cache.set(key, JSON.stringify(value));
-    return value;
+  unstable_cache: (
+    load: () => Promise<unknown>,
+    keyParts: string[],
+    options: { revalidate: unknown },
+  ) => {
+    revalidate.push(options.revalidate);
+    return async () => {
+      const key = keyParts.join();
+      const hit = cache.get(key);
+      if (hit !== undefined) return JSON.parse(hit);
+      const value = await load();
+      cache.set(key, JSON.stringify(value));
+      return value;
+    };
   },
 }));
 
-vi.mock("./store", async (importOriginal) => ({
-  ...(await importOriginal<typeof import("./store")>()),
-  listLocalisationAuditScoreCounts: countsMock,
-  listLocalisationAuditLeaderboard: leaderboardMock,
+vi.mock("./page-reads", () => ({
+  readLocalisationAuditScoreCounts: countsMock,
+  readLocalisationAuditLeaderboard: leaderboardMock,
 }));
 
 import {
   getCachedLocalisationAuditStanding,
-  listCachedLocalisationAuditRelatedScoreEntries,
+  listCachedLocalisationAuditLeaderboard,
 } from "./cached-scores";
 
 describe("cached localisation audit scores", () => {
@@ -85,40 +95,48 @@ describe("cached localisation audit scores", () => {
     ).toBeNull();
   });
 
-  it("returns the same related score entries from the cache as from the database", async () => {
+  it("returns the same leaderboard from the cache as from go-svc", async () => {
     leaderboardMock.mockResolvedValue([
       {
         rank: 1,
         domainKey: "acme.example",
         domainSlug: "acme-example",
         score: 80,
-        completedAt: new Date(),
         companyName: "Acme",
         logoUrl: null,
         methodologyVersion: 2,
       },
     ]);
 
-    const fresh = await listCachedLocalisationAuditRelatedScoreEntries();
-    expect(fresh).toEqual([
-      {
-        domainKey: "acme.example",
-        domainSlug: "acme-example",
-        score: 80,
-        companyName: "Acme",
-        logoUrl: null,
-      },
-    ]);
-    expect(await listCachedLocalisationAuditRelatedScoreEntries()).toEqual(fresh);
+    const fresh = await listCachedLocalisationAuditLeaderboard();
+    expect(fresh).toMatchObject([{ rank: 1, domainSlug: "acme-example", companyName: "Acme" }]);
+    expect(await listCachedLocalisationAuditLeaderboard()).toEqual(fresh);
     expect(leaderboardMock).toHaveBeenCalledTimes(1);
   });
 
   it("does not keep a failed read", async () => {
-    countsMock.mockRejectedValueOnce(new Error("database is down"));
+    countsMock.mockRejectedValueOnce(new Error("go-svc is down"));
     countsMock.mockResolvedValue([{ methodologyVersion: 2, score: 80, audits: 1 }]);
 
+    leaderboardMock.mockRejectedValueOnce(new Error("go-svc is down"));
+    leaderboardMock.mockResolvedValue([]);
+
     const input = { score: 80, methodologyVersion: 2 };
-    await expect(getCachedLocalisationAuditStanding(input)).rejects.toThrow("database is down");
+    await expect(getCachedLocalisationAuditStanding(input)).rejects.toThrow("go-svc is down");
     expect(await getCachedLocalisationAuditStanding(input)).toMatchObject({ rank: 1, total: 1 });
+    await expect(listCachedLocalisationAuditLeaderboard()).rejects.toThrow("go-svc is down");
+    expect(await listCachedLocalisationAuditLeaderboard()).toEqual([]);
+  });
+
+  it.each([
+    [undefined, 300],
+    [1, 1],
+    ["1", 1],
+  ])("with the setting at %j, keeps the scores for %d seconds", async (setting, seconds) => {
+    envMock.LOCALISATION_AUDIT_SCORES_CACHE_SECONDS = setting;
+    revalidate.length = 0;
+    vi.resetModules();
+    await import("./cached-scores");
+    expect(revalidate).toEqual([seconds, seconds]);
   });
 });

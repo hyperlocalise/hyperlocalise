@@ -235,7 +235,7 @@
             },
             {
               "id": "dev.job.clash",
-              "title": "Strings of another open task or branch stay out",
+              "title": "Strings of another open job or branch stay out",
               "who": "Developer"
             },
             {
@@ -263,8 +263,13 @@
           "title": "Read reports",
           "who": "Developer",
           "steps": [
-            { "id": "dev.report.task", "title": "Read the report of one task", "who": "Developer" }
+            { "id": "dev.report.task", "title": "Read the report of one job", "who": "Developer" }
           ]
+        },
+        {
+          "id": "dev.api.pages",
+          "title": "Read a list of millions of rows page by page",
+          "who": "Developer"
         }
       ]
     },
@@ -308,7 +313,12 @@
               "who": "Developer"
             },
             { "id": "dev.hook.secret", "title": "Change the secret", "who": "Developer" },
-            { "id": "dev.hook.refused", "title": "A private address", "who": "Developer" }
+            { "id": "dev.hook.refused", "title": "A private address", "who": "Developer" },
+            {
+              "id": "dev.hook.comments",
+              "title": "Hear about new comments and queries through a webhook",
+              "who": "Developer"
+            }
           ]
         }
       ]
@@ -318,6 +328,16 @@
       "title": "AI assistants",
       "steps": [
         { "id": "dev.assistant", "title": "Sign an assistant in", "who": "Developer" },
+        {
+          "id": "dev.assistant.workspace",
+          "title": "Choose which workspace the assistant works in",
+          "who": "Developer"
+        },
+        {
+          "id": "dev.assistant.disconnect",
+          "title": "Disconnect an assistant",
+          "who": "Developer"
+        },
         { "id": "dev.assistant-project", "title": "Set up and change a project", "who": "Admin" },
         {
           "id": "dev.assistant-file",
@@ -327,7 +347,7 @@
         { "id": "dev.assistant-branch", "title": "Merge or delete a branch", "who": "Developer" },
         {
           "id": "dev.assistant-strings",
-          "title": "Translate strings within your role and task",
+          "title": "Translate strings within your role and job",
           "who": "Translator"
         },
         {
@@ -352,7 +372,7 @@
           "title": "Add a screenshot to a string, and look at it",
           "who": "Developer"
         },
-        { "id": "dev.assistant-task", "title": "Claim and release a task", "who": "Translator" },
+        { "id": "dev.assistant-task", "title": "Claim and release a job", "who": "Translator" },
         { "id": "dev.assistant-workflow", "title": "Run a workflow once", "who": "Developer" },
         {
           "id": "dev.assistant-automation",
@@ -362,6 +382,11 @@
         {
           "id": "dev.assistant-access",
           "title": "An assistant can do only what its person can",
+          "who": "Developer"
+        },
+        {
+          "id": "dev.assistant.skills",
+          "title": "Give a coding agent ready-made localisation skills",
           "who": "Developer"
         }
       ]

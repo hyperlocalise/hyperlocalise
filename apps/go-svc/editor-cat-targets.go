@@ -9,9 +9,12 @@ import (
 
 	"github.com/google/uuid"
 	"github.com/hyperlocalise/hyperlocalise/internal/acceptedwords"
+	"github.com/hyperlocalise/hyperlocalise/internal/contenteditor"
 	"github.com/hyperlocalise/hyperlocalise/internal/i18n/segmentvalidate"
 	"github.com/hyperlocalise/hyperlocalise/internal/i18n/spellcheck"
 	"github.com/hyperlocalise/hyperlocalise/internal/qapolicy"
+	"github.com/hyperlocalise/hyperlocalise/internal/straytext"
+	"github.com/jackc/pgx/v5"
 	"golang.org/x/text/language"
 )
 
@@ -117,7 +120,9 @@ func (api *editorCatAPI) loadSegmentTargets(r *http.Request, actor editorCatActo
 	if actor.TaskScope != nil {
 		scopedBranch = actor.Branch
 	}
-	rows, err := api.Pool.Query(r.Context(), `
+	var qaCells []editorCatTargetQaCell
+	batch := &pgx.Batch{}
+	batch.Queue(`
         with requested as (
             select * from unnest($3::text[], $4::text[], $5::text[]) with ordinality as r(id, path, kind, ordinal)
         ), cells as (
@@ -159,70 +164,82 @@ func (api *editorCatAPI) loadSegmentTargets(r *http.Request, actor editorCatActo
                 and v.source_path=r.path and v.target_locale=l.locale
             where r.kind='video_file'
         ) select ordinal, locale, id, text, status, kind, stored_file_id, revision, version, origin, source_outdated, source_text, max_length, file_source_path, message_format, placeholder_patterns from cells`,
-		actor.OrganizationID, project.ID, ids, paths, kinds, body.TargetLocales, scopedBranch)
-	if err != nil {
-		return nil, err
-	}
-	defer rows.Close()
-	var qaCells []editorCatTargetQaCell
-	for rows.Next() {
-		var ordinal int
-		var locale, kind, sourceText, fileSourcePath string
-		var id, text, status, storedFileID, revision, origin, messageFormat *string
-		var version *int64
-		var maxLength *int
-		var placeholderPatterns []string
-		var sourceOutdated bool
-		if err := rows.Scan(
-			&ordinal, &locale, &id, &text, &status, &kind, &storedFileID, &revision, &version, &origin, &sourceOutdated,
-			&sourceText, &maxLength, &fileSourcePath, &messageFormat, &placeholderPatterns,
-		); err != nil {
-			return nil, err
-		}
-		var target *editorCatTranslation
-		if id != nil {
-			// Revision stays the row's update time here; Version is the base for the next write.
-			target = &editorCatTranslation{ExternalTranslationID: id, Revision: revision, Version: version}
-			if text != nil {
-				target.Text = *text
+		actor.OrganizationID, project.ID, ids, paths, kinds, body.TargetLocales, scopedBranch).Query(func(rows pgx.Rows) error {
+		for rows.Next() {
+			var ordinal int
+			var locale, kind, sourceText, fileSourcePath string
+			var id, text, status, storedFileID, revision, origin, messageFormat *string
+			var version *int64
+			var maxLength *int
+			var placeholderPatterns []string
+			var sourceOutdated bool
+			if err := rows.Scan(
+				&ordinal, &locale, &id, &text, &status, &kind, &storedFileID, &revision, &version, &origin, &sourceOutdated,
+				&sourceText, &maxLength, &fileSourcePath, &messageFormat, &placeholderPatterns,
+			); err != nil {
+				return err
 			}
-			if status != nil {
-				target.Status, target.IsApproved = *status, *status == "approved"
-			}
-			if origin != nil {
-				target.Origin = *origin
-			}
-			target.SourceOutdated = sourceOutdated
-			if kind != "text" {
-				target.ContentKind = &kind
-				if kind == "image_url" || kind == "video_url" {
-					target.TargetAssetURL = text
-				} else {
-					target.ImageVariantID = id
-					if storedFileID != nil {
-						asset := editorCatAssetPath(actor.OrganizationSlug, project.ID, *storedFileID)
-						target.TargetAssetURL, target.Text = &asset, asset
+			var target *editorCatTranslation
+			if id != nil {
+				// Revision stays the row's update time here; Version is the base for the next write.
+				target = &editorCatTranslation{ExternalTranslationID: id, Revision: revision, Version: version}
+				if text != nil {
+					target.Text = *text
+				}
+				if status != nil {
+					target.Status, target.IsApproved = *status, *status == "approved"
+				}
+				if origin != nil {
+					target.Origin = *origin
+				}
+				target.SourceOutdated = sourceOutdated
+				if kind != "text" {
+					target.ContentKind = &kind
+					if kind == "image_url" || kind == "video_url" {
+						target.TargetAssetURL = text
+					} else {
+						target.ImageVariantID = id
+						if storedFileID != nil {
+							asset := editorCatAssetPath(actor.OrganizationSlug, project.ID, *storedFileID)
+							target.TargetAssetURL, target.Text = &asset, asset
+						}
 					}
+				} else if body.IncludeQa && strings.TrimSpace(target.Text) != "" {
+					var format string
+					if messageFormat != nil {
+						format = *messageFormat
+					}
+					qaCells = append(qaCells, editorCatTargetQaCell{
+						target:              target,
+						locale:              locale,
+						sourceText:          sourceText,
+						sourcePath:          fileSourcePath,
+						maxLength:           maxLength,
+						messageFormat:       format,
+						placeholderPatterns: placeholderPatterns,
+					})
 				}
-			} else if body.IncludeQa && strings.TrimSpace(target.Text) != "" {
-				var format string
-				if messageFormat != nil {
-					format = *messageFormat
-				}
-				qaCells = append(qaCells, editorCatTargetQaCell{
-					target:              target,
-					locale:              locale,
-					sourceText:          sourceText,
-					sourcePath:          fileSourcePath,
-					maxLength:           maxLength,
-					messageFormat:       format,
-					placeholderPatterns: placeholderPatterns,
+			}
+			result[ordinal-1].Targets[locale] = target
+		}
+		return rows.Err()
+	})
+	// Read along with the translations, before knowing whether there is one to check.
+	qa := editorCatTargetQaSettings{
+		accepted: map[string]acceptedwords.Resolved{},
+		allowed:  straytext.ForProject(api.Pool, actor.OrganizationID, project.ID),
+	}
+	if body.IncludeQa {
+		batch.Queue(contenteditor.QaPolicySQL, project.ID, actor.OrganizationID).QueryRow(func(row pgx.Row) error { return row.Scan(&qa.policy) })
+		for _, locale := range body.TargetLocales {
+			if _, err := language.Parse(locale); err == nil {
+				acceptedwords.Queue(batch, actor.OrganizationID, project.ID, locale, func(words []acceptedwords.Word) {
+					qa.accepted[locale] = acceptedwords.Merge(words)
 				})
 			}
 		}
-		result[ordinal-1].Targets[locale] = target
 	}
-	if err := rows.Err(); err != nil {
+	if err := api.Pool.SendBatch(r.Context(), batch).Close(); err != nil {
 		return nil, err
 	}
 	for _, row := range result {
@@ -231,7 +248,7 @@ func (api *editorCatAPI) loadSegmentTargets(r *http.Request, actor editorCatActo
 		}
 	}
 	if body.IncludeQa && len(qaCells) > 0 {
-		if err := api.attachSegmentTargetQa(r.Context(), actor, project, body.TargetLocales, qaCells); err != nil {
+		if err := api.attachSegmentTargetQa(r.Context(), qa, body.TargetLocales, qaCells); err != nil {
 			return nil, err
 		}
 	}
@@ -248,20 +265,22 @@ type editorCatTargetQaCell struct {
 	placeholderPatterns []string
 }
 
+// editorCatTargetQaSettings is what the project's QA checks and spell check go by.
+type editorCatTargetQaSettings struct {
+	policy   []byte
+	accepted map[string]acceptedwords.Resolved // By locale.
+	allowed  *straytext.Project
+}
+
 // attachSegmentTargetQa runs deterministic format/QA checks and a single deduplicated spellcheck
 // pass per locale for every non-empty text target in the batch.
 func (api *editorCatAPI) attachSegmentTargetQa(
 	ctx context.Context,
-	actor editorCatActor,
-	project editorCatProject,
+	settings editorCatTargetQaSettings,
 	targetLocales []string,
 	cells []editorCatTargetQaCell,
 ) error {
-	policy, err := loadEditorCatQaPolicy(ctx, api.Pool, actor.OrganizationID, project.ID)
-	if err != nil {
-		return err
-	}
-
+	policy := settings.policy
 	cellsByLocale := make(map[string][]editorCatTargetQaCell, len(targetLocales))
 	for _, cell := range cells {
 		cellsByLocale[cell.locale] = append(cellsByLocale[cell.locale], cell)
@@ -285,10 +304,7 @@ func (api *editorCatAPI) attachSegmentTargetQa(
 
 		_, parseErr := language.Parse(locale)
 		if editorCatSpellingEnabled(policy, locale) && parseErr == nil {
-			acceptedWords, dictErr := loadProjectSpellcheckAcceptedWords(ctx, api.Pool, actor.OrganizationID, project.ID, locale)
-			if dictErr != nil {
-				slog.WarnContext(ctx, "spellcheck: failed loading accepted words for target batch", "error", dictErr)
-			}
+			acceptedWords := settings.accepted[locale]
 			accepted := spellcheck.NewAcceptedWordsWithCase(acceptedWords.Words, acceptedWords.CaseSensitive)
 			cellWords = make([][]spellcheck.Word, len(localeCells))
 			seenBatchWords := make(map[spellcheck.Word]struct{})
@@ -329,6 +345,10 @@ func (api *editorCatAPI) attachSegmentTargetQa(
 			if cell.maxLength != nil && *cell.maxLength > 0 {
 				limit = *cell.maxLength
 			}
+			allowed, err := settings.allowed.For(ctx, locale, cell.sourceText, cell.target.Text)
+			if err != nil {
+				return err
+			}
 			checks := segmentvalidate.ValidateSegment(segmentvalidate.Request{
 				SourceText:          cell.sourceText,
 				TargetText:          cell.target.Text,
@@ -337,6 +357,8 @@ func (api *editorCatAPI) attachSegmentTargetQa(
 				TargetLocale:        locale,
 				MessageFormat:       segmentvalidate.ParseMessageFormat(cell.messageFormat),
 				PlaceholderPatterns: cell.placeholderPatterns,
+				AllowedTerms:        allowed.Terms,
+				Instructions:        allowed.Instructions,
 				Modes:               modes,
 				CustomChecks:        customChecks,
 			})
@@ -359,14 +381,6 @@ func (api *editorCatAPI) attachSegmentTargetQa(
 	}
 
 	return nil
-}
-
-func loadProjectSpellcheckAcceptedWords(ctx context.Context, db dictionaryDB, organizationID, projectID, locale string) (acceptedwords.Resolved, error) {
-	rows, err := acceptedwords.Load(ctx, db, organizationID, projectID, locale)
-	if err != nil {
-		return acceptedwords.Resolved{}, err
-	}
-	return acceptedwords.Merge(rows), nil
 }
 
 // Documents without ingested keys queue on the source-file UUID. Resolve that

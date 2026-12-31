@@ -12,7 +12,7 @@
  */
 import type { Meta, StoryObj } from "@storybook/nextjs-vite";
 import { useState } from "react";
-import { expect } from "storybook/test";
+import { expect, fn } from "storybook/test";
 
 import { AuditFindings } from "./audit-findings";
 import { storyAuditDetail } from "./auditing-domains.fixture";
@@ -28,6 +28,7 @@ const meta = {
     comparesRuns: true,
     filter: ALL_AUDIT_FINDINGS,
     onFilterChange: () => {},
+    onShowMore: fn(),
   },
   render: function Findings(args) {
     const [filter, setFilter] = useState(args.filter);
@@ -40,13 +41,12 @@ type Story = StoryObj<typeof meta>;
 
 export const Default: Story = {};
 
-/** A filter starts at the first page of findings again. */
+/** The next findings go below the first ones, and one check shows only its own. */
 export const OneCheck: Story = {
-  play: async ({ canvas, userEvent }) => {
-    await userEvent.click(canvas.getByRole("button", { name: "Next" }));
-    await expect(canvas.getByRole("button", { name: "Previous" })).toBeEnabled();
-    await userEvent.click(canvas.getAllByRole("button", { name: "View findings" })[0]!);
-    await expect(canvas.getByRole("button", { name: "Previous" })).toBeDisabled();
+  play: async ({ args, canvas, userEvent }) => {
+    await userEvent.click(canvas.getByRole("button", { name: /^Show \d+ more$/ }));
+    await expect(args.onShowMore).toHaveBeenCalled();
+    await userEvent.click(canvas.getAllByRole("button", { name: "View issues" })[0]!);
     await expect(canvas.getByRole("button", { name: "Show all checks" })).toBeInTheDocument();
   },
 };

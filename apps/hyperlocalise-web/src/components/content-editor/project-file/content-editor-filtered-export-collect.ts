@@ -228,6 +228,12 @@ export async function collectCatFilteredExportRows(
      * linked string's key; the list shows the linked one alone, and so does the export.
      */
     onlySegment?: string | null;
+    /** The version branch the editor has open. Without it, the strings of the main one are read. */
+    branch?: string | null;
+    /** Leaves out the strings it returns false for. */
+    includeSegment?: (segment: ProjectFileContentEditorSegment) => boolean;
+    /** Called after each page, with the strings read so far and all there are to read. */
+    onProgress?: (completed: number, total: number | undefined) => void;
     intl: ContentEditorFormatMessageIntl;
     goSvcClient?: GoSvcClient;
   },
@@ -236,7 +242,9 @@ export async function collectCatFilteredExportRows(
   { kind: "ok"; rows: ContentEditorFilteredExportRow[]; truncated: boolean } | { kind: "empty" }
 > {
   const rows: ContentEditorFilteredExportRow[] = [];
+  let total: number | undefined;
   let offset = 0;
+  let afterId: string | undefined;
   let phraseScanPage: number | undefined;
   let phraseScanSkip: number | undefined;
   let sortBucket: number | undefined;
@@ -263,10 +271,12 @@ export async function collectCatFilteredExportRows(
       queueAdvanced: input.queueAdvanced,
       limit,
       offset,
+      afterId,
       phraseScanPage,
       phraseScanSkip,
       sortBucket,
       sortBucketOffset,
+      branch: input.branch,
       intl: input.intl,
       goSvcClient: input.goSvcClient,
     });
@@ -296,11 +306,11 @@ export async function collectCatFilteredExportRows(
       continue;
     }
 
-    const pageSegments = onlySegment
-      ? contentEditorQueue.segments.filter(
-          (segment) => segment.key === onlySegment || segment.externalStringId === onlySegment,
-        )
-      : contentEditorQueue.segments;
+    const pageSegments = contentEditorQueue.segments.filter(
+      (segment) =>
+        (!onlySegment || segment.key === onlySegment || segment.externalStringId === onlySegment) &&
+        (input.includeSegment?.(segment) ?? true),
+    );
 
     const targetById = await loadPageTargets({
       deps,
@@ -333,11 +343,17 @@ export async function collectCatFilteredExportRows(
     }
 
     const pagination = contentEditorQueue.pagination;
+    if (pagination) {
+      // Only the first page counts the whole list. The later ones count up to their own end.
+      total ??= Math.min(pagination.totalCount, maxCatFilteredExportSegments);
+      input.onProgress?.(pagination.offset + pagination.returnedCount, total);
+    }
     if (!pagination?.hasMore) {
       break;
     }
 
     offset = pagination.offset + pagination.returnedCount;
+    afterId = contentEditorQueue.segments.at(-1)?.externalStringId;
     phraseScanPage = pagination.nextPhraseScanPage;
     phraseScanSkip = pagination.nextPhraseScanSkip;
     sortBucket = pagination.nextSortBucket;

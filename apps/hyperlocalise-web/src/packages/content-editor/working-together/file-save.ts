@@ -10,6 +10,7 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import type { SentBytes } from "@/components/ui/upload-dropzone";
 
 /** What the person had in front of them when they edited a file, sent with its save. */
 export type ContentEditorFileSaveOptions = {
@@ -21,6 +22,8 @@ export type ContentEditorFileSaveOptions = {
   openedContent?: string;
   /** The person saw that someone else changed the same text, and chose their own. */
   keepMine?: boolean;
+  /** Called as the bytes of the file leave the browser. */
+  onSent?: SentBytes;
   /** Called with each string of the file just before the save writes it. */
   onStringSave?: (externalStringId: string, text: string) => void;
 };

@@ -139,83 +139,44 @@ func TestPickExactTakesTheMatchPenaltyOff(t *testing.T) {
 	require.Equal(t, map[string]int{"home.title": ExactMatchScore, "only": 99}, scores)
 }
 
-func TestProjectPrefillRules(t *testing.T) {
-	prefill := ProjectPrefill{Prefilled: map[string]string{}, RetryKeys: []string{}, ApprovedKeys: []string{}}
-	for _, row := range []projectKeyRow{
-		{key: "approved", sourceText: "Hi", text: "Salut", status: "approved"},
-		{key: "draft", sourceText: "Hi", text: "Salut", status: "needs_review"},
-		{key: "retry", sourceText: "Sign in now", text: "Sign in now", status: "needs_review"},
-		{key: "copy-approved", sourceText: "Sign in now", text: "Sign in now", status: "approved"},
-		{key: "rejected", sourceText: "Hi", text: "Salut", status: "rejected"},
-		{key: "blank", sourceText: "Hi", text: " ", status: "draft"},
-		{key: "missing", sourceText: "Hi"},
-		{key: "hidden", sourceText: "Hidden", hidden: true},
-		{key: "hidden-done", sourceText: "Hidden", hidden: true, text: "Caché", status: "approved"},
-	} {
-		prefill.add(row)
-	}
-	require.Equal(t, map[string]string{
-		"approved": "Salut", "draft": "Salut", "copy-approved": "Sign in now", "hidden": "Hidden", "hidden-done": "Caché",
-	}, prefill.Prefilled)
-	require.Equal(t, []string{"retry"}, prefill.RetryKeys)
-	require.Equal(t, []string{"approved", "copy-approved", "hidden-done"}, prefill.ApprovedKeys)
-	require.Equal(t, 9, prefill.LoadedKeyCount)
-	require.Equal(t, 4, prefill.TranslatedKeyCount)
-}
-
 func TestPlanPretranslation(t *testing.T) {
-	entries := []SourceEntry{{"a", "A"}, {"b", "B"}, {"c", "C"}, {"d", "D"}, {"e", "E"}, {"f", "F"}}
 	in := PlanInput{
-		Policy:           nativeproject.Pretranslation{MemoryThreshold: 80, ConfirmExactMatches: true, LockExactMatches: true, AIFill: true},
-		Entries:          entries,
-		MemoryPrefilled:  map[string]string{"a": "mem a", "b": "mem b", "c": "mem c", "e": "same"},
-		MemoryScores:     map[string]int{"a": 101, "b": 85, "c": 100, "e": 100},
-		ProjectPrefilled: map[string]string{"c": "proj c", "d": "proj d", "e": "same", "f": "retry"},
-		RetryKeys:        []string{"f"},
+		Policy:          nativeproject.Pretranslation{MemoryThreshold: 80, ConfirmExactMatches: true, LockExactMatches: true, AIFill: true},
+		Entries:         []SourceEntry{{"a", "A"}, {"b", "B"}, {"c", "C"}, {"d", "D"}, {"e", "E"}},
+		MemoryPrefilled: map[string]string{"a": "mem a", "b": "mem b", "c": "mem c", "d": "mem d"},
+		MemoryScores:    map[string]int{"a": 101, "b": 85, "c": 100, "d": 100},
+		WaitingKeys:     []string{"d"},
 	}
+	filled := map[string]string{"a": "mem a", "b": "mem b", "c": "mem c"}
 	plan := PlanPretranslation(in)
-	require.Equal(t, map[string]string{"a": "mem a", "b": "mem b", "c": "proj c", "d": "proj d", "e": "same"}, plan.Prefilled)
-	require.Equal(t, []string{"a", "b", "e"}, plan.MemoryKeys)
-	require.Equal(t, []string{"c", "d", "e"}, plan.ProjectKeys)
-	require.Equal(t, []string{"a", "e"}, plan.ApprovedKeys, "fuzzy matches are never confirmed")
-	require.Equal(t, []string{"a", "e"}, plan.LockKeys)
-	require.Empty(t, plan.HeldKeys)
+	require.Equal(t, filled, plan.Prefilled)
+	require.Equal(t, []string{"a", "c"}, plan.ApprovedKeys, "fuzzy matches are never confirmed")
+	require.Equal(t, []string{"a", "c"}, plan.LockKeys)
+	require.Equal(t, []string{"d"}, plan.HeldKeys, "nothing fills a string whose source text waits")
 
 	in.Policy = nativeproject.Pretranslation{MemoryThreshold: 100, ConfirmExactMatches: true}
-	in.Policy.AIFill = false
 	plan = PlanPretranslation(in)
-	require.Equal(t, []string{"a", "e"}, plan.ApprovedKeys)
+	require.Equal(t, filled, plan.Prefilled)
+	require.Equal(t, []string{"a", "c"}, plan.ApprovedKeys)
 	require.Empty(t, plan.LockKeys)
-	require.Equal(t, []string{"f"}, plan.HeldKeys)
-	require.Equal(t, "F", plan.Prefilled["f"], "held strings keep their source")
+	require.Equal(t, []string{"d", "e"}, plan.HeldKeys)
 }
 
-func TestLocaleResultOrigins(t *testing.T) {
-	entries := []SourceEntry{{"mem", "M"}, {"proj", "P"}, {"held", "H"}, {"new", "N"}}
+func TestLocaleResult(t *testing.T) {
+	entries := []SourceEntry{{"mem", "M"}, {"held", "H"}, {"new", "N"}}
 	plan := Plan{
-		Prefilled:    map[string]string{"mem": "m", "proj": "p", "held": "H"},
-		MemoryKeys:   []string{"mem"},
-		ProjectKeys:  []string{"proj"},
-		ApprovedKeys: []string{"mem"},
-		LockKeys:     []string{"mem"},
-		HeldKeys:     []string{"held"},
+		Prefilled: map[string]string{"mem": "m"}, ApprovedKeys: []string{"mem"}, LockKeys: []string{"mem"}, HeldKeys: []string{"held"},
 	}
-	project := ProjectPrefill{Prefilled: map[string]string{"proj": "p"}, ApprovedKeys: []string{"proj"}}
-	result := localeResult(entries, plan, project, map[string]int{"mem": 100, "proj": 90}, MemoryResult{AnalysisScores: map[string]int{"mem": 100}})
-	require.Len(t, result.Strings, 4)
-	memory, projectString, held, pending := result.Strings[0], result.Strings[1], result.Strings[2], result.Strings[3]
-	require.Equal(t, OriginMemory, memory.Origin)
-	require.True(t, memory.Approved && memory.Locked)
-	require.Equal(t, 100, *memory.TMScore)
-	require.Equal(t, OriginProject, projectString.Origin)
-	require.True(t, projectString.ProjectApproved)
-	require.Equal(t, "p", *projectString.ApprovedText)
-	require.Equal(t, 90, *projectString.TMScore, "a memory score is kept when the project's text wins")
-	require.True(t, held.Held)
-	require.Equal(t, OriginSource, held.Origin)
-	require.True(t, pending.Pending())
+	score := 100
+	result := localeResult(entries, plan, MemoryResult{Scores: map[string]int{"mem": score}, EntryIDs: map[string]string{"mem": "entry"}})
+	require.Equal(t, []Prefill{
+		{Key: "mem", SourceText: "M", Text: "m", Origin: OriginMemory, TMScore: &score, MemoryEntryID: "entry", Approved: true, Locked: true},
+		{Key: "held", SourceText: "H", Held: true},
+		{Key: "new", SourceText: "N"},
+	}, result.Strings)
+	require.False(t, result.Strings[1].Pending())
+	require.True(t, result.Strings[2].Pending())
 	require.Equal(t, 1, result.MemoryKeyCount)
-	require.Equal(t, 1, result.ProjectKeyCount)
 }
 
 func TestKeepCustomPlaceholders(t *testing.T) {

@@ -21,8 +21,8 @@ export const sideBySideMessages = defineMessages({
     description: "Placeholder shown in a locked side-by-side row that has no translation",
   },
   segmentNumberColumn: {
-    defaultMessage: "Segment number",
-    id: "LuhXF4FQ5O",
+    defaultMessage: "String number",
+    id: "PKaF6KL8td",
     description:
       "Screen reader name of the # column heading, which shows each segment's number in side-by-side CAT view",
   },
@@ -37,15 +37,15 @@ export const sideBySideMessages = defineMessages({
     description:
       "Column heading for each string's best translation memory match percentage in side-by-side CAT view",
   },
+  screenshotColumn: {
+    defaultMessage: "Screenshot",
+    id: "IuYtu9qool",
+    description: "Column heading, for screen readers, of each string's small screenshot",
+  },
   sourceColumn: {
     defaultMessage: "Source",
     id: "fD0M5CBs5I",
     description: "Column heading for source strings in side-by-side CAT view",
-  },
-  stringCount: {
-    defaultMessage: "{count, plural, one {# string} other {# strings}}",
-    id: "mV5y3xzAdJ",
-    description: "Number of strings in the current file, shown next to the file name",
   },
   previousString: {
     defaultMessage: "Previous string",

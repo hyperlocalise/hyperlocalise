@@ -42,6 +42,18 @@ export const Picker: Story = {
   },
 };
 
+/** Without a connected TMS, its steps are there with a note, and people can add them already. */
+export const TmsNotConnected: Story = {
+  render: () => <StepPicker disableTriggers={false} missesTms onPick={onPick} />,
+  play: async ({ canvas }) => {
+    await expect(canvas.getAllByText("Needs a Crowdin connection")).toHaveLength(3);
+    await expect(canvas.getAllByText("Needs a TMS connection")).toHaveLength(3);
+    await userEvent.type(canvas.getByRole("searchbox"), "tms job");
+    await userEvent.click(canvas.getByRole("button", { name: /^TMS job/ }));
+    await expect(onPick).toHaveBeenCalledWith("action.tms_create_job");
+  },
+};
+
 /** A workflow has one trigger, so with one already there the others can't be picked. */
 export const TriggerAlreadyThere: Story = {
   render: () => <StepPicker disableTriggers onPick={onPick} />,

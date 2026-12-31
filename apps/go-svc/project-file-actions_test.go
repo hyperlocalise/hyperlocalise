@@ -4,6 +4,7 @@ import (
 	"encoding/base64"
 	"encoding/json"
 	"errors"
+	"maps"
 	"net/http"
 	"testing"
 	"time"
@@ -26,9 +27,7 @@ func fileTestBody(t *testing.T, fields map[string]any) string {
 		"contentBase64": base64.StdEncoding.EncodeToString([]byte("data")),
 		"sourcePath":    "locales/en.json", "filename": "fr.json", "locale": "fr",
 	}
-	for key, value := range fields {
-		body[key] = value
-	}
+	maps.Copy(body, fields)
 	encoded, err := json.Marshal(body)
 	require.NoError(t, err)
 	return string(encoded)
@@ -336,7 +335,7 @@ func TestUseTranslationAsSource(t *testing.T) {
 			require.Equal(t, len(pool.steps), pool.n)
 			require.Equal(t, "translation_as_source_build", (*calls)[0]["action"])
 			if tc.fails != "" {
-				requireProjectFailure(t, err, http.StatusBadRequest, tc.fails)
+				requireProjectFailure(t, err, http.StatusConflict, tc.fails)
 				require.Len(t, *calls, 1, "a refused file is never read")
 			} else {
 				require.NoError(t, err)

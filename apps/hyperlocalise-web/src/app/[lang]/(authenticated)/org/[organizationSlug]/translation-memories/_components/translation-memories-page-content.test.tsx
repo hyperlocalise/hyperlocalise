@@ -18,6 +18,8 @@ import { fireEvent, render, screen, waitFor, within } from "@testing-library/rea
 import { IntlProvider } from "react-intl";
 import { beforeEach, describe, expect, it, vi } from "vite-plus/test";
 
+import { stubUploadRequests } from "@/test/mocks/stub-upload-requests";
+
 import { GoSvcClientError } from "@/lib/go-svc/go-svc-client";
 
 import { TranslationMemoriesPageContent } from "./translation-memories-page-content";
@@ -38,11 +40,13 @@ const mocks = vi.hoisted(() => ({
   listProjectMemories: vi.fn(),
   projects: [] as Record<string, unknown>[],
   tms: null as { providerKind: string } | null,
+  externalTmsEnabled: true,
   addressListeners: new Set<() => void>(),
 }));
 
 // Next.js updates useSearchParams when the address changes through window.history.
 vi.mock("next/navigation", () => ({
+  useRouter: () => ({ prefetch: () => {} }),
   usePathname: () => "/en/org/acme/translation-memories",
   useSearchParams: () =>
     new URLSearchParams(
@@ -61,6 +65,13 @@ vi.mock("@/lib/navigation/use-org-router", () => ({
 }));
 
 vi.mock("sonner", () => ({ toast: { error: mocks.toastError, success: vi.fn() } }));
+
+vi.mock("@/components/app-shell/store/app-shell-store-context", async (importOriginal) => ({
+  ...(await importOriginal<
+    typeof import("@/components/app-shell/store/app-shell-store-context")
+  >()),
+  useExternalTmsEnabled: () => mocks.externalTmsEnabled,
+}));
 
 vi.mock("../../_hooks/use-active-tms-provider", () => ({
   useActiveTmsProvider: () => ({ data: mocks.tms, isLoading: false }),
@@ -141,6 +152,7 @@ const ONE_MEMORY = {
 };
 
 function search(text: string) {
+  fireEvent.click(screen.getByRole("button", { name: "Search" }));
   fireEvent.change(screen.getByRole("searchbox"), { target: { value: text } });
 }
 
@@ -153,6 +165,7 @@ describe("TranslationMemoriesPageContent", () => {
     mocks.listProjectMemories.mockReset().mockResolvedValue({ translationMemories: [] });
     mocks.projects = [];
     mocks.tms = null;
+    mocks.externalTmsEnabled = true;
     window.history.replaceState = (...args) => {
       replaceState(...args);
       for (const listener of mocks.addressListeners) listener();
@@ -177,24 +190,35 @@ describe("TranslationMemoriesPageContent", () => {
     expect(new Set(sources)).toEqual(new Set(["native"]));
   });
 
+  it("lists only the workspace's own memories without external TMS access", async () => {
+    mocks.externalTmsEnabled = false;
+    renderPage("?source=external_tms");
+
+    await waitFor(() => expect(mocks.listMemories).toHaveBeenCalled());
+    const sources = mocks.listMemories.mock.calls.map(([, query]) => query.source);
+    expect(new Set(sources)).toEqual(new Set(["native"]));
+    expect(mocks.totals.mock.calls[0]?.[1]).toEqual({ source: "native" });
+    expect(await screen.findByText("Translate each sentence once")).toBeInTheDocument();
+    expect(screen.queryByRole("group", { name: "View" })).not.toBeInTheDocument();
+  });
+
   it("stays in the library when a failed upload also removed the new memory", async () => {
     mocks.cancelImport.mockResolvedValue({ memoryDeleted: true });
-    vi.stubGlobal(
-      "fetch",
-      vi.fn(async () => new Response(null, { status: 500 })),
-    );
+    stubUploadRequests({ status: 500 });
     renderPage("?create=1");
     fireEvent.click(await screen.findByRole("button", { name: "Import from a file instead" }));
-    const dialog = await screen.findByRole("dialog", { name: "Create a memory from a file" });
+    const dialog = await screen.findByRole("dialog", {
+      name: "Create a translation memory from a file",
+    });
     const input = dialog.querySelector<HTMLInputElement>('input[type="file"]')!;
     fireEvent.change(input, {
       target: { files: [new File(["en-US,fr-FR,Save,Enregistrer"], "product.csv")] },
     });
     await waitFor(() => expect(screen.getByDisplayValue("product")).toBeInTheDocument());
-    fireEvent.click(within(dialog).getByRole("button", { name: "Create memory" }));
+    fireEvent.click(within(dialog).getByRole("button", { name: "Create translation memory" }));
 
     expect(await within(dialog).findByRole("alert")).toHaveTextContent(
-      "Couldn't upload the file, so no memory was created. Try again.",
+      "Couldn't upload the file, so no translation memory was created. Try again.",
     );
     expect(screen.getByDisplayValue("product")).toBeInTheDocument();
     expect(mocks.createImportUpload).toHaveBeenCalledWith(
@@ -216,12 +240,12 @@ describe("TranslationMemoriesPageContent", () => {
     await screen.findByText("Product UI");
 
     search("German");
-    expect(await screen.findByText("No translation memories match your filters.")).toBeVisible();
+    expect(await screen.findByText("No translation memories match “German”")).toBeVisible();
     const query = mocks.listMemories.mock.lastCall![1];
     expect(query).toMatchObject({ search: "German", searchIn: "all" });
     expect(query.searchLocale).toContain("de-DE");
 
-    fireEvent.click(screen.getByRole("button", { name: "Clear filters" }));
+    fireEvent.click(screen.getByText("Clear search"));
     expect(await screen.findByText("Product UI")).toBeInTheDocument();
   });
 
@@ -249,8 +273,7 @@ describe("TranslationMemoriesPageContent", () => {
     expect(screen.getByText("Product UI")).toBeInTheDocument();
     expect(await screen.findByText("1 workspace · 2 provider-managed")).toBeInTheDocument();
     expect(screen.getByText("12")).toBeInTheDocument();
-    expect(screen.getByText("Without 1 memory that reports no count")).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: "All sources (3)" })).toBeInTheDocument();
+    expect(screen.getByText("Without 1 TM that reports no count")).toBeInTheDocument();
     // Stored copies of the TMS's memories would show them twice.
     expect(mocks.listMemories.mock.lastCall![1]).toMatchObject({ source: "native" });
     expect(mocks.totals).toHaveBeenCalledWith("acme", { source: "native" }, expect.anything());
@@ -268,7 +291,7 @@ describe("TranslationMemoriesPageContent", () => {
 
     expect(await screen.findByText("Crowdin did not answer.")).toBeInTheDocument();
     expect(screen.getByText("Product UI")).toBeInTheDocument();
-    expect(await screen.findByText("Without the memories of Crowdin")).toBeInTheDocument();
+    expect(await screen.findByText("Without the TMs of Crowdin")).toBeInTheDocument();
 
     mocks.listAccountMemories.mockResolvedValue({
       memories: [{ externalId: "7", name: "Shop", sourceLocale: "en", targetLocales: ["fr"] }],

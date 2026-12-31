@@ -287,7 +287,7 @@ const PERSON_ONLY_SETTINGS: Partial<Record<VisualCatalogType, Readonly<Record<st
   "action.translation_as_source": {
     destinationProjectId: PROJECT_REASON,
     allowAnyProject:
-      "it sends finished tasks from every project instead of one, which is the person's decision",
+      "it sends finished jobs from every project instead of one, which is the person's decision",
   },
   "action.find_string_context": {
     repositoryFullName:

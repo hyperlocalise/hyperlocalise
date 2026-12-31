@@ -57,7 +57,7 @@ const save = fn();
 const saved = fn();
 
 const meta = {
-  title: "App/Project/Jobs/Who does this task",
+  title: "App/Project/Jobs/Who does this job",
   component: WorkspaceTaskAudienceDialog,
   parameters: {
     msw: {
@@ -84,12 +84,12 @@ const meta = {
 export default meta;
 type Story = StoryObj<typeof meta>;
 
-/** Nobody is chosen yet, and the footer says what is missing. */
+/** Nobody is chosen yet, and Save says so. */
 export const Empty: Story = {
   play: async () => {
     const dialog = within(await screen.findByRole("dialog"));
-    await expect(await dialog.findByText("Add a person or team first.")).toBeInTheDocument();
-    await expect(dialog.getByRole("button", { name: "Save" })).toBeDisabled();
+    await userEvent.click(dialog.getByRole("button", { name: "Save" }));
+    await expect(await dialog.findByText("Add at least one person or team.")).toBeInTheDocument();
   },
 };
 
@@ -124,6 +124,7 @@ export const NarrowedToReviewers: Story = {
     await userEvent.click(await screen.findByRole("menuitemcheckbox", { name: "Reviewer" }));
     await userEvent.keyboard("{Escape}");
     await userEvent.type(dialog.getByRole("textbox", { name: "Remind after hours" }), "1.5");
+    await userEvent.tab();
     await expect(dialog.getByText("Enter a whole number from 1 to 720")).toBeInTheDocument();
     await userEvent.clear(dialog.getByRole("textbox", { name: "Remind after hours" }));
     await userEvent.click(dialog.getByRole("button", { name: "Save" }));
@@ -160,7 +161,7 @@ export const CouldNotSave: Story = {
     await expect(await dialog.findByText("German team")).toBeInTheDocument();
     await userEvent.click(dialog.getByRole("button", { name: "Save" }));
     await expect(await dialog.findByRole("alert")).toHaveTextContent(
-      "Couldn't change who does this task",
+      "Couldn't change who does this job",
     );
   },
 };

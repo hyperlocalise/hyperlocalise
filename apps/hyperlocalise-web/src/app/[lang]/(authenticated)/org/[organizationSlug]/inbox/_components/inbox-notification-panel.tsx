@@ -12,11 +12,12 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
-import Link from "next/link";
+import { OrgNavLink } from "@/components/app-shell/org-nav-link";
 import { useIntl, type IntlShape, type MessageDescriptor } from "react-intl";
 
 import { buildProjectPath } from "@/components/app-shell/navigation-config";
 import { guidelineSourceProblem } from "@/packages/guidelines/linking-notion-pages/guideline-source";
+import { formatAutoTopupFailure } from "@/lib/billing/auto-topup-failure";
 import { failedRunPath } from "@/lib/notifications/failed-run-path";
 import { glossaryReviewPath } from "@/lib/notifications/glossary-review-path";
 import { guidelineDocumentPath } from "@/lib/notifications/guideline-document-path";
@@ -44,7 +45,7 @@ import {
   isWorkspaceUpdate,
   WorkspaceUpdatePanel,
 } from "@/packages/inbox/reading-updates/workspace-update-panel";
-import { contentSyncRequestError } from "@/packages/projects/syncing-content/content-sync-errors";
+import { contentSyncRunError } from "@/packages/projects/syncing-content/content-sync-errors";
 
 import { jobDetailLayoutHelpersMessages as jobKindMessages } from "../../projects/[projectId]/jobs/[jobId]/_components/job-detail-layout-helpers.messages";
 import { HumanApprovalPanel } from "./human-approval-panel";
@@ -67,7 +68,7 @@ function formatJobKind(kind: string, intl: IntlShape): string {
   return `${words.charAt(0).toUpperCase()}${words.slice(1)}`;
 }
 
-const linkTo = (href: string | null) => (href ? <Link href={href} /> : null);
+const linkTo = (href: string | null) => (href ? <OrgNavLink href={href} /> : null);
 
 /** The task, or the string in its editor. Null when the notification is about no task. */
 function taskHref(organizationSlug: string, notification: InboxIssueNotification) {
@@ -172,7 +173,11 @@ export function InboxNotificationPanel({
     return (
       <WorkspaceUpdatePanel
         notification={notification}
-        reason={payload.errorCode ? contentSyncRequestError(payload.errorCode, intl) : null}
+        reason={
+          notification.type === "auto_topup_failed"
+            ? formatAutoTopupFailure(intl, payload.errorCode)
+            : contentSyncRunError({ ...payload, provider: payload.syncProvider }, intl)
+        }
         link={linkTo(workspaceUpdatePath(organizationSlug, notification))}
       />
     );
@@ -182,7 +187,7 @@ export function InboxNotificationPanel({
     return (
       <SourceChangedPanel
         notification={notification}
-        link={<Link href={task ?? sourceChangedHref(organizationSlug, notification)} />}
+        link={<OrgNavLink href={task ?? sourceChangedHref(organizationSlug, notification)} />}
       />
     );
   }
@@ -209,7 +214,7 @@ export function InboxNotificationPanel({
   return (
     <QaUpdatePanel
       notification={notification}
-      link={<Link href={buildProjectPath(organizationSlug, notification.projectId, "qa")} />}
+      link={<OrgNavLink href={buildProjectPath(organizationSlug, notification.projectId, "qa")} />}
     />
   );
 }

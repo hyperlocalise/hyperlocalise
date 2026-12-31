@@ -25,10 +25,12 @@ import { toast } from "sonner";
 import {
   maxCatLockedStringBatch,
   maxNativeContentEditorHiddenStringBatch,
+  type ProjectFileContentEditorComment,
   type ProjectFileContentEditorQueueFile,
   type ProjectFileContentEditorTranslation,
 } from "@/api/routes/project/project.schema";
 import { readApiError, readApiResponseError } from "@/lib/api-error";
+import { fetchReportingSent, type SentBytes } from "@/lib/file-storage/fetch-reporting-sent";
 import { apiClient } from "@/lib/api-client-instance";
 import { withCatBranch } from "@/lib/go-svc/go-svc-cat-api";
 import type { GoSvcClient } from "@/lib/go-svc/go-svc-client";
@@ -52,7 +54,10 @@ import type {
 
 import { requireProviderExternalResourceId } from "./project-file-content-editor-mapper";
 import { isContentEditorAllFilesSourcePath } from "@/lib/projects/content-editor-all-files";
-import { useInvalidateCatSegmentComments } from "./use-content-editor-segment-comments";
+import {
+  useInvalidateCatSegmentComments,
+  useInvalidateCommentsOfStrings,
+} from "./use-content-editor-segment-comments";
 import { projectFileCatSegmentCommentsQueryKey } from "./content-editor-segment-comments-key";
 import type { ContentEditorRefusedSaves } from "@/packages/content-editor/working-together/refused-saves";
 import { projectFileCatSegmentTargetQueryKey } from "./content-editor-segment-target-key";
@@ -66,8 +71,8 @@ import {
   ContentEditorRejectedSaveError,
   ContentEditorUnansweredSaveError,
   type ContentEditorLiveSync,
-  type ContentEditorSettledEdit,
 } from "./live-sync/content-editor-live-sync";
+import type { ContentEditorSettledEdit } from "./live-sync/content-editor-live-conflicts";
 import { ContentEditorOtherTextError } from "@/packages/content-editor/translating-identical-strings/group-variants-controller";
 import { invalidateContentEditorTargets } from "./live-sync/content-editor-live-registry";
 import { rejectionMessage } from "./live-sync/content-editor-rejection-message";
@@ -422,6 +427,7 @@ export function useContentEditorMutations(input: {
   const invalidateSegmentTarget = useInvalidateCatSegmentTarget();
   const syncSegmentTargetAfterSave = useSyncCatSegmentTargetAfterSave();
   const invalidateSegmentComments = useInvalidateCatSegmentComments();
+  const invalidateCommentsOfStrings = useInvalidateCommentsOfStrings();
 
   /**
    * Asks the person to sign in again, and returns what it said. The sign-in page opens in a new
@@ -505,13 +511,16 @@ export function useContentEditorMutations(input: {
   // Without live sync, an edit made offline waits for the network.
   const editOptions = liveSync ? LIVE_EDIT_OPTIONS : undefined;
 
-  /** A save adds a version, to the string's history and to what its translation is compared with. */
-  const refreshRevisions = () =>
-    void queryClient
-      .invalidateQueries({
-        queryKey: segmentRevisionsQueryKeyRoot(input.organizationSlug, input.projectId),
-      })
-      .catch(() => undefined);
+  /** A save adds to the string's history, and to what its translation is compared with. */
+  const refreshRevisions = () => {
+    const project = [input.organizationSlug, input.projectId] as const;
+    for (const queryKey of [
+      segmentRevisionsQueryKeyRoot(...project),
+      ["content-editor-activity-logs", ...project],
+    ]) {
+      void queryClient.invalidateQueries({ queryKey }).catch(() => undefined);
+    }
+  };
 
   /**
    * Says under a string why its save was refused, unless its field already shows the newer text
@@ -1171,6 +1180,148 @@ export function useContentEditorMutations(input: {
     },
   });
 
+  /**
+   * Stores a picture for a comment on the string, with the file and language the comment will be
+   * in. Fails with the codes that the markdown editor explains.
+   */
+  const uploadCommentImage = async (
+    image: File,
+    target: { externalStringId: string; targetLocale?: string },
+  ) => {
+    const { sourcePath } = resolveCatMutationFileIdentity(input, target.externalStringId, intl);
+    if (!input.goSvcClient) {
+      throw new Error("image_upload_failed");
+    }
+    try {
+      return await input.goSvcClient.cat.uploadCommentImage(
+        input.organizationSlug,
+        input.projectId,
+        image,
+        { sourcePath, targetLocale: target.targetLocale ?? input.targetLocale },
+        catOptions,
+      );
+    } catch (error) {
+      if (error instanceof GoSvcClientError && error.code === "file_upload_too_large") {
+        throw new Error("image_too_large", { cause: error });
+      }
+      if (error instanceof GoSvcClientError && error.code === "unsupported_image_type") {
+        throw new Error("unsupported_image_type", { cause: error });
+      }
+      throw error;
+    }
+  };
+
+  /** Following is per person, so it is not in the comments that everyone on the file shares. */
+  const listFollowedThreads = async (externalStringId: string, targetLocale?: string) => {
+    if (!input.goSvcClient) {
+      return [];
+    }
+    const { sourcePath } = resolveCatMutationFileIdentity(input, externalStringId, intl);
+    return input.goSvcClient.cat.followedThreads(
+      input.organizationSlug,
+      input.projectId,
+      externalStringId,
+      { sourcePath, targetLocale: targetLocale ?? input.targetLocale },
+      catOptions,
+    );
+  };
+
+  const setThreadFollowed = async (target: {
+    externalStringId: string;
+    externalCommentId: string;
+    following: boolean;
+    targetLocale?: string;
+  }) => {
+    if (!input.goSvcClient) {
+      throw new Error("thread_follow_failed");
+    }
+    const { sourcePath } = resolveCatMutationFileIdentity(input, target.externalStringId, intl);
+    await input.goSvcClient.cat.setThreadFollowed(
+      input.organizationSlug,
+      input.projectId,
+      target.externalCommentId,
+      target.following,
+      { sourcePath, targetLocale: target.targetLocale ?? input.targetLocale },
+      catOptions,
+    );
+  };
+
+  type CommentTarget = {
+    externalStringId: string;
+    externalCommentId: string;
+    /** The language of the comment's thread; the file's language when unset. */
+    targetLocale?: string;
+  };
+
+  /** Shows a comment that go-svc changed, then reads the string's comments again. */
+  const applyCommentChange = async (
+    target: CommentTarget,
+    change: (comments: ProjectFileContentEditorComment[]) => ProjectFileContentEditorComment[],
+  ) => {
+    const segment = {
+      organizationSlug: input.organizationSlug,
+      projectId: input.projectId,
+      ...resolveCatMutationFileIdentity(input, target.externalStringId, intl),
+      targetLocale: target.targetLocale ?? input.targetLocale,
+      externalStringId: target.externalStringId,
+    };
+    const queryKey = projectFileCatSegmentCommentsQueryKey(segment);
+    await queryClient.cancelQueries({ queryKey });
+    queryClient.setQueryData<ProjectFileContentEditorComment[]>(
+      queryKey,
+      (previous) => previous && change(previous),
+    );
+    // A comment changes no queue row, but comment filters depend on it.
+    queueSync.noteRowsChanged([target.externalStringId]);
+    void invalidateSegmentComments(segment);
+  };
+
+  /** Gives a person's own comment new words. Only go-svc can, so it does not work offline. */
+  const editComment = async (
+    target: CommentTarget & { text: string; mentionedUserIds: string[] },
+  ) => {
+    if (!input.goSvcClient) {
+      throw new Error("comment_edit_failed");
+    }
+    const { sourcePath } = resolveCatMutationFileIdentity(input, target.externalStringId, intl);
+    const comment = await input.goSvcClient.cat.editComment(
+      input.organizationSlug,
+      input.projectId,
+      target.externalCommentId,
+      { text: target.text, mentionedUserIds: target.mentionedUserIds },
+      { sourcePath, targetLocale: target.targetLocale ?? input.targetLocale },
+      catOptions,
+    );
+    await applyCommentChange(target, (comments) =>
+      comments.map((entry) =>
+        entry.externalCommentId === comment.externalCommentId ? comment : entry,
+      ),
+    );
+  };
+
+  /** Deletes a comment for good. The replies to a thread's first comment go with it. */
+  const deleteComment = async (target: CommentTarget & { onDeleted: () => void }) => {
+    if (!input.goSvcClient) {
+      throw new Error("comment_delete_failed");
+    }
+    const { sourcePath } = resolveCatMutationFileIdentity(input, target.externalStringId, intl);
+    await input.goSvcClient.cat.deleteComment(
+      input.organizationSlug,
+      input.projectId,
+      target.externalCommentId,
+      { sourcePath, targetLocale: target.targetLocale ?? input.targetLocale },
+      catOptions,
+    );
+    target.onDeleted();
+    await applyCommentChange(target, (comments) =>
+      comments.filter(
+        (entry) =>
+          entry.externalCommentId !== target.externalCommentId &&
+          entry.parentCommentId !== target.externalCommentId,
+      ),
+    );
+  };
+
   const resolveCommentMutation = useMutation({
     ...editOptions,
     mutationFn: async (mutationInput: {
@@ -1484,6 +1635,7 @@ export function useContentEditorMutations(input: {
       force?: boolean;
       /** The file the person started from. See `storedFileIdFromAssetSrc`. */
       baseFileId?: string;
+      onSent?: SentBytes;
     }) => {
       const { sourcePath, externalResourceId } = resolveCatMutationFileIdentity(
         input,
@@ -1492,24 +1644,27 @@ export function useContentEditorMutations(input: {
       );
       const response = await apiClient.api.orgs[":organizationSlug"].projects[
         ":projectId"
-      ].files.detail.cat.images.upload.$post({
-        param: {
-          organizationSlug: input.organizationSlug,
-          projectId: input.projectId,
-        },
-        query: catOptions.query ?? {},
-        form: {
-          sourcePath,
-          targetLocale: input.targetLocale,
-          externalStringId: mutationInput.externalStringId,
-          file: mutationInput.file,
-          ...(mutationInput.force ? { force: "true" } : {}),
-          ...(mutationInput.baseFileId !== undefined
-            ? { baseFileId: mutationInput.baseFileId }
-            : {}),
-          ...(externalResourceId ? { externalResourceId } : {}),
-        },
-      } as never);
+      ].files.detail.cat.images.upload.$post(
+        {
+          param: {
+            organizationSlug: input.organizationSlug,
+            projectId: input.projectId,
+          },
+          query: catOptions.query ?? {},
+          form: {
+            sourcePath,
+            targetLocale: input.targetLocale,
+            externalStringId: mutationInput.externalStringId,
+            file: mutationInput.file,
+            ...(mutationInput.force ? { force: "true" } : {}),
+            ...(mutationInput.baseFileId !== undefined
+              ? { baseFileId: mutationInput.baseFileId }
+              : {}),
+            ...(externalResourceId ? { externalResourceId } : {}),
+          },
+        } as never,
+        mutationInput.onSent && { fetch: fetchReportingSent(mutationInput.onSent) },
+      );
 
       if (response.status === 409) {
         const theirsSrc = await readStaleFileSrc(response);
@@ -1987,6 +2142,130 @@ export function useContentEditorMutations(input: {
     },
   });
 
+  // Deleting comments goes to go-svc. A merged row is one string here: the Comments panel shows the
+  // comments of that string only, so those of its other copies stay.
+  const deleteCommentsMutation = useMutation({
+    mutationFn: async (mutationInput: {
+      externalStringIds: string[];
+      onlyResolved: boolean;
+      onProgress?: ContentEditorBulkProgressListener;
+    }) => {
+      const fallback = intl.formatMessage(useContentEditorMutationsMessages.failedToDeleteComments);
+      const cat = input.goSvcClient?.cat;
+      if (!cat) {
+        throw new Error(fallback);
+      }
+      const chunks = chunkItems(
+        [...new Set(mutationInput.externalStringIds)],
+        maxNativeContentEditorHiddenStringBatch,
+      );
+      const recordBatch = batchProgress(chunks, mutationInput.onProgress);
+      let deletedCount = 0;
+      for (const externalStringIds of chunks) {
+        try {
+          const deleted = await cat.deleteComments(
+            input.organizationSlug,
+            input.projectId,
+            {
+              sourcePath: input.sourcePath,
+              targetLocale: input.targetLocale,
+              externalStringIds,
+              onlyResolved: mutationInput.onlyResolved,
+            },
+            catOptions,
+          );
+          deletedCount += deleted.deletedCount;
+        } catch (error) {
+          throw new Error(goSvcErrorMessage(error, fallback), { cause: error });
+        }
+        recordBatch(externalStringIds);
+      }
+      return { deletedCount };
+    },
+    // Also after a failure, because the batches before it are deleted.
+    onSettled: (_result, _error, variables) => {
+      // Comments change no queue row, but the comment filters depend on them.
+      queueSync.noteRowsChanged([...new Set(variables.externalStringIds)]);
+      void invalidateCommentsOfStrings({
+        organizationSlug: input.organizationSlug,
+        projectId: input.projectId,
+        targetLocale: input.targetLocale,
+        externalStringIds: variables.externalStringIds,
+      });
+    },
+  });
+
+  // One limit on several strings goes to go-svc. A merged row stands for several strings, so it is
+  // sent on its own and covers all of its copies.
+  const maxLengthsMutation = useMutation({
+    mutationFn: async (mutationInput: {
+      externalStringIds: string[];
+      maxLength: number | null;
+      onProgress?: ContentEditorBulkProgressListener;
+    }) => {
+      const fallback = intl.formatMessage(
+        useContentEditorMutationsMessages.failedToUpdateMaxLength,
+      );
+      const cat = input.goSvcClient?.cat;
+      if (!cat) {
+        throw new Error(fallback);
+      }
+      const rows = new Map(
+        input.contentEditorFile?.segments.map((segment) => [segment.externalStringId, segment]),
+      );
+      const strings = [...new Set(mutationInput.externalStringIds)].map((id) => ({
+        id,
+        group: resolveGroupSave(input.groupScope, rows.get(id), undefined),
+      }));
+      const chunks = [
+        ...chunkItems(
+          strings.filter((string) => !string.group),
+          maxNativeContentEditorHiddenStringBatch,
+        ),
+        ...strings.filter((string) => string.group).map((string) => [string]),
+      ];
+      const recordBatch = batchProgress(
+        chunks.map((chunk) => chunk.map((string) => string.id)),
+        mutationInput.onProgress,
+      );
+      for (const chunk of chunks) {
+        const externalStringIds = chunk.map((string) => string.id);
+        const group = chunk[0]!.group;
+        try {
+          await cat.setMaxLengths(
+            input.organizationSlug,
+            input.projectId,
+            {
+              sourcePath: input.sourcePath,
+              externalStringIds,
+              maxLength: mutationInput.maxLength,
+              ...(group ? { group } : {}),
+            },
+            catOptions,
+          );
+        } catch (error) {
+          throw new Error(goSvcErrorMessage(error, fallback), { cause: error });
+        }
+        recordBatch(externalStringIds);
+      }
+      return { mergedIds: strings.flatMap((string) => (string.group ? [string.id] : [])) };
+    },
+    onMutate: (variables): RowMutationContext =>
+      beginRowMutation({
+        kind: "set_max_length",
+        segmentIds: [...new Set(variables.externalStringIds)],
+        maxLength: variables.maxLength,
+      }),
+    onError: (_error, variables, context) => {
+      settleFailedBatch(context, variables.externalStringIds);
+    },
+    onSuccess: ({ mergedIds }, _variables, context) => {
+      context?.handle.confirm();
+      // A merged row also holds the limit of its other copies, which only the server knows.
+      if (mergedIds.length > 0) void queueSync.refreshRows(mergedIds).catch(() => undefined);
+    },
+  });
+
   // Tags and design links exist only on native strings, which go-svc serves.
   const tagsMutation = useMutation({
     mutationFn: async (mutationInput: {
@@ -2327,6 +2606,11 @@ export function useContentEditorMutations(input: {
     saveTranslation,
     commentMutation,
     postComment,
+    uploadCommentImage,
+    listFollowedThreads,
+    setThreadFollowed,
+    editComment,
+    deleteComment,
     resolveCommentMutation,
     resolveComment,
     regenerateImageMutation,
@@ -2347,6 +2631,8 @@ export function useContentEditorMutations(input: {
     setMaxLength: maxLengthMutation.mutateAsync,
     isSavingMaxLength: maxLengthMutation.isPending,
     setSourceText: sourceTextMutation.mutateAsync,
+    setMaxLengths: maxLengthsMutation.mutateAsync,
+    deleteComments: deleteCommentsMutation.mutateAsync,
     setTags: tagsMutation.mutateAsync,
     setDesignUrl: designUrlMutation.mutateAsync,
     setKeyContext: contextMutation.mutateAsync,

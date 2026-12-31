@@ -91,14 +91,9 @@ export const contentEditorWorkspaceContainerMessages = defineMessages({
     id: "wDaeP75mYk",
     description: "Fallback error when glossary and translation memory lookup fails",
   },
-  aiRecommendationLabel: {
-    defaultMessage: "AI recommendation",
-    id: "itUSZfLzOK",
-    description: "CAT format check label when AI translation recommendation fails",
-  },
   aiRecommendationFailed: {
-    defaultMessage: "Couldn't generate the AI translation recommendation.",
-    id: "9iDTq7S9hg",
+    defaultMessage: "Couldn't generate the AI suggestion.",
+    id: "T+7xuH8gSy",
     description: "Fallback error when AI translation recommendation generation fails",
   },
   contextLookupLabel: {
@@ -122,8 +117,8 @@ export const contentEditorWorkspaceContainerMessages = defineMessages({
     description: "Title when leaving the CAT workspace with unsaved target text",
   },
   unsavedPageNavigationDescription: {
-    defaultMessage: "Some segments have unsaved edits. Leave without saving?",
-    id: "mmB/r+ohDb",
+    defaultMessage: "Some strings have unsaved edits. Leave without saving?",
+    id: "9RH2xZgB+/",
     description: "Body when leaving the CAT workspace with unsaved target text",
   },
   unsavedNavigationStay: {
@@ -258,8 +253,8 @@ export const contentEditorEditorPanelMessages = defineMessages({
     description: "Tooltip when copying a CAT segment share link fails",
   },
   shareSegmentAria: {
-    defaultMessage: "Copy link to this segment",
-    id: "CqDUHu+YvU",
+    defaultMessage: "Copy link to this string",
+    id: "IyEvm6iK2K",
     description: "Accessible label for the CAT segment share link button",
   },
 });

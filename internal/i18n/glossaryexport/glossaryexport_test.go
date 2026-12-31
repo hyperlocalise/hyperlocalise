@@ -4,16 +4,15 @@ import (
 	"bytes"
 	"encoding/csv"
 	"encoding/xml"
+	"runtime"
+	"strconv"
 	"strings"
 	"testing"
 	"time"
 
+	"github.com/hyperlocalise/hyperlocalise/internal/glossarypicture"
 	"github.com/xuri/excelize/v2"
 )
-
-func strPtr(s string) *string {
-	return &s
-}
 
 func TestEscapeCSVFormula(t *testing.T) {
 	p := CSVFormulaEscapePrefix
@@ -139,8 +138,8 @@ func sampleConcepts() []Concept {
 			Definition:   "A <thing> & \"stuff\"",
 			Translatable: true,
 			Note:         "note, with comma",
-			URL:          strPtr("https://example.com"),
-			Figure:       strPtr("@fig"),
+			URL:          new("https://example.com"),
+			Figure:       new("@fig"),
 			Terms: []Term{
 				{
 					ID:            "term-1",
@@ -149,10 +148,10 @@ func sampleConcepts() []Concept {
 					Description:   "multi\nline",
 					Note:          "-neg",
 					PartOfSpeech:  "noun",
-					Gender:        strPtr("neuter"),
-					TermType:      strPtr("fullForm"),
-					URL:           strPtr("+url"),
-					Lemma:         strPtr("dashboard"),
+					Gender:        new("neuter"),
+					TermType:      new("fullForm"),
+					URL:           new("+url"),
+					Lemma:         new("dashboard"),
 					Status:        "approved",
 					CaseSensitive: true,
 					Forbidden:     false,
@@ -718,5 +717,23 @@ func TestSerializeTBXWritesTermFieldsAsTBXBasic(t *testing.T) {
 	labels, plain = ParseTBXTermNote(doc.TermSecs[2].Note)
 	if plain != "[Hyperlocalise::status]::\"looks like a label\"" || labels.Status != nil || labels.PartOfSpeech == nil || *labels.PartOfSpeech != "adposition" {
 		t.Errorf("other labels = %+v, plain %q", labels, plain)
+	}
+}
+
+func TestSerializeTBXCountsASharedPictureOnce(t *testing.T) {
+	figure := "file_1"
+	picture := &glossarypicture.Picture{Filename: "pump.png", ContentType: "image/png", Content: make([]byte, 1<<20)}
+	concepts := make([]Concept, 100)
+	for i := range concepts {
+		concepts[i] = Concept{ID: strconv.Itoa(i), Figure: &figure, Picture: picture}
+	}
+	var before, after runtime.MemStats
+	runtime.ReadMemStats(&before)
+	if _, err := SerializeTBX("en", "Parts", concepts); err != nil {
+		t.Fatal(err)
+	}
+	runtime.ReadMemStats(&after)
+	if got := after.TotalAlloc - before.TotalAlloc; got > 10<<20 {
+		t.Errorf("SerializeTBX allocated %d bytes for one picture of 1 MB", got)
 	}
 }

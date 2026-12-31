@@ -112,7 +112,7 @@ describe("useProjectFileActions", () => {
       expect(result.current.isNativeFile).toBe(true);
       expect(result.current.canTranslateWithAgent).toBe(false);
       expect(result.current.translateDisabledTitle).toBe(
-        "Upload a supported file and add target locales in project settings to translate with agent.",
+        "Upload a supported file and add target languages in project settings to translate with agent.",
       );
     }
 
@@ -123,7 +123,7 @@ describe("useProjectFileActions", () => {
 
     expect(result.current.canTranslateWithAgent).toBe(false);
     expect(result.current.translateDisabledTitle).toBe(
-      "Upload a supported file and add target locales in project settings to translate with agent.",
+      "Upload a supported file and add target languages in project settings to translate with agent.",
     );
   });
 

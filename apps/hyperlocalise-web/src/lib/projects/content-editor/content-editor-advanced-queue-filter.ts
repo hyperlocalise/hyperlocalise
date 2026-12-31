@@ -18,6 +18,7 @@ import {
   translationOrigins,
 } from "@/lib/projects/translations/translation-origin-rule";
 import { isTranslatedByQualifier } from "@/lib/projects/translations/translated-by-qualifier";
+import { IN_CONTEXT_MEMORY_MATCH_SCORE } from "@/lib/translation/memory-match-score";
 import { translationQaScanCheckTypes } from "@/packages/qa/setting-checks/qa-check";
 import { firstDayOf, isDatePeriod } from "@/lib/time-zone/date-periods";
 
@@ -43,6 +44,10 @@ export const contentEditorLabelIncludeModes = ["include_all", "include_any"] as 
 export const contentEditorLabelExcludeModes = ["exclude_all", "exclude_any"] as const;
 
 export const contentEditorStringTypes = ["plain", "plural", "icu", "asset"] as const;
+/** Whether a string's source text is there more than once in the files of the list. */
+export const contentEditorRepetitionFilters = ["repeated", "not_repeated"] as const;
+/** Whether a string's source text is nothing but numbers, such as `1,200.50` or `25%`. */
+export const contentEditorNumberFilters = ["only", "not_only"] as const;
 export const contentEditorTranslationStatuses = [
   "translated",
   "untranslated",
@@ -54,6 +59,15 @@ export const contentEditorApprovalStatuses = [
   "partially_approved",
 ] as const;
 export const contentEditorPresenceFilters = ["with", "without"] as const;
+/** The statuses that the server can look for, so several can be asked for together. */
+export const contentEditorQueueStatuses = [
+  "untranslated",
+  "needs_review",
+  "reviewed",
+  "source_review",
+  "source_changed",
+  "changed_since_sync",
+] as const;
 export const contentEditorVisibilityFilters = ["visible", "hidden"] as const;
 /**
  * Visual context coverage. `with`: a manual or accepted screenshot binding. `without`: no
@@ -128,6 +142,14 @@ const isoDateOrPeriodSchema = z
   )
   .optional();
 
+/** A memory match's score in percent. An exact match in context has the highest. */
+const memoryMatchScoreSchema = z
+  .number()
+  .int()
+  .min(1)
+  .max(IN_CONTEXT_MEMORY_MATCH_SCORE)
+  .optional();
+
 export const contentEditorAdvancedQueueFilterLabelLimit = 50;
 
 function capLabelIds(ids: readonly string[]) {
@@ -153,11 +175,27 @@ export const contentEditorAdvancedQueueFilterSchema = z
     /** Only the strings that carry no label (no tag on native projects). */
     withoutLabels: z.boolean().optional(),
     stringType: z.enum(contentEditorStringTypes).optional(),
+    /** Native projects only, as `numbers` is. */
+    repetitions: z.enum(contentEditorRepetitionFilters).optional(),
+    numbers: z.enum(contentEditorNumberFilters).optional(),
+    /**
+     * Whether the source text has a tag in it, such as `<b>` or hidden formatting. Native projects
+     * only. The tags people give a string are the labels above.
+     */
+    inlineTags: z.enum(contentEditorPresenceFilters).optional(),
+    /**
+     * Only the strings that a job filled from the translation memory with a match of this score,
+     * both ends included (native projects).
+     */
+    memoryMatchFrom: memoryMatchScoreSchema,
+    memoryMatchTo: memoryMatchScoreSchema,
     translationStatus: z.enum(contentEditorTranslationStatuses).optional(),
     approvalStatus: z.enum(contentEditorApprovalStatuses).optional(),
     qaIssues: z.enum(contentEditorPresenceFilters).optional(),
     qaIssueType: z.string().trim().min(1).max(64).optional(),
     comments: z.enum(contentEditorPresenceFilters).optional(),
+    /** Only the strings with a comment that contains this text (native projects). */
+    commentText: z.string().trim().min(1).max(256).optional(),
     screenshots: z.enum(contentEditorScreenshotFilters).optional(),
     visibility: z.enum(contentEditorVisibilityFilters).optional(),
     /**
@@ -174,6 +212,17 @@ export const contentEditorAdvancedQueueFilterSchema = z
         (qualifier) => qualifier === value,
       ),
     ),
+    /** A string has to have one of these statuses. The quick filter holds a single one. */
+    statuses: z.array(z.enum(contentEditorQueueStatuses)).optional(),
+    /**
+     * `any`: a string has to match at least one of the filters, the quick filter included, instead
+     * of all of them. The search and the key job narrow the list either way.
+     */
+    match: z.literal("any").optional(),
+    /** The search finds whole words only. Not a filter, but it goes where the filters go. */
+    wholeWord: z.boolean().optional(),
+    /** The search is a regular expression. Kept here for the same reason; only go-svc reads it. */
+    regex: z.boolean().optional(),
     /** Only the strings of this key job. */
     jobId: z.string().trim().min(1).max(128).optional(),
   })
@@ -188,6 +237,7 @@ export type ContentEditorStringType = (typeof contentEditorStringTypes)[number];
 export type ContentEditorTranslationStatus = (typeof contentEditorTranslationStatuses)[number];
 export type ContentEditorApprovalStatus = (typeof contentEditorApprovalStatuses)[number];
 export type ContentEditorPresenceFilter = (typeof contentEditorPresenceFilters)[number];
+export type ContentEditorQueueStatus = (typeof contentEditorQueueStatuses)[number];
 export type ContentEditorVisibilityFilter = (typeof contentEditorVisibilityFilters)[number];
 export type ContentEditorScreenshotFilter = (typeof contentEditorScreenshotFilters)[number];
 export type CrowdinQaIssueQualifier = (typeof crowdinQaIssueQualifiers)[number];
@@ -215,6 +265,26 @@ export function advancedQueueFilterSupportsScreenshots(providerKind: string | nu
 export function advancedQueueFilterSupportsUnreviewedScreenshots(
   providerKind: string | null | undefined,
 ) {
+  return providerKind == null || providerKind === "native";
+}
+
+/** Only native projects keep their comments here, so only theirs can be searched. */
+export function advancedQueueFilterSupportsCommentText(providerKind: string | null | undefined) {
+  return providerKind == null || providerKind === "native";
+}
+
+/** Only native projects compare the source texts of their strings here, or look for numbers and tags in them. */
+export function advancedQueueFilterSupportsSourceText(providerKind: string | null | undefined) {
+  return providerKind == null || providerKind === "native";
+}
+
+/** Only jobs on native projects keep the score of the memory match they filled a string with. */
+export function advancedQueueFilterSupportsMemoryMatch(providerKind: string | null | undefined) {
+  return providerKind == null || providerKind === "native";
+}
+
+/** Only native projects search with our own rules for whole words and regular expressions. */
+export function queueSearchSupportsMatchOptions(providerKind: string | null | undefined) {
   return providerKind == null || providerKind === "native";
 }
 
@@ -263,17 +333,31 @@ export function compactAdvancedQueueFilter(
   }
   if (filter.withoutLabels === true) compacted.withoutLabels = true;
   if (filter.stringType) compacted.stringType = filter.stringType;
+  if (filter.repetitions) compacted.repetitions = filter.repetitions;
+  if (filter.numbers) compacted.numbers = filter.numbers;
+  if (filter.inlineTags) compacted.inlineTags = filter.inlineTags;
+  if (filter.memoryMatchFrom) compacted.memoryMatchFrom = filter.memoryMatchFrom;
+  if (filter.memoryMatchTo) compacted.memoryMatchTo = filter.memoryMatchTo;
   if (filter.translationStatus) compacted.translationStatus = filter.translationStatus;
   if (filter.approvalStatus) compacted.approvalStatus = filter.approvalStatus;
   if (filter.qaIssues) compacted.qaIssues = filter.qaIssues;
   if (filter.qaIssueType) compacted.qaIssueType = filter.qaIssueType;
   if (filter.comments) compacted.comments = filter.comments;
+  if (filter.commentText) compacted.commentText = filter.commentText;
   if (filter.screenshots) compacted.screenshots = filter.screenshots;
   if (filter.visibility) compacted.visibility = filter.visibility;
   if (filter.queries) compacted.queries = filter.queries;
   if (filter.translatedBy) compacted.translatedBy = filter.translatedBy;
   if (filter.origin) compacted.origin = filter.origin;
   if (filter.machineTranslated) compacted.machineTranslated = filter.machineTranslated;
+  if (filter.statuses?.length) {
+    compacted.statuses = contentEditorQueueStatuses.filter((status) =>
+      filter.statuses?.includes(status),
+    );
+  }
+  if (filter.match && Object.keys(compacted).length > 0) compacted.match = filter.match;
+  if (filter.wholeWord) compacted.wholeWord = true;
+  if (filter.regex) compacted.regex = true;
   if (filter.jobId) compacted.jobId = filter.jobId;
 
   return compacted;
@@ -349,6 +433,9 @@ function keepValidAdvancedQueueFilterFields(
       fieldValue = capLabelIds(
         fieldValue.filter((id): id is string => typeof id === "string" && isValidLabelId(id)),
       );
+    }
+    if (field === "statuses" && Array.isArray(fieldValue)) {
+      fieldValue = fieldValue.filter((status) => contentEditorQueueStatuses.includes(status));
     }
     const parsed = fieldSchema.safeParse(fieldValue);
     if (parsed.success) {
@@ -435,7 +522,33 @@ export function withIncludedTag(
   });
 }
 
-/** The filter without what the editor shows on its own: a key job's scope, and searched tags. */
+/**
+ * The filter beside a quick filter that is chosen on its own, outside the filter menu, such as in
+ * the progress bar: it takes the place of the statuses, and strings have to match it.
+ */
+export function besideChosenQuickFilter(
+  filter: ContentEditorAdvancedQueueFilter | undefined,
+): ContentEditorAdvancedQueueFilter | undefined {
+  const rest = compactAdvancedQueueFilter({ ...filter, statuses: undefined, match: undefined });
+  return isCatQueueFilterEmpty(rest) ? undefined : rest;
+}
+
+/** What is not a filter, and stays when the filters are cleared: a key job, and how to search. */
+export function advancedQueueFilterScope(
+  filter: ContentEditorAdvancedQueueFilter | undefined,
+): ContentEditorAdvancedQueueFilter | undefined {
+  const scope = compactAdvancedQueueFilter({
+    jobId: filter?.jobId,
+    wholeWord: filter?.wholeWord,
+    regex: filter?.regex,
+  });
+  return isCatQueueFilterEmpty(scope) ? undefined : scope;
+}
+
+/**
+ * The filter without what the editor shows on its own: a key job's scope, how the search matches,
+ * and searched tags.
+ */
 export function withoutShownScope(
   filter: ContentEditorAdvancedQueueFilter | undefined,
   tagsShown: boolean,
@@ -445,6 +558,8 @@ export function withoutShownScope(
   }
   const rest = { ...filter };
   delete rest.jobId;
+  delete rest.wholeWord;
+  delete rest.regex;
   if (tagsShown) {
     delete rest.includeLabelIds;
     delete rest.includeLabelMode;
@@ -470,15 +585,20 @@ export function countAdvancedQueueFilterFields(
     compacted.excludeLabelIds,
     compacted.withoutLabels,
     compacted.stringType,
+    compacted.repetitions,
+    compacted.numbers,
+    compacted.inlineTags,
+    compacted.memoryMatchFrom || compacted.memoryMatchTo,
     compacted.translationStatus,
     compacted.approvalStatus,
     compacted.qaIssues || compacted.qaIssueType,
-    compacted.comments,
+    compacted.comments || compacted.commentText,
     compacted.screenshots,
     compacted.visibility,
     compacted.queries,
     compacted.translatedBy,
     compacted.origin,
     compacted.machineTranslated,
+    compacted.statuses,
   ].filter(Boolean).length;
 }

@@ -48,7 +48,7 @@ export function MemoryLibraryTotals({
   liveProviderName: string | null;
 }) {
   const intl = useIntl();
-  if (totals.isLoading) return <StatGroupSkeleton count={3} />;
+  if (totals.isLoading) return <StatGroupSkeleton count={3} details />;
   if (totals.isError || !totals.data) {
     return (
       <LoadError
@@ -68,10 +68,12 @@ export function MemoryLibraryTotals({
         detail={
           liveProviderName && totals.leavesOutProvider
             ? intl.formatMessage(messages.workspaceMemoriesOnly, { provider: liveProviderName })
-            : intl.formatMessage(messages.memoriesBySource, {
-                native: memories.native,
-                external: memories.external_tms,
-              })
+            : liveProviderName || memories.external_tms > 0
+              ? intl.formatMessage(messages.memoriesBySource, {
+                  native: memories.native,
+                  external: memories.external_tms,
+                })
+              : undefined
         }
       />
       <Stat

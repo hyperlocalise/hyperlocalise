@@ -14,21 +14,18 @@
  */
 import type { IntlShape } from "react-intl";
 
+import type { SentBytes } from "@/lib/file-storage/fetch-reporting-sent";
 import { goSvcErrorMessage } from "@/lib/go-svc/go-svc-error";
 import type { GoSvcClient } from "@/lib/go-svc/go-svc-client";
 import { uploadProjectFile } from "@/lib/projects/files/project-upload-client";
 
 import { jobReferenceFilesMessages as messages } from "@/packages/jobs/attaching-files/job-reference-files.messages";
 
-export function jobReferenceFilesQueryKey(organizationSlug: string, jobId: string) {
-  return ["job-reference-files", organizationSlug, jobId] as const;
-}
-
 /** Sends a file to storage. The upload counts once `addReferenceFile` puts it on a job. */
 export function uploadJobReferenceFile(
   client: Pick<GoSvcClient, "storedFile">,
   intl: IntlShape,
-  input: { organizationSlug: string; projectId: string; file: File },
+  input: { organizationSlug: string; projectId: string; file: File; onSent?: SentBytes },
 ) {
   const fallbackMessage = intl.formatMessage(messages.uploadFailed, { name: input.file.name });
   return uploadProjectFile(client, { ...input, purpose: "job_reference", fallbackMessage }).catch(

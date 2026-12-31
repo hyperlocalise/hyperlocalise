@@ -12,7 +12,7 @@
  */
 import type { Meta, StoryObj } from "@storybook/nextjs-vite";
 import { http, HttpResponse } from "msw";
-import { expect, waitFor } from "storybook/test";
+import { expect, waitFor, userEvent } from "storybook/test";
 
 import { WorkspaceAutomationKnowledgeFilesPanel } from "./workspace-automation-knowledge-files-panel";
 
@@ -53,6 +53,9 @@ const meta = {
   args: { organizationSlug: "acme", automationId: "automation-1" },
 } satisfies Meta<typeof WorkspaceAutomationKnowledgeFilesPanel>;
 
+// The file input itself is hidden, so it takes no pointer.
+const uploader = userEvent.setup({ pointerEventsCheck: 0 });
+
 export default meta;
 type Story = StoryObj<typeof meta>;
 
@@ -61,7 +64,7 @@ export const AddAndRemove: Story = {
   play: async ({ canvas, canvasElement, userEvent }) => {
     await canvas.findByText("brand-voice-de.md");
     const input = canvasElement.querySelector<HTMLInputElement>('input[type="file"]')!;
-    await userEvent.upload(input, new File(["Guide"], "translation-guide.md"));
+    await uploader.upload(input, new File(["Guide"], "translation-guide.md"));
     await waitFor(() => expect(canvas.getByText("Added")).toBeVisible());
 
     await userEvent.click(canvas.getByRole("button", { name: /product-terms\.md/ }));

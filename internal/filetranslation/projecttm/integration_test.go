@@ -116,6 +116,83 @@ func backdateTranslations(t *testing.T, pool *pgxpool.Pool, s seeded, except str
 	require.NoError(t, tx.Commit(ctx))
 }
 
+// addJobStrings writes the job's strings, as the prepare Lambda does before it prepares a language.
+func addJobStrings(t *testing.T, pool *pgxpool.Pool, s seeded, entries []SourceEntry) {
+	t.Helper()
+	for i, entry := range entries {
+		mustExec(t, pool, `insert into file_translation_strings (job_id, key, ordinal, source_text) values ($1, $2, $3, $4)`,
+			s.jobID, entry.Key, i, entry.SourceText)
+	}
+}
+
+func TestLoadUntranslated(t *testing.T) {
+	pool := integrationPool(t)
+	const twoWords = "Pay {now}"
+	// Each string's source, French translation and status, and whether the job has it to do: with
+	// custom placeholders, and without.
+	cases := []struct {
+		key, source, text, status string
+		todo, todoWithoutPatterns bool
+	}{
+		{"approved", "Hi", "Salut", "approved", false, false},
+		{"draft", "Hi", "Salut", "needs_review", false, false},
+		{"rejected", "Hi", "Salut", "rejected", true, true},
+		{"blank", "Hi", " \n", "draft", true, true},
+		{"missing", "Hi", "", "", true, true},
+		{"copied", "Sign in", " Sign in\n", "needs_review", true, true},
+		{"copied.brand", "Hyperlocalise", "Hyperlocalise", "needs_review", false, false},
+		{"copied.approved", "Sign in", "Sign in", "approved", false, false},
+		{"hidden", "Hidden", "", "", false, false},
+		{"broken", twoWords, "Payer", "needs_review", true, false},
+		{"broken.approved", twoWords, "Payer", "approved", false, false},
+		{"intact", twoWords, "{now} payer", "needs_review", false, false},
+	}
+	sources := map[string]string{}
+	entries := []SourceEntry{}
+	for _, tc := range cases {
+		sources[tc.key] = tc.source
+		entries = append(entries, SourceEntry{Key: tc.key, SourceText: tc.source})
+	}
+	s := seedProject(t, pool, sources)
+	for _, tc := range cases {
+		if tc.status != "" {
+			addTranslation(t, pool, s, tc.key, tc.text, tc.status)
+		}
+	}
+	entries = append(entries, SourceEntry{Key: "not.in.project", SourceText: "New"})
+	addJobStrings(t, pool, s, entries)
+	in := UntranslatedInput{
+		OrganizationID: s.orgID, ProjectID: s.projectID, JobID: s.jobID, SourcePath: sourcePath, TargetLocale: "fr-FR", Entries: entries,
+	}
+	for name, patterns := range map[string][]string{"with placeholders": {`\{[a-z]+\}`}, "without": nil} {
+		in.PlaceholderPatterns = patterns
+		got, err := LoadUntranslated(t.Context(), pool, in)
+		require.NoError(t, err)
+		todo, kept := []SourceEntry{}, []string{}
+		for i, tc := range cases {
+			if tc.todo && patterns != nil || tc.todoWithoutPatterns {
+				todo = append(todo, entries[i])
+			} else {
+				kept = append(kept, tc.key)
+			}
+		}
+		require.Equal(t, append(todo, entries[len(cases)]), got.Entries, name)
+		require.Equal(t, kept, got.KeptKeys, name)
+		require.Empty(t, got.WaitingKeys, name)
+	}
+
+	// Another language has none of them, and neither has a file that is not in the project.
+	in.TargetLocale = "de-DE"
+	got, err := LoadUntranslated(t.Context(), pool, in)
+	require.NoError(t, err)
+	require.Equal(t, []string{"hidden"}, got.KeptKeys)
+	in.TargetLocale, in.SourcePath = "fr-FR", "other.json"
+	got, err = LoadUntranslated(t.Context(), pool, in)
+	require.NoError(t, err)
+	require.Equal(t, entries, got.Entries)
+	require.Empty(t, got.KeptKeys)
+}
+
 func TestPrepareLocaleReusesMemoryAndProject(t *testing.T) {
 	pool := integrationPool(t)
 	ctx := context.Background()
@@ -146,6 +223,7 @@ func TestPrepareLocaleReusesMemoryAndProject(t *testing.T) {
 		{"retry", "Sign in now"},
 		{"new", "Brand new string"},
 	}
+	addJobStrings(t, pool, s, entries)
 	policy := nativeproject.Pretranslation{MemoryThreshold: 80, ConfirmExactMatches: true, LockExactMatches: true, AIFill: true}
 	result, err := PrepareLocale(ctx, pool, PrepareInput{
 		OrganizationID: s.orgID, ProjectID: s.projectID, JobID: s.jobID, SourceLocale: "en-US", TargetLocale: "fr-FR",
@@ -164,16 +242,12 @@ func TestPrepareLocaleReusesMemoryAndProject(t *testing.T) {
 	require.Equal(t, "Bon retour dans l'app !", byKey["fuzzy"].Text)
 	require.Less(t, *byKey["fuzzy"].TMScore, ExactMatchScore)
 	require.False(t, byKey["fuzzy"].Approved, "fuzzy matches are not confirmed")
-	require.Equal(t, OriginProject, byKey["saved"].Origin)
-	require.Equal(t, "Texte approuvé", byKey["approved"].Text)
-	require.True(t, byKey["approved"].ProjectApproved)
 	require.Equal(t, "Connectez-vous", byKey["retry"].Text, "a same-as-source draft gives way to the memory")
 	require.Equal(t, OriginMemory, byKey["retry"].Origin)
 	require.True(t, byKey["new"].Pending())
-	require.Equal(t, OriginMemory, byKey["saved.twice"].Origin)
-	for key, prefill := range byKey {
-		require.Equal(t, key == "saved" || key == "saved.twice" || key == "approved", prefill.InProject, key)
-	}
+	require.Equal(t, []string{"saved", "saved.twice", "approved"}, result.KeptKeys)
+	require.Len(t, result.Strings, 5, "what is translated is left out")
+	require.Len(t, result.AnalysisScores, 5)
 	require.Equal(t, 100, result.AnalysisScores["greeting"])
 	require.False(t, result.MatchingUnavailable)
 
@@ -183,6 +257,7 @@ func TestPrepareLocaleReusesMemoryAndProject(t *testing.T) {
 		IgnoreTranslationMemory: true, Policy: policy, Entries: entries,
 	})
 	require.NoError(t, err)
+	require.Len(t, result.Strings, len(entries), "a file outside the project has no translations")
 	for _, prefill := range result.Strings {
 		require.True(t, prefill.Pending(), prefill.Key)
 	}
@@ -437,18 +512,19 @@ func TestStringsWaitingForSourceReviewAreHeld(t *testing.T) {
 	addTranslation(t, pool, s, "translated", "Bienvenue", "needs_review")
 	addTranslation(t, pool, s, "copied", "Sign in now", "needs_review")
 
+	entries := []SourceEntry{{Key: "approved", SourceText: "Hello"}, {Key: "waiting", SourceText: "Hello"}, {Key: "translated", SourceText: "Welcome"}, {Key: "copied", SourceText: "Sign in now"}}
+	addJobStrings(t, pool, s, entries)
 	policy := nativeproject.DefaultPretranslation()
 	result, err := PrepareLocale(ctx, pool, PrepareInput{
 		OrganizationID: s.orgID, ProjectID: s.projectID, JobID: s.jobID, RepositorySourcePath: sourcePath,
 		SourceLocale: "en-US", TargetLocale: "fr-FR", Policy: policy,
-		Entries: []SourceEntry{{Key: "approved", SourceText: "Hello"}, {Key: "waiting", SourceText: "Hello"}, {Key: "translated", SourceText: "Welcome"}, {Key: "copied", SourceText: "Sign in now"}},
+		Entries: entries,
 	})
 	require.NoError(t, err)
 	require.Equal(t, "Bonjour", result.Strings[0].Text)
 	require.False(t, result.Strings[0].Held)
 	require.True(t, result.Strings[1].Held, "nothing fills a string whose source text waits")
-	require.Equal(t, "Bienvenue", result.Strings[2].Text)
-	require.False(t, result.Strings[3].Pending(), "a draft is not translated again before the review")
+	require.Equal(t, []string{"translated", "copied"}, result.KeptKeys, "a draft is not translated again before the review")
 
 	saved, err := PersistProjectTranslations(ctx, pool, PersistInput{
 		OrganizationID: s.orgID, ProjectID: s.projectID, JobID: s.jobID, SourcePath: sourcePath, TargetLocale: "fr-FR",
@@ -481,8 +557,8 @@ func TestSimilarTranslations(t *testing.T) {
 		ProjectID: s.projectID, SourceLocale: "en-US", TargetLocale: "fr-FR",
 		Texts: []string{"Order number is newer", "Nothing alike"}, Limit: JobExamples,
 	}
-	newest := promptctx.TranslationExample{Source: "Order number is new", Target: "Le numéro de commande est nouveau"}
-	shorter := promptctx.TranslationExample{Source: "Order number is", Target: "Le numéro de commande est"}
+	newest := promptctx.TranslationExample{Source: "Order number is new", Target: "Le numéro de commande est nouveau", Score: 90}
+	shorter := promptctx.TranslationExample{Source: "Order number is", Target: "Le numéro de commande est", Score: 71}
 	found, err := SimilarTranslations(t.Context(), pool, search)
 	require.NoError(t, err)
 	require.Equal(t, [][]promptctx.TranslationExample{{newest, shorter}, nil}, found)

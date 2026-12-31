@@ -415,8 +415,12 @@ src/app/globals.css  imports, base layer, keyframes only
 `<html dir>` follows the app locale. To see a story in RTL, use the Direction toolbar in Storybook or
 set `globals: { direction: "rtl" }` on the story.
 
-- Use start/end classes (`ms-`, `pe-`, `start-`, `text-start`, `border-s`), not left/right.
-- Add `rtl:rotate-180` to arrows and carets that point forward or back.
+- Use start/end classes (`ms-`, `pe-`, `start-`, `text-start`, `border-s`), not left/right. Lint:
+  `hyperlocalise/start-end-classes`. Left and right are right for a place on a picture, a timeline or
+  a canvas, and for a place measured in JavaScript: disable the rule there and say why.
+- Take arrows and carets from [`app-icons`](src/components/ui/app-icons.ts): `BackIcon`,
+  `ForwardIcon`, `PreviousIcon`, `NextIcon` and `DisclosureIcon` turn around by themselves. Add
+  `rtl:-scale-x-100` to other icons with a direction, such as a reply arrow or a side panel.
 - In JavaScript, read the direction with `useDirection` from
   [`direction.tsx`](src/components/ui/direction.tsx).
 - Wrap key sequences in `KbdGroup`, which keeps them left to right.

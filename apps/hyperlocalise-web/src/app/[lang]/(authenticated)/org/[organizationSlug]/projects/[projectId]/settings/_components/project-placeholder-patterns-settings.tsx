@@ -34,10 +34,12 @@ export function ProjectPlaceholderPatternsSettings({
   organizationSlug,
   projectId,
   canManage,
+  onDirtyChange,
 }: {
   organizationSlug: string;
   projectId: string;
   canManage: boolean;
+  onDirtyChange?: (dirty: boolean) => void;
 }) {
   const intl = useIntl();
   const queryClient = useQueryClient();
@@ -70,6 +72,7 @@ export function ProjectPlaceholderPatternsSettings({
       patterns={patternsQuery.data}
       loadError={patternsQuery.error?.message ?? null}
       canManage={canManage}
+      onDirtyChange={onDirtyChange}
       onRetry={() => void patternsQuery.refetch()}
       onSave={async (placeholderPatterns) => {
         const response = await placeholderPatternsApi().$put({

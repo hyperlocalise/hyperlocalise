@@ -79,7 +79,7 @@ const eventTypeGroups: readonly EventTypeGroup[] = [
   {
     icon: WorkspaceIcon,
     label: messages.workspaceEventGroup,
-    eventTypes: ["workspace_updated", "workspace_archived"],
+    eventTypes: ["workspace_updated", "workspace_archived", "activity_log_exported"],
   },
   {
     icon: KeyIcon,
@@ -114,6 +114,7 @@ const eventTypeGroups: readonly EventTypeGroup[] = [
       "project_branch_deleted",
       "project_branch_merged",
       "project_branch_synced",
+      "translations_reverted",
       "project_template_created",
       "project_template_updated",
       "project_template_deleted",
@@ -163,6 +164,7 @@ const eventTypeGroups: readonly EventTypeGroup[] = [
       "job_released",
       "job_accepted",
       "job_declined",
+      "job_reference_file_opened",
     ],
   },
   {
@@ -216,6 +218,7 @@ const eventTypeGroups: readonly EventTypeGroup[] = [
       "string_segment_locked",
       "string_segment_unlocked",
       "string_segment_commented",
+      "string_segment_comments_deleted",
       "string_segment_qa_finding_ignored",
       "string_segment_qa_finding_reopened",
       "string_segment_qa_error_marked",
@@ -259,6 +262,7 @@ const eventTypeGroups: readonly EventTypeGroup[] = [
       "webhook_endpoint_updated",
       "webhook_endpoint_deleted",
       "webhook_endpoint_secret_rotated",
+      "notification_email_updated",
       "cdn_destination_created",
       "cdn_destination_updated",
       "cdn_destination_deleted",
@@ -315,6 +319,7 @@ const eventTypeLabels = {
   member_left: messages.memberLeftEventType,
   workspace_updated: messages.workspaceUpdatedEventType,
   workspace_archived: messages.workspaceArchivedEventType,
+  activity_log_exported: messages.activityLogExportedEventType,
   personal_access_token_created: messages.personalAccessTokenCreatedEventType,
   personal_access_token_revoked: messages.personalAccessTokenRevokedEventType,
   organization_api_key_created: messages.organizationApiKeyCreatedEventType,
@@ -355,6 +360,7 @@ const eventTypeLabels = {
   job_released: messages.jobReleasedEventType,
   job_accepted: messages.jobAcceptedEventType,
   job_declined: messages.jobDeclinedEventType,
+  job_reference_file_opened: messages.jobReferenceFileOpenedEventType,
   automation_created: messages.automationCreatedEventType,
   automation_deleted: messages.automationDeletedEventType,
   automation_run_started: messages.automationRunStartedEventType,
@@ -383,6 +389,7 @@ const eventTypeLabels = {
   string_segment_source_review_requested: messages.stringSegmentSourceReviewRequestedEventType,
   string_segment_unlocked: messages.stringSegmentUnlockedEventType,
   string_segment_commented: messages.stringSegmentCommentedEventType,
+  string_segment_comments_deleted: messages.stringSegmentCommentsDeletedEventType,
   string_segment_qa_finding_ignored: messages.stringSegmentQaFindingIgnoredEventType,
   string_segment_qa_finding_reopened: messages.stringSegmentQaFindingReopenedEventType,
   string_segment_qa_error_marked: messages.stringSegmentQaErrorMarkedEventType,
@@ -406,6 +413,7 @@ const eventTypeLabels = {
   webhook_endpoint_updated: messages.webhookEndpointUpdatedEventType,
   webhook_endpoint_deleted: messages.webhookEndpointDeletedEventType,
   webhook_endpoint_secret_rotated: messages.webhookEndpointSecretRotatedEventType,
+  notification_email_updated: messages.notificationEmailUpdatedEventType,
   cdn_destination_created: messages.cdnDestinationCreatedEventType,
   cdn_destination_updated: messages.cdnDestinationUpdatedEventType,
   cdn_destination_deleted: messages.cdnDestinationDeletedEventType,
@@ -444,6 +452,7 @@ const eventTypeLabels = {
   project_branch_deleted: messages.projectBranchDeletedEventType,
   project_branch_merged: messages.projectBranchMergedEventType,
   project_branch_synced: messages.projectBranchSyncedEventType,
+  translations_reverted: messages.translationsRevertedEventType,
   project_template_created: messages.projectTemplateCreatedEventType,
   project_template_updated: messages.projectTemplateUpdatedEventType,
   project_template_deleted: messages.projectTemplateDeletedEventType,
@@ -472,7 +481,7 @@ export function ActivityLogEventTypeFilter({
 
   const formatEventType = (eventType: ImplementedActivityEventType) =>
     intl.formatMessage(eventTypeLabels[eventType]);
-  const selectedPreview = value.slice(0, 2).map(formatEventType).join(", ");
+  const selectedPreview = intl.formatList(value.slice(0, 2).map(formatEventType), { type: "unit" });
   const remainingCount = value.length - 2;
 
   return (
@@ -507,7 +516,7 @@ export function ActivityLogEventTypeFilter({
             <Row spacing="1u" alignX="spaceBetween" alignY="center">
               <PopoverTitle>
                 <Row tagName="span" spacing="1u" alignY="center" width="auto">
-                  <FunnelSimpleIcon className="size-3.5 text-primary" />
+                  <FunnelSimpleIcon className="size-4 text-primary" />
                   <FormattedMessage {...messages.eventTypePickerTitle} />
                 </Row>
               </PopoverTitle>

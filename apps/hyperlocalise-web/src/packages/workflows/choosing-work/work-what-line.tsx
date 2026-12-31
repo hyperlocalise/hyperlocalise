@@ -18,9 +18,11 @@ import { useState, type ReactNode } from "react";
 import { FormattedMessage, useIntl, type IntlShape, type MessageDescriptor } from "react-intl";
 
 import { List } from "@/components/ui/list";
+import { LoadingRows, LoadingValue } from "@/components/ui/loading-shapes";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { Box } from "@/components/ui/layout/box";
 import { Row } from "@/components/ui/layout/row";
+import { Skeleton } from "@/components/ui/skeleton";
 import { Text, Title } from "@/components/ui/typography";
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
 import { Button } from "@/components/ui/button";
@@ -35,7 +37,6 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import { Spinner } from "@/components/ui/spinner";
 import { Textarea } from "@/components/ui/textarea";
 import { Language } from "@/components/ui/language";
 import { cn } from "@/lib/primitives/cn";
@@ -339,17 +340,13 @@ function FileChecklist({
         </Text>
       ) : null}
       {options.loading ? (
-        <Row
-          tagName="p"
-          spacing="1u"
-          alignY="center"
-          textSize="xsmall"
-          textTone="subtle"
-          width="auto"
-        >
-          <Spinner size="xs" />
-          <FormattedMessage {...messages.filesPickedLoading} />
-        </Row>
+        <LoadingRows
+          label={<FormattedMessage {...messages.filesPickedLoading} />}
+          rows={4}
+          density="compact"
+          icon
+          flush
+        />
       ) : matching.length === 0 ? (
         <Text size="xsmall" tone="subtle">
           <FormattedMessage {...messages.filesPickedNone} />
@@ -472,17 +469,13 @@ function LocaleChecklist({
   return (
     <Box display="grid" spacing="1u" border="top" paddingTop="1.5u">
       {options.loading ? (
-        <Row
-          tagName="p"
-          spacing="1u"
-          alignY="center"
-          textSize="xsmall"
-          textTone="subtle"
-          width="auto"
-        >
-          <Spinner size="xs" />
-          <FormattedMessage {...messages.languagesLoading} />
-        </Row>
+        <LoadingRows
+          label={<FormattedMessage {...messages.languagesLoading} />}
+          rows={4}
+          density="compact"
+          icon
+          flush
+        />
       ) : listed.length > 0 ? (
         <ScrollArea maxHeight="small">
           <List aria-label={intl.formatMessage(messages.languagesPick)} spacing="0.5u">
@@ -790,7 +783,7 @@ function LanguagesChoices({
               onChange={(groupId) => onChange({ mode: languages.mode, groupId })}
             />
           ) : groupsLoading ? (
-            <Spinner size="xs" />
+            <Skeleton shape="control" height={8} width="full" />
           ) : (
             <Text size="xsmall" tone="subtle">
               <FormattedMessage {...messages.groupNone} />
@@ -936,20 +929,7 @@ function WorkWhatCount({
 }) {
   const intl = useIntl();
   if (count.status === "loading") {
-    return (
-      <Row
-        tagName="p"
-        spacing="1u"
-        alignY="center"
-        textSize="xsmall"
-        textTone="subtle"
-        width="auto"
-        aria-live="polite"
-      >
-        <Spinner size="xs" />
-        <FormattedMessage {...messages.countLoading} />
-      </Row>
-    );
+    return <LoadingValue label={<FormattedMessage {...messages.countLoading} />} width="lg" />;
   }
   if (count.status !== "ready") {
     return (

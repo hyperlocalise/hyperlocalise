@@ -85,7 +85,7 @@ async function fetchProjectFiles(input: {
     });
 
     if (!response.ok) {
-      throw new Error(`Couldn't load the task files (${response.status})`);
+      throw new Error(`Couldn't load the job files (${response.status})`);
     }
 
     const body = (await response.json()) as { files: ProjectFileRecord[] };
@@ -99,7 +99,7 @@ async function fetchProjectFiles(input: {
     });
     return body.files as ProjectFileRecord[];
   } catch (error) {
-    throw new Error(goSvcErrorMessage(error, "Couldn't load the task files"), { cause: error });
+    throw new Error(goSvcErrorMessage(error, "Couldn't load the job files"), { cause: error });
   }
 }
 
@@ -277,7 +277,7 @@ async function fetchJobDetail(goSvcClient: GoSvcClient, organizationSlug: string
   });
 
   if (!response.ok) {
-    throw new Error(`Couldn't load task (${response.status})`);
+    throw new Error(`Couldn't load job (${response.status})`);
   }
 
   const body = (await response.json()) as { job: JobDetailRecord };
@@ -308,7 +308,7 @@ export function assertProviderJobBelongsToProject(encodedJobId: string, projectI
     : parsedJob.externalProjectId === projectId;
 
   if (!projectMatches) {
-    throw new Error("Task does not belong to this project");
+    throw new Error("Job does not belong to this project");
   }
 }
 
@@ -393,7 +393,7 @@ export async function loadJobContentEditorProviderJobFiles(input: {
   const job =
     input.job ?? (await fetchJobDetail(input.goSvcClient, input.organizationSlug, input.jobId));
   if (job.projectId !== input.projectId) {
-    throw new Error("Task does not belong to this project");
+    throw new Error("Job does not belong to this project");
   }
 
   const encodedJobId = resolveEncodedProviderJobId({
@@ -433,7 +433,7 @@ export async function loadJobContentEditorJobSourceFiles(input: {
 
   const job = await fetchJobDetail(input.goSvcClient, input.organizationSlug, input.jobId);
   if (job.projectId !== input.projectId) {
-    throw new Error("Task does not belong to this project");
+    throw new Error("Job does not belong to this project");
   }
 
   const providerFiles = await loadJobContentEditorProviderJobFiles({ ...input, job });

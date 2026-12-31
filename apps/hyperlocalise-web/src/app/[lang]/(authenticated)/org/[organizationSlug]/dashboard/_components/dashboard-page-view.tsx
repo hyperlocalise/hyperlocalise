@@ -14,7 +14,7 @@
  */
 import type { ComponentProps } from "react";
 import Image from "next/image";
-import Link from "next/link";
+import { OrgNavLink } from "@/components/app-shell/org-nav-link";
 import { useIntl } from "react-intl";
 
 import { buildCreateHref } from "@/hooks/use-open-create-from-url";
@@ -32,9 +32,9 @@ import { WorkspaceProjectAvatar } from "../../projects/_components/workspace-pro
 import { formatOverviewJobKind, formatOverviewTitle } from "./overview-titles";
 
 const renderLink: OverviewLinkRenderer = ({ href, className, children, onClick, ariaLabel }) => (
-  <Link href={href} className={className} onClick={onClick} aria-label={ariaLabel}>
+  <OrgNavLink href={href} className={className} onClick={onClick} aria-label={ariaLabel}>
     {children}
-  </Link>
+  </OrgNavLink>
 );
 
 function overviewLinks(organizationSlug: string): OverviewLinks {

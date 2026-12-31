@@ -13,89 +13,54 @@
  * Version 2.0 or later.
  */
 import type { ReactNode } from "react";
-import { FormattedMessage } from "react-intl";
+import { PlugIcon } from "@phosphor-icons/react";
+import { useIntl } from "react-intl";
 
-import { Label } from "@/components/ui/label";
-import { Rows } from "@/components/ui/layout/rows";
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select";
-import { Text } from "@/components/ui/typography";
+import { OptionRow, OptionSelect } from "@/components/ui/option-row";
 
 import { choosingContentMessages as messages } from "./choosing-content.messages";
+import { OptionNote } from "./option-note";
 
 /** Chooses which connected account of a service an automation uses. */
 export function ConnectionField({
-  id,
   value,
   connections,
   placeholder,
   emptyHint,
   error,
-  loadError,
   disabled,
   onChange,
 }: {
-  id: string;
   /** Empty while none is chosen. */
   value: string;
-  connections: Array<{ id: string; displayName: string }>;
+  connections: readonly { id: string; displayName: string }[];
   placeholder: string;
   /** Says how to connect the service, when nothing is connected. */
   emptyHint: ReactNode;
-  error?: string;
-  /** Says that the chosen connection couldn't be read. */
-  loadError?: ReactNode;
+  /** The connection is missing, or couldn't be read. */
+  error?: ReactNode;
   disabled?: boolean;
   onChange: (connectionId: string) => void;
 }) {
-  const selected = connections.find((connection) => connection.id === value);
-
+  const label = useIntl().formatMessage(messages.connection);
   return (
-    <Rows spacing="1u">
-      <Label htmlFor={id}>
-        <FormattedMessage {...messages.connection} />
-      </Label>
+    <OptionRow label={label} error={error}>
       {connections.length === 0 ? (
-        <Text size="small" tone="subtle">
-          {emptyHint}
-        </Text>
+        <OptionNote>{emptyHint}</OptionNote>
       ) : (
-        <Select
-          value={value || undefined}
-          onValueChange={(connectionId) => {
-            if (connectionId) {
-              onChange(connectionId);
-            }
-          }}
+        <OptionSelect
+          label={label}
+          value={value}
+          placeholder={placeholder}
+          options={connections.map(({ id, displayName }) => ({
+            value: id,
+            label: displayName,
+            icon: <PlugIcon />,
+          }))}
           disabled={disabled}
-        >
-          <SelectTrigger id={id} width="full" aria-invalid={Boolean(error)}>
-            <SelectValue placeholder={placeholder}>{selected?.displayName}</SelectValue>
-          </SelectTrigger>
-          <SelectContent>
-            {connections.map((connection) => (
-              <SelectItem key={connection.id} value={connection.id} label={connection.displayName}>
-                {connection.displayName}
-              </SelectItem>
-            ))}
-          </SelectContent>
-        </Select>
+          onValueChange={onChange}
+        />
       )}
-      {error ? (
-        <Text data-slot="field-error" size="small" tone="critical">
-          {error}
-        </Text>
-      ) : null}
-      {loadError ? (
-        <Text size="small" tone="critical">
-          {loadError}
-        </Text>
-      ) : null}
-    </Rows>
+    </OptionRow>
   );
 }

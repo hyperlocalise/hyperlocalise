@@ -4,13 +4,13 @@ import (
 	"cmp"
 	"context"
 	"encoding/csv"
-	"encoding/xml"
 	"fmt"
 	"io"
 	"slices"
 	"strings"
 
 	"github.com/hyperlocalise/hyperlocalise/internal/csvsafe"
+	"github.com/hyperlocalise/hyperlocalise/internal/tmsapi"
 )
 
 // TranslationMemoryDownloadRequest identifies the Smartling translation memory to export.
@@ -120,7 +120,10 @@ func (c *HTTPClient) WriteTranslationMemoryTMX(ctx context.Context, req Translat
 		return TranslationMemoryDownloadResult{}, err
 	}
 	if file == nil {
-		return TranslationMemoryDownloadResult{}, writeEmptyTMX(w, req.SourceLanguage)
+		if _, err := w.Write(tmsapi.SmartlingEmptyTMX(req.SourceLanguage)); err != nil {
+			return TranslationMemoryDownloadResult{}, fmt.Errorf("write smartling tm tmx: %w", err)
+		}
+		return TranslationMemoryDownloadResult{}, nil
 	}
 	defer func() { _ = file.Close() }()
 
@@ -133,20 +136,4 @@ func (c *HTTPClient) WriteTranslationMemoryTMX(ctx context.Context, req Translat
 		return TranslationMemoryDownloadResult{}, err
 	}
 	return result, nil
-}
-
-func writeEmptyTMX(w io.Writer, sourceLanguage string) error {
-	var language strings.Builder
-	if err := xml.EscapeText(&language, []byte(sourceLanguage)); err != nil {
-		return err
-	}
-	_, err := fmt.Fprintf(w, `%s<tmx version="1.4">
-  <header creationtool="hyperlocalise" creationtoolversion="1" segtype="sentence" o-tmf="smartling" adminlang="en" srclang="%s" datatype="PlainText"></header>
-  <body></body>
-</tmx>
-`, xml.Header, language.String())
-	if err != nil {
-		return fmt.Errorf("write smartling tm tmx: %w", err)
-	}
-	return nil
 }

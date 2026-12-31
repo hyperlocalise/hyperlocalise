@@ -32,6 +32,7 @@ import { inputVariants } from "./input";
 import { useTopLayerContainer } from "./popout-document";
 import { POPUP_MOTION_CLASS_NAME } from "./popup-motion";
 import { useViewOnly, ViewOnlyValue } from "./view-only-fields";
+import { formatFullDay } from "@/lib/time-zone/format-timestamp";
 
 type DateRules = {
   /** The first and the last day allowed, as ISO days. */
@@ -52,7 +53,7 @@ type DateValueProps = DateRules & {
 };
 
 function formatDay(intl: IntlShape, day: string) {
-  return intl.formatDate(`${day}T00:00:00Z`, { dateStyle: "medium", timeZone: "UTC" });
+  return formatFullDay(day, intl);
 }
 
 /** The state both the field and the button share. */
@@ -374,7 +375,7 @@ export function DateRangeInput({
   if (labels === "visible") {
     return (
       <div data-slot="date-range-input" className="@container w-full">
-        <div className="grid gap-3 @sm:grid-cols-2">
+        <div className="grid grid-cols-1 gap-3 @sm:grid-cols-2">
           <Field>
             <FieldLabel size="xsmall" tone="subtle">
               {fromLabel}

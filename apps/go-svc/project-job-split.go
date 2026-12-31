@@ -37,7 +37,7 @@ type createdPart struct {
 // splitOwners reads the people the files are split between.
 func (b jobCreateBody) splitOwners(reviewerID *string) ([]string, error) {
 	if b.AssignToAgent {
-		return nil, invalidJobAssignees("Only a task for people can be split between them")
+		return nil, invalidJobAssignees("Only a job for people can be split between them")
 	}
 	owners := []string{}
 	for _, id := range b.AssigneeUserIDs {
@@ -139,6 +139,9 @@ func (api *projectAPI) createSplitJobs(ctx context.Context, actor projectActor, 
 			created = append(created, createdPart{ID: job.id, Title: job.title, StringCount: len(part), WordCount: count})
 		}
 		jobs = append(jobs, partJobs...)
+	}
+	if err := setNewJobFields(ctx, tx, actor, request, jobs); err != nil {
+		return nil, 0, err
 	}
 	if err := tx.Commit(ctx); err != nil {
 		return nil, 0, fmt.Errorf("commit split jobs: %w", err)

@@ -1,5 +1,5 @@
 {
-  "id": "1facb6e8-0b39-4d66-a351-628ced88aa13",
+  "id": "1ccd0e66-ad7c-4552-a261-c6085961e01c",
   "prevId": "2f6c00b3-3bd1-4b98-a14e-ea46d390056e",
   "version": "7",
   "dialect": "postgresql",
@@ -21863,13 +21863,6 @@
           "notNull": true,
           "default": "'queued'"
         },
-        "version": {
-          "name": "version",
-          "type": "integer",
-          "primaryKey": false,
-          "notNull": true,
-          "default": 1
-        },
         "input_payload": {
           "name": "input_payload",
           "type": "jsonb",
@@ -35803,6 +35796,114 @@
       "checkConstraints": {},
       "isRLSEnabled": false
     },
+    "public.notification_email_texts": {
+      "name": "notification_email_texts",
+      "schema": "",
+      "columns": {
+        "organization_id": {
+          "name": "organization_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "type": {
+          "name": "type",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "locale": {
+          "name": "locale",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "subject": {
+          "name": "subject",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "''"
+        },
+        "message": {
+          "name": "message",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "''"
+        },
+        "revision": {
+          "name": "revision",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "default": 1
+        },
+        "updated_by_user_id": {
+          "name": "updated_by_user_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "created_at": {
+          "name": "created_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        },
+        "updated_at": {
+          "name": "updated_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        }
+      },
+      "indexes": {},
+      "foreignKeys": {
+        "notification_email_texts_organization_id_organizations_id_fk": {
+          "name": "notification_email_texts_organization_id_organizations_id_fk",
+          "tableFrom": "notification_email_texts",
+          "tableTo": "organizations",
+          "columnsFrom": [
+            "organization_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        },
+        "notification_email_texts_updated_by_user_id_users_id_fk": {
+          "name": "notification_email_texts_updated_by_user_id_users_id_fk",
+          "tableFrom": "notification_email_texts",
+          "tableTo": "users",
+          "columnsFrom": [
+            "updated_by_user_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "set null",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {
+        "notification_email_texts_organization_id_type_locale_pk": {
+          "name": "notification_email_texts_organization_id_type_locale_pk",
+          "columns": [
+            "organization_id",
+            "type",
+            "locale"
+          ]
+        }
+      },
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {},
+      "isRLSEnabled": false
+    },
     "public.user_notification_preferences": {
       "name": "user_notification_preferences",
       "schema": "",
@@ -49137,105 +49238,6 @@
       "checkConstraints": {},
       "isRLSEnabled": false
     },
-    "public.job_audit_notes": {
-      "name": "job_audit_notes",
-      "schema": "",
-      "columns": {
-        "id": {
-          "name": "id",
-          "type": "uuid",
-          "primaryKey": true,
-          "notNull": true,
-          "default": "gen_random_uuid()"
-        },
-        "organization_id": {
-          "name": "organization_id",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "job_id": {
-          "name": "job_id",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "version": {
-          "name": "version",
-          "type": "integer",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "actor_user_id": {
-          "name": "actor_user_id",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "note": {
-          "name": "note",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "occurred_at": {
-          "name": "occurred_at",
-          "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": true,
-          "default": "clock_timestamp()"
-        }
-      },
-      "indexes": {
-        "idx_job_audit_notes_org_job": {
-          "name": "idx_job_audit_notes_org_job",
-          "columns": [
-            {
-              "expression": "organization_id",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            },
-            {
-              "expression": "job_id",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            },
-            {
-              "expression": "occurred_at",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": false,
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
-        }
-      },
-      "foreignKeys": {
-        "job_audit_notes_organization_id_organizations_id_fk": {
-          "name": "job_audit_notes_organization_id_organizations_id_fk",
-          "tableFrom": "job_audit_notes",
-          "tableTo": "organizations",
-          "columnsFrom": [
-            "organization_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "cascade",
-          "onUpdate": "no action"
-        }
-      },
-      "compositePrimaryKeys": {},
-      "uniqueConstraints": {},
-      "policies": {},
-      "checkConstraints": {},
-      "isRLSEnabled": false
-    },
     "public.job_change_events": {
       "name": "job_change_events",
       "schema": "",
@@ -49302,12 +49304,6 @@
         "actor_user_id": {
           "name": "actor_user_id",
           "type": "uuid",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "audit_note": {
-          "name": "audit_note",
-          "type": "text",
           "primaryKey": false,
           "notNull": false
         },

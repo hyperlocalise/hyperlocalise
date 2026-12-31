@@ -27,10 +27,34 @@ export const contentEditorQueueEmptyStateMessages = defineMessages({
     description:
       "In the editor's empty string list, names the quick filter that is on and its option, such as QA issues, Placeholders",
   },
-  activeSearch: {
-    defaultMessage: "Search: “{search}”",
-    id: "Ys2EIOfE0j",
-    description: "In the editor's empty string list, quotes the search that is on",
+  wholeWordSearch: {
+    defaultMessage: "Whole words only",
+    id: "P7y19R2tbI",
+    description:
+      "In the editor's empty string list, below the search that found nothing, says that it only finds whole words",
+  },
+  regexSearch: {
+    defaultMessage: "Regular expression",
+    id: "BgrTfSSYPq",
+    description:
+      "In the editor's empty string list, below the search that found nothing, says that it is a regular expression",
+  },
+  activeStatuses: {
+    defaultMessage: "Status: {statuses}",
+    id: "7ERKW4ht/P",
+    description:
+      "In the editor's empty string list, names the statuses the list is filtered by, such as Untranslated or Needs review",
+  },
+  activeCommentText: {
+    defaultMessage: "Comments: “{text}”",
+    id: "ENunqvK/SK",
+    description: "In the editor's empty string list, quotes the words looked for in comments",
+  },
+  searchComments: {
+    defaultMessage: "Search in comments",
+    id: "P6BYOQBtvk",
+    description:
+      "Button in the editor's empty string list, after a search that found nothing, that looks for the same words in the comments on the strings",
   },
   activeTags: {
     defaultMessage: "{count, plural, one {Tag} other {Tags}}: {tags}",
@@ -47,11 +71,5 @@ export const contentEditorQueueEmptyStateMessages = defineMessages({
     defaultMessage: "Filters on",
     id: "9xbZIXuOQa",
     description: "Accessible name of the list of filters on, in the editor's empty string list",
-  },
-  reset: {
-    defaultMessage: "Reset filters",
-    id: "0CvDcz35zY",
-    description:
-      "Button in the editor's empty string list that turns off the filter, search and tags and shows every string",
   },
 });

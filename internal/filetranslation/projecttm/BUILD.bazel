@@ -43,6 +43,8 @@ go_integration_test(
     srcs = [
         "integration_test.go",
         "projecttm_test.go",
+        "unchanged-writes_benchmark_test.go",
+        "unchanged-writes_test.go",
     ],
     embed = [":projecttm"],
     deps = [

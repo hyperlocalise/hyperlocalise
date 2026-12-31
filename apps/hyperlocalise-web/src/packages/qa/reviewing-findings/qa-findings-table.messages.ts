@@ -52,8 +52,8 @@ export const qaFindingsTableMessages = defineMessages({
     description: "QA findings table key column",
   },
   locale: {
-    defaultMessage: "Locale",
-    id: "D6zHBNwwDM",
+    defaultMessage: "Language",
+    id: "kdQCxovSiw",
     description: "QA findings table locale column",
   },
   check: {
@@ -77,29 +77,29 @@ export const qaFindingsTableMessages = defineMessages({
     description: "QA findings open editor action",
   },
   selectAll: {
-    defaultMessage: "Select all findings on this page",
-    id: "iTVR7wwaLD",
+    defaultMessage: "Select all QA issues on this page",
+    id: "b+MwbUR+IR",
     description: "QA findings select all checkbox label",
   },
   createIssues: {
     defaultMessage:
-      "{count, plural, =0 {Create issues} one {Create # issue} other {Create # issues}}",
-    id: "odbevaPvBa",
+      "{count, plural, =0 {Create queries} one {Create # query} other {Create # queries}}",
+    id: "oTF1gA9P7E",
     description: "Create issues from selected QA findings",
   },
   createIssuesPage: {
-    defaultMessage: "Create issues for this page",
-    id: "a/ZzE1agR3",
+    defaultMessage: "Create queries for this page",
+    id: "wmIV34AB9r",
     description: "Create issues for all findings on the current page",
   },
   promoteSuccess: {
-    defaultMessage: "Created {created, plural, one {# issue} other {# issues}} · linked {linked}",
-    id: "bqq6gG/5A4",
+    defaultMessage: "Created {created, plural, one {# query} other {# queries}} · linked {linked}",
+    id: "oHRZikjyxW",
     description: "Toast after promoting QA findings to issues",
   },
   promoteError: {
-    defaultMessage: "Couldn't create issues from findings.",
-    id: "O4Q436AZFP",
+    defaultMessage: "Couldn't create queries from QA issues.",
+    id: "d5ZayV6+J1",
     description: "Error promoting QA findings to issues",
   },
   shown: {
@@ -118,8 +118,8 @@ export const qaFindingsTableMessages = defineMessages({
     description: "Loading more QA findings",
   },
   listLabel: {
-    defaultMessage: "QA findings",
-    id: "uUe5gZAbYA",
+    defaultMessage: "QA issues",
+    id: "bS4KpCcVW8",
     description: "Accessible name of the QA findings list",
   },
   showFullText: {
@@ -148,8 +148,8 @@ export const qaFindingsTableMessages = defineMessages({
     description: "QA finding details: what it costs in the score",
   },
   previousFinding: {
-    defaultMessage: "Previous finding",
-    id: "o4qJ85amcd",
+    defaultMessage: "Previous issue",
+    id: "nchVI6Jw3i",
     description: "QA finding details: button that shows the finding above in the list",
   },
   undoFor: {
@@ -159,8 +159,8 @@ export const qaFindingsTableMessages = defineMessages({
       "QA review: name of the Undo button on a finding that was just ignored or removed; key is the string's key",
   },
   nextFinding: {
-    defaultMessage: "Next finding",
-    id: "Ci8MvLneRz",
+    defaultMessage: "Next issue",
+    id: "b+87aWhITj",
     description: "QA finding details: button that shows the finding below in the list",
   },
   closeDetails: {
@@ -174,8 +174,8 @@ export const qaFindingsTableMessages = defineMessages({
     description: "QA finding details: place of the finding in the loaded list",
   },
   detailsLabel: {
-    defaultMessage: "Finding details",
-    id: "B/808gr50o",
+    defaultMessage: "QA issue details",
+    id: "keskTsq61z",
     description: "QA finding details: name of the panel for screen readers",
   },
   checkSetting: {

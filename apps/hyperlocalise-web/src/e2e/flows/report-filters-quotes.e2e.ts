@@ -140,7 +140,7 @@ describe.skipIf(!REPORTS_ENABLED)("report filters and quotes", () => {
       ]);
       const unit = uiText(reportFormatMessages.unitCharactersWithSpaces);
       await printed.getByRole("columnheader", { name: unit, exact: true }).waitFor(VISIBLE);
-      const french = printed.getByRole("row").filter({ hasText: FRENCH });
+      const french = printed.getByRole("row").filter({ hasText: "French (France)" });
       expect((await french.getByRole("cell").allTextContents())[2]).toBe("17");
       await printed.close();
 
@@ -203,6 +203,7 @@ describe.skipIf(!REPORTS_ENABLED)("report filters and quotes", () => {
   );
 
   // @journey report.filter.save
+  // @journey home.jobs.same
   it(
     "saves a report with its dates and filters as a view, and opens it from another report",
     async () => {

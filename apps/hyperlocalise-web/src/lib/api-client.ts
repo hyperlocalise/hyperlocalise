@@ -97,7 +97,7 @@ function createOrgSlugClient(origin: string) {
       "github-installation",
       "gitlab",
     ]),
-    ...pickClientPaths(workspace, ["webhook-endpoints", "sample-workspace"]),
+    ...pickClientPaths(workspace, ["webhook-endpoints", "notification-emails", "sample-workspace"]),
   };
 }
 

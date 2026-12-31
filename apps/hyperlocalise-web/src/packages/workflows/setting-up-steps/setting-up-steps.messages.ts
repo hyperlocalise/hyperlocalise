@@ -99,8 +99,8 @@ export const settingUpStepsMessages = defineMessages({
       "Setting on the find string context step: the limit of strings looked up in one run",
   },
   promoteTargetLocale: {
-    defaultMessage: "Language (optional)",
-    id: "tX8ZErGJAy",
+    defaultMessage: "Language",
+    id: "Kk2v/HL/6f",
     description: "Setting on the Promote to Master TM step that promotes only one language",
   },
   jsonParseText: {
@@ -240,8 +240,8 @@ export const settingUpStepsMessages = defineMessages({
     description: "Stop workflow outcome field",
   },
   stopReason: {
-    defaultMessage: "Reason (optional)",
-    id: "1X3/JFUGHK",
+    defaultMessage: "Reason",
+    id: "WSalB0BnR8",
     description: "Stop workflow reason field",
   },
   returnOutputs: {
@@ -275,8 +275,8 @@ export const settingUpStepsMessages = defineMessages({
     description: "Merge execution input list",
   },
   mergeTimeoutMs: {
-    defaultMessage: "Timeout (ms, optional)",
-    id: "M1ITBSXE+Q",
+    defaultMessage: "Timeout (ms)",
+    id: "tTrAqHm5TI",
     description: "Optional Merge timeout",
   },
   waitMode: {
@@ -330,10 +330,10 @@ export const settingUpStepsMessages = defineMessages({
     description: "Retry non-idempotent acknowledgement checkbox",
   },
   translationAsSourceAnyProject: {
-    defaultMessage: "Send tasks from any project",
-    id: "6dIZQRvuRQ",
+    defaultMessage: "Send jobs from any project",
+    id: "NE2ciNkwdO",
     description:
-      "Checkbox on the Use translation as source step: accept a Job changed trigger with no project, so tasks of every project are sent",
+      "Checkbox on the Use translation as source step: accept a Job changed trigger with no project, so jobs of every project are sent",
   },
   switchExpression: {
     defaultMessage: "Expression",
@@ -455,16 +455,6 @@ export const settingUpStepsMessages = defineMessages({
     defaultMessage: "Fallback value {index}",
     id: "rb6qeVq4O7",
     description: "Fallback value field label",
-  },
-  moveTextEntryUp: {
-    defaultMessage: "Move {label} up",
-    id: "6lpT4pRjNb",
-    description: "Accessible label for moving a text entry up",
-  },
-  moveTextEntryDown: {
-    defaultMessage: "Move {label} down",
-    id: "7WssYa0TO4",
-    description: "Accessible label for moving a text entry down",
   },
   removeTextEntry: {
     defaultMessage: "Remove {label}",
@@ -610,8 +600,8 @@ export const settingUpStepsMessages = defineMessages({
       "Label of the issue's title on a workflow step that creates a Linear or Jira issue",
   },
   issueDescription: {
-    defaultMessage: "Description (optional)",
-    id: "G7RyzZBcAI",
+    defaultMessage: "Description",
+    id: "3FHv3lOe2E",
     description:
       "Label of the issue's description on a workflow step that creates a Linear or Jira issue",
   },
@@ -651,21 +641,20 @@ export const settingUpStepsMessages = defineMessages({
     id: "UwEjMjlBD5",
     description: "Path template setting on the content sync action",
   },
+  contentSyncCommitMessage: {
+    defaultMessage: "Commit message",
+    id: "9H7fJmq5iM",
+    description: "Setting on the content sync action for the message of its commits",
+  },
   localizationProjectId: {
     defaultMessage: "Project",
-    id: "frAXBd97L5",
-    description: "Project setting on the translation, task, progress, and QA steps",
+    id: "TIsJES82SW",
+    description: "Project setting on the translation, job, progress, and QA steps",
   },
   localizationSourceFileId: {
     defaultMessage: "Source file ID",
-    id: "bEFIj9nf+a",
-    description: "Source file setting on the translation, task, and progress steps",
-  },
-  localizationSourceFileIdOptional: {
-    defaultMessage: "Source file ID (optional)",
-    id: "IT9fuYzCqC",
-    description:
-      "Optional source file setting on the progress step; empty checks the whole project",
+    id: "sntWw6EnT0",
+    description: "Source file setting on the translation, job, and progress steps",
   },
   fileContent: {
     defaultMessage: "Content",
@@ -688,8 +677,8 @@ export const settingUpStepsMessages = defineMessages({
     description: "File operation encoding field label",
   },
   fileLocale: {
-    defaultMessage: "Locale",
-    id: "ym88cOvbnb",
+    defaultMessage: "Language",
+    id: "cU+o0dbnxZ",
     description: "File operation locale field label",
   },
   fileTargetFormat: {
@@ -698,9 +687,9 @@ export const settingUpStepsMessages = defineMessages({
     description: "File conversion target format field label",
   },
   localizationTargetLocales: {
-    defaultMessage: "Target locales",
-    id: "fPRMssSpBS",
-    description: "Comma-separated target locales on the translation, task, and progress steps",
+    defaultMessage: "Target languages",
+    id: "7aA6KQC9SA",
+    description: "Comma-separated target locales on the translation, job, and progress steps",
   },
   machineTranslateUseMemory: {
     defaultMessage: "Reuse translation memory matches",
@@ -718,8 +707,8 @@ export const settingUpStepsMessages = defineMessages({
     description: "Source text setting on the create translation job step",
   },
   createTranslationJobSourceLocale: {
-    defaultMessage: "Source locale",
-    id: "GzlzhrsNZ6",
+    defaultMessage: "Source language",
+    id: "is7F63cSQS",
     description: "Source locale setting on the create translation job step",
   },
   createTranslationJobInstructions: {
@@ -733,40 +722,40 @@ export const settingUpStepsMessages = defineMessages({
     description: "Context overrides setting on the create translation job step",
   },
   createTaskStep: {
-    defaultMessage: "Task",
-    id: "iVBQQpasX9",
-    description: "Picker for the kind of work on the assign task step",
+    defaultMessage: "Job type",
+    id: "nIPBhFSm86",
+    description: "Picker for the kind of work on the assign job step",
   },
   createTaskAssignTo: {
     defaultMessage: "Assign to",
-    id: "XXnBYhp3yZ",
-    description: "Label of the list of people and teams on the assign task step",
+    id: "fLX0MJttba",
+    description: "Label of the list of people and teams on the assign job step",
   },
   createTaskAssignee: {
     defaultMessage: "Assignee",
-    id: "qlnfAQRHov",
-    description: "Member picker on the assign task step",
+    id: "OyJuxyoGEo",
+    description: "Member picker on the assign job step",
   },
   createTaskTitle: {
-    defaultMessage: "Task title (optional)",
-    id: "wFfOIZj5wX",
-    description: "Title of the job the assign task step creates",
+    defaultMessage: "Job title",
+    id: "164IRZfobX",
+    description: "Title of the job the assign job step creates",
   },
   createTaskAfterJob: {
     defaultMessage: "Comes after",
-    id: "0d5DFVkzn6",
+    id: "O/WL0gQQc7",
     description:
-      "Label for the Assign task workflow step's setting naming an earlier task that must be finished before this one opens",
+      "Label for the Assign job workflow step's setting naming an earlier job that must be finished before this one opens",
   },
   taskDueAt: {
     defaultMessage: "Due date",
-    id: "upV29iL/j6",
+    id: "n5X3MCPlhC",
     description:
-      "Label for the due date setting of the Assign task, Update job and Crowdin task workflow steps",
+      "Label for the due date setting of the Assign job, Update job and Crowdin task workflow steps",
   },
   listFilesPathPrefix: {
-    defaultMessage: "Path starts with (optional)",
-    id: "g2jirHyvIY",
+    defaultMessage: "Path starts with",
+    id: "WD+RhS9pNO",
     description: "Setting on the list source files step that keeps only files under a folder",
   },
   updateJobJobId: {
@@ -810,13 +799,13 @@ export const settingUpStepsMessages = defineMessages({
     description: "Member picker on the update job step",
   },
   updateJobTitle: {
-    defaultMessage: "New title (optional)",
-    id: "FUNWRUio8t",
+    defaultMessage: "New title",
+    id: "PDwqpM8EP+",
     description: "Title setting on the update job step",
   },
   pickAssigneeLocale: {
-    defaultMessage: "Locale",
-    id: "KZChIBQMpx",
+    defaultMessage: "Language",
+    id: "l7wR+vuvvn",
     description: "Pick assignee input: the locale of the work being routed",
   },
   pickAssigneeJobType: {
@@ -841,8 +830,8 @@ export const settingUpStepsMessages = defineMessages({
       "Label for choosing whether the Pick assignee step routes work to workspace members or Crowdin project members",
   },
   checkProgressJobId: {
-    defaultMessage: "Job ID (optional)",
-    id: "KnQWJg+k9n",
+    defaultMessage: "Job ID",
+    id: "ESOx7hYdC8",
     description: "Job setting on the check progress step",
   },
   crowdinProjectId: {
@@ -854,11 +843,6 @@ export const settingUpStepsMessages = defineMessages({
     defaultMessage: "Crowdin file IDs",
     id: "eM7fvx+kZE",
     description: "Comma-separated Crowdin file IDs on the Crowdin steps",
-  },
-  crowdinFileIdsOptional: {
-    defaultMessage: "Crowdin file IDs (optional)",
-    id: "yI2t/LpKKW",
-    description: "Optional Crowdin file IDs on the Crowdin progress step; empty checks the project",
   },
   crowdinLanguageIds: {
     defaultMessage: "Crowdin language IDs",
@@ -886,9 +870,9 @@ export const settingUpStepsMessages = defineMessages({
     description: "Picker for the kind of Crowdin task",
   },
   crowdinAssigneeIds: {
-    defaultMessage: "Assignee user IDs (optional)",
-    id: "lOZKIlYzYj",
-    description: "Comma-separated Crowdin user IDs to assign the task to",
+    defaultMessage: "Assignee user IDs",
+    id: "nQlrtK1ITQ",
+    description: "Comma-separated Crowdin user IDs to assign the job to",
   },
   crowdinTaskTitle: {
     defaultMessage: "Task title",
@@ -896,18 +880,18 @@ export const settingUpStepsMessages = defineMessages({
     description: "Title of the Crowdin task",
   },
   crowdinTaskDescription: {
-    defaultMessage: "Description (optional)",
-    id: "JCMhEdFEIr",
+    defaultMessage: "Description",
+    id: "fzULFSNzIa",
     description: "Description of the Crowdin task",
   },
   crowdinTaskIds: {
-    defaultMessage: "Crowdin task IDs (optional)",
-    id: "tG8dpOeDYA",
+    defaultMessage: "Crowdin task IDs",
+    id: "ZNjUhfQtO0",
     description: "Crowdin task IDs whose status the progress step reports",
   },
   crowdinPreTranslationId: {
-    defaultMessage: "Pre-translation ID (optional)",
-    id: "tsR11hdac9",
+    defaultMessage: "Pre-translation ID",
+    id: "RgVcHC7HPT",
     description: "Crowdin pre-translation whose status the progress step reports",
   },
   tmsProvider: {
@@ -931,24 +915,19 @@ export const settingUpStepsMessages = defineMessages({
     description: "Title of the job that the TMS job step opens",
   },
   tmsJobDescription: {
-    defaultMessage: "Description (optional)",
-    id: "TF2nAb0LDI",
+    defaultMessage: "Description",
+    id: "vfiB54eInP",
     description: "Description of the job that the TMS job step opens",
   },
   tmsAssigneeIds: {
-    defaultMessage: "Lokalise user IDs (optional)",
-    id: "9419HSQ5Mh",
-    description: "Comma-separated IDs of the Lokalise users a task goes to",
+    defaultMessage: "Lokalise user IDs",
+    id: "x6G+bEN57j",
+    description: "Comma-separated IDs of the Lokalise users a job goes to",
   },
   tmsJobIds: {
     defaultMessage: "Job IDs",
     id: "h6UjTiBsEB",
     description: "Comma-separated IDs of TMS jobs to bring translations back from",
-  },
-  tmsJobIdsOptional: {
-    defaultMessage: "Job IDs (optional)",
-    id: "0G+Pbv9iJ4",
-    description: "Comma-separated IDs of TMS jobs whose progress the step reads",
   },
   tmsImportMode: {
     defaultMessage: "Imported translations",
@@ -971,13 +950,13 @@ export const settingUpStepsMessages = defineMessages({
     description: "Translated text input for inline Translation QA",
   },
   runQaSourceLocale: {
-    defaultMessage: "Source locale",
-    id: "V98dNISM8Q",
+    defaultMessage: "Source language",
+    id: "HUSyzydAyh",
     description: "Source locale input for inline Translation QA",
   },
   runQaTargetLocale: {
-    defaultMessage: "Target locale",
-    id: "WDIsaTgs7G",
+    defaultMessage: "Target language",
+    id: "/UBeiFZJjD",
     description: "Target locale input for inline Translation QA",
   },
   runQaSelectedChecks: {
@@ -1001,15 +980,15 @@ export const settingUpStepsMessages = defineMessages({
     description: "Translation memory references for inline Translation QA",
   },
   runQaJobId: {
-    defaultMessage: "Job (optional)",
-    id: "ef9NaZ7SyI",
+    defaultMessage: "Job",
+    id: "cLzA1KHWZN",
     description: "Label of the Run QA setting that checks only one job's file and languages",
   },
   taskDueInHours: {
     defaultMessage: "Due in (hours)",
-    id: "XaxUxOrSQ7",
+    id: "F0lRsfahNP",
     description:
-      "Label of the setting that sets a task's due date a number of hours after the step runs",
+      "Label of the setting that sets a job's due date a number of hours after the step runs",
   },
   translationModel: {
     defaultMessage: "Model",

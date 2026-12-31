@@ -13,9 +13,9 @@ import (
 func afterTestTask(status string) afterJobTask {
 	project := "project_1"
 	step := "proofread"
-	return afterJobTask{actionJob: actionJob{
+	return afterJobTask{
 		ID: "job_task", ProjectID: &project, Kind: "proofread", Status: status, TaskStep: &step,
-	}}
+	}
 }
 
 func requireAfterFailure(t *testing.T, err error, status int, code string) {

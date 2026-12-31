@@ -188,7 +188,13 @@ describe("the status panel of a query", () => {
 
   it("offers every field's control to someone who may change them", async () => {
     const { onChange } = renderPanel({ segmentId: "segment_1" }, { canEdit: true, priority: "P1" });
-    for (const name of [/^Status: /, /^Priority: P1/, /^Type: /, /^Locale: /, /^Select assignee/]) {
+    for (const name of [
+      /^Status: /,
+      /^Priority: P1/,
+      /^Type: /,
+      /^Language: /,
+      /^Select assignee/,
+    ]) {
       expect(screen.getByRole("button", { name })).toBeTruthy();
     }
     expect(screen.getByRole("button", { name: /^Select source file/ })).toBeTruthy();

@@ -84,10 +84,11 @@ export const ChooseProject: Story = {
   },
 };
 
-/** From a string, with its text and a template. */
+/** From a string, with its text and a template. It can be asked for every language at once. */
 export const AboutString: Story = {
   args: {
     stringLink: {
+      translationKeyId: "key_1",
       segmentId: "segment_1",
       sourcePath: "marketing/home.json",
       targetLocale: "de-DE",
@@ -95,6 +96,40 @@ export const AboutString: Story = {
       defaultDescription: "Launch faster",
     },
     initialTemplateKey: "tpl_context_request",
+  },
+  play: async ({ userEvent, args }) => {
+    const language = await screen.findByRole("combobox", { name: "Language" });
+    await expect(language).toHaveTextContent("German");
+    await userEvent.click(language);
+    await userEvent.click(await screen.findByRole("option", { name: "All languages" }));
+    await waitFor(() => expect(language).toHaveTextContent("All languages"));
+    await userEvent.click(screen.getByRole("button", { name: "Create query" }));
+    await waitFor(() =>
+      expect(args.onCreate).toHaveBeenCalledWith(
+        expect.objectContaining({ translationKeyId: "key_1", targetLocale: undefined }),
+      ),
+    );
+  },
+};
+
+/** A string that isn't in the project yet has only the file and the open language. */
+export const AboutStringOfFile: Story = {
+  args: {
+    stringLink: {
+      segmentId: "segment_1",
+      sourcePath: "marketing/home.json",
+      targetLocale: "de-DE",
+    },
+  },
+  play: async ({ userEvent, args }) => {
+    await userEvent.type(await screen.findByLabelText("Title"), "Where is this shown?");
+    await expect(screen.queryByRole("combobox", { name: "Language" })).toBeNull();
+    await userEvent.click(screen.getByRole("button", { name: "Create query" }));
+    await waitFor(() =>
+      expect(args.onCreate).toHaveBeenCalledWith(
+        expect.objectContaining({ targetLocale: "de-DE" }),
+      ),
+    );
   },
 };
 

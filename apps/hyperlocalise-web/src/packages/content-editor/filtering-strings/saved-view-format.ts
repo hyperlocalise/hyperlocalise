@@ -40,7 +40,13 @@ export const contentEditorQueueViewFormat: SavedViewFormat<ContentEditorQueueVie
   write({ search, sort, ...filters }) {
     const { filter, qualifier, advanced } = normalizeQueueFilters({
       ...filters,
-      advanced: { ...filters.advanced, jobId: undefined },
+      advanced: {
+        ...filters.advanced,
+        jobId: undefined,
+        // How the search matches says nothing about a view that has no search.
+        wholeWord: search.trim() ? filters.advanced?.wholeWord : undefined,
+        regex: search.trim() ? filters.advanced?.regex : undefined,
+      },
     });
     return {
       ...(filter === "all" ? {} : { filter }),

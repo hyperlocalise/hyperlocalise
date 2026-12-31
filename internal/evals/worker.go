@@ -5,6 +5,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"maps"
 	"strings"
 	"sync"
 	"time"
@@ -28,6 +29,8 @@ type Worker struct {
 	Pool *pgxpool.Pool
 	// Translate calls a model of the AI Gateway (translator.Tool.Translate).
 	Translate chunktranslate.Func
+	// Engine calls a translation engine (WebEngine). Without it, runs with one are refused.
+	Engine EngineFunc
 	// Autumn and Guidelines get a project's guidelines the way file translation jobs do.
 	Autumn     *autumn.Client
 	Guidelines promptctx.GuidelineRetriever
@@ -52,6 +55,11 @@ func (w *Worker) Prepare(ctx context.Context, runID string) (chunkIDs []string, 
 	}
 	if disabledBy != aipolicy.On {
 		return nil, aipolicy.CodeDisabled, w.store().failPreparing(ctx, runID, aipolicy.CodeDisabled)
+	}
+	if code, err := w.checkEngines(ctx, r); err != nil {
+		return nil, "", err
+	} else if code != "" {
+		return nil, code, w.store().failPreparing(ctx, runID, code)
 	}
 	if r.Context, err = w.runContext(ctx, r); err != nil {
 		return nil, "", err
@@ -280,7 +288,16 @@ func (c *comparison) translateWith(
 	if len(pending) == 0 {
 		return nil, nil
 	}
-	translated := chunktranslate.Run(ctx, c.call(usage), chunktranslate.Work{
+	answers, reasons = map[string]Answer{}, map[string]string{}
+	translate := c.call(usage)
+	if IsEngine(version.Model) {
+		asked := c.askEngine(ctx, version, usage, pending)
+		// What came back is checked the way a model's answer is.
+		translate, pending = asked.translate, asked.answered
+		maps.Copy(answers, asked.failed)
+		maps.Copy(reasons, asked.unanswered)
+	}
+	translated := chunktranslate.Run(ctx, translate, chunktranslate.Work{
 		Locale: c.run.TargetLocale, SourceLocale: c.run.SourceLocale, Model: version.Model,
 		StrictTerminology: c.run.Context.StrictTerminology,
 		Prompt: promptctx.ChunkPrompt{
@@ -290,13 +307,12 @@ func (c *comparison) translateWith(
 		},
 	}, pending, c.worker.Concurrency)
 
-	answers, reasons = map[string]Answer{}, map[string]string{}
 	for key := range byKey {
-		reasons[key] = CodeNoAnswer
+		if _, failed := answers[key]; !failed && reasons[key] == "" {
+			reasons[key] = CodeNoAnswer
+		}
 	}
-	for key, code := range translated.UnansweredCodes {
-		reasons[key] = code
-	}
+	maps.Copy(reasons, translated.UnansweredCodes)
 	for _, decision := range translated.Decisions {
 		if decision.Status == promptctx.SegmentPending {
 			continue
@@ -355,7 +371,8 @@ func (r *result) decideByChecks() bool {
 }
 
 // judgePair asks the judge twice, each version shown first once. A version wins only when both
-// answers name it, so a judge that prefers what it reads first decides nothing.
+// answers name it, so a judge that prefers what it reads first decides nothing. The reason is the
+// first answer's that names the winner.
 func (c *comparison) judgePair(ctx context.Context, i int) {
 	item := &c.items[i]
 	for _, order := range []struct {
@@ -369,14 +386,20 @@ func (c *comparison) judgePair(ctx context.Context, i int) {
 		if !order.baselineFirst {
 			first, second = second, first
 		}
+		approved := item.ReferenceText
+		if item.ReferenceFromAI {
+			approved = ""
+		}
 		request, err := judgeRequest(c.run.JudgeModel, judgeInput{
 			SourceLocale: c.run.SourceLocale, TargetLocale: c.run.TargetLocale,
 			ProjectContext: c.run.Context.Prompt.ProjectTranslationContext,
-			SourceText:     item.SourceText, ApprovedTranslation: item.ReferenceText, First: first, Second: second,
+			Guidelines:     c.run.Context.Prompt.KnowledgeMemory,
+			Glossary:       judgeTerms(c.run.Context.Prompt, c.run.TargetLocale, item.SourceText),
+			SourceText:     item.SourceText, ApprovedTranslation: approved, First: first, Second: second,
 		})
-		var pick string
+		var answer verdict
 		if err == nil {
-			pick, err = ask(ctx, c.call(&c.usage.Judge), request)
+			answer, err = ask(ctx, c.call(&c.usage.Judge), request)
 		}
 		if err != nil {
 			code, retry := judgeFailure(err)
@@ -387,18 +410,23 @@ func (c *comparison) judgePair(ctx context.Context, i int) {
 			}
 			return
 		}
-		*order.verdict = winnerOf(pick, order.baselineFirst)
+		*order.verdict = winnerOf(answer.pick, order.baselineFirst)
+		if item.Reason == "" && item.Problem == "" {
+			item.Problem, item.Reason = answer.problem, answer.reason
+		}
 	}
 	item.Winner, item.DecidedBy = Tie, ByJudge
 	if item.JudgeBaselineFirst == item.JudgeCandidateFirst {
 		item.Winner = item.JudgeBaselineFirst
 	}
+	if item.Winner == Tie {
+		item.Problem, item.Reason = "", ""
+	}
 }
 
 // judgeFailure is the code of a judge's error, and whether another delivery may do better.
 func judgeFailure(err error) (code string, retry bool) {
-	var stopped *chunktranslate.StopError
-	if errors.As(err, &stopped) {
+	if stopped, ok := errors.AsType[*chunktranslate.StopError](err); ok {
 		return stopped.Code, false
 	}
 	if errors.Is(err, errJudgeUnreadable) {
@@ -410,7 +438,7 @@ func judgeFailure(err error) (code string, retry bool) {
 
 // Swept is what one sweep did.
 type Swept struct {
-	// Resend are the messages of chunks nothing works on any more.
+	// Resend are the messages of chunks nothing works on any more, and of runs whose turn has come.
 	Resend  []Message
 	Failed  int64
 	Stalled int
@@ -423,5 +451,13 @@ func (w *Worker) Sweep(ctx context.Context) (Swept, error) {
 	out.Failed, unprepared = w.store().failUnprepared(ctx)
 	out.Stalled, stalled = w.store().failStalled(ctx)
 	out.Resend, lost = w.store().lostChunks(ctx)
-	return out, errors.Join(unprepared, stalled, lost)
+	// Last, because runs that just ended make room.
+	next, waiting := w.StartWaiting(ctx)
+	out.Resend = append(out.Resend, next...)
+	return out, errors.Join(unprepared, stalled, lost, waiting)
+}
+
+// StartWaiting gives the messages that start the runs whose turn has come.
+func (w *Worker) StartWaiting(ctx context.Context) ([]Message, error) {
+	return claimWaiting(ctx, w.Pool, "")
 }

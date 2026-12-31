@@ -3,6 +3,7 @@ package translationfileparser
 import (
 	"errors"
 	"fmt"
+	"maps"
 	"path/filepath"
 	"slices"
 	"strings"
@@ -226,11 +227,7 @@ func marshalARBTargetFromSource(sourcePath string, source []byte, values map[str
 		return nil, err
 	}
 	all := make(map[string]string, len(entries))
-	for key, text := range entries {
-		all[key] = text
-	}
-	for key, text := range values {
-		all[key] = text
-	}
+	maps.Copy(all, entries)
+	maps.Copy(all, values)
 	return MarshalARB(source, source, all, targetLocale)
 }

@@ -77,7 +77,7 @@ beforeEach(() => {
 describe("Task report", () => {
   it("shows the task's words, cost and match analysis, priced by its own card or its budget's only", async () => {
     renderReport();
-    const table = await screen.findByRole("table", { name: "Task match analysis" });
+    const table = await screen.findByRole("table", { name: "Job match analysis" });
     // No card chosen on the page stands in: a language neither card prices shows "No rate".
     expect(callsTo("task-report")[0].args).toMatchObject({
       param: { organizationSlug: "acme", jobId: "job_release" },
@@ -103,7 +103,7 @@ describe("Task report", () => {
     await waitFor(() =>
       expect(callsTo("task-report").at(-1)?.args.query).toMatchObject({ step: "review" }),
     );
-    const review = await screen.findByRole("table", { name: "Task match analysis" });
+    const review = await screen.findByRole("table", { name: "Job match analysis" });
     await waitFor(() => expect(rowOf(review, "ja-JP")).toBeUndefined());
     expect(rowOf(review, "de-DE")?.textContent).toContain("4,100");
     expect(screen.getByText("Words to review")).toBeInTheDocument();
@@ -135,7 +135,7 @@ describe("Task report", () => {
       renderReport();
       expect(
         await screen.findByText(
-          "Reports is still counting this task's strings. They usually show within a minute.",
+          "Reports is still counting this job's strings. They usually show within a minute.",
         ),
       ).toBeInTheDocument();
       // Nothing is added up while counting.
@@ -146,7 +146,7 @@ describe("Task report", () => {
       mocks.bodies["task-analysis"] = state("done");
       mocks.bodies["task-report"] = { taskReport: reportsTaskReport };
       await vi.advanceTimersByTimeAsync(5_000);
-      const table = await screen.findByRole("table", { name: "Task match analysis" });
+      const table = await screen.findByRole("table", { name: "Job match analysis" });
       expect(rowOf(table, "de-DE")?.textContent).toContain("3,605");
       expect(callsTo("task-analysis").length).toBeGreaterThan(1);
       expect(callsTo("task-report").length).toBeGreaterThan(1);
@@ -184,7 +184,7 @@ describe("Task report", () => {
       ],
     };
     renderReport();
-    expect(await screen.findByText(/Couldn't count this task's strings/)).toBeInTheDocument();
+    expect(await screen.findByText(/Couldn't count this job's strings/)).toBeInTheDocument();
     await userEvent.click(screen.getByRole("radio", { name: "Review" }));
     expect(await screen.findByText(/Some strings have no match band/)).toBeInTheDocument();
   });
@@ -217,16 +217,16 @@ describe("Task report", () => {
       },
     };
     renderReport();
-    const table = await screen.findByRole("table", { name: "Task match analysis" });
+    const table = await screen.findByRole("table", { name: "Job match analysis" });
     expect(rowOf(table, "de-DE")?.textContent).toContain("Fixed fee");
     expect(rowOf(table, "Total")?.textContent).toContain("$250.00");
     expect(
       screen.getByText(
-        "This step has a fixed fee of $250.00 for the whole task, counted in the total.",
+        "This step has a fixed fee of $250.00 for the whole job, counted in the total.",
       ),
     ).toBeInTheDocument();
-    const pricing = screen.getByRole("table", { name: "Task pricing by step" });
-    expect(within(pricing).getAllByText("Task ended")).toHaveLength(2);
+    const pricing = screen.getByRole("table", { name: "Job pricing by step" });
+    expect(within(pricing).getAllByText("Job ended")).toHaveLength(2);
   });
 
   it("offers a retry when the settings cannot load", async () => {
@@ -261,7 +261,7 @@ describe("Task report", () => {
       delete mocks.statuses.settings;
       mocks.bodies.settings = settings;
       await vi.advanceTimersByTimeAsync(1_000);
-      expect(await screen.findByRole("table", { name: "Task match analysis" })).toBeInTheDocument();
+      expect(await screen.findByRole("table", { name: "Job match analysis" })).toBeInTheDocument();
       expect(callsTo("settings")).toHaveLength(2);
     } finally {
       vi.useRealTimers();
@@ -368,7 +368,7 @@ describe("Task report", () => {
 
   it("lets a step's pricing change until its work starts", async () => {
     renderReport();
-    const table = await screen.findByRole("table", { name: "Task pricing by step" });
+    const table = await screen.findByRole("table", { name: "Job pricing by step" });
     expect(rowOf(table, "Translation")?.textContent).toContain(
       "Standard 2026 · prices of Oct 14, 2026",
     );
@@ -411,7 +411,7 @@ describe("Task report", () => {
 
   it("edits and deletes a time entry", async () => {
     renderReport();
-    const table = await screen.findByRole("table", { name: "Time logged on this task" });
+    const table = await screen.findByRole("table", { name: "Time logged on this job" });
     expect(rowOf(table, "Oct 20, 2026")?.textContent).toContain("Mina Sato");
     await userEvent.click(screen.getByRole("button", { name: "Edit time logged on Oct 20, 2026" }));
     expect(screen.getByRole("textbox", { name: "Time" })).toHaveValue("2h 30m");
@@ -448,12 +448,12 @@ describe("Task report", () => {
     );
     renderReport();
     expect(
-      await screen.findByRole("table", { name: "Time logged on this task" }),
+      await screen.findByRole("table", { name: "Time logged on this job" }),
     ).toBeInTheDocument();
-    expect(screen.queryByRole("table", { name: "Task match analysis" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("table", { name: "Job match analysis" })).not.toBeInTheDocument();
     expect(screen.queryByText("Words to translate")).not.toBeInTheDocument();
     expect(screen.queryByText("Estimated cost")).not.toBeInTheDocument();
-    expect(screen.queryByRole("table", { name: "Task pricing by step" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("table", { name: "Job pricing by step" })).not.toBeInTheDocument();
     expect(screen.getByText("Only your own entries are listed.")).toBeInTheDocument();
     expect(screen.getByRole("link", { name: "Open in Reports" })).toHaveAttribute(
       "href",

@@ -82,7 +82,9 @@ export function SelectionToolbar({
       shouldShow={({ editor: activeEditor, state }) => {
         const { empty } = state.selection;
         return (
-          activeEditor.isEditable && (askOpen || (!empty && !activeEditor.isActive("codeBlock")))
+          activeEditor.isEditable &&
+          (askOpen ||
+            (!empty && !activeEditor.isActive("codeBlock") && !activeEditor.isActive("image")))
         );
       }}
     >

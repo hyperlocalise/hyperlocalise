@@ -15,11 +15,6 @@
 import { defineMessages } from "react-intl";
 
 export const glossaryHistoryPageMessages = defineMessages({
-  backToGlossary: {
-    defaultMessage: "Back to glossary",
-    id: "807Zi+p+pS",
-    description: "Link back to the glossary detail page",
-  },
   title: {
     defaultMessage: "Glossary history",
     id: "UvANsyZrbI",

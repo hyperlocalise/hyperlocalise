@@ -17,7 +17,6 @@ import { useIntl } from "react-intl";
 import { Box } from "@/components/ui/layout/box";
 import { Row } from "@/components/ui/layout/row";
 import { Rows } from "@/components/ui/layout/rows";
-import { Text } from "@/components/ui/typography";
 import { SearchField } from "@/components/ui/search-field";
 import {
   ViewToolbarActiveFilters,
@@ -53,7 +52,6 @@ export const QaFindingFilterBar = observer(function QaFindingFilterBar({
   locales,
   checks,
   projects,
-  total,
   onChange,
   onClear,
 }: {
@@ -65,8 +63,6 @@ export const QaFindingFilterBar = observer(function QaFindingFilterBar({
   checks: readonly QaCountedOption[];
   /** Pass to show the project filter (workspace scope). */
   projects?: readonly QaCountedOption[];
-  /** Findings that match the filters, once known. */
-  total?: number;
   onChange: (key: QaFindingFilterKey, value: string) => void;
   onClear: () => void;
 }) {
@@ -141,11 +137,6 @@ export const QaFindingFilterBar = observer(function QaFindingFilterBar({
           wrap="wrap"
           constrainChildren={false}
         >
-          {total !== undefined ? (
-            <Text tagName="span" size="xsmall" tone="subtle" numeric="tabular" role="status">
-              {intl.formatMessage(m.resultCount, { count: total })}
-            </Text>
-          ) : null}
           {/* The column beside the findings has the same filters where it fits. */}
           <Box hideAbove="large">
             <ViewToolbarFilterMenu<MenuField>

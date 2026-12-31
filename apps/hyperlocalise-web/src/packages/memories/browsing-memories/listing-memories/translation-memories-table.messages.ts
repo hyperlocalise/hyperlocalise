@@ -96,8 +96,8 @@ export const translationMemoriesTableMessages = defineMessages({
     description: "Column header for where a translation memory comes from: the workspace or a TMS",
   },
   segmentsColumn: {
-    defaultMessage: "Translation units",
-    id: "+krrXyjc74",
+    defaultMessage: "Entries",
+    id: "2cnFfGBBq4",
     description: "Column header for translation memory segment count",
   },
   languagesColumn: {
@@ -120,14 +120,9 @@ export const translationMemoriesTableMessages = defineMessages({
     id: "CTI9kmmWqH",
     description: "Workspace project attachment count for a translation memory",
   },
-  connectProvider: {
-    defaultMessage: "Connect a provider",
-    id: "hYx7Vbi5IN",
-    description: "Empty-state button linking to integrations to connect a TMS provider",
-  },
   noLocalesListed: {
-    defaultMessage: "No locales listed",
-    id: "k7+7pXhrLD",
+    defaultMessage: "No languages listed",
+    id: "y36tp1RH7+",
     description: "Fallback when a translation memory has no locale coverage",
   },
 });

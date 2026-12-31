@@ -20,6 +20,7 @@ const mocks = vi.hoisted(() => ({
   getManagedLaraClient: vi.fn(),
   completeAndTrackBillableUsage: vi.fn(),
   validateSegment: vi.fn(),
+  trackStringTranslationTokenUsage: vi.fn(),
 }));
 vi.mock("ai", async (importOriginal) => ({
   ...(await importOriginal<typeof import("ai")>()),
@@ -31,6 +32,10 @@ vi.mock("@/lib/providers/lara/managed-lara-client", () => ({
 vi.mock("@/lib/billing/usage-control", async (importOriginal) => ({
   ...(await importOriginal<typeof import("@/lib/billing/usage-control")>()),
   completeAndTrackBillableUsage: mocks.completeAndTrackBillableUsage,
+}));
+vi.mock("@/lib/billing/agent-runtime-usage", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@/lib/billing/agent-runtime-usage")>()),
+  trackStringTranslationTokenUsage: mocks.trackStringTranslationTokenUsage,
 }));
 vi.mock("@/lib/go-svc/go-svc-server-client", () => ({
   createGoSvcServerClient: () => ({ qaReport: { validateSegment: mocks.validateSegment } }),
@@ -64,7 +69,14 @@ afterEach(async () => {
 });
 
 /** Claims and runs a string job pinned to Lara. */
-async function runLaraJob(targetLocales: string[], id: LaraEngineId = "lara") {
+function runLaraJob(targetLocales: string[], id: LaraEngineId = "lara") {
+  return runJob(
+    targetLocales,
+    translationModelMetadata({ source: "managed", provider: "lara", id }),
+  );
+}
+
+async function runJob(targetLocales: string[], metadata: Record<string, string>) {
   const { organization, project } = await projectFixture.createStoredProjectFixture();
   await db
     .update(schema.projects)
@@ -81,7 +93,7 @@ async function runLaraJob(targetLocales: string[], id: LaraEngineId = "lara") {
       sourceText: "Hello [[NAME]]",
       sourceLocale: "en-US",
       targetLocales,
-      metadata: translationModelMetadata({ source: "managed", provider: "lara", id }),
+      metadata,
     },
   });
   await db.insert(schema.translationJobDetails).values({ jobId, type: "string" });
@@ -95,6 +107,27 @@ async function runLaraJob(targetLocales: string[], id: LaraEngineId = "lara") {
     execution: await executeClaimedTranslationJob(claim.job),
   };
 }
+
+describe("a string job on a model", () => {
+  it("charges every unusable answer once and does not start over", async () => {
+    mocks.generateText.mockResolvedValue({
+      output: { translations: [{ locale: "fr-FR", text: "Bonjour 加载 [[NAME]]" }] },
+      usage: { inputTokens: 10, outputTokens: 5, totalTokens: 15 },
+      response: { modelId: "vendor/dated" },
+      finishReason: "stop",
+    });
+    const { execution, job } = await runJob(["fr-FR"], {});
+    expect(mocks.generateText).toHaveBeenCalledTimes(3);
+    expect(execution).toMatchObject({ ok: false, cause: "validation_failed", final: true });
+    expect(mocks.trackStringTranslationTokenUsage).toHaveBeenCalledExactlyOnceWith(
+      expect.objectContaining({
+        projectId: job.projectId,
+        source: "translation_job_failed",
+        tokenUsage: expect.objectContaining({ totalTokens: 45, credentialSource: "gateway" }),
+      }),
+    );
+  });
+});
 
 describe("a string job on Lara", () => {
   it("translates every language without an LLM call or a token charge", async () => {

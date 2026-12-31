@@ -2,15 +2,37 @@ package harmoniagateway
 
 import (
 	"context"
+	"crypto/sha256"
+	"encoding/hex"
 	"errors"
 	"fmt"
 	"slices"
+	"strings"
 
+	"github.com/google/uuid"
 	"github.com/hyperlocalise/hyperlocalise/internal/harmoniafeed"
 	harmoniav1 "github.com/hyperlocalise/hyperlocalise/proto/harmonia/v1"
 )
 
-const kindFile = harmoniav1.ScopeKind_SCOPE_KIND_UNSPECIFIED
+const (
+	kindFile         = harmoniav1.ScopeKind_SCOPE_KIND_UNSPECIFIED
+	kindFileStrings  = harmoniav1.ScopeKind_SCOPE_KIND_FILE_STRINGS
+	kindFileActivity = harmoniav1.ScopeKind_SCOPE_KIND_FILE_ACTIVITY
+)
+
+// maxScopeKeys is how many strings a file strings scope may name. BenchmarkFileStringsScope and
+// BenchmarkDatabaseHarmoniaFileStrings measure what it costs.
+const maxScopeKeys = 500
+
+// ofOneFile reports whether a scope covers rows of one file in one language.
+func ofOneFile(scope *harmoniav1.Scope) bool {
+	switch scope.GetKind() {
+	case kindFile, kindFileStrings, kindFileActivity:
+		return true
+	default:
+		return false
+	}
+}
 
 // ScopeSource serves one kind of scope.
 type ScopeSource struct {
@@ -59,7 +81,9 @@ func scopeSources(cfg Config) (map[harmoniav1.ScopeKind]ScopeSource, error) {
 
 // scopeFields names the fields each kind of scope sets, besides the organization.
 var scopeFields = map[harmoniav1.ScopeKind][]string{
-	kindFile: {"project_id", "branch", "file_id", "locale"},
+	kindFile:         {"project_id", "branch", "file_id", "locale"},
+	kindFileStrings:  {"project_id", "branch", "file_id", "locale"},
+	kindFileActivity: {"project_id", "branch", "file_id", "locale"},
 	harmoniav1.ScopeKind_SCOPE_KIND_PROJECT_STATUS:       {"project_id"},
 	harmoniav1.ScopeKind_SCOPE_KIND_PROJECT_QUERIES:      {"project_id"},
 	harmoniav1.ScopeKind_SCOPE_KIND_LANGUAGE_RESOURCES:   {"project_id", "locale"},
@@ -102,19 +126,77 @@ func (g *Gateway) source(scope *harmoniav1.Scope) (ScopeSource, error) {
 			return ScopeSource{}, fmt.Errorf("scope.%s is too long", field.name)
 		}
 	}
+	if scope.GetRecentQueries() && scope.GetKind() != harmoniav1.ScopeKind_SCOPE_KIND_PROJECT_QUERIES {
+		return ScopeSource{}, errors.New("scope.recent_queries does not belong to this kind of scope")
+	}
+	if err := checkKeyIDs(scope); err != nil {
+		return ScopeSource{}, err
+	}
 	return source, nil
 }
 
-// scopeKey names a scope: a connection follows each one once. A file's key is also its Valkey
-// presence key. Braces would break the key's hash tag.
-func scopeKey(scope *harmoniav1.Scope) string {
-	key := fmt.Sprintf("%s/%s/%s/%s/%s", scope.GetOrganizationId(), scope.GetProjectId(),
+// checkKeyIDs allows one spelling of a set of strings only, so that everyone who follows the same
+// strings shares the reads of them.
+func checkKeyIDs(scope *harmoniav1.Scope) error {
+	ids := scope.GetKeyIds()
+	if scope.GetKind() != kindFileStrings {
+		if len(ids) > 0 {
+			return errors.New("scope.key_ids does not belong to this kind of scope")
+		}
+		return nil
+	}
+	if len(ids) == 0 {
+		return errors.New("scope.key_ids is required")
+	}
+	if len(ids) > maxScopeKeys {
+		return fmt.Errorf("scope.key_ids has more than %d ids", maxScopeKeys)
+	}
+	for i, id := range ids {
+		if parsed, err := uuid.Parse(id); err != nil || parsed.String() != id {
+			return errors.New("scope.key_ids must be UUIDs in lower case")
+		}
+		if i > 0 && ids[i-1] >= id {
+			return errors.New("scope.key_ids must be in ascending order, each once")
+		}
+	}
+	return nil
+}
+
+// presenceScopeKey names whose presence a scope shows. Everyone in a file sees each other, whether
+// they follow all of it or some of its strings.
+func presenceScopeKey(scope *harmoniav1.Scope) string {
+	if scope.GetKind() == kindFileActivity {
+		return fileKey(scope)
+	}
+	return scopeKey(scope)
+}
+
+// fileKey is a file's Valkey presence key. Braces would break the key's hash tag.
+func fileKey(scope *harmoniav1.Scope) string {
+	return fmt.Sprintf("%s/%s/%s/%s/%s", scope.GetOrganizationId(), scope.GetProjectId(),
 		scope.GetBranch(), scope.GetFileId(), scope.GetLocale())
+}
+
+// scopeKey names a scope: a connection follows each one once. A whole file's is its fileKey.
+func scopeKey(scope *harmoniav1.Scope) string {
+	key := fileKey(scope)
 	if scope.GetKind() != kindFile {
 		key = fmt.Sprintf("%s/%d", key, scope.GetKind())
 	}
 	if scope.GetUserId() != "" {
 		key += "/" + scope.GetUserId()
+	}
+	if scope.GetRecentQueries() {
+		key += "/recent"
+	}
+	if ids := scope.GetKeyIds(); len(ids) > 0 {
+		// Every id has the same length, so nothing has to separate them.
+		all := make([]byte, 0, len(ids)*len(ids[0]))
+		for _, id := range ids {
+			all = append(all, id...)
+		}
+		sum := sha256.Sum256(all)
+		key += "/" + hex.EncodeToString(sum[:])
 	}
 	return key
 }
@@ -135,16 +217,16 @@ func (g *Gateway) follow(ctx context.Context, source ScopeSource, scope *harmoni
 // splitBatch picks the changes that can concern a scope, and reports whether a reset marker
 // covers it.
 func splitBatch(source ScopeSource, scope *harmoniav1.Scope, changes []harmoniafeed.Change) ([]harmoniafeed.Change, bool) {
-	isFile := scope.GetKind() == kindFile
+	isFile := ofOneFile(scope)
 	var out []harmoniafeed.Change
 	for _, c := range changes {
 		isOtherBranch := isFile && c.Branch != "" && c.Branch != scope.GetBranch()
 		switch {
 		case c.Kind == harmoniafeed.KindReset:
-			if !isOtherBranch && (c.Deleted || c.ResetFamily == "" || c.ResetFamily == source.Family) {
+			if !isOtherBranch && (c.Deleted || c.ResetFamily == "" || c.ResetFamily == source.Family && resetCovers(scope, c)) {
 				return nil, true
 			}
-		case !slices.Contains(source.Kinds, c.Kind):
+		case !slices.Contains(source.Kinds, c.Kind) || !mayHaveKey(scope, c):
 		case isFile && c.Kind == harmoniafeed.KindTranslationKey:
 			if !isOtherBranch {
 				out = append(out, c)
@@ -154,4 +236,33 @@ func splitBatch(source ScopeSource, scope *harmoniav1.Scope, changes []harmoniaf
 		}
 	}
 	return out, false
+}
+
+// mayHaveKey reports whether a change can be to one of a scope's strings, so that a change elsewhere
+// in a large file reads nothing. The log does not say which string a deleted lock was on.
+func mayHaveKey(scope *harmoniav1.Scope, c harmoniafeed.Change) bool {
+	if scope.GetKind() != kindFileStrings {
+		return true
+	}
+	id := c.KeyID
+	if c.Kind == harmoniafeed.KindTranslationKey {
+		id = c.EntityID
+	}
+	if id == "" {
+		return true
+	}
+	_, found := slices.BinarySearch(scope.GetKeyIds(), id)
+	return found
+}
+
+// resetCovers reports whether a bulk write changed the scope's file and language. A scope that is
+// not a file has everything in its project.
+func resetCovers(scope *harmoniav1.Scope, marker harmoniafeed.Change) bool {
+	if !ofOneFile(scope) {
+		return true
+	}
+	return (marker.ResetFileIDs == nil || slices.ContainsFunc(marker.ResetFileIDs, func(id string) bool {
+		return strings.EqualFold(id, scope.GetFileId()) // a client may write a UUID in capitals
+	})) &&
+		(marker.ResetLocales == nil || slices.Contains(marker.ResetLocales, scope.GetLocale()))
 }

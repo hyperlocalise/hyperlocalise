@@ -209,7 +209,7 @@ describe("ContentEditorGroupVariantsGate", () => {
     setup(divergentVariants, {}, { aiSuggestion: "" });
     await screen.findByText("2 different translations");
 
-    expect(screen.queryByRole("complementary", { name: "AI recommendation" })).toBeNull();
+    expect(screen.queryByRole("complementary", { name: "AI suggestion" })).toBeNull();
   });
 
   it("does not offer Regenerate after a refusal for used-up AI credit", async () => {
@@ -222,7 +222,7 @@ describe("ContentEditorGroupVariantsGate", () => {
     );
     await screen.findByText("2 different translations");
 
-    const recommendation = screen.getByRole("complementary", { name: "AI recommendation" });
+    const recommendation = screen.getByRole("complementary", { name: "AI suggestion" });
     expect(recommendation.textContent).toContain(refusal);
     expect(within(recommendation).queryByRole("button", { name: "Regenerate" })).toBeNull();
   });
@@ -236,7 +236,7 @@ describe("ContentEditorGroupVariantsGate", () => {
     );
     await screen.findByText("2 different translations");
 
-    const recommendation = screen.getByRole("complementary", { name: "AI recommendation" });
+    const recommendation = screen.getByRole("complementary", { name: "AI suggestion" });
     expect(within(recommendation).getByRole("button", { name: "Regenerate" })).toBeTruthy();
   });
 
@@ -244,7 +244,7 @@ describe("ContentEditorGroupVariantsGate", () => {
     const { saveVariant, user } = setup(divergentVariants, {}, { aiSuggestion: "Membre" });
     await screen.findByText("2 different translations");
 
-    const recommendation = screen.getByRole("complementary", { name: "AI recommendation" });
+    const recommendation = screen.getByRole("complementary", { name: "AI suggestion" });
     await user.click(within(recommendation).getByRole("button", { name: /Use in/ }));
     await user.click(await screen.findByRole("menuitem", { name: /Adhérent · 1 occurrence/ }));
     await waitFor(() =>

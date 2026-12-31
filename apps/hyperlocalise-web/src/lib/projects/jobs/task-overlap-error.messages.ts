@@ -17,9 +17,9 @@ import { defineMessages } from "react-intl";
 export const taskOverlapErrorMessages = defineMessages({
   stringsInActiveTask: {
     defaultMessage:
-      "Some of these strings are already in an unfinished task for the same step and language. Finish or cancel that task first.",
-    id: "RIMprn63+W",
+      "Some of these strings are already in an unfinished job for the same step and language. Finish or cancel that job first.",
+    id: "FqpC6i0hyQ",
     description:
-      "Error when a task for people would hold strings that another unfinished task of the same step and language already holds",
+      "Error when a job for people would hold strings that another unfinished job of the same step and language already holds",
   },
 });

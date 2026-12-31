@@ -14,6 +14,7 @@ import (
 	"strings"
 	"time"
 
+	"github.com/hyperlocalise/hyperlocalise/internal/i18n/translationfileparser"
 	"github.com/hyperlocalise/hyperlocalise/internal/nativeproject"
 	"github.com/hyperlocalise/hyperlocalise/internal/objectstore"
 	"github.com/workos/workos-go/v11"
@@ -22,10 +23,8 @@ import (
 const (
 	editorCatBodyLimit      = 2 << 20
 	editorCatRequestTimeout = 30 * time.Second
-	// editorCatWriteSlack leaves a handler that used all of its time enough to write its answer.
-	editorCatWriteSlack   = 10 * time.Second
-	editorCatDefaultLimit = 50
-	editorCatMaxLimit     = 100
+	editorCatDefaultLimit   = 50
+	editorCatMaxLimit       = 100
 
 	editorCatMaxSearchLen = 256
 )
@@ -43,10 +42,13 @@ type editorCatAPI struct {
 	matchPublisher visualContextMatchPublisher
 	// spellChecker powers optional batched spelling checks in POST /targets when includeQa is set.
 	spellChecker SpellChecker
+	queueCounts  editorCatSharedCounts
 	// autumn gates the guideline documents in the editor's guidance. Nil hides them.
 	autumn autumnChecker
 	// queries saves the questions people ask about a string. Nil means nobody can ask here.
 	queries *issueSheetAPI
+	// history says how far back the workspace's plan shows. Nil shows everything.
+	history *activityLogHistory
 }
 
 // roleCanFindReplace says whether the role may use find and replace. A translator changes
@@ -141,6 +143,7 @@ func (api *editorCatAPI) register(mux *http.ServeMux, verifier SessionVerifier) 
 	memberTaskRoute("GET "+cat+"/guidance", api.getGuidance)
 	memberTaskRoute("GET "+cat+"/guidance/documents/{documentId}", api.getGuidanceDocument)
 	taskRoute("GET "+cat+"/queue/next-untranslated", editorScopeQuery, api.getNextUntranslated)
+	taskRoute("POST "+cat+"/queue/nearby", editorScopeBody, api.loadNearbyStrings)
 	taskRoute("GET "+cat+"/offline-size", editorScopeQuery, api.getOfflineSize)
 	taskRoute("POST "+cat+"/targets", editorScopeTargets, api.getSegmentTargets)
 	route("GET "+cat+"/activity-logs", api.listActivityLogs)
@@ -148,14 +151,18 @@ func (api *editorCatAPI) register(mux *http.ServeMux, verifier SessionVerifier) 
 	taskRoute("GET "+cat+"/segments/{externalStringId}/target", editorScopeQuery, api.getSegmentTarget)
 	taskRoute("GET "+cat+"/segments/{externalStringId}/variants", editorScopeQuery, api.getSegmentGroupVariants)
 	taskRoute("GET "+cat+"/segments/{externalStringId}/comments", editorScopeQuery, api.getSegmentComments)
+	taskRoute("GET "+cat+"/segments/{externalStringId}/comments/following", editorScopeQuery, api.listFollowedThreads)
 	// Questions about a string, which are queries. A person here sees only the ones they asked.
 	taskRoute("GET "+cat+"/segments/{externalStringId}/questions", editorScopeQuery, api.listSegmentQuestions)
 	taskRoute("POST "+cat+"/segments/{externalStringId}/questions", editorScopeBody, api.askSegmentQuestion)
+	taskRoute("GET "+cat+"/segments/{externalStringId}/how-translated", editorScopeQuery, api.getHowTranslated)
+	taskRoute("POST "+cat+"/how-translated", editorScopeTargets, api.listHowTranslated)
 	taskRoute("GET "+cat+"/segments/{externalStringId}/revisions", editorScopeQuery, api.listSegmentRevisions)
 	taskRoute("POST "+cat+"/segments/{externalStringId}/revisions/{revisionId}/restore", editorScopeBody, api.restoreSegmentRevision)
 	// Undo names the replace's file and language in the query; the handler also holds every
 	// string the operation wrote to the task.
 	taskRoute("POST "+cat+"/operations/{operationId}/undo", editorScopeQuery, api.undoOperation)
+	route("GET "+cat+"/operations/{operationId}", api.getOperation)
 	taskRoute("POST "+cat+"/translations", editorScopeBody, api.saveTranslation)
 	taskRouteWithLimits("POST "+cat+"/dictation", editorCatDictationBodyLimit, editorCatDictationTimeout, editorScopeBody, api.dictateTranslation)
 	taskRoute("POST "+cat+"/replace/preview", editorScopeBody, api.previewReplace)
@@ -165,6 +172,12 @@ func (api *editorCatAPI) register(mux *http.ServeMux, verifier SessionVerifier) 
 	route("POST "+cat+"/translations/status", api.updateTranslationStatus)
 	taskRoute("POST "+cat+"/segments/{externalStringId}/send-back", editorScopeBody, api.sendBackTranslation)
 	taskRoute("POST "+cat+"/comments", editorScopeBody, api.saveComment)
+	// The file and language are in the query, so the request is held to them before its picture is read.
+	taskRouteWithLimits("POST "+cat+"/comments/images", orgEditorImageUploadMaxRequest, editorCatRequestTimeout, editorScopeQuery, api.uploadCommentImage)
+	taskRoute("PATCH "+cat+"/comments/{commentId}", editorScopeQuery, api.editComment)
+	taskRoute("DELETE "+cat+"/comments/{commentId}", editorScopeQuery, api.deleteComment)
+	taskRoute("PUT "+cat+"/comments/{commentId}/follow", editorScopeQuery, api.setThreadFollowed(true))
+	taskRoute("DELETE "+cat+"/comments/{commentId}/follow", editorScopeQuery, api.setThreadFollowed(false))
 	route("PATCH "+cat+"/comments/{commentId}/resolve", api.resolveComment)
 	route("PATCH "+cat+"/comments/{commentId}/reopen", api.reopenComment)
 	route("POST "+cat+"/concordance", api.loadConcordance)
@@ -174,7 +187,9 @@ func (api *editorCatAPI) register(mux *http.ServeMux, verifier SessionVerifier) 
 	route("PATCH "+cat+"/tm-segments/{entryId}", api.patchTmSegment)
 	route("DELETE "+cat+"/tm-segments/{entryId}/records/{recordId}", api.deleteTmSegmentRecord)
 	taskRoute("POST "+cat+"/visual-context", editorScopeBodyFile, api.loadVisualContext)
+	taskRoute("POST "+cat+"/visual-context/strings", editorScopeBodyFile, api.loadStringScreenshots)
 	route("GET "+cat+"/visual-context/coverage", api.getVisualContextCoverage)
+	route("GET "+cat+"/visual-context/library", api.listVisualContextGallery)
 	route("GET "+cat+"/visual-context/screenshots", api.listProjectVisualContextScreenshots)
 	route("POST "+cat+"/visual-context/screenshots", api.createVisualContextScreenshot)
 	route("POST "+cat+"/visual-context/screenshots/download", api.downloadVisualContextScreenshots)
@@ -213,6 +228,8 @@ func (api *editorCatAPI) register(mux *http.ServeMux, verifier SessionVerifier) 
 	route("POST "+cat+"/strings/source-approved", api.setSourceApproved)
 	route("POST "+cat+"/strings/locked", api.setLocked)
 	route("POST "+cat+"/segments/{externalStringId}/max-length", api.setMaxLength)
+	route("POST "+cat+"/strings/max-length", api.setMaxLengths)
+	route("POST "+cat+"/strings/comments/delete", api.deleteCommentsOfStrings)
 	route("POST "+cat+"/strings/tags", api.setTags)
 	route("POST "+cat+"/segments/{externalStringId}/design-url", api.setDesignURL)
 	route("POST "+cat+"/segments/{externalStringId}/context", api.setKeyContext)
@@ -302,13 +319,7 @@ func (api *editorCatAPI) handleWithLimits(limit int64, timeout time.Duration, fn
 			writeEditorCatError(w, r, "availability", editorCatFailure(503, "editor_unavailable", "Editor service unavailable"))
 			return
 		}
-		if timeout > editorCatRequestTimeout {
-			// The server-wide write deadline could pass before a slower handler answers.
-			deadline := time.Now().Add(timeout + editorCatWriteSlack)
-			if err := http.NewResponseController(w).SetWriteDeadline(deadline); err != nil && !errors.Is(err, http.ErrNotSupported) {
-				slog.Warn("editor_cat_write_deadline_failed", "error", err)
-			}
-		}
+		extendWriteDeadline(w, timeout)
 		ctx, cancel := context.WithTimeout(r.Context(), timeout)
 		defer cancel()
 		r = r.WithContext(ctx)
@@ -391,7 +402,7 @@ func (api *editorCatAPI) handleWithLimits(limit int64, timeout time.Duration, fn
 			if actor.IsVendor() {
 				// Their only way in is an open task of their own. It may also be waiting for an
 				// earlier task, so the message does not claim to know which.
-				err = editorCatFailure(404, "task_not_open", "This task is not open for you. It may be finished, waiting for an earlier task, or given to someone else")
+				err = editorCatFailure(404, "task_not_open", "This job is not open for you. It may be finished, waiting for an earlier job, or given to someone else")
 			}
 			writeEditorCatError(w, r, "resolve_project", err)
 			return
@@ -478,7 +489,7 @@ func looksLikeEditorCatHTTPURL(value, extPattern string) bool {
 		return false
 	}
 	lower := strings.ToLower(parsed.Path)
-	for _, ext := range strings.Split(extPattern, ",") {
+	for ext := range strings.SplitSeq(extPattern, ",") {
 		if strings.HasSuffix(lower, ext) {
 			return true
 		}
@@ -518,9 +529,12 @@ func editorCatSourceKind(sourcePath string) editorCatFileKind {
 		return editorCatKindVideo
 	case ".docx", ".xlsx", ".xls", ".pptx":
 		return editorCatKindOffice
-	case ".html", ".htm", ".md", ".mdx", ".adoc", ".asciidoc", ".asc", ".txt":
+	case ".html", ".htm", ".adoc", ".asciidoc", ".asc", ".txt":
 		return editorCatKindDocument
 	default:
+		if isEditorCatMarkdown(sourcePath) {
+			return editorCatKindDocument
+		}
 		return editorCatKindText
 	}
 }
@@ -558,8 +572,16 @@ func isEditorCatHtml(sourcePath string) bool {
 }
 
 func isEditorCatMarkdown(sourcePath string) bool {
-	lower := strings.ToLower(sourcePath)
-	return strings.HasSuffix(lower, ".md") || strings.HasSuffix(lower, ".mdx")
+	return translationfileparser.IsMarkdownDocumentExtension(sourcePath)
+}
+
+func isEditorCatAsciiDoc(sourcePath string) bool {
+	switch strings.ToLower(path.Ext(sourcePath)) {
+	case ".adoc", ".asciidoc", ".asc":
+		return true
+	default:
+		return false
+	}
 }
 
 func isEditorCatWholeFile(sourcePath string) bool {

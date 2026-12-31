@@ -9,8 +9,8 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/hyperlocalise/hyperlocalise/apps/go-svc/internal/tmsauth"
-	"github.com/hyperlocalise/hyperlocalise/apps/go-svc/internal/tmscatalog"
+	"github.com/hyperlocalise/hyperlocalise/internal/tmsauth"
+	"github.com/hyperlocalise/hyperlocalise/internal/tmscatalog"
 	"github.com/stretchr/testify/require"
 )
 
@@ -86,7 +86,7 @@ func TestLiveProviderFailureMapsTimeoutAndTMSErrors(t *testing.T) {
 	require.Equal(t, http.StatusGatewayTimeout, timeout.status)
 	require.Equal(t, "tms_timeout", timeout.code)
 
-	wrapped := asProjectFailure(&tmsFailure{status: http.StatusConflict, code: "tms_not_connected", message: "Reconnect Crowdin"})
+	wrapped := asProjectFailure(&tmsFailure{Status: http.StatusConflict, Code: "tms_not_connected", Message: "Reconnect Crowdin"})
 	var failure *projectError
 	require.ErrorAs(t, wrapped, &failure)
 	require.Equal(t, http.StatusConflict, failure.status)
@@ -171,10 +171,10 @@ func TestLiveTmsHandlersWithoutAConnection(t *testing.T) {
 func TestLiveTmsNotConnectedWhenMintClientExists(t *testing.T) {
 	api, scope := projectTestAPI(t)
 	api.tms = &tmsImports{
-		tokens: stubTMSMinter{token: &tmsauth.AccessToken{
+		Tokens: stubTMSMinter{token: &tmsauth.AccessToken{
 			BaseURL: "http://127.0.0.1", HeaderName: "Authorization", HeaderValue: "Bearer token",
 		}},
-		http: http.DefaultClient,
+		HTTP: http.DefaultClient,
 	}
 
 	rec := projectRequest(api, scope, scope.OrgPath("/tms/projects"))
@@ -245,13 +245,13 @@ func TestLiveCrowdinProjectsAndFiles(t *testing.T) {
 	api, scope := projectTestAPI(t)
 	mustOrgTMSCredential(t, scope)
 	api.tms = &tmsImports{
-		tokens: stubTMSMinter{token: &tmsauth.AccessToken{
+		Tokens: stubTMSMinter{token: &tmsauth.AccessToken{
 			BaseURL:     server.URL,
 			HeaderName:  "Authorization",
 			HeaderValue: "Bearer token",
 			AuthMode:    "api_key",
 		}},
-		http: server.Client(),
+		HTTP: server.Client(),
 	}
 
 	list := projectRequest(api, scope, scope.OrgPath("/tms/projects"))
@@ -259,6 +259,12 @@ func TestLiveCrowdinProjectsAndFiles(t *testing.T) {
 	require.Contains(t, list.Body.String(), `"id":"ext:crowdin:7"`)
 	require.Contains(t, list.Body.String(), `"identifier":"app"`)
 	require.NotContains(t, list.Body.String(), `"id":"ext:crowdin:9"`)
+	require.NotContains(t, list.Body.String(), `"isPinned"`)
+
+	setProjectPin(t, api, scope, "ext:crowdin:7", true)
+	pinned := projectRequest(api, scope, scope.OrgPath("/tms/projects"))
+	require.Equal(t, http.StatusOK, pinned.Code, pinned.Body.String())
+	require.Contains(t, pinned.Body.String(), `"isPinned":true`)
 
 	detail := projectRequest(api, scope, scope.OrgPath("/projects/ext:crowdin:7"))
 	require.Equal(t, http.StatusOK, detail.Code, detail.Body.String())

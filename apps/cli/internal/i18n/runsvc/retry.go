@@ -10,6 +10,7 @@ import (
 	"time"
 	"unicode/utf8"
 
+	"github.com/hyperlocalise/hyperlocalise/internal/i18n/answercheck"
 	"github.com/hyperlocalise/hyperlocalise/internal/i18n/segmentvalidate"
 	"github.com/hyperlocalise/hyperlocalise/internal/i18n/translator"
 )
@@ -98,7 +99,7 @@ func (s *Service) translateWithValidationStrategy(ctx context.Context, request t
 	var lastValErr error
 	var lastOut string
 
-	for valAttempt := 0; valAttempt < translationValidationMaxAttempts; valAttempt++ {
+	for valAttempt := range translationValidationMaxAttempts {
 		req := baseReq
 		if valAttempt == 0 {
 			req.RuntimeContext = baseRuntime
@@ -106,9 +107,31 @@ func (s *Service) translateWithValidationStrategy(ctx context.Context, request t
 			req.RuntimeContext = buildValidationFixRuntimeContext(baseRuntime, lastValErr, lastOut)
 		}
 
-		translated, err := s.translateWithAPIRetries(ctx, req)
+		var response translator.ResponseInfo
+		translated, err := s.translateWithAPIRetries(translator.WithResponseInfo(ctx, &response), req)
 		if err != nil {
-			return "", err
+			// The same request tends to get another empty answer, so ask with a correction.
+			if translator.ClassifyFailure(err).Code != translator.FailureEmptyAnswer {
+				return "", err
+			}
+			if valAttempt+1 >= translationValidationMaxAttempts {
+				return "", fmt.Errorf("no translation after %d attempts (%s): %w", translationValidationMaxAttempts, describeAnswer(request.Model, response), err)
+			}
+			lastValErr, lastOut = &answercheck.Problem{Reason: answercheck.ReasonEmptyAnswer}, ""
+			continue
+		}
+
+		if problem := answercheck.Check(answercheck.Input{
+			Locale: request.TargetLanguage, Source: source, Text: translated,
+			Instructions: strings.Join([]string{request.SystemPrompt, request.UserPrompt, baseRuntime}, "\n"),
+		}); problem != nil && problem.Reason != answercheck.ReasonEmptyAnswer {
+			if valAttempt+1 >= translationValidationMaxAttempts {
+				return "", fmt.Errorf("translation validation failed after %d attempt(s) (%s): %w",
+					translationValidationMaxAttempts, describeAnswer(request.Model, response), &postTranslateValidationError{msg: problem.Error()})
+			}
+			// The answer itself is not sent back: the model may repeat what it reads.
+			lastValErr, lastOut = problem, ""
+			continue
 		}
 
 		vErr := validate(source, translated)
@@ -123,6 +146,18 @@ func (s *Service) translateWithValidationStrategy(ctx context.Context, request t
 	panic("unreachable")
 }
 
+// describeAnswer names the model behind an answer and why it stopped, for an error message.
+func describeAnswer(model string, response translator.ResponseInfo) string {
+	description := "model " + model
+	if response.Model != "" && response.Model != model {
+		description += ", answered by " + response.Model
+	}
+	if response.StopReason != "" {
+		description += ", stop reason " + response.StopReason
+	}
+	return description
+}
+
 func buildValidationFixRuntimeContext(baseRuntime string, valErr error, previousOutput string) string {
 	var b strings.Builder
 	if baseRuntime != "" {
@@ -131,13 +166,15 @@ func buildValidationFixRuntimeContext(baseRuntime string, valErr error, previous
 	}
 	b.WriteString("Translation validation failed. Return only the corrected translation with no explanations.\n\nError:\n")
 	b.WriteString(valErr.Error())
-	b.WriteString("\n\nPrevious output:\n")
-	b.WriteString(segmentvalidate.ElideDebugString(previousOutput, 400))
+	if previousOutput != "" {
+		b.WriteString("\n\nPrevious output:\n")
+		b.WriteString(segmentvalidate.ElideDebugString(previousOutput, 400))
+	}
 	return strings.TrimSpace(b.String())
 }
 
 func (s *Service) translateWithAPIRetries(ctx context.Context, request translator.Request) (string, error) {
-	for attempt := 0; attempt < translationAPIMaxAttempts; attempt++ {
+	for attempt := range translationAPIMaxAttempts {
 		translated, err := s.translate(ctx, request)
 		if err == nil {
 			return translated, nil
@@ -187,8 +224,7 @@ func isRetryableTranslateError(err error) bool {
 		return failure.Transient()
 	}
 
-	var netErr net.Error
-	if errors.As(err, &netErr) {
+	if netErr, ok := errors.AsType[net.Error](err); ok {
 		if netErr.Timeout() {
 			return true
 		}

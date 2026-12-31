@@ -29,6 +29,7 @@ import { VisuallyHidden } from "@/components/ui/visually-hidden";
 import { SearchField } from "@/components/ui/search-field";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { CONTENT_EDITOR_ALL_FILES_SOURCE_PATH } from "@/lib/projects/content-editor-all-files";
+import { filesListIn } from "@/packages/files/browsing-files/files-list-mark";
 import { cn } from "@/lib/primitives/cn";
 
 import { filePickerMessages } from "./file-picker.messages";
@@ -114,6 +115,7 @@ export function ContentEditorFilesSidebar({
 
   return (
     <aside
+      {...filesListIn("editor")}
       className={cn(
         "flex h-full min-h-0 w-full flex-col border-e border-border bg-background",
         className,
@@ -165,11 +167,7 @@ export function ContentEditorFilesSidebar({
                   />
                 }
               >
-                {hiddenFilesHidden ? (
-                  <EyeSlashIcon className="size-4" aria-hidden />
-                ) : (
-                  <EyeIcon className="size-4" aria-hidden />
-                )}
+                {hiddenFilesHidden ? <EyeSlashIcon aria-hidden /> : <EyeIcon aria-hidden />}
               </TooltipTrigger>
               <TooltipContent>
                 {intl.formatMessage(
@@ -196,7 +194,7 @@ export function ContentEditorFilesSidebar({
             type="button"
             aria-pressed={allFilesSelected}
             className={cn(
-              "flex h-7 w-full shrink-0 items-center gap-2 rounded-md px-2 text-start text-sm outline-none transition-colors focus-visible:ring-1 focus-visible:ring-inset focus-visible:ring-ring",
+              "flex h-7 w-full shrink-0 items-center gap-2 rounded-md px-2 text-start text-sm outline-none transition-colors pointer-coarse:h-11 focus-visible:ring-1 focus-visible:ring-inset focus-visible:ring-ring",
               allFilesSelected
                 ? "bg-primary-muted font-medium text-foreground"
                 : "text-muted-foreground hover:bg-accent-muted hover:text-foreground",

@@ -56,14 +56,14 @@ type Story = StoryObj<typeof meta>;
 export const Default: Story = {
   play: async ({ args, canvas, userEvent }) => {
     const row = canvas.getByText("Contact").closest("li")!;
-    await userEvent.click(within(row).getByRole("button", { name: "Move up" }));
+    await userEvent.click(within(row).getByRole("button", { name: "Move Contact up" }));
     await expect(args.onReorderColumns).toHaveBeenCalledWith([
       "col_priority",
       "col_contact",
       "col_area",
       "col_ticket",
     ]);
-    await expect(await within(row).findByText("Saved")).toBeInTheDocument();
+    await expect(await within(row).findByText("Moved")).toBeInTheDocument();
   },
 };
 
