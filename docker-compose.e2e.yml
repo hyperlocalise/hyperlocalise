@@ -338,6 +338,9 @@ services:
       context: .
       dockerfile: docker/autumn-mock-e2e/Dockerfile
     init: true
+    # Mounted, so editing the models does not need a new image.
+    volumes:
+      - ./docker/autumn-mock-e2e/models.json:/app/models.json:ro
     ports:
       - "127.0.0.1:4020:4020"
     healthcheck:
@@ -1125,6 +1128,10 @@ services:
       WORKOS_API_HOSTNAME: workos-emulator
       # Not a real key: dataforseo-mock takes any. It wins over a real key in .env.e2e.
       DATAFORSEO_API_KEY: e2e-mock
+      # Our private billing service, which can join this stack's network. Without it, recorded usage waits
+      # in usage_outbox. The secret is not real.
+      BILLING_SVC_URL: http://billing-svc:8080
+      BILLING_SVC_SECRET: e2e-billing-signing-secret-0123456789
       ACTIVITY_LOG_QUEUE_URL: http://floci:4566/000000000000/activity-log
       EVAL_QUEUE_URL: http://floci:4566/000000000000/eval
       GLOSSARY_INTERCHANGE_QUEUE_URL: http://floci:4566/000000000000/glossary-interchange

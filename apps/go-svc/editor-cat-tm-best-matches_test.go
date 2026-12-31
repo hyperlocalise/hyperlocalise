@@ -1,14 +1,20 @@
 package main
 
 import (
+	"context"
 	"encoding/json"
+	"fmt"
 	"net/http"
 	"net/http/httptest"
+	"os"
 	"strings"
 	"testing"
 
 	"github.com/google/uuid"
+	"github.com/hyperlocalise/hyperlocalise/internal/i18n/memoryinterchange"
 	"github.com/hyperlocalise/hyperlocalise/internal/testenv"
+	"github.com/jackc/pgx/v5"
+	"github.com/jackc/pgx/v5/pgxpool"
 	"github.com/stretchr/testify/require"
 )
 
@@ -173,6 +179,88 @@ func TestEditorCatTmBestMatchesSkipsWordSearchForExactMatches(t *testing.T) {
 			require.Equal(t, test.sent, count.Sent)
 		})
 	}
+}
+
+// tmWordSearch is the statement that finds the entries sharing words with a page of strings. As a
+// tracer, it keeps the one its pool sends.
+type tmWordSearch struct {
+	sql  string
+	args []any
+}
+
+func (s *tmWordSearch) TraceQueryStart(ctx context.Context, _ *pgx.Conn, data pgx.TraceQueryStartData) context.Context {
+	if strings.Contains(data.SQL, "ts_rank") {
+		s.sql, s.args = data.SQL, data.Args
+	}
+	return ctx
+}
+
+func (s *tmWordSearch) TraceQueryEnd(context.Context, *pgx.Conn, pgx.TraceQueryEndData) {}
+
+// captureTmWordSearch looks up the best matches of the sources, and returns the word search it sent.
+func captureTmWordSearch(t testing.TB, scope *testenv.Scope, projectID, targetLocale string, sources []string) *tmWordSearch {
+	t.Helper()
+	config, err := pgxpool.ParseConfig(os.Getenv(testenv.EnvDatabaseURL))
+	require.NoError(t, err)
+	search := &tmWordSearch{}
+	config.ConnConfig.Tracer = search
+	pool, err := pgxpool.NewWithConfig(t.Context(), config)
+	require.NoError(t, err)
+	defer pool.Close()
+	segments := make([]editorCatTmBestMatchSegment, len(sources))
+	for i, source := range sources {
+		segments[i] = editorCatTmBestMatchSegment{ExternalStringID: fmt.Sprintf("string-%d", i), SourceText: source}
+	}
+	body, err := json.Marshal(editorCatTmBestMatchesBody{SourceLocale: "en", TargetLocale: targetLocale, Segments: segments})
+	require.NoError(t, err)
+	actor := editorCatActor{}
+	actor.OrganizationID = scope.OrganizationID
+	_, _, err = (&editorCatAPI{Pool: pool}).loadTmBestMatches(
+		httptest.NewRequest(http.MethodPost, "/", strings.NewReader(string(body))), actor,
+		editorCatProject{ID: projectID, Source: "native"})
+	require.NoError(t, err)
+	require.NotEmpty(t, search.sql, "no word search was sent")
+	return search
+}
+
+// Without the index of approved entries, a common word matches every pending entry and every other
+// language of a memory first. The search stops using it if its conditions and the index's drift apart.
+func TestEditorCatTmBestMatchesSearchesApprovedEntriesOfTheLanguage(t *testing.T) {
+	api, scope := editorCatTestAPI(t, "translator")
+	memoryID := scope.MustMemory(t, "", "Product TM")
+	mustAttachMemory(t, scope, scope.ProjectID, memoryID)
+	_, err := scope.Pool.Exec(t.Context(), `
+        insert into memory_entries (
+            memory_id, source_locale, target_locale, source_text, normalized_source_text, target_text, provenance, review_status
+        )
+        select $1, 'en', locale, text, text, 'x' || n, 'manual', case when n % 10 = 0 then 'approved' else 'pending' end
+        from generate_series(1, 1000) as n
+        cross join lateral (select 'Open billing page ' || n as text) as texts
+        cross join unnest(array['fr', 'de', 'es']) as locale`, memoryID)
+	require.NoError(t, err)
+	// Closer than any approved French entry, but one is pending and one is German.
+	mustMemoryEntry(t, scope, memoryID, "en", "de", "Open billing page settings now", "Jetzt")
+	pending := mustMemoryEntry(t, scope, memoryID, "en", "fr", "Open billing page settings today", "Aujourd'hui")
+	_, err = scope.Pool.Exec(t.Context(), `update memory_entries set review_status = 'pending' where id = $1`, pending)
+	require.NoError(t, err)
+	_, err = scope.Pool.Exec(t.Context(), `analyze memory_entries`)
+	require.NoError(t, err)
+
+	const source = "Open billing page settings"
+	rec := editorCatRequestScope(api, scope, http.MethodPost, editorCatPathFor(scope, "/files/detail/cat/tm-best-matches"),
+		`{"sourceLocale":"en","targetLocale":"fr","segments":[{"externalStringId":"billing","sourceText":"`+source+`"}]}`)
+	require.Equal(t, http.StatusOK, rec.Code, rec.Body.String())
+	var body struct {
+		Matches []editorCatTmBestMatch `json:"matches"`
+	}
+	require.NoError(t, json.Unmarshal(rec.Body.Bytes(), &body))
+	require.Len(t, body.Matches, 1)
+	require.Equal(t, memoryinterchange.MatchScore(source, "Open billing page 10"), body.Matches[0].MatchPercent)
+
+	search := captureTmWordSearch(t, scope, scope.ProjectID, "fr", []string{source})
+	var plan string
+	require.NoError(t, scope.Pool.QueryRow(t.Context(), "explain (format json) "+search.sql, search.args...).Scan(&plan))
+	require.Contains(t, plan, "idx_memory_entries_approved_search_vector")
 }
 
 // A string of another project does not lend its context, and an entry stored under an outdated

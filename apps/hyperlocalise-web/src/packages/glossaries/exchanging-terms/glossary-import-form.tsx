@@ -74,6 +74,7 @@ export const GlossaryImportForm = observer(function GlossaryImportForm({
   glossaryName,
   conceptCount,
   canManage,
+  offersTms = true,
   tmsGlossaries,
   tmsLoadError,
   onRetryTms,
@@ -86,6 +87,8 @@ export const GlossaryImportForm = observer(function GlossaryImportForm({
   glossaryName: string;
   conceptCount: number;
   canManage: boolean;
+  /** False when no TMS is connected: then a file is the only source, and there is nothing to choose. */
+  offersTms?: boolean;
   /** The glossaries of the connected TMS, once they are loaded. */
   tmsGlossaries?: TmsGlossaries;
   tmsLoadError?: string;
@@ -167,24 +170,26 @@ export const GlossaryImportForm = observer(function GlossaryImportForm({
         </Alert>
       ) : (
         <>
-          <RadioCards
-            legend={<FormattedMessage {...messages.sourceLegend} />}
-            disabled={starting}
-            value={store.source}
-            onChange={(source) => store.setSource(source)}
-            options={[
-              {
-                value: "file",
-                label: <FormattedMessage {...messages.sourceFile} />,
-                description: <FormattedMessage {...messages.sourceFileDescription} />,
-              },
-              {
-                value: "tms",
-                label: <FormattedMessage {...messages.sourceTms} />,
-                description: <FormattedMessage {...messages.sourceTmsDescription} />,
-              },
-            ]}
-          />
+          {offersTms ? (
+            <RadioCards
+              legend={<FormattedMessage {...messages.sourceLegend} />}
+              disabled={starting}
+              value={store.source}
+              onChange={(source) => store.setSource(source)}
+              options={[
+                {
+                  value: "file",
+                  label: <FormattedMessage {...messages.sourceFile} />,
+                  description: <FormattedMessage {...messages.sourceFileDescription} />,
+                },
+                {
+                  value: "tms",
+                  label: <FormattedMessage {...messages.sourceTms} />,
+                  description: <FormattedMessage {...messages.sourceTmsDescription} />,
+                },
+              ]}
+            />
+          ) : null}
 
           {store.source === "file" ? (
             <FileStep

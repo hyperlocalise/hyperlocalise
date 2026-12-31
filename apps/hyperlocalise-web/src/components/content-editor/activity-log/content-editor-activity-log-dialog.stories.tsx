@@ -16,6 +16,7 @@ import type { Meta, StoryObj } from "@storybook/nextjs-vite";
 import { http, HttpResponse } from "msw";
 import { expect, fn, userEvent, waitFor, within } from "storybook/test";
 
+import { createPlanLimitsMswHandlers } from "@/components/billing/plan-limits-msw-handlers";
 import type { CatActivityLogItem } from "@/lib/go-svc/go-svc-cat-activity.types";
 
 import { ContentEditorActivityLogDialog } from "./content-editor-activity-log-dialog";
@@ -99,6 +100,31 @@ export const Default: Story = {
   play: async () => {
     const dialog = within(await within(document.body).findByRole("dialog"));
     await waitFor(() => expect(dialog.getByText(/approved the translation/)).toBeVisible());
+  },
+};
+
+/** The plan shows a week, and the file has older changes. */
+export const LimitedByPlan: Story = {
+  parameters: {
+    msw: {
+      handlers: [
+        http.get("*/activity-logs", () =>
+          HttpResponse.json({
+            activityLogs: ENTRIES,
+            nextCursor: null,
+            historyDays: 7,
+            olderHidden: true,
+          }),
+        ),
+        ...createPlanLimitsMswHandlers(),
+      ],
+    },
+  },
+  play: async () => {
+    const dialog = within(await within(document.body).findByRole("dialog"));
+    await waitFor(() =>
+      expect(dialog.getByText("Your plan shows the last 7 days of activity")).toBeVisible(),
+    );
   },
 };
 

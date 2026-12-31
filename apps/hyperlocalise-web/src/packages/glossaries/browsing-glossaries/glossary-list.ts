@@ -73,8 +73,6 @@ export type GlossaryListLinks = {
   glossary: (props: { glossaryId: string; children: ReactNode }) => ReactNode;
   /** An empty link to a project, which the list fills. */
   project: (projectId: string) => ReactElement;
-  /** An empty link to the page where people connect a TMS. */
-  integrations: ReactElement;
 };
 
 /** How loading one of the lists goes. */

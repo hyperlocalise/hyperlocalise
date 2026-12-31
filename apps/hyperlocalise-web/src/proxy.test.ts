@@ -268,6 +268,47 @@ describe("proxy matcher", () => {
     expect(regex.test("/fonts/missing.woff2")).toBe(true);
   });
 
+  it.each([
+    "/_next/static/chunks/main.js",
+    "/_next/image",
+    "/favicon.ico",
+    "/images/founders/minh.png",
+    "/images/docs/opengraph-image",
+    "/api",
+    "/api/auth/callback",
+    "/.well-known/oauth-protected-resource",
+    "/install",
+    "/sitemap.xml",
+    "/robots.txt",
+    "/149e9513-01fa-4fb0-aad4-566afd725d1b/2d206a39-8ed7-437e-a3be-862e0f06eea3/a-4-a/c.js",
+  ])("excludes %s from the locale matcher", (pathname) => {
+    expect(new RegExp(`^${config.matcher[0]}$`).test(pathname)).toBe(false);
+  });
+
+  it.each([
+    "/api-docs",
+    "/api-docs/swagger.json",
+    "/api_docs",
+    "/apiclient/index.jsp",
+    "/mcp_servers.json",
+    "/images-old/logo.png",
+    "/installer",
+    "/sitemap.xml.gz",
+    "/robots.txt.bak",
+    "/llms-full.txt.",
+    "/favicon.ico.bak",
+    "/_next/image.git",
+  ])(
+    "sends %s, which only looks like an excluded address, to the proxy's 404",
+    async (pathname) => {
+      authkitProxyMock.mockReset();
+
+      expect(new RegExp(`^${config.matcher[0]}$`).test(pathname)).toBe(true);
+      expect((await proxy(createRequest(pathname), {} as never))?.status).toBe(404);
+      expect(authkitProxyMock).not.toHaveBeenCalled();
+    },
+  );
+
   it("excludes /auth.md from the locale AuthKit matcher", () => {
     const [localeMatcher] = config.matcher;
     const regex = new RegExp(`^${localeMatcher}$`);

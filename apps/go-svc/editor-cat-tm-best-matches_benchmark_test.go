@@ -1,6 +1,7 @@
 package main
 
 import (
+	"context"
 	"encoding/json"
 	"fmt"
 	"net/http"
@@ -8,7 +9,9 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/google/uuid"
 	"github.com/hyperlocalise/hyperlocalise/internal/testenv"
+	"github.com/jackc/pgx/v5"
 	"github.com/stretchr/testify/require"
 )
 
@@ -101,4 +104,100 @@ func BenchmarkEditorCatTmBestMatches(b *testing.B) {
 			}
 		})
 	}
+}
+
+// BenchmarkDatabaseEditorCatTmFuzzyMatches measures the word search for a page of the editor grid
+// (50 strings, none of them held exactly), with the index of approved entries and without it. "save"
+// is what the index costs: inserting 1,000 approved entries.
+//
+// "large" is the shape of the largest production memory: 406,000 entries in 14 languages, 18% of
+// them approved. "small" has 1,680 entries, all approved. "several" has both attached. The data is
+// the same on every run. It needs PostgreSQL with the migrations applied, and Valkey. Use a local
+// database, because the no_index cases lock memory_entries while they run:
+//
+//	DATABASE_URL=... VALKEY_URL=... go test ./apps/go-svc -run '^$' \
+//	    -bench BenchmarkDatabaseEditorCatTmFuzzyMatches -benchtime 5x -count 5
+func BenchmarkDatabaseEditorCatTmFuzzyMatches(b *testing.B) {
+	scope := testenv.Seed(b, testenv.Options{Role: "translator"})
+	const insertEntries = `
+        with sources as (
+            select n, (
+                select string_agg('w' || floor(3000 * power((hashtext($2 || ':' || n || ':' || i) & 1048575) / 1048576.0, 4))::int, ' ' order by i)
+                from generate_series(1, 3 + (n * 7919) % 10) as i
+            ) as source
+            from generate_series(1, $3::int) as n
+        )
+        insert into memory_entries (
+            memory_id, source_locale, target_locale, source_text, normalized_source_text, target_text,
+            provenance, review_status, metadata
+        )
+        select $1::uuid, 'en', 'l' || locale, source, source, 'x' || n || 'l' || locale, 'manual',
+            case when hashtext(n || '-' || locale) & 1023 < 1024 * $4::float8 then 'approved' else 'pending' end,
+            jsonb_build_object('segmentKey', $2 || n)
+        from sources, generate_series(1, 14) as locale`
+	large, small := scope.MustMemory(b, "", "Large TM"), scope.MustMemory(b, "", "Small TM")
+	_, err := scope.Pool.Exec(b.Context(), insertEntries, large, "large", 29_000, 0.18)
+	require.NoError(b, err)
+	_, err = scope.Pool.Exec(b.Context(), insertEntries, small, "small", 120, 1.0)
+	require.NoError(b, err)
+	_, err = scope.Pool.Exec(b.Context(), "vacuum analyze memory_entries")
+	require.NoError(b, err)
+
+	// Runs the case with the index, and in a transaction that drops it and is rolled back.
+	compare := func(name string, run func(b *testing.B, tx pgx.Tx)) {
+		for _, index := range []string{"index", "no_index"} {
+			b.Run(name+"/"+index, func(b *testing.B) {
+				tx, err := scope.Pool.Begin(b.Context())
+				require.NoError(b, err)
+				defer func() { _ = tx.Rollback(context.Background()) }()
+				if index == "no_index" {
+					_, err = tx.Exec(b.Context(), "drop index idx_memory_entries_approved_search_vector")
+					require.NoError(b, err)
+				}
+				run(b, tx)
+			})
+		}
+	}
+	for _, bench := range []struct {
+		name     string
+		memories []string
+	}{
+		{"large", []string{large}},
+		{"small", []string{small}},
+		{"several", []string{large, small}},
+	} {
+		projectID := scope.MustProject(b, "project_"+uuid.NewString(), bench.name)
+		for _, memoryID := range bench.memories {
+			mustAttachMemory(b, scope, projectID, memoryID)
+		}
+		rows, err := scope.Pool.Query(b.Context(), `
+            select source_text || ' changed' from memory_entries
+            where memory_id = $1 and target_locale = 'l3' order by hashtext(source_text), id limit $2`,
+			bench.memories[0], editorCatTmBestMatchMaxSegments)
+		require.NoError(b, err)
+		sources, err := pgx.CollectRows(rows, pgx.RowTo[string])
+		require.NoError(b, err)
+		require.Len(b, sources, editorCatTmBestMatchMaxSegments)
+		search := captureTmWordSearch(b, scope, projectID, "l3", sources)
+		compare(bench.name, func(b *testing.B, tx pgx.Tx) {
+			for b.Loop() {
+				tag, err := tx.Exec(b.Context(), search.sql, search.args...)
+				if err != nil {
+					b.Fatal(err)
+				}
+				if tag.RowsAffected() == 0 {
+					b.Fatal("no candidates")
+				}
+			}
+		})
+	}
+	compare("save", func(b *testing.B, tx pgx.Tx) {
+		run := 0
+		for b.Loop() {
+			run++
+			if _, err := tx.Exec(b.Context(), insertEntries+" limit 1000", small, fmt.Sprintf("save %d ", run), 72, 1.0); err != nil {
+				b.Fatal(err)
+			}
+		}
+	})
 }

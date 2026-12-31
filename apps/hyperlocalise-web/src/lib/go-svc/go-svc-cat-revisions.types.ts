@@ -10,6 +10,7 @@
  * use of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import type { ActivityHistoryLimit } from "@/lib/activity-log/activity-history-limit";
 import type { ProjectFileContentEditorTranslationResponse } from "@/api/routes/project/project.schema";
 import type { TranslationOrigin } from "@/lib/projects/translations/translation-origin-rule";
 
@@ -45,7 +46,7 @@ export interface CatSegmentRevisionsQuery {
   cursor?: string;
 }
 
-export interface CatSegmentRevisionsResponse {
+export interface CatSegmentRevisionsResponse extends ActivityHistoryLimit {
   revisions: CatSegmentRevision[];
   nextCursor: string | null;
 }

@@ -16,6 +16,8 @@ const (
 )
 
 // Customer is the subset of customers.get used by workspace billing.
+const limitTypePercentage = "usage_percentage"
+
 type Customer struct {
 	ID             string                  `json:"id"`
 	Name           *string                 `json:"name"`
@@ -24,6 +26,36 @@ type Customer struct {
 	Balances       map[string]Balance      `json:"balances"`
 	PaymentMethod  *CustomerPaymentMethod  `json:"payment_method"`
 	BillingDetails *CustomerBillingDetails `json:"billing_details"`
+	Controls       CustomerControls        `json:"billing_controls"`
+}
+
+// CustomerControls are what is set for a customer about usage over what was granted.
+type CustomerControls struct {
+	SpendLimits []SpendLimit `json:"spend_limits"`
+}
+
+type SpendLimit struct {
+	// FeatureID is empty for a limit on every feature.
+	FeatureID    string   `json:"feature_id"`
+	Enabled      bool     `json:"enabled"`
+	LimitType    string   `json:"limit_type"`
+	OverageLimit *float64 `json:"overage_limit"`
+}
+
+// OverageLimit returns how much of a feature may be used over what was granted. It is nil without a
+// limit, and when the limit is a percentage.
+func (c Customer) OverageLimit(featureID string) *float64 {
+	var lowest *float64
+	for _, limit := range c.Controls.SpendLimits {
+		if !limit.Enabled || limit.OverageLimit == nil || limit.LimitType == limitTypePercentage ||
+			limit.FeatureID != "" && limit.FeatureID != featureID {
+			continue
+		}
+		if lowest == nil || *limit.OverageLimit < *lowest {
+			lowest = limit.OverageLimit
+		}
+	}
+	return lowest
 }
 
 type CustomerSubscription struct {

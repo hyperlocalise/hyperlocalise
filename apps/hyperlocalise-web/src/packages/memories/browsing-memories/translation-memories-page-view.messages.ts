@@ -42,10 +42,10 @@ export const translationMemoriesPageViewMessages = defineMessages({
     id: "QDJUYz7c+0",
     description: "Empty state description for workspace translation memories",
   },
-  sourceAll: {
-    defaultMessage: "All sources",
-    id: "WWNLOhw0a6",
-    description: "Source filter option for all translation memory sources",
+  sourceLabel: {
+    defaultMessage: "Source",
+    id: "qIC08sXsoR",
+    description: "Name of the filter for where translation memories come from",
   },
   sourceNative: {
     defaultMessage: "Workspace",
@@ -53,8 +53,8 @@ export const translationMemoriesPageViewMessages = defineMessages({
     description: "Source filter option for workspace-native translation memories",
   },
   sourceExternalTms: {
-    defaultMessage: "Provider",
-    id: "pT9uAzxhrd",
+    defaultMessage: "TMS",
+    id: "lF0AcMdvlI",
     description: "Source filter option for provider translation memories",
   },
   providerLabel: {
@@ -150,12 +150,6 @@ export const translationMemoriesPageViewMessages = defineMessages({
       "{provider} translation memories appear here after sync. Connect or resync from Integrations if you expected to see one.",
     id: "CkyeuxhCTF",
     description: "Empty state description when a TMS provider is connected but no memories exist",
-  },
-  emptyDescriptionWithoutProvider: {
-    defaultMessage:
-      "Connect Crowdin, Phrase, Smartling, or Lokalise from Integrations to sync translation memories into this workspace.",
-    id: "w+rjynq1UP",
-    description: "Empty state description when no TMS provider is connected",
   },
   importDialogTitle: {
     defaultMessage: "Create a translation memory from a file",

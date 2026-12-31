@@ -120,11 +120,6 @@ export const translationMemoriesTableMessages = defineMessages({
     id: "CTI9kmmWqH",
     description: "Workspace project attachment count for a translation memory",
   },
-  connectProvider: {
-    defaultMessage: "Connect a provider",
-    id: "hYx7Vbi5IN",
-    description: "Empty-state button linking to integrations to connect a TMS provider",
-  },
   noLocalesListed: {
     defaultMessage: "No languages listed",
     id: "y36tp1RH7+",

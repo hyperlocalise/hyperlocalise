@@ -277,13 +277,23 @@ status=0
 vp run test:e2e "${tests[@]+"${tests[@]}"}" || status=$?
 
 # The billing tests start the billing service and a go-svc of their own, and use only the stack's
-# Postgres and Valkey. They also run when a browser test failed.
+# Postgres and Valkey. They have their own database in each: the stack's go-svc would send their usage
+# first. They also run when a browser test failed.
 if [[ ${#tests[@]} -eq 0 ]]; then
     if [[ -n $billing_repo ]]; then
         start_step "Running the billing tests"
-        DATABASE_URL="postgres://hyperlocalise:hyperlocalise@127.0.0.1:55432/hyperlocalise?sslmode=disable" \
-            VALKEY_URL="redis://127.0.0.1:56379" \
-            make -C "$billing_repo" e2e open="$repo_root" || status=$?
+        billing_database=hyperlocalise_billing_tests
+        if "${compose[@]}" exec -T postgres dropdb --username=hyperlocalise --if-exists "$billing_database" &&
+            "${compose[@]}" exec -T postgres createdb --username=hyperlocalise "$billing_database" &&
+            "${compose[@]}" run --rm --no-deps \
+                --env DATABASE_URL="postgresql://hyperlocalise:hyperlocalise@postgres:5432/$billing_database" migrate; then
+            DATABASE_URL="postgres://hyperlocalise:hyperlocalise@127.0.0.1:55432/$billing_database?sslmode=disable" \
+                VALKEY_URL="redis://127.0.0.1:56379/1" \
+                make -C "$billing_repo" e2e open="$repo_root" || status=$?
+        else
+            echo "==> Could not make the database of the billing tests" >&2
+            status=1
+        fi
     else
         echo "==> Skipping the billing tests: E2E_BILLING_REPO is not set"
     fi

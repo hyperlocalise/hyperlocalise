@@ -12,6 +12,8 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { PlanHistoryLimit } from "@/components/billing/plan-button";
+import { activityHiddenAfterDays } from "@/lib/activity-log/activity-history-limit";
 import { useState } from "react";
 import { useInfiniteQuery } from "@tanstack/react-query";
 import { useIntl } from "react-intl";
@@ -67,6 +69,8 @@ export function WorkspaceDictionaryActivitySheet({
     getNextPageParam: (page) => page.nextCursor ?? undefined,
   });
 
+  const hiddenAfter = activityHiddenAfterDays(activity.data?.pages);
+
   return (
     <DictionaryActivitySheet
       open={open}
@@ -84,6 +88,11 @@ export function WorkspaceDictionaryActivitySheet({
       hasMore={activity.hasNextPage}
       isLoadingMore={activity.isFetchingNextPage}
       onLoadMore={() => void activity.fetchNextPage()}
+      olderNotice={
+        hiddenAfter === null ? undefined : (
+          <PlanHistoryLimit organizationSlug={organizationSlug} days={hiddenAfter} />
+        )
+      }
     />
   );
 }

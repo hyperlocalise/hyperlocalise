@@ -23,6 +23,7 @@ import { useDoneMark } from "@/components/ui/done-mark";
 import { doneMarkMessages } from "@/components/ui/done-mark.messages";
 import { FailureNotice } from "@/components/ui/failure-notice";
 import { LockedLabel } from "@/components/ui/locked";
+import { Row } from "@/components/ui/layout/row";
 import { SheetTrigger } from "@/components/ui/sheet";
 import { Skeleton } from "@/components/ui/skeleton";
 import { TypographyMuted } from "@/components/ui/typography";
@@ -64,6 +65,8 @@ export type TranslationSystem = {
 
 type ExternalSystem = Exclude<TranslationSystem, { kind: "native" }>;
 
+const NO_KINDS: readonly TranslationSystemKind[] = [];
+
 /** The translation management systems whose projects and jobs can show up here. */
 export function TranslationSystemsList({
   systems,
@@ -71,6 +74,8 @@ export function TranslationSystemsList({
   canManage,
   isLoading,
   projectsLink,
+  askLink,
+  savedKinds = NO_KINDS,
   onSave,
   onDisconnect,
 }: {
@@ -81,6 +86,10 @@ export function TranslationSystemsList({
   isLoading: boolean;
   /** Where View projects goes. */
   projectsLink: ReactElement;
+  /** Where Ask us goes, for a system by its name. Only when we connect the systems on request. */
+  askLink?: (name: string) => ReactElement;
+  /** Those still connected from before they were on request only. They can be disconnected. */
+  savedKinds?: readonly TranslationSystemKind[];
   /** Rejects with the reason. */
   onSave: (kind: TranslationSystemKind, input: TranslationSystemInput) => Promise<void>;
   /** Rejects with the reason. */
@@ -110,6 +119,12 @@ export function TranslationSystemsList({
           canManage={canManage}
           isLoading={isLoading}
           projectsLink={projectsLink}
+          askLink={askLink}
+          onDisconnectOff={
+            askLink && canManage && system.kind !== "native" && savedKinds.includes(system.kind)
+              ? () => setAsked(system)
+              : undefined
+          }
           done={done.markAt(system.kind)}
           expanded={system.kind !== "native" && expandedKind === system.kind}
           onExpandedChange={(expanded) => {
@@ -183,6 +198,8 @@ function TranslationSystemRow({
   canManage,
   isLoading,
   projectsLink,
+  askLink,
+  onDisconnectOff,
   expanded,
   onExpandedChange,
   done,
@@ -193,6 +210,9 @@ function TranslationSystemRow({
   canManage: boolean;
   isLoading: boolean;
   projectsLink: ReactElement;
+  askLink?: (name: string) => ReactElement;
+  /** Disconnects a system that is still connected but on request only. */
+  onDisconnectOff?: () => void;
   expanded: boolean;
   onExpandedChange: (expanded: boolean) => void;
   done: ReactNode;
@@ -201,7 +221,7 @@ function TranslationSystemRow({
   const intl = useIntl();
   const isIncluded = system.kind === "native";
   const isConnected = isIncluded || Boolean(system.credential);
-  const state = isLoading ? null : systemState(system);
+  const state = isLoading ? null : onDisconnectOff ? "off" : systemState(system);
   const isBroken = needsReconnecting(state);
   const isComingSoon = !isIncluded && Boolean(system.comingSoon);
   const isBlockedByActiveProvider =
@@ -211,7 +231,8 @@ function TranslationSystemRow({
     activeKind !== null &&
     activeKind !== system.kind &&
     !isConnected;
-  const showPanel = canManage && !isComingSoon && !isBlockedByActiveProvider;
+  const isOnRequest = Boolean(askLink) && !isIncluded && !isComingSoon;
+  const showPanel = canManage && !isComingSoon && !isBlockedByActiveProvider && !isOnRequest;
 
   return (
     <IntegrationRowFrame
@@ -242,6 +263,37 @@ function TranslationSystemRow({
         ) : isComingSoon ? (
           <TypographyMuted>
             <FormattedMessage {...integrationRowMessages.comingSoon} />
+          </TypographyMuted>
+        ) : isOnRequest && canManage ? (
+          <Row spacing="1u" width="auto" wrap="wrap" constrainChildren={false}>
+            {onDisconnectOff ? (
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                aria-label={intl.formatMessage(
+                  translationSystemsListMessages.disconnectTmsConfirm,
+                  { providerName: system.name },
+                )}
+                onClick={onDisconnectOff}
+              >
+                <FormattedMessage {...translationSystemsListMessages.disconnect} />
+              </Button>
+            ) : null}
+            <Button
+              variant="outline"
+              size="sm"
+              aria-label={intl.formatMessage(translationSystemsListMessages.askUsAbout, {
+                providerName: system.name,
+              })}
+              render={askLink?.(system.name)}
+            >
+              <FormattedMessage {...translationSystemsListMessages.askUs} />
+            </Button>
+          </Row>
+        ) : isOnRequest ? (
+          <TypographyMuted>
+            <FormattedMessage {...translationSystemsListMessages.adminsCanAsk} />
           </TypographyMuted>
         ) : isBlockedByActiveProvider && canManage ? (
           <Button

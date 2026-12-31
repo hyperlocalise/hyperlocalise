@@ -83,6 +83,15 @@ describe("findChangesBaseline", () => {
     expect(findChangesBaseline([only], "before_edits", "Salut !")).toBe(only);
   });
 
+  it("doesn't guess who wrote the text before when older versions are hidden", () => {
+    const first = version("Salut", ana);
+    const mine = [version("Bonjour", ana), first];
+    expect(findChangesBaseline(mine, "before_edits", "Bonjour", true)).toBeNull();
+    expect(findChangesBaseline([first], "before_edits", "Salut !", true)).toBeNull();
+    const before = version("Allô", ben);
+    expect(findChangesBaseline([...mine, before], "before_edits", "Bonjour", true)).toBe(before);
+  });
+
   it("leaves out versions without text", () => {
     const revisions = [version("Bonjour", ana), version("", ben)];
     expect(findChangesBaseline(revisions, "before_edits", "Bonjour")).toBeNull();

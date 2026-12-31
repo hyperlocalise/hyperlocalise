@@ -24,6 +24,8 @@ type qaReportAPI struct {
 	activityLog activityLogPublisher
 	guidelines  *guidelineCheckAPI
 	uncounted   qaUncountedCache
+	// history is how far back the plan shows a string's versions. Nil shows all.
+	history *activityLogHistory
 }
 
 type qaReportActor struct {

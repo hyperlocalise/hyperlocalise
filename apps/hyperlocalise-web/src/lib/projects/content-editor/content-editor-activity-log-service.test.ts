@@ -263,4 +263,33 @@ describe("listContentEditorActivityLogs", () => {
 
     expect(result).toEqual({ ok: false, error: "invalid_activity_log_cursor" });
   });
+
+  it("leaves out what the plan doesn't show, and says that there is more", async () => {
+    const { organization } = await projectFixture.createStoredProjectFixture();
+    const daysAgo = (days: number) => new Date(Date.now() - days * 86_400_000).toISOString();
+    const event = { organizationId: organization.id, actorUserId: null, segmentId: "1001" };
+    await insertEvent({ ...event, createdAt: daysAgo(10) });
+    const recent = await insertEvent({ ...event, createdAt: daysAgo(2) });
+    const list = (historyDays: number | null, limit = 50) =>
+      listContentEditorActivityLogs({
+        organizationId: organization.id,
+        projectId: PROJECT_ID,
+        sourcePath: SOURCE_PATH,
+        historyDays,
+        limit,
+      });
+
+    // With a page of one, the older entry must not become a next page either.
+    for (const limit of [1, 50]) {
+      expect(await list(7, limit)).toMatchObject({
+        activityLogs: [{ id: recent }],
+        nextCursor: null,
+        olderHidden: true,
+      });
+    }
+    const all = await list(30);
+    expect(all).toMatchObject({ olderHidden: false });
+    expect(all.ok && all.activityLogs).toHaveLength(2);
+    expect(await list(null)).toMatchObject({ olderHidden: false });
+  });
 });

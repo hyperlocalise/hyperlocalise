@@ -1515,6 +1515,16 @@ function planRequestSentence(intl: IntlShape, item: EmailNotificationItem): stri
         },
         values,
       );
+    case "activity_log_history_days":
+      return intl.formatMessage(
+        {
+          defaultMessage:
+            "{actor} asks for more activity history. Open Billing to change your plan.",
+          id: "ITQUy9hJ+5",
+          description: "Line of a notification email to someone who can change the plan",
+        },
+        values,
+      );
     default:
       return intl.formatMessage(
         {

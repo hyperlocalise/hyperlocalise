@@ -12,6 +12,7 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import type { ReactNode } from "react";
 import { FormattedMessage, useIntl, type MessageDescriptor } from "react-intl";
 
 import { Button } from "@/components/ui/button";
@@ -84,6 +85,7 @@ export function HyperlabExperimentActivity({
   hasMore,
   isLoadingMore,
   onLoadMore,
+  olderNotice,
   now,
 }: {
   entries: Loaded<readonly ExperimentActivityEntry[]>;
@@ -92,6 +94,8 @@ export function HyperlabExperimentActivity({
   hasMore: boolean;
   isLoadingMore: boolean;
   onLoadMore: () => void;
+  /** Why older changes don't show, such as a `PlanHistoryNotice`. */
+  olderNotice?: ReactNode;
   /** Fixes today, for stories and tests. */
   now?: number;
 }) {
@@ -112,6 +116,7 @@ export function HyperlabExperimentActivity({
 
   const items = entries.data;
   if (items.length === 0) {
+    if (olderNotice) return olderNotice;
     return (
       <TypographyP size="small" tone="subtle">
         <FormattedMessage {...messages.activityEmpty} />
@@ -167,7 +172,9 @@ export function HyperlabExperimentActivity({
         >
           <FormattedMessage {...messages.loadMore} />
         </Button>
-      ) : null}
+      ) : (
+        olderNotice
+      )}
     </Rows>
   );
 }

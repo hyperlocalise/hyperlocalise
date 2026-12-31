@@ -10,6 +10,8 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { http, HttpResponse } from "msw";
+import { ALL_WORKSPACE_FEATURE_FLAGS } from "@/components/app-shell/app-shell.stories.fixture";
 import type { Meta, StoryObj } from "@storybook/nextjs-vite";
 import { expect, fn, userEvent, waitFor, within } from "storybook/test";
 
@@ -72,7 +74,10 @@ const meta = {
   args: { organizationSlug: "acme", glossaryId, canManageGlossaries: true },
   decorators: [
     (Story) => (
-      <AppShellStoreProvider defaultNavigationGroups={[]}>
+      <AppShellStoreProvider
+        defaultNavigationGroups={[]}
+        workspaceFeatureFlags={ALL_WORKSPACE_FEATURE_FLAGS}
+      >
         <Story />
       </AppShellStoreProvider>
     ),
@@ -141,6 +146,9 @@ export const CopyFromTms: Story = {
             ],
           },
         }),
+        http.get("*/api/orgs/:organizationSlug/tms-provider/connection", () =>
+          HttpResponse.json({ connection: { providerKind: "crowdin" } }),
+        ),
         ...glossaryHandlers,
       ],
     },

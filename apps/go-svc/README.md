@@ -979,6 +979,14 @@ Read API for the workspace settings activity log at
 | Method | Path | Operation |
 |--------|------|-----------|
 | GET | `/activity-logs` | List organization activity events |
+| GET | `/activity-logs/exports` | The exports of the last week, and whether the plan can make a new one (`admin`) |
+| POST | `/activity-logs/exports` | Export the days between `from` and `to` as a CSV file, in the background (`admin`) |
+| GET | `/activity-logs/exports/{exportId}/download` | A link to the file that works for a few minutes (`admin`) |
+
+The log, and the history of a string, goes back as many days as the workspace's plan includes: the
+balance `activity_log_history_days` in Autumn. A plan without it shows everything. Older entries are
+kept, and `olderHidden` in the last page says that there are some. `activity_log_export` is the
+boolean feature for exports. operations-lambda writes the files, so deploy it first.
 
 Query parameters match Hono: `actor`, `cursor`, `eventTypes`, `limit` (1–100,
 default 50), `range` (`24h` \| `7d` \| `30d` \| `all`). Response:
@@ -1055,8 +1063,8 @@ without it these return `503 workos_server_not_configured`.
 
 Workspace Autumn customer snapshot, checkout, portal, invoices, and
 organization-wide resource usage at `/v1/orgs/{organizationSlug}/billing`.
-Customer ID is the local `organizations.id`. Checkout only attaches `growth` or
-`enterprise`. Topup opens the Stripe portal; it does not sell fake credit packs.
+Customer ID is the local `organizations.id`. Checkout only attaches `starter` or
+`growth`, and not for a workspace on Enterprise: that comes with a contract. Topup opens the Stripe portal; it does not sell fake credit packs.
 
 Requires WorkOS session authentication and `DATABASE_URL`. Reads require
 `billing:read` (`admin` or `localization_manager`); other roles receive
@@ -1065,9 +1073,9 @@ Requires WorkOS session authentication and `DATABASE_URL`. Reads require
 
 | Method | Path | Operation |
 |--------|------|-----------|
-| GET | `/billing` | Autumn workspace snapshot (plan, AI credit, payment method) |
+| GET | `/billing` | Autumn workspace snapshot (plan, AI credit, payment method). With `aiTokens.overageAllowed`, usage over the credit is invoiced, up to `overageLimit` if it is not null |
 | GET | `/billing/invoices` | Autumn invoices (major currency units, `createdAt` unix ms). Pass `cursor` for the next page; response includes `nextCursor` |
-| POST | `/billing/checkout` | Attach `growth` or `enterprise` and return a checkout URL |
+| POST | `/billing/checkout` | Attach `starter` or `growth` and return a checkout URL |
 | POST | `/billing/portal` | Open the Stripe customer portal |
 | POST | `/billing/topup` | Same as portal — add AI credit in Stripe, not fake credit packs |
 | GET | `/billing/auto-topup` | Whether and how the workspace tops up its AI credit by itself |

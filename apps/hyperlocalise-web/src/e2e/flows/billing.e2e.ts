@@ -14,6 +14,7 @@ import type { Page } from "playwright";
 import { describe, expect, it } from "vite-plus/test";
 
 import { billingSettingsContentMessages } from "@/packages/workspace/viewing-billing/billing.messages";
+import { planUsageSummaryMessages } from "@/components/billing/plan-usage-summary.messages";
 import { chatDockMessages } from "@/components/app-shell/chat-dock/chat-dock.messages";
 import { planLimitMessages } from "@/components/ui/plan-limit.messages";
 import {
@@ -23,7 +24,7 @@ import {
 
 import { e2eUrl, organizationPath } from "../constants";
 import { getE2ePage, loginAsAdmin, openPage, useE2eBrowser } from "../fixtures/browser";
-import { readSubscription, setWorkspacePlan } from "../helpers/billing";
+import { readSubscription, setWorkspacePlan, spendAllowanceDownTo } from "../helpers/billing";
 import { signInMember } from "../helpers/content-editor-fixture";
 import type { EmulatorIdentity } from "../helpers/emulator-identity";
 import { provisionNativeProjectFixture } from "../helpers/issue-sheet-fixture";
@@ -187,9 +188,7 @@ describe("billing", () => {
     // The one seat and the one project of the plan are both taken.
     const full = page
       .getByTestId("page-billing")
-      .getByText(uiText(billingSettingsContentMessages.usageUsed, { usage: "1", granted: "1" }), {
-        exact: true,
-      });
+      .getByText(uiText(planLimitMessages.noneShort, { limit: 1 }), { exact: true });
     await full.first().waitFor({ state: "visible", timeout: UI_TIMEOUT_MS });
     expect(await full.count()).toBe(2);
 
@@ -209,6 +208,63 @@ describe("billing", () => {
       canceledAt: null,
     });
     expect(await createProject(identity, "Second project")).toBe(201);
+  }, 180_000);
+
+  it("shows Enterprise its AI usage over its credit, and has people contact us to start, change or end it", async () => {
+    const { page, identity, project } = await provisionWorkspace();
+    const { organizationId } = project;
+
+    await openBilling(page, identity);
+    await planOffer(page, "Enterprise")
+      .getByRole("link", { name: uiText(billingSettingsContentMessages.contactSales) })
+      .waitFor({ state: "visible", timeout: UI_TIMEOUT_MS });
+    const response = await page.request.post(e2eUrl(`${AUTUMN_API_PATH_PREFIX}/attach`), {
+      headers: { [ORGANIZATION_SLUG_HEADER]: identity.organizationSlug },
+      data: { planId: "enterprise" },
+    });
+    expect(response.status()).toBe(400);
+    expect(await response.json()).toMatchObject({ error: "enterprise_needs_contract" });
+    expect(await readSubscription(organizationId)).toMatchObject({ planId: "growth" });
+
+    await setWorkspacePlan(organizationId, "enterprise");
+    // Uses more than the plan's credit.
+    await spendAllowanceDownTo(organizationId, "ai_tokens", -12.5);
+    await openBilling(page, identity);
+    await page
+      .getByTestId("page-billing")
+      .getByText(uiPattern(billingSettingsContentMessages.aiCreditOverage))
+      .filter({ hasText: "12.50" })
+      .waitFor({ state: "visible", timeout: UI_TIMEOUT_MS });
+    // The footer of every page says so too.
+    await page
+      .getByRole("contentinfo")
+      .getByRole("button", { name: uiText(planUsageSummaryMessages.aiCreditLabel) })
+      .click();
+    await page
+      .getByRole("dialog")
+      .getByText(uiPattern(planUsageSummaryMessages.creditOverage))
+      .filter({ hasText: "12.50" })
+      .waitFor({ state: "visible", timeout: UI_TIMEOUT_MS });
+    await page.keyboard.press("Escape");
+
+    const contactUs = { name: uiText(billingSettingsContentMessages.contactSales) };
+    await planCard(page).getByRole("link", contactUs).waitFor({ state: "visible" });
+    await planOffer(page, "Growth").getByRole("link", contactUs).waitFor({ state: "visible" });
+    expect(await billingButton(page, "cancelAtPeriodEnd").count()).toBe(0);
+    expect(await billingButton(page, "selectPlan").count()).toBe(0);
+    const before = await readSubscription(organizationId);
+    for (const [route, data] of [
+      ["attach", { planId: "growth" }],
+      ["updateSubscription", { planId: "enterprise", cancelAction: "cancel_end_of_cycle" }],
+    ] as const) {
+      const change = await page.request.post(e2eUrl(`${AUTUMN_API_PATH_PREFIX}/${route}`), {
+        headers: { [ORGANIZATION_SLUG_HEADER]: identity.organizationSlug },
+        data,
+      });
+      expect(change.status(), route).toBe(400);
+      expect(await change.json(), route).toMatchObject({ error: "enterprise_needs_contract" });
+    }
+    expect(await readSubscription(organizationId)).toEqual(before);
   }, 180_000);
 
   it("cancels a plan at the end of its period, and restores it", async () => {

@@ -87,6 +87,7 @@ describe("activity log contract", () => {
       "job_accepted",
       "job_declined",
       "job_reference_file_opened",
+      "activity_log_exported",
       "automation_created",
       "automation_deleted",
       "automation_run_started",

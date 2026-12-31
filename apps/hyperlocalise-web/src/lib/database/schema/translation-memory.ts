@@ -735,6 +735,12 @@ export const memoryEntries = pgTable(
       table.memoryId,
       table.searchVector,
     ),
+    // A page of the editor looks up 50 strings among the approved entries of one language, which can
+    // be a small part of a memory: without them in the index, a common word matches every pending
+    // entry and every other language first. `apps/go-svc/editor-cat-tm-best-matches.go` reads it.
+    index("idx_memory_entries_approved_search_vector")
+      .using("gin", table.memoryId, table.targetLocale, table.searchVector)
+      .where(sql`${table.reviewStatus} = 'approved'`),
     index("idx_memory_entries_management_search_vector").using("gin", table.managementSearchVector),
     index("idx_memory_entries_memory_created_at_id").on(table.memoryId, table.createdAt, table.id),
     index("idx_memory_entries_memory_updated_at_id").on(table.memoryId, table.updatedAt, table.id),

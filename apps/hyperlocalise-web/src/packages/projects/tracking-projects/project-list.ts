@@ -81,6 +81,4 @@ export type ProjectListLinks = {
   project: (props: ProjectLinkProps) => ReactElement;
   /** The project's jobs. */
   jobs: (props: ProjectLinkProps) => ReactElement;
-  /** An empty link to the page where people connect a TMS. */
-  integrations: ReactElement;
 };

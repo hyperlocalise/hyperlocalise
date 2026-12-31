@@ -11,7 +11,7 @@
  * Version 2.0 or later.
  */
 import type { Meta, StoryObj } from "@storybook/nextjs-vite";
-import { useState } from "react";
+import { useState, type ReactNode } from "react";
 import { expect, fn, userEvent, within } from "storybook/test";
 
 import {
@@ -22,6 +22,8 @@ import {
 } from "@/components/ui/dropdown-menu";
 import { Button } from "@/components/ui/button";
 import { Box } from "@/components/ui/layout/box";
+import { PlanHistoryNotice } from "@/components/ui/plan-limit";
+import { changePlanFixture } from "@/components/ui/plan-limit.fixture";
 import type { SavedVersion } from "@/packages/content-editor/viewing-activity/saved-version";
 
 import type { ContentEditorChangesBaseline } from "./changes-baseline";
@@ -61,10 +63,12 @@ function Example({
   versions,
   failed,
   baseline: initial = "before_edits",
+  olderNotice,
 }: {
   versions?: SavedVersion[];
   failed?: boolean;
   baseline?: ContentEditorChangesBaseline;
+  olderNotice?: ReactNode;
 }) {
   const [baseline, setBaseline] = useState(initial);
   const [shown, setShown] = useState(true);
@@ -75,6 +79,7 @@ function Example({
       targetLocale="fr"
       versions={versions}
       failed={failed}
+      olderNotice={olderNotice}
       onRetry={fn()}
       baseline={baseline}
       onBaselineChange={setBaseline}
@@ -115,6 +120,22 @@ export const Hidden: Story = {
 
 export const NothingApproved: Story = {
   render: () => <Example versions={VERSIONS} baseline="approved" />,
+};
+
+/** The approved version can be older than the plan shows, so nothing says that there is none. */
+export const HiddenByThePlan: Story = {
+  render: () => (
+    <Example
+      versions={VERSIONS}
+      baseline="approved"
+      olderNotice={<PlanHistoryNotice days={7} wayOut={changePlanFixture} />}
+    />
+  ),
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    await expect(canvas.getByText("Your plan shows the last 7 days of activity")).toBeVisible();
+    await expect(canvas.queryByText("This translation has not been approved yet.")).toBeNull();
+  },
 };
 
 export const Loading: Story = { render: () => <Example /> };

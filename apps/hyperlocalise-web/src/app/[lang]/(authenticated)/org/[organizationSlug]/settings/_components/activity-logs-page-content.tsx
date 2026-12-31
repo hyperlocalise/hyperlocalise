@@ -16,9 +16,11 @@ import { useState } from "react";
 import { useInfiniteQuery } from "@tanstack/react-query";
 import { FormattedMessage, useIntl } from "react-intl";
 
+import { PlanHistoryLimit } from "@/components/billing/plan-button";
 import { workspaceActivityLogLinks } from "@/components/activity-log/workspace-activity-log-links";
 import { Rows } from "@/components/ui/layout/rows";
 import { PageHeader } from "@/components/ui/page-header";
+import { activityHiddenAfterDays } from "@/lib/activity-log/activity-history-limit";
 import { goSvcErrorMessage } from "@/lib/go-svc/go-svc-error";
 import { useGoSvcClient } from "@/lib/go-svc/use-go-svc-client";
 import { SettingsPageBody } from "@/packages/workspace/browsing-settings/settings-layout";
@@ -29,6 +31,8 @@ import {
   type ActivityLogPage,
 } from "@/packages/workspace/following-activity/activity-log";
 import { activityLogsPageContentMessages as messages } from "@/packages/workspace/following-activity/activity-logs.messages";
+
+import { ActivityLogExportButton } from "./activity-log-export-button";
 
 const activityLogsQueryKey = (
   organizationSlug: string,
@@ -59,16 +63,35 @@ export function ActivityLogsPageContent({ organizationSlug }: { organizationSlug
     getNextPageParam: (lastPage) => lastPage.nextCursor ?? undefined,
   });
 
+  const pages = activityQuery.data?.pages;
+  const historyDays = pages?.[0]?.historyDays ?? null;
+  const hiddenAfter = activityHiddenAfterDays(pages);
+
   return (
     <SettingsPageBody width="wide" data-testid="page-activity-logs">
       <Rows spacing="4u">
         <PageHeader
           titleVisibility="visible"
           title={<FormattedMessage {...messages.pageTitle} />}
-          description={<FormattedMessage {...messages.pageDescription} />}
+          description={
+            historyDays === null ? (
+              <FormattedMessage {...messages.pageDescription} />
+            ) : (
+              <FormattedMessage
+                {...messages.pageDescriptionWithDays}
+                values={{ days: historyDays }}
+              />
+            )
+          }
+          actions={
+            <ActivityLogExportButton
+              organizationSlug={organizationSlug}
+              historyDays={historyDays}
+            />
+          }
         />
         <ActivityLog
-          pages={activityQuery.data?.pages ?? []}
+          pages={pages ?? []}
           filters={filters}
           links={workspaceActivityLogLinks(organizationSlug)}
           isLoading={activityQuery.isLoading}
@@ -76,6 +99,11 @@ export function ActivityLogsPageContent({ organizationSlug }: { organizationSlug
           hasMore={activityQuery.hasNextPage}
           isLoadingMore={activityQuery.isFetchingNextPage}
           loadMoreFailed={activityQuery.isFetchNextPageError}
+          olderNotice={
+            hiddenAfter === null ? undefined : (
+              <PlanHistoryLimit organizationSlug={organizationSlug} days={hiddenAfter} />
+            )
+          }
           onFiltersChange={setFilters}
           onRetry={() => void activityQuery.refetch()}
           onLoadMore={() => void activityQuery.fetchNextPage()}

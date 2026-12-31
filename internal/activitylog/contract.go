@@ -27,6 +27,7 @@ var implementedEventTypes = map[string]string{
 	"member_left":                            "membership",
 	"workspace_updated":                      "organization",
 	"workspace_archived":                     "organization",
+	"activity_log_exported":                  "organization",
 	"personal_access_token_created":          "personal_access_token",
 	"personal_access_token_revoked":          "personal_access_token",
 	"organization_api_key_created":           "organization_api_key",

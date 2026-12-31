@@ -10,12 +10,16 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
-import { Hono } from "hono";
+import { Hono, type Context } from "hono";
 import { createMiddleware } from "hono/factory";
 import type { ResolvedIdentity } from "autumn-js/backend";
 import { autumnHandler } from "autumn-js/hono";
 
-import { forbiddenResponse } from "@/api/response.schema";
+import {
+  badRequestResponse,
+  forbiddenResponse,
+  serviceUnavailableResponse,
+} from "@/api/response.schema";
 import { hasCapability } from "@/api/auth/policy";
 import { createWorkosAuthMiddleware, type AuthVariables } from "@/api/auth/workos";
 import {
@@ -24,10 +28,13 @@ import {
   getAutumnSecretKey,
   ORGANIZATION_SLUG_HEADER,
 } from "@/lib/billing/autumn-config";
-import { resolveAutumnCustomerIdentity } from "@/lib/billing/autumn-customer";
+import { readHasContract, resolveAutumnCustomerIdentity } from "@/lib/billing/autumn-customer";
 import {
   AUTUMN_BILLING_WRITE_ROUTE_NAMES,
+  checkAutumnRequest,
   getAutumnRouteNameFromPath,
+  PLAN_CHANGE_ROUTE_NAMES,
+  trimAutumnAnswer,
 } from "@/lib/billing/autumn-route-access";
 import { isErr } from "@/lib/primitives/result/results";
 
@@ -64,6 +71,45 @@ const requireBillingWriteForRouteMiddleware = createMiddleware<{ Variables: Auth
   },
 );
 
+const enterpriseNeedsContractResponse = (c: Context) =>
+  badRequestResponse(
+    c,
+    "enterprise_needs_contract",
+    "Contact us to set up, change or end an Enterprise contract",
+  );
+
+/** The web app can only ask Autumn for what it uses. */
+const requireKnownRequestMiddleware = createMiddleware<{ Variables: AuthVariables }>(
+  async (c, next) => {
+    const routeName = getAutumnRouteNameFromPath(new URL(c.req.url).pathname);
+    const text = await c.req.text();
+    let body: unknown = null;
+    try {
+      body = text ? JSON.parse(text) : null;
+    } catch {
+      return badRequestResponse(c, "invalid_billing_payload", "Invalid billing payload");
+    }
+    const allowed = checkAutumnRequest(isErr(routeName) ? "" : routeName.value, body);
+    if (isErr(allowed)) {
+      return allowed.error.code === "enterprise_needs_contract"
+        ? enterpriseNeedsContractResponse(c)
+        : badRequestResponse(c, "billing_change_not_allowed", "This change can't be made here");
+    }
+
+    await next();
+  },
+);
+
+/** The browser gets only what the web app uses. */
+const trimAnswerMiddleware = createMiddleware(async (c, next) => {
+  await next();
+  const text = await c.res.text();
+  const { status, headers } = c.res;
+  c.res = undefined;
+  c.res = new Response(text ? trimAutumnAnswer(text) : null, { status, headers });
+  c.res.headers.delete("content-length");
+});
+
 type AutumnVariables = AuthVariables & {
   autumnCustomerIdentity: ResolvedIdentity;
 };
@@ -84,6 +130,22 @@ const requireBillableWorkspaceMiddleware = createMiddleware<{ Variables: AutumnV
   },
 );
 
+/** Choosing another plan, or keeping the one before the contract, could end the contract. */
+const refusePlanChangeUnderContractMiddleware = (secretKey: string | undefined) =>
+  createMiddleware<{ Variables: AutumnVariables }>(async (c, next) => {
+    const routeName = getAutumnRouteNameFromPath(new URL(c.req.url).pathname);
+    if (!isErr(routeName) && PLAN_CHANGE_ROUTE_NAMES.has(routeName.value)) {
+      let hasContract: boolean;
+      try {
+        hasContract = await readHasContract(c.get("autumnCustomerIdentity"), secretKey);
+      } catch {
+        return serviceUnavailableResponse(c, "billing_unavailable", "Billing is unavailable");
+      }
+      if (hasContract) return enterpriseNeedsContractResponse(c);
+    }
+    await next();
+  });
+
 export function createAutumnRoutes() {
   const secretKey = getAutumnSecretKey();
 
@@ -91,7 +153,10 @@ export function createAutumnRoutes() {
     .use("*", createWorkosAuthMiddleware())
     .use("*", requireBillingReadMiddleware)
     .use("*", requireBillingWriteForRouteMiddleware)
+    .use("*", requireKnownRequestMiddleware)
     .use("*", requireBillableWorkspaceMiddleware)
+    .use("*", refusePlanChangeUnderContractMiddleware(secretKey))
+    .use("*", trimAnswerMiddleware)
     .use(
       "*",
       autumnHandler({

@@ -12,6 +12,7 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { useActiveTmsProvider } from "../../../_hooks/use-active-tms-provider";
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { useQuery } from "@tanstack/react-query";
@@ -75,6 +76,8 @@ const GlossaryImport = observer(function GlossaryImport({
     queryFn: ({ signal }) => client.glossary.tmsGlossaries(organizationSlug, { signal }),
     retry: false,
   });
+
+  const offersTms = Boolean(useActiveTmsProvider(organizationSlug).data);
 
   const { progress, track } = useFileProgress<"file">();
   const upload = async (file: File, format: GlossaryFileFormat, onSent: SentBytes) => {
@@ -169,6 +172,7 @@ const GlossaryImport = observer(function GlossaryImport({
       glossaryName={glossary.name}
       conceptCount={conceptCountQuery.data?.total ?? 0}
       canManage={canManage}
+      offersTms={offersTms}
       tmsGlossaries={
         tms && { provider: tms.connection?.displayName ?? null, glossaries: tms.glossaries }
       }

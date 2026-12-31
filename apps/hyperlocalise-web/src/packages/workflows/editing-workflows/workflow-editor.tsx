@@ -215,6 +215,7 @@ export function WorkflowEditor({
   onUnsavedChangesChange,
   testRuns,
   offersTestSettings = false,
+  missesTms = false,
   renderStepSettings,
   renderRuns,
   assistant,
@@ -257,6 +258,8 @@ export function WorkflowEditor({
   testRuns?: WorkflowTestRuns;
   /** Offers to switch every step between its test data and running for real. */
   offersTestSettings?: boolean;
+  /** No external TMS is connected, so its steps in the step list say that they need one. */
+  missesTms?: boolean;
   renderStepSettings: (settings: WorkflowStepSettings) => ReactNode;
   /** The runs of a saved workflow, on their own tab. */
   renderRuns?: (
@@ -1665,7 +1668,11 @@ export function WorkflowEditor({
             ) : (
               <>
                 <WorkflowSetupChecklist issues={issues} nodes={nodes} onSelectNode={selectNode} />
-                <StepPicker disableTriggers={hasTrigger || addFrom !== null} onPick={addNode} />
+                <StepPicker
+                  disableTriggers={hasTrigger || addFrom !== null}
+                  missesTms={missesTms}
+                  onPick={addNode}
+                />
               </>
             )}
           </WorkflowEditorPanel>
@@ -1676,6 +1683,7 @@ export function WorkflowEditor({
         <StepContextPicker
           state={contextPicker}
           hasTrigger={hasTrigger}
+          missesTms={missesTms}
           onPick={addNode}
           onClose={() => setContextPicker(null)}
         />

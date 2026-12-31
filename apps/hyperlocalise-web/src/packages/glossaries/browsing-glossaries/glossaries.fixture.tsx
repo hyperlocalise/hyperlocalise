@@ -80,7 +80,6 @@ export const glossaryLinksFixture: GlossaryListLinks = {
     <a href={`/org/acme/glossaries/${glossaryId}`}>{children}</a>
   ),
   project: (projectId) => <a href={`/org/acme/projects/${projectId}`} />,
-  integrations: <a href="/org/acme/integrations" />,
 };
 
 export function createEmptyGlossaryFormFixture(): GlossaryCreateForm {

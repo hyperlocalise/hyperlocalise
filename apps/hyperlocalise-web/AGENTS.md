@@ -175,7 +175,7 @@ Then run `vp run e2e:install` once and `vp run test:e2e` from this folder. `dock
 
 - Build with the stack stopped. Build `web` on its own: its `next build` needs most of Docker's memory. The other images can build together.
 - Settings come from [`e2e/e2e.env`](e2e/e2e.env), which must hold only fake and local values. Real keys go in `.env.e2e`.
-- Autumn is a mock ([`docker/autumn-mock-e2e/server.mjs`](../../docker/autumn-mock-e2e/server.mjs)). New workspaces are on Growth; `setWorkspacePlan` in [`src/e2e/helpers/billing.ts`](src/e2e/helpers/billing.ts) changes the plan.
+- Autumn is a mock ([`docker/autumn-mock-e2e/server.mjs`](../../docker/autumn-mock-e2e/server.mjs)). New workspaces are on Growth; `setWorkspacePlan` in [`src/e2e/helpers/billing.ts`](src/e2e/helpers/billing.ts) changes the plan. The numbers in `models.json` next to it are made up: never put a real one there.
 - A service whose HTTPS address is fixed in the code is reached through the mock gateway ([`docker/mock-gateway-e2e/routes.mjs`](../../docker/mock-gateway-e2e/routes.mjs)). It refuses and logs a call to a host that has no mock.
 - All state is in memory. Run `down` and `up` instead of restarting one container.
 - Keep Floci's port 4566 on loopback. It mounts the Docker socket.

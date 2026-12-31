@@ -12,19 +12,55 @@
  */
 const AUTUMN_MOCK_URL = process.env.E2E_AUTUMN_MOCK_URL ?? "http://localhost:4020";
 
+/** A model of the AI credit feature, in the form of docker/autumn-mock-e2e/models.json. */
+export type CreditModel = { input_cost: number; output_cost: number; markup: number };
+
 /**
  * Puts a workspace on another plan in the stack's Autumn mock (docker/autumn-mock-e2e/server.mjs).
  * New workspaces are on Growth. public-api remembers for a minute whether a workspace has Queries,
- * so change the plan before the first call with one of its API keys.
+ * so change the plan before the first call with one of its API keys. `ownModels` are the workspace's
+ * own AI credit models, by name. They replace all of the mock's, and `defaultMarkup` is for the models
+ * that they lack. `overageLimitUsd` is how far the workspace may go past its AI credit.
  */
 export async function setWorkspacePlan(
   organizationId: string,
-  planId: "free" | "growth" | "enterprise",
+  planId: "free" | "pro" | "growth" | "enterprise",
+  {
+    ownModels,
+    defaultMarkup,
+    overageLimitUsd,
+  }: {
+    ownModels?: Record<string, CreditModel>;
+    defaultMarkup?: number;
+    overageLimitUsd?: number;
+  } = {},
 ) {
-  const response = await fetch(`${AUTUMN_MOCK_URL}/v1/billing.attach`, {
+  const customize = ownModels && {
+    items: [
+      {
+        feature_id: "ai_tokens",
+        feature_override: {
+          markups: { model_markups: ownModels, default_markup: defaultMarkup },
+        },
+      },
+    ],
+  };
+  await change("billing.attach", { customer_id: organizationId, plan_id: planId, customize });
+  if (overageLimitUsd !== undefined) {
+    await change("customers.update", {
+      customer_id: organizationId,
+      billing_controls: {
+        spend_limits: [{ feature_id: "ai_tokens", enabled: true, overage_limit: overageLimitUsd }],
+      },
+    });
+  }
+}
+
+async function change(call: "billing.attach" | "customers.update", body: unknown) {
+  const response = await fetch(`${AUTUMN_MOCK_URL}/v1/${call}`, {
     method: "POST",
     headers: { authorization: "Bearer e2e-mock", "content-type": "application/json" },
-    body: JSON.stringify({ customer_id: organizationId, plan_id: planId }),
+    body: JSON.stringify(body),
   });
   if (!response.ok) {
     throw new Error(`The Autumn mock answered ${response.status}: ${await response.text()}`);
