@@ -40,6 +40,8 @@ describe("autumn identifiers", () => {
       queriesBoard: "queries-board",
       guidelines: "guidelines",
       guidelineChecks: "guideline_checks",
+      activityLogHistoryDays: "activity_log_history_days",
+      activityLogExport: "activity_log_export",
     });
 
     expect(usageFeatureIds).toEqual({

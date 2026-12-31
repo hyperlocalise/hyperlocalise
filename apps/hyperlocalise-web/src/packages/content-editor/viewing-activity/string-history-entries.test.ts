@@ -190,4 +190,15 @@ describe("readStringHistory", () => {
     expect(ids(loaded.entries)).toEqual(["v3", "c", "v2", "l", "v1"]);
     expect(loaded.older).toEqual({ versions: false, events: false });
   });
+
+  it("doesn't call the oldest version added when the plan hides older ones", () => {
+    const versions = { items: [version("v2", 30, "Zwei")], hasMore: false };
+    const causeOf = (olderHidden: boolean) =>
+      textEntry(
+        readStringHistory({ versions: { ...versions, olderHidden }, events: null }).entries[0],
+      ).cause;
+
+    expect(causeOf(false)).toBe("added");
+    expect(causeOf(true)).not.toBe("added");
+  });
 });

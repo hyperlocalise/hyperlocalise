@@ -79,7 +79,7 @@ const eventTypeGroups: readonly EventTypeGroup[] = [
   {
     icon: WorkspaceIcon,
     label: messages.workspaceEventGroup,
-    eventTypes: ["workspace_updated", "workspace_archived"],
+    eventTypes: ["workspace_updated", "workspace_archived", "activity_log_exported"],
   },
   {
     icon: KeyIcon,
@@ -319,6 +319,7 @@ const eventTypeLabels = {
   member_left: messages.memberLeftEventType,
   workspace_updated: messages.workspaceUpdatedEventType,
   workspace_archived: messages.workspaceArchivedEventType,
+  activity_log_exported: messages.activityLogExportedEventType,
   personal_access_token_created: messages.personalAccessTokenCreatedEventType,
   personal_access_token_revoked: messages.personalAccessTokenRevokedEventType,
   organization_api_key_created: messages.organizationApiKeyCreatedEventType,

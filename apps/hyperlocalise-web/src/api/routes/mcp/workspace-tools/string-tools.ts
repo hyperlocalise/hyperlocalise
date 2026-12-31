@@ -245,7 +245,8 @@ export function registerStringMcpTools(registry: WorkspaceToolRegistry) {
     "list_revisions",
     {
       title: "List a translation's versions",
-      description: "List the saved versions of one translation, newest first.",
+      description:
+        "List the saved versions of one translation, newest first. When `olderHidden` is true, there are older versions that the workspace's plan doesn't show: it shows `historyDays` days.",
       annotations: READ_TOOL,
       input: z.object({
         project: projectField,
@@ -259,7 +260,7 @@ export function registerStringMcpTools(registry: WorkspaceToolRegistry) {
     async ({ project, externalStringId, ...query }, context) => {
       const { client, org, signal } = context;
       const { id } = await resolveProject(context, project);
-      const { revisions, nextCursor } = await client.cat.segmentRevisions(
+      const { revisions, nextCursor, historyDays, olderHidden } = await client.cat.segmentRevisions(
         org,
         id,
         externalStringId,
@@ -277,6 +278,8 @@ export function registerStringMcpTools(registry: WorkspaceToolRegistry) {
           createdAt: revision.createdAt,
         })),
         nextCursor,
+        historyDays: historyDays ?? null,
+        olderHidden: olderHidden ?? false,
       };
     },
   );
@@ -354,7 +357,7 @@ export function registerStringMcpTools(registry: WorkspaceToolRegistry) {
     {
       title: "List string activity",
       description:
-        "List what happened to a file's strings: approvals, edits, hides, locks and comments. Narrow it to one string or locale.",
+        "List what happened to a file's strings: approvals, edits, hides, locks and comments. Narrow it to one string or locale. When `olderHidden` is true, there are older entries that the workspace's plan doesn't show: it shows `historyDays` days.",
       annotations: READ_TOOL,
       input: z.object({
         project: projectField,
@@ -372,7 +375,7 @@ export function registerStringMcpTools(registry: WorkspaceToolRegistry) {
     async ({ project, limit, ...query }, context) => {
       const { client, org, signal } = context;
       const { id } = await resolveProject(context, project);
-      const { activityLogs, nextCursor } = await client.cat.activityLogs(
+      const { activityLogs, nextCursor, historyDays, olderHidden } = await client.cat.activityLogs(
         org,
         id,
         { ...query, limit: limit ?? 50 },
@@ -393,6 +396,8 @@ export function registerStringMcpTools(registry: WorkspaceToolRegistry) {
           actor: entry.actor?.displayName ?? null,
         })),
         nextCursor: nextCursor ?? null,
+        historyDays: historyDays ?? null,
+        olderHidden: olderHidden ?? false,
       };
     },
   );

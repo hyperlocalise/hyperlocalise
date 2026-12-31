@@ -4,6 +4,8 @@
 //   not know and starts new ones on the default plan.
 // - `billing.attach` changes the plan at once, without a payment. Tests use it to choose a plan.
 // - The limits below are the mock's own, not the real plans'.
+// - A plan without `activity_log_history_days` shows all activity, as Growth does. Pro has a limit too,
+//   but the app doesn't sell it yet, so `plans.list` leaves it out.
 // - Tokens have one price, except those of the AI credit feature's models. models.json holds these, in the
 //   form of Autumn's `model_markups`. Its numbers are made up for e2e: never put a real one there. It is
 //   read on each call, and wins over `features.update`.
@@ -41,7 +43,14 @@ const PLANS = {
       seats: 1,
       projects: 1,
       integrations: 2,
+      activity_log_history_days: 10,
     },
+  },
+  pro: {
+    name: "Pro",
+    price: null,
+    unlisted: true,
+    features: { ...GROWTH_FEATURES, activity_log_history_days: 40 },
   },
   growth: {
     name: "Growth",
@@ -52,12 +61,24 @@ const PLANS = {
   enterprise: {
     name: "Enterprise",
     price: null,
-    features: { ...GROWTH_FEATURES, automations: UNLIMITED },
+    features: {
+      ...GROWTH_FEATURES,
+      automations: UNLIMITED,
+      // Two years. The contract says how many, so each workspace has its own number.
+      activity_log_history_days: 730,
+      activity_log_export: true,
+    },
   },
 };
 const NEW_CUSTOMER_PLAN = "growth";
-// Used up and given back as resources come and go, so these do not reset each month.
-const RESOURCES = new Set(["seats", "projects", "automations", "integrations"]);
+// Used up and given back as resources come and go, or never used up, so these do not reset each month.
+const RESOURCES = new Set([
+  "seats",
+  "projects",
+  "automations",
+  "integrations",
+  "activity_log_history_days",
+]);
 const USD_PER_MILLION_TOKENS = 1;
 const AI_CREDIT = "ai_tokens";
 
@@ -280,7 +301,11 @@ const calls = {
     customer.email = body.email ?? customer.email;
     return customerBody(customer);
   },
-  "plans.list": () => ({ list: Object.keys(PLANS).map(planBody) }),
+  "plans.list": () => ({
+    list: Object.keys(PLANS)
+      .filter((id) => !PLANS[id].unlisted)
+      .map(planBody),
+  }),
   "balances.check": (body) => {
     const customer = customerOf(body);
     const required = body.required_balance ?? 1;

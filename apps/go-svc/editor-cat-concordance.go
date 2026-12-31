@@ -492,6 +492,7 @@ func (api *editorCatAPI) listActivityLogs(r *http.Request, actor editorCatActor,
 		args = append(args, decoded.createdAt, decoded.id)
 		argN += 2
 	}
+	window := api.history.window(r.Context(), actor.OrganizationID)
 	args = append(args, limit+1)
 	rows, err := api.Pool.Query(r.Context(), `
         select e.actor_credential_id, e.actor_kind, e.actor_user_id, e.created_at, e.event_type, e.id,
@@ -521,6 +522,7 @@ func (api *editorCatAPI) listActivityLogs(r *http.Request, actor editorCatActor,
 		userEmail         *string
 	}
 	events := make([]eventRow, 0)
+	olderHidden := false
 	for rows.Next() {
 		var row eventRow
 		var payloadRaw []byte
@@ -529,6 +531,10 @@ func (api *editorCatAPI) listActivityLogs(r *http.Request, actor editorCatActor,
 			&payloadRaw, &row.targetID, &row.targetKind, &row.userFirstName, &row.userLastName, &row.userEmail,
 		); err != nil {
 			return nil, 0, err
+		}
+		// Newest first, so everything from here on is older than the plan shows.
+		if olderHidden = window.hides(row.createdAt); olderHidden {
+			break
 		}
 		row.payload = map[string]any{}
 		if len(payloadRaw) > 0 && string(payloadRaw) != "null" {
@@ -539,6 +545,7 @@ func (api *editorCatAPI) listActivityLogs(r *http.Request, actor editorCatActor,
 	if err := rows.Err(); err != nil {
 		return nil, 0, err
 	}
+	rows.Close()
 	hasNext := len(events) > limit
 	page := events
 	if hasNext {
@@ -596,5 +603,7 @@ func (api *editorCatAPI) listActivityLogs(r *http.Request, actor editorCatActor,
 		encoded := encodeActivityLogCursor(activityLogCursor{createdAt: last.createdAt, id: last.id}, fingerprint)
 		nextCursor = &encoded
 	}
-	return map[string]any{"activityLogs": items, "nextCursor": nextCursor}, 200, nil
+	return map[string]any{
+		"activityLogs": items, "nextCursor": nextCursor, "historyDays": window.days, "olderHidden": olderHidden,
+	}, 200, nil
 }

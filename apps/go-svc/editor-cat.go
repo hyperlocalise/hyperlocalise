@@ -47,6 +47,8 @@ type editorCatAPI struct {
 	autumn autumnChecker
 	// queries saves the questions people ask about a string. Nil means nobody can ask here.
 	queries *issueSheetAPI
+	// history says how far back the workspace's plan shows. Nil shows everything.
+	history *activityLogHistory
 }
 
 // roleCanFindReplace says whether the role may use find and replace. A translator changes

@@ -51,6 +51,7 @@ import type {
   ProjectCaptureVideoScan,
   ProjectCaptureVideoSearch,
 } from "@/packages/screenshots/describing-screenshots/capture";
+import type { ActivityHistoryLimit } from "@/lib/activity-log/activity-history-limit";
 import type { CatActivityLogItem } from "./go-svc-cat-activity.types";
 import type {
   CatConcordanceSearchBody,
@@ -293,10 +294,12 @@ export class GoSvcCatApi {
     query: ProjectFileContentEditorActivityLogQuery & { include?: "details" },
     options: GoSvcRequestOptions = {},
   ) {
-    return this.request.json<{
-      activityLogs: CatActivityLogItem[];
-      nextCursor?: string | null;
-    }>(catPath(organizationSlug, projectId, "activity-logs"), { query, ...options });
+    return this.request.json<
+      {
+        activityLogs: CatActivityLogItem[];
+        nextCursor?: string | null;
+      } & ActivityHistoryLimit
+    >(catPath(organizationSlug, projectId, "activity-logs"), { query, ...options });
   }
 
   segmentTarget(

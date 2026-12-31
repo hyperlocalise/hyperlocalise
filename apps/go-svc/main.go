@@ -173,7 +173,7 @@ func main() {
 	h.settings = &settingsAPI{activityLog: activityLogPublisher, webhookSecrets: newWebhookSecretMinterFromEnv()}
 	h.issueSheets = &issueSheetAPI{activityLog: activityLogPublisher}
 	h.notifications = &notificationsAPI{}
-	h.activityLogs = &activityLogAPI{}
+	h.activityLogs = &activityLogAPI{operations: operationsQueue}
 	h.billing = &billingAPI{}
 	visualContextMatchPublisher, visualContextMatchErr := newVisualContextMatchPublisher(context.Background())
 	if visualContextMatchErr != nil {
@@ -210,6 +210,10 @@ func main() {
 			h.projects.autumn = client
 			h.billing.autumn = client
 			h.settings.autumn = client
+			history := newActivityLogHistory(client)
+			h.activityLogs.history = history
+			h.activityLogs.exportAllowed = activityLogExportAllowed(client)
+			h.contentEditor.history = history
 		}
 	}
 	var membershipLookup organizationMembershipLookup
@@ -339,6 +343,7 @@ func main() {
 	h.objects = files.ObjectStorage()
 	h.glossaries.objects = h.objects
 	h.memories.objects = h.objects
+	h.activityLogs.objects = h.objects
 	h.contentEditor.objects = files
 	h.projects.objects = h.objects
 	h.storedFiles = &storedFileService{objects: files}

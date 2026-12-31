@@ -91,6 +91,7 @@ const eventActions = {
   member_left: messages.memberLeftAction,
   workspace_updated: messages.workspaceUpdatedAction,
   workspace_archived: messages.workspaceArchivedAction,
+  activity_log_exported: messages.activityLogExportedAction,
   personal_access_token_created: messages.personalAccessTokenCreatedAction,
   personal_access_token_revoked: messages.personalAccessTokenRevokedAction,
   organization_api_key_created: messages.organizationApiKeyCreatedAction,

@@ -17,9 +17,11 @@ import type { ComponentProps } from "react";
 import { usePlanLimits, usePlanWayOut } from "@/components/billing/use-plan-limits";
 import {
   PlanFeatureNotice,
+  PlanHistoryNotice,
   PlanWayOutAction,
   type PlanFeatureKind,
 } from "@/components/ui/plan-limit";
+import { autumnPlanIds } from "@/lib/billing/autumn-ids";
 import type { PlanRequestFeature } from "@/lib/go-svc/go-svc-client.types";
 
 /** Change plan, or Ask an admin for people who can't, where the plan lacks a feature. */
@@ -61,4 +63,19 @@ export function MissingPlanFeature({
       variant={variant}
     />
   );
+}
+
+/** How far back the plan shows activity, with Change plan or Ask an admin. */
+export function PlanHistoryLimit({
+  organizationSlug,
+  days,
+}: {
+  organizationSlug: string;
+  days: number;
+}) {
+  const wayOut = usePlanWayOut(organizationSlug, "activity_log_history_days");
+  const { data } = usePlanLimits(organizationSlug);
+  // The days of Enterprise are in its contract, and no plan shows more.
+  const isBiggest = data?.plan.id === autumnPlanIds.enterprise;
+  return <PlanHistoryNotice days={days} wayOut={isBiggest ? null : wayOut} />;
 }
