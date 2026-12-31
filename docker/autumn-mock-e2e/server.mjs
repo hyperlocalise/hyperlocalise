@@ -4,8 +4,9 @@
 //   not know and starts new ones on the default plan.
 // - `billing.attach` changes the plan at once, without a payment. Tests use it to choose a plan.
 // - The limits below are the mock's own, not the real plans'.
-// - Tokens have one price, except those of the AI credit feature's models. MODELS_FILE holds these, in the
-//   form of Autumn's `model_markups`. It is read on each call, and wins over `features.update`.
+// - Tokens have one price, except those of the AI credit feature's models. models.json holds these, in the
+//   form of Autumn's `model_markups`. Its numbers are made up for e2e: never put a real one there. It is
+//   read on each call, and wins over `features.update`.
 // - A call that is not listed here gets a 404, so a new one does not pass unnoticed.
 import { readFileSync } from "node:fs";
 import { createServer } from "node:http";

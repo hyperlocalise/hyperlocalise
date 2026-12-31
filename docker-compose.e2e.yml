@@ -338,14 +338,9 @@ services:
       context: .
       dockerfile: docker/autumn-mock-e2e/Dockerfile
     init: true
-    # The AI credit feature's models. The default file has none.
+    # Mounted, so editing the models does not need a new image.
     volumes:
-      - type: bind
-        source: ${E2E_AUTUMN_MODELS_FILE:-./docker/autumn-mock-e2e/models.json}
-        target: /app/models.json
-        read_only: true
-        bind:
-          create_host_path: false
+      - ./docker/autumn-mock-e2e/models.json:/app/models.json:ro
     ports:
       - "127.0.0.1:4020:4020"
     healthcheck:
