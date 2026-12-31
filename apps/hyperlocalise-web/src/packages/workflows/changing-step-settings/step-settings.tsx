@@ -3656,6 +3656,7 @@ export function StepSettings({
             <NumberField
               id="vw-update-job-expected-version"
               label={intl.formatMessage(settingUpStepsMessages.updateJobExpectedVersion)}
+              optional
               description={intl.formatMessage(messages.updateJobExpectedVersionHint)}
               value={config.expectedVersion}
               onChange={(value) => {
@@ -3761,6 +3762,7 @@ export function StepSettings({
             <TextAreaField
               id="vw-update-job-audit-note"
               label={intl.formatMessage(settingUpStepsMessages.updateJobAuditNote)}
+              optional
               description={intl.formatMessage(messages.updateJobAuditNoteHint)}
               value={config.auditNote ?? ""}
               {...connectedInputProps("auditNote")}
@@ -5855,16 +5857,20 @@ function NumberField({
   value,
   onChange,
   description,
+  optional = false,
 }: {
   id: string;
   label: string;
   value: number | undefined;
   onChange: (value: string) => void;
   description?: string;
+  optional?: boolean;
 }) {
   return (
     <Box display="grid" spacing="1u">
-      <Label htmlFor={id}>{label}</Label>
+      <Label htmlFor={id} optional={optional}>
+        {label}
+      </Label>
       <Input
         id={id}
         type="number"
@@ -7446,6 +7452,7 @@ function JsonBoundField({
       value={display}
       multiline
       description={description}
+      optional={allowOmit}
       invalid={invalid || draftInvalid}
       port={port}
       onChange={(text) => {

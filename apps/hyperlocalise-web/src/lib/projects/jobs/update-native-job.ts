@@ -212,15 +212,20 @@ export async function updateNativeJob(input: {
       });
     }
 
-    // Human tasks have lifecycle gates and completion side effects (QA, Reports and Master TM).
-    // A generic status write must never bypass the authoritative Mark done/reopen services.
+    // Jobs for people have lifecycle gates and completion side effects (QA, Reports and Master
+    // TM), a sample check (kind "review") is scored when it ends, and stopping an AI job keeps the
+    // files it already made. A generic status write must never bypass those services.
     if (
       input.body.transition !== undefined &&
-      (existing.kind === "proofread" || readWorkflowTaskStep(existing.inputPayload) !== null)
+      (existing.kind === "proofread" ||
+        existing.kind === "review" ||
+        readWorkflowTaskStep(existing.inputPayload) !== null ||
+        input.body.transition === "cancelled" ||
+        (input.body.transition === "failed" && existing.assigneeType === "agent"))
     ) {
       return err({
         code: "task_lifecycle_required" as const,
-        message: "Use the task lifecycle action to change this task's status",
+        message: "Use the job's own action to change its status",
       });
     }
 
@@ -502,15 +507,17 @@ export async function updateNativeJob(input: {
     }
 
     // Callers log job_updated after the transaction commits, so they need the job's kind.
+    const changed = (field: JobDetailChange["field"]) =>
+      detailChanges.some((change) => change.field === field);
     const resultChangedFields = [
       updated.status !== existing.status && "status",
       updates.ownerUserId !== undefined &&
         updates.ownerUserId !== existing.ownerUserId &&
         "ownerUserId",
-      teamAudience !== null && changedFields.includes("assignee") && "ownerTeamId",
-      changedFields.includes("title") && "title",
-      changedFields.includes("description") && "description",
-      changedFields.includes("due_date") && "dueAt",
+      teamAudience !== null && changed("assignee") && "ownerTeamId",
+      changed("title") && "title",
+      changed("description") && "description",
+      changed("due_date") && "dueAt",
       input.body.outputs !== undefined &&
         !isDeepStrictEqual(existing.outcomePayload, updates.outcomePayload) &&
         "outputs",

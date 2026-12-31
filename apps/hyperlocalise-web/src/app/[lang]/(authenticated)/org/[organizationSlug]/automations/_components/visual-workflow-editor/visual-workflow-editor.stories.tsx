@@ -3576,7 +3576,7 @@ const updateJobNodes: VisualWorkflowRfNode[] = [
         jobId: "job_story_update",
         status: "running",
         version: 8,
-        changedFields: ["status", "title", "outputs", "auditNote"],
+        changedFields: ["status", "title", "outputs"],
         updatedAt: "2026-12-22T10:00:00.000Z",
         assigned: false,
         renamed: true,
@@ -3648,7 +3648,7 @@ export const UpdateJobConfigured: Story = {
     await expect(canvas.getByRole("combobox", { name: "Transition to" })).toHaveTextContent(
       "Running",
     );
-    await expect(canvas.getByRole("textbox", { name: "Audit note (optional)" })).toHaveTextContent(
+    await expect(canvas.getByRole("textbox", { name: /^Audit note\b/ })).toHaveTextContent(
       "Started after source validation passed.",
     );
   },
@@ -3746,10 +3746,10 @@ export const UpdateJobEmpty: Story = {
 
 export const UpdateJobNarrow: Story = {
   name: "Update Job — narrow",
-  parameters: { viewport: { defaultViewport: "mobile1" } },
+  globals: { viewport: { value: "mobile1", isRotated: false } },
   args: { ...UpdateJobConfigured.args },
   play: async ({ canvas }) => {
-    await expect(await canvas.findAllByText("Succeeded", {}, { timeout: 10_000 })).toHaveLength(2);
+    await expect(await canvas.findAllByText("Done", {}, { timeout: 10_000 })).toHaveLength(2);
     await expect(canvas.getAllByText(/job_story_update/)).toHaveLength(2);
   },
 };

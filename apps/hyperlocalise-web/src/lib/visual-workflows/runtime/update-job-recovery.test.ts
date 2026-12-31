@@ -33,7 +33,9 @@ vi.mock("../workflow-credentials", () => ({
   encryptWorkflowPayload: JSON.stringify,
   resolveWorkflowCredential: vi.fn(),
 }));
-vi.mock("../visual-workflow-runs", () => ({ upsertVisualWorkflowNodeRun: vi.fn() }));
+vi.mock("../visual-workflow-runs", () => ({
+  upsertVisualWorkflowNodeRun: vi.fn(async () => ({ id: "node_run" })),
+}));
 vi.mock("./execute-subworkflow-node", () => ({ executeSubworkflowNode: vi.fn() }));
 vi.mock("./execute-human-approval-node", () => ({ executeHumanApprovalNode: vi.fn() }));
 vi.mock("./interpreter-v3", () => ({
@@ -52,7 +54,10 @@ vi.mock("./interpreter-v3", () => ({
 }));
 
 import { createDefaultConfig } from "../catalog/node-catalog";
+import type { VisualNodeConfig } from "../schema/types";
 import { executeDurableWorkflowSlice } from "./durable-slice";
+
+type UpdateJobConfig = Extract<VisualNodeConfig, { kind: "action.update_job" }>;
 
 const run: VisualWorkflowRunRecord = {
   id: "run",
@@ -87,7 +92,11 @@ const input = {
       {
         id: "update",
         type: "action.update_job" as const,
-        config: createDefaultConfig("action.update_job"),
+        config: {
+          ...(createDefaultConfig("action.update_job") as UpdateJobConfig),
+          expectedVersion: 1,
+          transition: "succeeded" as const,
+        },
         position: { x: 0, y: 0 },
       },
     ],
@@ -101,6 +110,28 @@ describe("Update Job durable recovery", () => {
     const result = await executeDurableWorkflowSlice(input);
     expect(result).toMatchObject({ ok: false, error: { code: "needs_attention" } });
     expect(mocks.execute).not.toHaveBeenCalled();
+  });
+
+  it("runs a plain update again after a crash, since it sets the same values", async () => {
+    mocks.records = [
+      {
+        nodeId: "update",
+        iteration: -1,
+        status: "running",
+        attempt: 1,
+        createdAt: new Date("2026-12-23T00:00:00Z"),
+      },
+    ];
+    mocks.execute.mockResolvedValueOnce({ ok: true, output: { jobId: "job", version: 3 } });
+    const [node] = input.definition.nodes;
+    const config = { ...node!.config, expectedVersion: undefined, transition: undefined };
+    const result = await executeDurableWorkflowSlice({
+      ...input,
+      definition: { ...input.definition, nodes: [{ ...node!, config }] },
+    });
+    expect(result).toMatchObject({ ok: true, output: { version: 3 } });
+    expect(mocks.execute).toHaveBeenCalledTimes(1);
+    mocks.execute.mockReset();
   });
 
   it("reuses a recorded successful update instead of writing the same version again", async () => {

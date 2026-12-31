@@ -160,6 +160,40 @@ func TestWorkflowJobTransitionRunsReportingAndMasterPromotion(t *testing.T) {
 	require.Equal(t, 1, memoryEntryCount(t, f.scope, memoryID))
 }
 
+// The AI holds the job: a workflow stops it as a person would, with the job's history and no run left.
+func TestWorkflowJobTransitionStopsAgentJob(t *testing.T) {
+	for _, transition := range []string{"cancelled", "failed"} {
+		t.Run(transition, func(t *testing.T) {
+			f, input := workflowTransitionFixture(t)
+			_, err := f.scope.Pool.Exec(t.Context(), `update jobs set status = 'running', assignee_type = 'agent', owner_user_id = null,
+				workflow_run_id = 'run_1', input_payload = '{}'::jsonb where id = $1`, input.JobID)
+			require.NoError(t, err)
+			input.ExpectedStatus, input.Transition = "running", transition
+			input.Outputs = json.RawMessage(`null`)
+			result, err := f.jobs.transitionWorkflowJob(t.Context(), input)
+			require.NoError(t, err)
+			require.Equal(t, transition, result.Status)
+			var detached, cleared bool
+			require.NoError(t, f.scope.Pool.QueryRow(t.Context(), `select workflow_run_id is null, outcome_payload is null from jobs where id = $1`,
+				input.JobID).Scan(&detached, &cleared))
+			require.True(t, detached)
+			require.True(t, cleared, "null outputs clear the outcome")
+			event := map[string]string{"cancelled": "job_cancelled", "failed": "job_marked_failed"}[transition]
+			require.Contains(t, jobEventsOf(t, f.scope, input.JobID), event)
+		})
+	}
+}
+
+// A sample check finishes on its own page, which scores it: a workflow must not mark it done.
+func TestWorkflowJobTransitionRefusesReviewJob(t *testing.T) {
+	f, input := workflowTransitionFixture(t)
+	_, err := f.scope.Pool.Exec(t.Context(), `update jobs set kind = 'review', input_payload = '{}'::jsonb where id = $1`, input.JobID)
+	require.NoError(t, err)
+	_, err = f.jobs.transitionWorkflowJob(t.Context(), input)
+	requireWorkflowFailure(t, err, http.StatusConflict, "job_action_unavailable")
+	require.Equal(t, "waiting_for_review", jobStatusOf(t, f.scope, input.JobID))
+}
+
 func TestWorkflowJobTransitionFailsHumanTask(t *testing.T) {
 	f, input := workflowTransitionFixture(t)
 	input.Transition = "failed"

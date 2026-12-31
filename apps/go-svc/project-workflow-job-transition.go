@@ -112,8 +112,8 @@ func (api *projectAPI) transitionWorkflowJob(ctx context.Context, input workflow
 		if input.ExpectedStatus != "" && input.ExpectedStatus != job.Status {
 			return projectFailure(409, "status_conflict", "The job status changed since it was read")
 		}
-		if job.External || job.TaskStep == nil || job.ProjectID == nil {
-			return projectFailure(409, "invalid_transition", "This endpoint only transitions native tasks")
+		if job.External || job.ProjectID == nil {
+			return projectFailure(409, "invalid_transition", "A workflow can only change the status of a native job in a project")
 		}
 		var err error
 		before, err = workflowJobSnapshot(ctx, tx, input.JobID, input.OrganizationID)
@@ -153,18 +153,19 @@ func (api *projectAPI) transitionWorkflowJob(ctx context.Context, input workflow
 	case "cancelled":
 		_, err = api.cancelJob(ctx, actor, scope, false)
 	case "failed":
-		if input.Transition == "failed" {
-			var task actionJob
-			// The lifecycle function locks again; use a lightweight read only to choose the
-			// human path without weakening its authoritative checks.
-			if api.pool != nil {
-				_ = api.pool.QueryRow(ctx, `select kind::text from jobs where id = $1 and organization_id = $2`, input.JobID, input.OrganizationID).Scan(&task.Kind)
-			}
-			if task.Kind == "proofread" || task.Kind == "translation" {
-				err = api.markHumanTaskFailed(ctx, actor, scope)
-			} else {
-				err = api.markJobFailed(ctx, actor, scope)
-			}
+		// Only chooses the path: each one locks the job and checks again who holds it.
+		var agent bool
+		err = api.pool.QueryRow(ctx, `select coalesce(assignee_type = 'agent', false) from jobs where id = $1 and organization_id = $2`,
+			input.JobID, input.OrganizationID).Scan(&agent)
+		switch {
+		case errors.Is(err, pgx.ErrNoRows):
+			err = projectJobNotFound()
+		case err != nil:
+			err = fmt.Errorf("read job assignee: %w", err)
+		case agent:
+			err = api.markJobFailed(ctx, actor, scope)
+		default:
+			err = api.markHumanTaskFailed(ctx, actor, scope)
 		}
 	default:
 		err = projectFailure(409, "invalid_transition", "Use the dedicated lifecycle action for this transition")
@@ -219,7 +220,7 @@ func applyWorkflowJobMetadata(ctx context.Context, tx pgx.Tx, actor projectActor
 		set = append(set, "owner_user_id = "+arg(owner)+"::uuid", "assignee_type = 'user'")
 	}
 	if input.Outputs != nil {
-		set = append(set, "outcome_payload = "+arg(string(input.Outputs))+"::jsonb")
+		set = append(set, "outcome_payload = nullif("+arg(string(input.Outputs))+"::jsonb, 'null'::jsonb)")
 	}
 	if input.Errors != nil {
 		var text *string

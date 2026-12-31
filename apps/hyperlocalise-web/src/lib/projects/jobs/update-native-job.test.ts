@@ -128,6 +128,19 @@ describe("versioned native job updates", () => {
     },
   );
 
+  it("leaves cancelling, failing an AI job and ending a sample check to their own actions", async () => {
+    const refused = { ok: false, error: { code: "task_lifecycle_required" } };
+    const { update, jobId } = await fixture();
+    expect(await update({ transition: "cancelled" })).toMatchObject(refused);
+    await db.update(schema.jobs).set({ assigneeType: "agent" }).where(eq(schema.jobs.id, jobId));
+    expect(await update({ transition: "failed" })).toMatchObject(refused);
+    await db
+      .update(schema.jobs)
+      .set({ kind: "review", status: "waiting_for_review", assigneeType: "user" })
+      .where(eq(schema.jobs.id, jobId));
+    expect(await update({ transition: "succeeded" })).toMatchObject(refused);
+  });
+
   it("still allows metadata updates on a human task", async () => {
     const { update } = await fixture("proofread");
     expect(await update({ expectedVersion: 1, title: "Updated review title" })).toMatchObject({

@@ -331,7 +331,7 @@ describe("VisualWorkflowConfigPanel", () => {
       }
       renderPanel(<Harness />);
       const textbox = screen.getByRole("textbox", {
-        name: field === "outputs" ? "Outputs (optional)" : "Errors (optional)",
+        name: field === "outputs" ? /^Outputs\b/ : /^Errors\b/,
       });
       const editor = (textbox as HTMLElement & { editor: Editor }).editor;
       act(() => {

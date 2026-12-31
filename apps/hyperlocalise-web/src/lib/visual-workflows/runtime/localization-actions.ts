@@ -771,7 +771,7 @@ export async function runUpdateJobAction(
   ) {
     return failure(
       "missing_update_job_change",
-      "Choose an assignee, a new title or a due date for the job.",
+      "Choose a status, an assignee, a new title, a due date, outputs or errors for the job.",
     );
   }
 
@@ -793,11 +793,12 @@ export async function runUpdateJobAction(
     body,
     accessWhere: eq(schema.jobs.organizationId, input.organizationId),
   });
-  if (isErr(result) && result.error.code === "task_lifecycle_required") {
+  const changedByLifecycle = isErr(result) && result.error.code === "task_lifecycle_required";
+  if (changedByLifecycle) {
     if (!input.visualWorkflowRunId || !input.nodeId || !input.transition) {
       return failure(
         "permission_denied",
-        "An active workflow step is required to transition a task.",
+        "An active workflow step is required to change this job's status.",
       );
     }
     // The local transaction has ended without writing. Go rechecks the version under its own
@@ -845,23 +846,27 @@ export async function runUpdateJobAction(
       error.code === "job_not_found" ? "The job to update was not found." : error.message,
     );
   }
-  // A workflow run makes this change, so the log names the system, as it does for approvals.
-  await enqueueJobUpdatedActivity({
-    actorCredentialId: null,
-    actorKind: "system",
-    actorUserId: null,
-    changedFields: jobUpdatedFields({
-      ...(result.value.changedFields.includes("title") ? { title: true } : {}),
-      ...(result.value.changedFields.includes("description") ? { description: true } : {}),
-      ...(result.value.changedFields.includes("dueAt") ? { dueAt: true } : {}),
-      ...(result.value.changedFields.includes("ownerUserId") ? { ownerWorkosUserId: true } : {}),
-      ...(result.value.changedFields.includes("ownerTeamId") ? { ownerTeamId: true } : {}),
-    }),
-    jobId: result.value.id,
-    kind: result.value.kind,
-    organizationId: input.organizationId,
-    projectId: result.value.projectId,
-  });
+  const { changedFields } = result.value;
+  // A workflow run makes this change, so the log names the system, as it does for approvals. go-svc
+  // logs a status it changed itself, and an update that changed nothing is not logged.
+  if (changedFields.some((field) => field !== "status" || !changedByLifecycle)) {
+    await enqueueJobUpdatedActivity({
+      actorCredentialId: null,
+      actorKind: "system",
+      actorUserId: null,
+      changedFields: jobUpdatedFields({
+        ...(changedFields.includes("title") ? { title: true } : {}),
+        ...(changedFields.includes("description") ? { description: true } : {}),
+        ...(changedFields.includes("dueAt") ? { dueAt: true } : {}),
+        ...(changedFields.includes("ownerUserId") ? { ownerWorkosUserId: true } : {}),
+        ...(changedFields.includes("ownerTeamId") ? { ownerTeamId: true } : {}),
+      }),
+      jobId: result.value.id,
+      kind: result.value.kind,
+      organizationId: input.organizationId,
+      projectId: result.value.projectId,
+    });
+  }
 
   return {
     ok: true,
