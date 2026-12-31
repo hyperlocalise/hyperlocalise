@@ -15,7 +15,7 @@ import { describe, expect, it } from "vite-plus/test";
 import {
   AUTUMN_BILLING_WRITE_ROUTE_NAMES,
   checkAutumnRequest,
-  hasActiveContract,
+  hasContractPlan,
   getAutumnRouteNameFromPath,
 } from "@/lib/billing/autumn-route-access";
 import { isErr } from "@/lib/primitives/result/results";
@@ -73,13 +73,15 @@ describe("autumn route access", () => {
 
   it("knows a workspace with a contract, also beside another plan", () => {
     const free = { planId: "free", status: "active" };
-    expect(hasActiveContract([free, { planId: "enterprise_acme", status: "active" }])).toBe(true);
-    expect(hasActiveContract([free, { planId: "enterprise", status: "expired" }])).toBe(false);
-    expect(hasActiveContract(undefined)).toBe(false);
+    expect(hasContractPlan([free, { planId: "enterprise_acme", status: "active" }])).toBe(true);
+    expect(hasContractPlan([free, { planId: "enterprise", status: "expired" }])).toBe(false);
+    expect(hasContractPlan([free, { planId: "enterprise", status: "scheduled" }])).toBe(true);
+    expect(hasContractPlan(undefined)).toBe(false);
   });
 
   it.each([
     ["getOrCreateCustomer", { note: "x" }],
+    ["getOrCreateCustomer", { expand: ["subscriptions.plan"] }],
     ["getOrCreateCustomer", JSON.parse('{"__proto__":{"note":"x"}}')],
     ["listPlans", { note: "x" }],
     ["attach", { planId: "growth", note: "x" }],

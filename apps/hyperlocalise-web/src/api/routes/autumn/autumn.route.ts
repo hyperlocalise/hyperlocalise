@@ -28,14 +28,13 @@ import {
   getAutumnSecretKey,
   ORGANIZATION_SLUG_HEADER,
 } from "@/lib/billing/autumn-config";
-import {
-  readHasActiveContract,
-  resolveAutumnCustomerIdentity,
-} from "@/lib/billing/autumn-customer";
+import { readHasContract, resolveAutumnCustomerIdentity } from "@/lib/billing/autumn-customer";
 import {
   AUTUMN_BILLING_WRITE_ROUTE_NAMES,
   checkAutumnRequest,
   getAutumnRouteNameFromPath,
+  PLAN_CHANGE_ROUTE_NAMES,
+  trimAutumnAnswer,
 } from "@/lib/billing/autumn-route-access";
 import { isErr } from "@/lib/primitives/result/results";
 
@@ -101,6 +100,16 @@ const requireKnownRequestMiddleware = createMiddleware<{ Variables: AuthVariable
   },
 );
 
+/** The browser gets only what the web app uses. */
+const trimAnswerMiddleware = createMiddleware(async (c, next) => {
+  await next();
+  const text = await c.res.text();
+  const { status, headers } = c.res;
+  c.res = undefined;
+  c.res = new Response(text ? trimAutumnAnswer(text) : null, { status, headers });
+  c.res.headers.delete("content-length");
+});
+
 type AutumnVariables = AuthVariables & {
   autumnCustomerIdentity: ResolvedIdentity;
 };
@@ -121,14 +130,14 @@ const requireBillableWorkspaceMiddleware = createMiddleware<{ Variables: AutumnV
   },
 );
 
-/** Choosing another plan would end the contract. */
+/** Choosing another plan, or keeping the one before the contract, could end the contract. */
 const refusePlanChangeUnderContractMiddleware = (secretKey: string | undefined) =>
   createMiddleware<{ Variables: AutumnVariables }>(async (c, next) => {
     const routeName = getAutumnRouteNameFromPath(new URL(c.req.url).pathname);
-    if (!isErr(routeName) && routeName.value === "attach") {
+    if (!isErr(routeName) && PLAN_CHANGE_ROUTE_NAMES.has(routeName.value)) {
       let hasContract: boolean;
       try {
-        hasContract = await readHasActiveContract(c.get("autumnCustomerIdentity"), secretKey);
+        hasContract = await readHasContract(c.get("autumnCustomerIdentity"), secretKey);
       } catch {
         return serviceUnavailableResponse(c, "billing_unavailable", "Billing is unavailable");
       }
@@ -147,6 +156,7 @@ export function createAutumnRoutes() {
     .use("*", requireKnownRequestMiddleware)
     .use("*", requireBillableWorkspaceMiddleware)
     .use("*", refusePlanChangeUnderContractMiddleware(secretKey))
+    .use("*", trimAnswerMiddleware)
     .use(
       "*",
       autumnHandler({

@@ -24,6 +24,9 @@ export const AUTUMN_BILLING_WRITE_ROUTE_NAMES = new Set([
   "openCustomerPortal",
 ]);
 
+/** The routes that start, end or restore a plan. */
+export const PLAN_CHANGE_ROUTE_NAMES = new Set(["attach", "updateSubscription"]);
+
 const noInput = z.strictObject({});
 
 /**
@@ -35,7 +38,7 @@ const ROUTE_INPUTS = new Map<string, z.ZodType>([
     "getOrCreateCustomer",
     z.strictObject({
       errorOnNotFound: z.boolean().optional(),
-      expand: z.array(z.string()).optional(),
+      expand: z.array(z.enum(["invoices"])).optional(),
     }),
   ],
   ["listPlans", noInput],
@@ -55,12 +58,15 @@ export function isSalesLedPlan(planId: string) {
   return planId.toLowerCase().split(/[_-]/)[0] === autumnPlanIds.enterprise;
 }
 
-/** Whether a workspace is on such a plan now. Another plan can be active beside it. */
-export function hasActiveContract(
+/** Whether a workspace is on such a plan, or will be. Another plan can be active beside it. */
+export function hasContractPlan(
   subscriptions: readonly { planId: string; status: string }[] | null | undefined,
 ) {
   return Boolean(
-    subscriptions?.some(({ planId, status }) => status === "active" && isSalesLedPlan(planId)),
+    subscriptions?.some(
+      ({ planId, status }) =>
+        (status === "active" || status === "scheduled") && isSalesLedPlan(planId),
+    ),
   );
 }
 
@@ -79,10 +85,25 @@ export function checkAutumnRequest(
   if (hidden || !ROUTE_INPUTS.get(routeName)?.safeParse(input).success) {
     return err({ code: "billing_change_not_allowed" });
   }
-  const changesPlan = routeName === "attach" || routeName === "updateSubscription";
-  return changesPlan && isSalesLedPlan((input as { planId: string }).planId)
+  return PLAN_CHANGE_ROUTE_NAMES.has(routeName) &&
+    isSalesLedPlan((input as { planId: string }).planId)
     ? err({ code: "enterprise_needs_contract" })
     : ok(undefined);
+}
+
+/** Settings in Autumn's answers that the web app has no use for. */
+const UNUSED_ANSWER_FIELDS = new Set([
+  "defaultMarkup",
+  "featureOverride",
+  "modelMarkups",
+  "providerMarkups",
+]);
+
+/** An answer from Autumn as the browser gets it. */
+export function trimAutumnAnswer(json: string): string {
+  return JSON.stringify(
+    JSON.parse(json, (key, value) => (UNUSED_ANSWER_FIELDS.has(key) ? undefined : value)),
+  );
 }
 
 export type AutumnRouteNameError =

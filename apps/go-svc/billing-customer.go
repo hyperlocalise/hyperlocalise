@@ -143,9 +143,9 @@ func (api *billingAPI) serveInvoices(w http.ResponseWriter, r *http.Request) {
 
 const contactUsAboutEnterprise = "Contact us to set up, change or end an Enterprise contract"
 
-func hasActiveContract(subscriptions []autumn.CustomerSubscription) bool {
+func hasContractPlan(subscriptions []autumn.CustomerSubscription) bool {
 	return slices.ContainsFunc(subscriptions, func(subscription autumn.CustomerSubscription) bool {
-		return subscription.Status == "active" && knownPlanTier(subscription.PlanID, "") == autumn.PlanEnterprise
+		return (subscription.Status == "active" || subscription.Status == "scheduled") && knownPlanTier(subscription.PlanID, "") == autumn.PlanEnterprise
 	})
 }
 
@@ -186,8 +186,8 @@ func (api *billingAPI) serveCheckout(w http.ResponseWriter, r *http.Request) {
 		writeBillingError(w, r, "customer", mapAutumnBillingError(err, "Unable to start checkout"))
 		return
 	}
-	if hasActiveContract(customer.Subscriptions) {
-		// Another plan would end the contract.
+	if hasContractPlan(customer.Subscriptions) {
+		// Another plan would end the contract, also one that starts later.
 		writeBillingError(w, r, "plan", billingFailure(400, "invalid_plan", contactUsAboutEnterprise))
 		return
 	}

@@ -69,13 +69,13 @@ vi.mock("autumn-js/hono", () => ({
   autumnHandler: autumnHandlerMock,
 }));
 
-const { readHasActiveContractMock } = vi.hoisted(() => ({
-  readHasActiveContractMock: vi.fn(async () => false),
+const { readHasContractMock } = vi.hoisted(() => ({
+  readHasContractMock: vi.fn(async () => false),
 }));
 
 vi.mock("@/lib/billing/autumn-customer", async (importOriginal) => ({
   ...(await importOriginal<typeof import("@/lib/billing/autumn-customer")>()),
-  readHasActiveContract: readHasActiveContractMock,
+  readHasContract: readHasContractMock,
 }));
 
 import { createApp } from "@/api/app";
@@ -177,14 +177,45 @@ describe("autumnRoutes", () => {
     const { cookie } = await fixture.authHeadersFor(identity);
     const headers = { cookie, [ORGANIZATION_SLUG_HEADER]: identity.organization.slug ?? "" };
 
-    readHasActiveContractMock.mockResolvedValueOnce(true);
+    readHasContractMock.mockResolvedValueOnce(true);
     const refused = await postAutumnRoute("attach", headers, { planId: "growth" });
     expect(refused.status).toBe(400);
     await expect(refused.json()).resolves.toMatchObject({ error: "enterprise_needs_contract" });
 
-    readHasActiveContractMock.mockRejectedValueOnce(new Error("no answer"));
+    // The plan before a contract that starts later.
+    readHasContractMock.mockResolvedValueOnce(true);
+    const restored = await postAutumnRoute("updateSubscription", headers, {
+      planId: "growth",
+      cancelAction: "uncancel",
+    });
+    expect(restored.status).toBe(400);
+
+    readHasContractMock.mockRejectedValueOnce(new Error("no answer"));
     expect((await postAutumnRoute("attach", headers, { planId: "growth" })).status).toBe(503);
     expect(autumnRequestHandlerMock).not.toHaveBeenCalled();
+  });
+
+  it("trims what the web app has no use for from the answer", async () => {
+    const identity = fixture.createWorkosIdentityWithRole("admin");
+    const { cookie } = await fixture.authHeadersFor(identity);
+    const unused = { defaultMarkup: 1, modelMarkups: { m: {} }, providerMarkups: null };
+    autumnRequestHandlerMock.mockResolvedValueOnce(
+      Response.json({
+        balances: { ai_tokens: { remaining: 2, feature: { id: "ai_tokens", ...unused } } },
+        list: [{ items: [{ featureId: "ai_tokens", featureOverride: { markups: unused } }] }],
+      }),
+    );
+
+    const response = await postAutumnRoute("getOrCreateCustomer", {
+      cookie,
+      [ORGANIZATION_SLUG_HEADER]: identity.organization.slug ?? "",
+    });
+
+    expect(response.status).toBe(200);
+    expect(await response.json()).toEqual({
+      balances: { ai_tokens: { remaining: 2, feature: { id: "ai_tokens" } } },
+      list: [{ items: [{ featureId: "ai_tokens" }] }],
+    });
   });
 
   it("scopes Autumn identity to the active organization from the slug header", async () => {

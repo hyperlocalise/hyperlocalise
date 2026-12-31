@@ -16,7 +16,7 @@ import { eq } from "drizzle-orm";
 
 import type { ApiAuthContext } from "@/api/auth/workos";
 import { getAutumnApiUrl } from "@/lib/billing/autumn-config";
-import { hasActiveContract } from "@/lib/billing/autumn-route-access";
+import { hasContractPlan } from "@/lib/billing/autumn-route-access";
 import { db, schema } from "@/lib/database/client";
 import { ok, type Result } from "@/lib/primitives/result/results";
 
@@ -62,7 +62,7 @@ const autumnClient = (secretKey: string) =>
   });
 
 /** Whether a workspace is on a plan with a contract. Throws when Autumn doesn't say. */
-export async function readHasActiveContract(
+export async function readHasContract(
   { customerId, customerData }: ResolvedIdentity,
   autumnApiKey: string | undefined,
 ): Promise<boolean> {
@@ -71,7 +71,7 @@ export async function readHasActiveContract(
     customerId: customerId ?? null,
     ...customerData,
   });
-  return hasActiveContract(customer.subscriptions);
+  return hasContractPlan(customer.subscriptions);
 }
 
 /** Registers the workspace in Autumn when limit checks run before billing UI has loaded. */

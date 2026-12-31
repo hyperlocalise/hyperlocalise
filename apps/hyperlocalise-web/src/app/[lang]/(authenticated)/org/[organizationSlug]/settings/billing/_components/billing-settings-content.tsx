@@ -22,7 +22,7 @@ import { PlanUsageHashScroll } from "@/components/billing/plan-usage-hash-scroll
 import { clientAnalytics } from "@/lib/analytics/client";
 import { PRODUCT_USAGE_ANALYTICS_EVENTS } from "@/lib/analytics/events";
 import { autumnFeatureIds } from "@/lib/billing/autumn-ids";
-import { hasActiveContract, isSalesLedPlan } from "@/lib/billing/autumn-route-access";
+import { hasContractPlan, isSalesLedPlan } from "@/lib/billing/autumn-route-access";
 import {
   availablePlansSectionId,
   getActiveSubscription,
@@ -257,7 +257,7 @@ function ConfiguredBillingSettingsPanel({
         id: activePlanId,
         name: planUsageSummary.activePlanName,
         isActive: activeSubscription !== null,
-        hasContract: hasActiveContract(customer?.subscriptions),
+        hasContract: hasContractPlan(customer?.subscriptions),
         isScheduledForCancel: planUsageSummary.isScheduledForCancel,
         renewalLabel: planUsageSummary.renewalLabel,
         cycleStart,
