@@ -149,6 +149,12 @@ export const mcpSessions = pgTable(
     resource: text("resource"),
     /** OAuth client the tokens were issued to. Null on sessions from before it was stored, until they refresh. */
     clientId: text("client_id"),
+    /** What the agent called itself at sign-in. Nobody has checked it, so show `clientHost` beside it. */
+    clientName: text("client_name"),
+    /** Host the agent signed in from. Null on sessions from before it was stored. */
+    clientHost: text("client_host"),
+    /** When the agent last refreshed its sign-in. Null until the first refresh. */
+    lastUsedAt: timestamp("last_used_at", { withTimezone: true }),
     accessTokenHash: text("access_token_hash").notNull(),
     refreshTokenHash: text("refresh_token_hash").notNull(),
     workosAccessTokenEncrypted: text("workos_access_token_encrypted"),

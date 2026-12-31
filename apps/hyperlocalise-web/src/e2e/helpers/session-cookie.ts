@@ -63,6 +63,22 @@ async function authenticate(identity: EmulatorIdentity): Promise<AuthenticationR
   }
 }
 
+/** Signs a person in once more, as on another device, which does not touch the test's browser. */
+export async function signInElsewhere(identity: EmulatorIdentity) {
+  const { accessToken, refreshToken } = await authenticate(identity);
+  return { accessToken, refreshToken };
+}
+
+/** Renews a sign-in as the app that has it does. Rejects once the sign-in has ended. */
+export async function renewSignIn(refreshToken: string) {
+  const { accessToken } =
+    await createEmulatorWorkosClient().userManagement.authenticateWithRefreshToken({
+      clientId: process.env.WORKOS_CLIENT_ID?.trim() || DEFAULT_CLIENT_ID,
+      refreshToken,
+    });
+  return accessToken;
+}
+
 /**
  * An emulator access token for the identity, for calling go-svc as that person with
  * `Authorization: Bearer`, as the browser does.

@@ -18,9 +18,11 @@ import { and, eq } from "drizzle-orm";
 import { testClient } from "hono/testing";
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vite-plus/test";
 import { OAuthProtectedResourceMetadataSchema } from "@modelcontextprotocol/sdk/shared/auth.js";
-import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
-import type { ListToolsResult } from "@modelcontextprotocol/sdk/types.js";
-import { WebStandardStreamableHTTPServerTransport } from "@modelcontextprotocol/sdk/server/webStandardStreamableHttp.js";
+import {
+  McpServer,
+  WebStandardStreamableHTTPServerTransport,
+  type ListToolsResult,
+} from "@modelcontextprotocol/server";
 import { Client } from "@modelcontextprotocol/sdk/client/index.js";
 import { StreamableHTTPClientTransport } from "@modelcontextprotocol/sdk/client/streamableHttp.js";
 import { organizationIssueService } from "@/lib/projects/issue-sheet/organization-issue-service";
@@ -736,6 +738,74 @@ describe("mcpRoutes", () => {
     });
   });
 
+  it.each([
+    {
+      client: "a hosted client named by an HTTPS document",
+      clientId: "https://agents.example/oauth/client.json",
+      redirectUri: "https://app.agents.example/callback",
+      clientName: " Example agent ",
+      expected: { clientName: "Example agent", clientHost: "app.agents.example" },
+    },
+    {
+      client: "a program on the person's computer that uses the same document",
+      clientId: "https://agents.example/oauth/client.json",
+      redirectUri: "http://localhost:8787/callback",
+      clientName: "Example agent",
+      expected: { clientName: "Example agent", clientHost: "localhost" },
+    },
+    {
+      client: "a registered client without a name",
+      clientId: "mcp_registered",
+      redirectUri: "http://localhost:8787/callback",
+      clientName: undefined,
+      expected: { clientName: null, clientHost: "localhost" },
+    },
+  ])(
+    "stores what $client is called and where it is",
+    async ({ clientId, redirectUri, clientName, expected }) => {
+      await fixture.authHeadersFor(fixture.createWorkosIdentity());
+      const auth = globalThis.__testApiAuthContext!;
+      const verifier = "a".repeat(64);
+      const code = createAuthorizationCode({
+        clientId,
+        clientName,
+        redirectUri,
+        codeChallenge: pkceChallenge(verifier),
+        codeChallengeMethod: "S256",
+        scope: "mcp",
+        userId: auth.user.localUserId,
+        organizationId: auth.organization.localOrganizationId,
+      });
+
+      const response = await app.request("http://localhost/mcp/token", {
+        method: "POST",
+        body: new URLSearchParams({
+          grant_type: "authorization_code",
+          code,
+          client_id: clientId,
+          redirect_uri: redirectUri,
+          code_verifier: verifier,
+        }),
+      });
+
+      expect(response.status).toBe(200);
+      const [session] = await db
+        .select({
+          clientName: schema.mcpSessions.clientName,
+          clientHost: schema.mcpSessions.clientHost,
+          lastUsedAt: schema.mcpSessions.lastUsedAt,
+        })
+        .from(schema.mcpSessions)
+        .where(
+          eq(
+            schema.mcpSessions.accessTokenHash,
+            hashMcpToken((await response.json()).access_token),
+          ),
+        );
+      expect(session).toEqual({ ...expected, lastUsedAt: null });
+    },
+  );
+
   it("rejects an authorization code after it has been exchanged once", async () => {
     const identity = fixture.createWorkosIdentity();
     await fixture.authHeadersFor(identity);
@@ -1355,6 +1425,47 @@ describe("mcpRoutes", () => {
       const next = { ...refresh, refresh_token: (await refreshed.json()).refresh_token };
       expect((await postToken({ ...next, client_id: "another-client" })).status).toBe(400);
       expect((await postToken({ ...next, client_id: "test-client" })).status).toBe(200);
+    });
+
+    it("refuses both tokens of a disconnected agent, and keeps the person's other agent", async () => {
+      const { auth } = await signInFixture();
+      const connect = async () =>
+        (await postToken(codeParams(codeFor(auth, "http://localhost/mcp")))).json();
+      const lost = await connect();
+      const kept = await connect();
+      const status = async (accessToken: string) =>
+        (
+          await app.request("http://localhost/mcp", {
+            headers: { authorization: `Bearer ${accessToken}` },
+          })
+        ).status;
+      // 405 is the answer to an authenticated GET.
+      expect(await status(lost.access_token)).toBe(405);
+
+      // As go-svc does when the person selects Disconnect.
+      await db
+        .update(schema.mcpSessions)
+        .set({ revokedAt: new Date() })
+        .where(eq(schema.mcpSessions.accessTokenHash, hashMcpToken(lost.access_token)));
+
+      expect(await status(lost.access_token)).toBe(401);
+      const refused = await refreshToken(lost.refresh_token);
+      expect(refused.status).toBe(400);
+      await expect(refused.json()).resolves.toEqual({ error: "invalid_grant" });
+
+      expect(await status(kept.access_token)).toBe(405);
+      const refreshed = await refreshToken(kept.refresh_token);
+      expect(refreshed.status).toBe(200);
+      const [session] = await db
+        .select({ lastUsedAt: schema.mcpSessions.lastUsedAt })
+        .from(schema.mcpSessions)
+        .where(
+          eq(
+            schema.mcpSessions.accessTokenHash,
+            hashMcpToken((await refreshed.json()).access_token),
+          ),
+        );
+      expect(session?.lastUsedAt).toBeInstanceOf(Date);
     });
 
     it("keeps an older session signed in and ties it to the resource and client on refresh", async () => {

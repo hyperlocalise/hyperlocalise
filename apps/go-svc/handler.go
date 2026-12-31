@@ -91,6 +91,8 @@ type handler struct {
 	sessionOnboarding     *sessionOnboardingAPI
 	irisGeneration        *irisGenerationAPI
 	apiKeys               *apiKeyAPI
+	connectedAgents       *connectedAgentAPI
+	userSessions          *userSessionAPI
 	settings              *settingsAPI
 	issueSheets           *issueSheetAPI
 	notifications         *notificationsAPI
@@ -108,6 +110,7 @@ type handler struct {
 	publicMemory          *publicMemoryAPI
 	workspace             *workspaceAPI
 	reports               *reportingAPI
+	localisationAudits    *localisationAuditReadsAPI
 	autumn                *autumn.Client
 	deepAudits            deepAuditStarter
 	uxAudits              uxAuditStarter
@@ -184,6 +187,12 @@ func registerRoutes(mux *http.ServeMux, h *handler, verifier SessionVerifier) {
 	if h.apiKeys != nil {
 		h.apiKeys.register(mux, verifier)
 	}
+	if h.connectedAgents != nil {
+		h.connectedAgents.register(mux, verifier)
+	}
+	if h.userSessions != nil {
+		h.userSessions.register(mux, verifier)
+	}
 	if h.settings != nil {
 		h.settings.register(mux, verifier)
 	}
@@ -234,6 +243,9 @@ func registerRoutes(mux *http.ServeMux, h *handler, verifier SessionVerifier) {
 	if h.reports != nil {
 		h.reports.register(mux, verifier)
 		h.reports.registerInternal(mux)
+	}
+	if h.localisationAudits != nil {
+		h.localisationAudits.registerInternal(mux)
 	}
 	if h.pipes != nil {
 		h.pipes.register(mux, verifier)

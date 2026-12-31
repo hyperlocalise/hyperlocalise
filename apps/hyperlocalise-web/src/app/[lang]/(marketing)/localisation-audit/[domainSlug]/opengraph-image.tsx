@@ -11,9 +11,8 @@
  * Version 2.0 or later.
  */
 import { getIntlShape } from "@/lib/app-i18n/intl";
+import { getLocalisationAuditForPage } from "@/lib/localisation-audit/cached-report";
 import { isValidDomainSlug } from "@/lib/localisation-audit/domain-slug";
-import { asPublishedLocalisationAudit } from "@/lib/localisation-audit/report-coverage";
-import { findLocalisationAuditBySlug } from "@/lib/localisation-audit/store";
 import {
   createLocalisationAuditResultOgImage,
   marketingOgImageContentType,
@@ -45,8 +44,7 @@ export default async function Image({ params }: LocalisationAuditResultOgImagePr
     });
   }
 
-  const found = await findLocalisationAuditBySlug(domainSlug);
-  const audit = found ? asPublishedLocalisationAudit(found) : null;
+  const audit = await getLocalisationAuditForPage(domainSlug);
   if (!audit) {
     return createMarketingOgImage({
       heading: toMarketingOgHeading("Localisation audit | Hyperlocalise"),

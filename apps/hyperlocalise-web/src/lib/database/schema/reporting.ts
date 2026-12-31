@@ -341,7 +341,7 @@ export const reportingDailyByProject = pgTable(
  * People's finished work by day: `reporting_daily_by_task`'s finished rows for strings a person
  * finished, split by who (`actor_user_id`) and by post-edit band, for the Contributors report. The
  * person's id is kept without a link to `users`, so the rows never fail a delete; a deleted
- * member's rows go at the next rebuild of their days, as their completions lose the person.
+ * member's rows stay until their strings are counted again, as their completions lose the person.
  */
 export const reportingDailyByPerson = pgTable(
   "reporting_daily_by_person",
@@ -501,7 +501,7 @@ export const reportingSummaryProjects = pgTable(
     rebuiltUntil: timestamp("rebuilt_until", { withTimezone: true, mode: "string" }),
     /** When every string was last counted from the start. */
     rebuiltAt: timestamp("rebuilt_at", { withTimezone: true }).notNull().defaultNow(),
-    /** When strings were last counted: a project unchanged since `rebuiltAt` needs no rebuild. */
+    /** When strings were last counted. */
     refreshedAt: timestamp("refreshed_at", { withTimezone: true }).notNull().defaultNow(),
     /** Fewer strings to take at once, set when a refresh timed out and doubled as they succeed. */
     stringLimit: integer("string_limit"),

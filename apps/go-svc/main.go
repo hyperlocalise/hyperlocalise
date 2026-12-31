@@ -10,7 +10,6 @@ import (
 	"strings"
 	"syscall"
 	"time"
-
 	// Date filters count days in the reader's time zone, which needs the zone database even
 	// where the image has none.
 	_ "time/tzdata"
@@ -169,6 +168,8 @@ func main() {
 		h.irisGeneration.queue = irisQueue
 	}
 	h.apiKeys = &apiKeyAPI{activityLog: activityLogPublisher}
+	h.connectedAgents = &connectedAgentAPI{}
+	h.userSessions = &userSessionAPI{}
 	h.settings = &settingsAPI{activityLog: activityLogPublisher, webhookSecrets: newWebhookSecretMinterFromEnv()}
 	h.issueSheets = &issueSheetAPI{activityLog: activityLogPublisher}
 	h.notifications = &notificationsAPI{}
@@ -225,6 +226,9 @@ func main() {
 		if identity := newLiveMemberWorkos(key, publicauth.WorkOSAPIBaseURL()); identity != nil {
 			h.workspaceSettings.workos = identity
 		}
+		if sessions := newLiveMemberWorkos(key, publicauth.WorkOSAPIBaseURL()); sessions != nil {
+			h.userSessions.workos = sessions
+		}
 	}
 	h.workspace = &workspaceAPI{membership: membershipLookup, activityLog: activityLogPublisher}
 	if h.irisGeneration != nil {
@@ -236,6 +240,7 @@ func main() {
 		h.contentEditor.autumn = autumnClientChecker{client: h.autumn}
 	}
 	h.reports = newReportingAPI()
+	h.localisationAudits = newLocalisationAuditReadsAPI()
 	h.pipes = &pipesAPI{activityLog: activityLogPublisher, autumn: h.autumn, analytics: newGAProductUsageTrackerFromEnv()}
 	h.gitlabEgress = &gitlabEgressAPI{}
 	logGitLabGitAvailability()
@@ -289,6 +294,8 @@ func main() {
 			h.irisGeneration.pool = traced
 		}
 		h.apiKeys.pool = traced
+		h.connectedAgents.pool = traced
+		h.userSessions.pool = traced
 		h.settings.pool = traced
 		h.activityLogs.pool = traced
 		h.billing.pool = traced
@@ -298,6 +305,7 @@ func main() {
 		h.automations.pool = traced
 		h.overview.pool = traced
 		h.reports.Pool = traced
+		h.localisationAudits.pool = traced
 		publicAuth.pool = traced
 		h.workspace.pool = traced
 		h.pipes.pool = traced
@@ -404,6 +412,7 @@ func main() {
 		h.researchCache = valkeyClient
 		h.dictionaries.wordsCache = valkeyClient
 		h.glossaries.readCache = valkeyClient
+		h.localisationAudits.cache = valkeyClient
 		defer valkeyClient.Close()
 	}
 	if checkClassifier != nil && checkRetriever != nil {
@@ -424,6 +433,7 @@ func main() {
 	h.workspaceSettings.membership = membershipLookup
 	h.sampleWorkspace.membership = membershipLookup
 	h.apiKeys.membership = membershipLookup
+	h.connectedAgents.membership = membershipLookup
 	h.settings.membership = membershipLookup
 	h.issueSheets.membership = membershipLookup
 	h.notifications.membership = membershipLookup

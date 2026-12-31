@@ -16,12 +16,11 @@ import { createHash, randomUUID } from "node:crypto";
 
 import { and, desc, eq, gt, inArray, isNotNull, isNull, or } from "drizzle-orm";
 import { evlog } from "evlog/hono";
-import { Hono } from "hono";
+import { Hono, type Context } from "hono";
 import { bodyLimit } from "hono/body-limit";
 import { createMiddleware } from "hono/factory";
 import { validator } from "hono/validator";
-import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
-import { WebStandardStreamableHTTPServerTransport } from "@modelcontextprotocol/sdk/server/webStandardStreamableHttp.js";
+import { McpServer } from "@modelcontextprotocol/server";
 import {
   organizationIssuesQuerySchema,
   type OrganizationIssuesQuery,
@@ -34,6 +33,7 @@ import {
 import { issueIdSchema } from "@/lib/projects/issue-identifier/project-issue-identifier";
 import { z } from "zod";
 
+import { serveMcpRequest } from "@/api/routes/mcp/mcp-transport";
 import { hideUnexpectedToolErrors } from "@/api/routes/mcp/mcp-tool-failure";
 import { registerZernioMcpTools } from "@/api/routes/mcp/zernio-tools";
 import {
@@ -362,6 +362,7 @@ function issueAuthorizationCodeRedirect(
 ) {
   const code = createAuthorizationCode({
     clientId: request.clientId,
+    clientName: request.clientName,
     redirectUri: request.redirectUri,
     codeChallenge: request.codeChallenge,
     codeChallengeMethod: request.codeChallengeMethod,
@@ -1091,6 +1092,9 @@ async function createMcpServerForRequest(
   const server = new McpServer(
     { name: "hyperlocalise", version: "0.1.0" },
     {
+      // Each request gets its own server, so there is nobody to tell when the tools change. Without
+      // this, a client could open a stream to wait for it.
+      capabilities: { tools: { listChanged: false } },
       instructions: `Connected to the Hyperlocalise organization ${JSON.stringify(organization.name)}${organization.slug ? ` (${organization.slug})` : ""}. Every tool works in this organization only. Check that it is the one the user means before the first change. To use another one, the user reconnects and picks it on the approval page.`,
     },
   );
@@ -3053,10 +3057,12 @@ async function createMcpServerForRequest(
 }
 
 async function handleMcpTransport(
-  request: Request,
-  auth: McpAuthVariables["mcpAuth"],
+  c: Context<{ Variables: McpAuthVariables }>,
   options: { deferAfterResponse?: (task: () => Promise<unknown>) => void } = {},
 ) {
+  const request = c.req.raw;
+  const auth = c.var.mcpAuth;
+
   if (request.method !== "POST") {
     return new Response(null, {
       status: 405,
@@ -3078,19 +3084,11 @@ async function handleMcpTransport(
     );
   }
 
-  const server = await createMcpServerForRequest(auth, options);
-  const transport = new WebStandardStreamableHTTPServerTransport({
-    sessionIdGenerator: undefined,
-    enableJsonResponse: true,
-    maxRequestBodySize: MAX_MCP_REQUEST_BODY_BYTES,
+  return serveMcpRequest(request, {
+    createServer: () => createMcpServerForRequest(auth, options),
+    maxBodyBytes: MAX_MCP_REQUEST_BODY_BYTES,
+    log: c.get("log"),
   });
-
-  try {
-    await server.connect(transport);
-    return await transport.handleRequest(request);
-  } finally {
-    await server.close();
-  }
 }
 
 const validateAuthorizationQuery = validator("query", (value, c) => {
@@ -3391,6 +3389,10 @@ export function createMcpRoutes(
             scope: payload.scope,
             resource,
             clientId: payload.clientId,
+            clientName: payload.clientName?.trim() || null,
+            // Where the code went, as on the consent page. The host of a client document would let
+            // any program on the person's computer pass as that client.
+            clientHost: new URL(payload.redirectUri).hostname,
             accessTokenHash: hashMcpToken(accessToken),
             refreshTokenHash: hashMcpToken(refreshToken),
             workosAccessTokenEncrypted: null,
@@ -3468,12 +3470,15 @@ export function createMcpRoutes(
             refreshTokenHash: hashMcpToken(refreshToken),
             expiresAt: accessTokenExpiresAt,
             refreshExpiresAt: refreshTokenExpiresAt,
+            lastUsedAt: new Date(),
             updatedAt: new Date(),
           })
           .where(
             and(
               eq(schema.mcpSessions.id, session.id),
               eq(schema.mcpSessions.refreshTokenHash, hashMcpToken(parsed.data.refresh_token)),
+              // The person may have disconnected the agent since the session was read.
+              isNull(schema.mcpSessions.revokedAt),
             ),
           )
           .returning({ id: schema.mcpSessions.id });
@@ -3496,11 +3501,7 @@ export function createMcpRoutes(
     .use("/mcp", createMcpBearerAuthMiddleware(apiBasePath))
     .use("/mcp/sse", createMcpBearerAuthMiddleware(apiBasePath))
     .use("/mcp/message", createMcpBearerAuthMiddleware(apiBasePath))
-    .all("/mcp", async (c) => handleMcpTransport(c.req.raw, c.var.mcpAuth, { deferAfterResponse }))
-    .all("/mcp/sse", async (c) =>
-      handleMcpTransport(c.req.raw, c.var.mcpAuth, { deferAfterResponse }),
-    )
-    .all("/mcp/message", async (c) =>
-      handleMcpTransport(c.req.raw, c.var.mcpAuth, { deferAfterResponse }),
-    );
+    .all("/mcp", async (c) => handleMcpTransport(c, { deferAfterResponse }))
+    .all("/mcp/sse", async (c) => handleMcpTransport(c, { deferAfterResponse }))
+    .all("/mcp/message", async (c) => handleMcpTransport(c, { deferAfterResponse }));
 }
