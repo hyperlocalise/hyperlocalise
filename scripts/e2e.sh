@@ -11,7 +11,6 @@
 #   scripts/e2e.sh --rebuild                             # build every image, from the newest public images
 #   scripts/e2e.sh --base=public                         # build from the public Go and Node.js images
 #   scripts/e2e.sh --base=ecr                            # build from our prebuilt images in ECR
-#   scripts/e2e.sh up                                    # only build and start the stack
 #   scripts/e2e.sh down                                  # only remove the stack and its data
 #
 # Test paths are relative to apps/hyperlocalise-web. --base is ecr when
@@ -30,7 +29,6 @@ rebuild=0
 fresh=""
 remove_after=0
 only_remove=0
-only_start=0
 base=public
 if [[ -n "${E2E_BASE_IMAGE_REGISTRY:-}" ]]; then
     base=ecr
@@ -45,14 +43,13 @@ for arg in "$@"; do
         --keep) ;; # What it did is now the default.
         --base=public | --base=ecr) base="${arg#--base=}" ;;
         -h | --help)
-            sed -n '2,19p' "${BASH_SOURCE[0]}" | sed 's/^# \{0,1\}//'
+            sed -n '2,18p' "${BASH_SOURCE[0]}" | sed 's/^# \{0,1\}//'
             exit 0
             ;;
         -*)
             echo "Unknown option: $arg" >&2
             exit 2
             ;;
-        up) only_start=1 ;;
         down) only_remove=1 ;;
         *) tests+=("$arg") ;;
     esac
@@ -181,7 +178,7 @@ else
     fresh="${fresh:---no-build does not look at what the running one was made from}"
 fi
 # Some tests count what a job does for every workspace, so a full run starts without old data.
-if [[ $only_start -eq 0 && ${#tests[@]} -eq 0 ]]; then
+if [[ ${#tests[@]} -eq 0 ]]; then
     fresh="${fresh:-every test runs}"
 fi
 
@@ -268,9 +265,6 @@ elif [[ ${#to_update[@]} -gt 0 ]]; then
 fi
 if [[ $build -eq 1 ]]; then
     node "$repo_root/scripts/e2e-stack.mjs" save
-fi
-if [[ $only_start -eq 1 ]]; then
-    exit 0
 fi
 
 cd "$web_dir"
