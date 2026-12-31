@@ -10,6 +10,8 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { z } from "zod";
+
 import { autumnPlanIds } from "@/lib/billing/autumn-ids";
 import { err, ok, type Result } from "@/lib/primitives/result/results";
 
@@ -22,14 +24,30 @@ export const AUTUMN_BILLING_WRITE_ROUTE_NAMES = new Set([
   "openCustomerPortal",
 ]);
 
+const noInput = z.strictObject({});
+
 /**
- * What the Billing page may ask for on each write route. Autumn takes much more, such as changes to a
- * plan, which only we make. A route without an entry is not for the browser.
+ * What the web app sends on each route. Autumn takes more on most of them, and has more routes. Add a
+ * field or a route here when the web app starts to use it.
  */
-const WRITE_ROUTE_FIELDS = new Map([
-  ["attach", new Set(["planId", "successUrl", "redirectMode"])],
-  ["updateSubscription", new Set(["planId", "cancelAction"])],
-  ["openCustomerPortal", new Set(["returnUrl"])],
+const ROUTE_INPUTS = new Map<string, z.ZodType>([
+  [
+    "getOrCreateCustomer",
+    z.strictObject({
+      errorOnNotFound: z.boolean().optional(),
+      expand: z.array(z.string()).optional(),
+    }),
+  ],
+  ["listPlans", noInput],
+  ["attach", z.strictObject({ planId: z.string(), successUrl: z.string().optional() })],
+  [
+    "updateSubscription",
+    z.strictObject({
+      planId: z.string(),
+      cancelAction: z.enum(["cancel_end_of_cycle", "uncancel"]),
+    }),
+  ],
+  ["openCustomerPortal", z.strictObject({ returnUrl: z.string().optional() })],
 ]);
 
 /** A plan that comes with a contract, so nobody can start it in the app. */
@@ -37,28 +55,22 @@ export function isSalesLedPlan(planId: string) {
   return planId.toLowerCase().split(/[_-]/)[0] === autumnPlanIds.enterprise;
 }
 
-export type BillingWriteRefusal = {
+export type AutumnRequestRefusal = {
   code: "billing_change_not_allowed" | "enterprise_needs_contract";
 };
 
-/** Checks the body of a request to a write route before Autumn gets it. */
-export function checkBillingWrite(
+/** Checks a request from the web app before it goes to Autumn. No body is the same as an empty one. */
+export function checkAutumnRequest(
   routeName: string,
   body: unknown,
-): Result<void, BillingWriteRefusal> {
-  const fields = WRITE_ROUTE_FIELDS.get(routeName);
+): Result<void, AutumnRequestRefusal> {
   const input = body ?? {};
-  if (
-    !fields ||
-    typeof input !== "object" ||
-    Object.entries(input).some(
-      ([field, value]) => !fields.has(field) || (value !== null && typeof value !== "string"),
-    )
-  ) {
+  // No route takes this key, and the schemas do not report it.
+  const hidden = typeof input === "object" && Object.hasOwn(input, "__proto__");
+  if (hidden || !ROUTE_INPUTS.get(routeName)?.safeParse(input).success) {
     return err({ code: "billing_change_not_allowed" });
   }
-  const { planId } = input as { planId?: string | null };
-  return routeName === "attach" && planId && isSalesLedPlan(planId)
+  return routeName === "attach" && isSalesLedPlan((input as { planId: string }).planId)
     ? err({ code: "enterprise_needs_contract" })
     : ok(undefined);
 }

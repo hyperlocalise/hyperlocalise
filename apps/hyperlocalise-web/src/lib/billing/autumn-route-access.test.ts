@@ -14,7 +14,7 @@ import { describe, expect, it } from "vite-plus/test";
 
 import {
   AUTUMN_BILLING_WRITE_ROUTE_NAMES,
-  checkBillingWrite,
+  checkAutumnRequest,
   getAutumnRouteNameFromPath,
 } from "@/lib/billing/autumn-route-access";
 import { isErr } from "@/lib/primitives/result/results";
@@ -44,29 +44,36 @@ describe("autumn route access", () => {
   });
 
   it.each([
+    ["getOrCreateCustomer", { expand: ["invoices"] }],
+    ["getOrCreateCustomer", {}],
+    ["listPlans", {}],
     ["attach", { planId: "growth", successUrl: "https://app.test/billing" }],
-    ["updateSubscription", { planId: "enterprise", cancelAction: "uncancel" }],
+    ["updateSubscription", { planId: "growth", cancelAction: "uncancel" }],
     ["openCustomerPortal", { returnUrl: "https://app.test/billing" }],
     ["openCustomerPortal", null],
-  ])("allows what the Billing page asks for: %s %j", (route, body) => {
-    expect(checkBillingWrite(route, body)).toMatchObject({ ok: true });
+  ])("takes what the web app sends: %s %j", (route, body) => {
+    expect(checkAutumnRequest(route, body)).toMatchObject({ ok: true });
   });
 
   it.each(["enterprise", "Enterprise", "enterprise_acme"])("doesn't start %s", (planId) => {
-    expect(checkBillingWrite("attach", { planId })).toMatchObject({
+    expect(checkAutumnRequest("attach", { planId })).toMatchObject({
       error: { code: "enterprise_needs_contract" },
     });
   });
 
   it.each([
-    ["attach", { planId: "growth", customize: { items: [] } }],
+    ["getOrCreateCustomer", { note: "x" }],
+    ["getOrCreateCustomer", JSON.parse('{"__proto__":{"note":"x"}}')],
+    ["listPlans", { note: "x" }],
+    ["attach", { planId: "growth", note: "x" }],
     ["attach", { planId: ["growth"] }],
-    ["updateSubscription", { planId: "growth", noBillingChanges: true }],
-    ["multiAttach", { plans: [{ planId: "growth" }] }],
-    ["setupPayment", {}],
     ["attach", "growth"],
+    ["updateSubscription", { planId: "growth", cancelAction: "other" }],
+    ["openCustomerPortal", { note: "x" }],
+    ["multiAttach", {}],
+    ["listEvents", {}],
   ])("refuses anything else: %s %j", (route, body) => {
-    expect(checkBillingWrite(route, body)).toMatchObject({
+    expect(checkAutumnRequest(route, body)).toMatchObject({
       error: { code: "billing_change_not_allowed" },
     });
   });

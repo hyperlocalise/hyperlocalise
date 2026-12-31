@@ -27,7 +27,7 @@ import {
 import { resolveAutumnCustomerIdentity } from "@/lib/billing/autumn-customer";
 import {
   AUTUMN_BILLING_WRITE_ROUTE_NAMES,
-  checkBillingWrite,
+  checkAutumnRequest,
   getAutumnRouteNameFromPath,
 } from "@/lib/billing/autumn-route-access";
 import { isErr } from "@/lib/primitives/result/results";
@@ -59,23 +59,28 @@ const requireBillingWriteForRouteMiddleware = createMiddleware<{ Variables: Auth
           "Only workspace admins can change plans or open the billing portal",
         );
       }
-      const text = await c.req.text();
-      let body: unknown;
-      try {
-        body = text ? JSON.parse(text) : null;
-      } catch {
-        return badRequestResponse(c, "invalid_billing_payload", "Invalid billing payload");
-      }
-      const allowed = checkBillingWrite(routeName.value, body);
-      if (isErr(allowed)) {
-        return badRequestResponse(
-          c,
-          allowed.error.code,
-          allowed.error.code === "enterprise_needs_contract"
-            ? "Contact us to set up the Enterprise plan"
-            : "This change can't be made here",
-        );
-      }
+    }
+
+    await next();
+  },
+);
+
+/** The web app can only ask Autumn for what it uses. */
+const requireKnownRequestMiddleware = createMiddleware<{ Variables: AuthVariables }>(
+  async (c, next) => {
+    const routeName = getAutumnRouteNameFromPath(new URL(c.req.url).pathname);
+    const text = await c.req.text();
+    let body: unknown = null;
+    try {
+      body = text ? JSON.parse(text) : null;
+    } catch {
+      return badRequestResponse(c, "invalid_billing_payload", "Invalid billing payload");
+    }
+    const allowed = checkAutumnRequest(isErr(routeName) ? "" : routeName.value, body);
+    if (isErr(allowed)) {
+      return allowed.error.code === "enterprise_needs_contract"
+        ? badRequestResponse(c, allowed.error.code, "Contact us to set up the Enterprise plan")
+        : badRequestResponse(c, "billing_change_not_allowed", "This change can't be made here");
     }
 
     await next();
@@ -109,6 +114,7 @@ export function createAutumnRoutes() {
     .use("*", createWorkosAuthMiddleware())
     .use("*", requireBillingReadMiddleware)
     .use("*", requireBillingWriteForRouteMiddleware)
+    .use("*", requireKnownRequestMiddleware)
     .use("*", requireBillableWorkspaceMiddleware)
     .use(
       "*",

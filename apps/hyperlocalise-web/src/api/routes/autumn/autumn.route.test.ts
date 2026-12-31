@@ -144,23 +144,23 @@ describe("autumnRoutes", () => {
     expect(autumnRequestHandlerMock).toHaveBeenCalledTimes(1);
   });
 
-  it("refuses the Enterprise plan and changes that the Billing page doesn't make", async () => {
+  it("passes on only what the web app sends", async () => {
     const identity = fixture.createWorkosIdentityWithRole("admin");
     const { cookie } = await fixture.authHeadersFor(identity);
     const headers = { cookie, [ORGANIZATION_SLUG_HEADER]: identity.organization.slug ?? "" };
 
-    for (const [body, error] of [
-      [{ planId: "enterprise" }, "enterprise_needs_contract"],
-      [{ planId: "growth", customize: { items: [] } }, "billing_change_not_allowed"],
-    ] as const) {
-      const response = await postAutumnRoute("attach", headers, body);
-      expect(response.status).toBe(400);
-      await expect(response.json()).resolves.toMatchObject({ error });
+    for (const route of ["getOrCreateCustomer", "attach"]) {
+      const response = await postAutumnRoute(route, headers, { planId: "growth", note: "x" });
+      expect(response.status, route).toBe(400);
+      await expect(response.json()).resolves.toMatchObject({ error: "billing_change_not_allowed" });
     }
+    const enterprise = await postAutumnRoute("attach", headers, { planId: "enterprise" });
+    expect(enterprise.status).toBe(400);
+    await expect(enterprise.json()).resolves.toMatchObject({ error: "enterprise_needs_contract" });
     expect(autumnRequestHandlerMock).not.toHaveBeenCalled();
 
-    const allowed = await postAutumnRoute("attach", headers, { planId: "growth" });
-    expect(allowed.status).toBe(200);
+    expect((await postAutumnRoute("attach", headers, { planId: "growth" })).status).toBe(200);
+    expect(autumnRequestHandlerMock).toHaveBeenCalledTimes(1);
   });
 
   it("scopes Autumn identity to the active organization from the slug header", async () => {
