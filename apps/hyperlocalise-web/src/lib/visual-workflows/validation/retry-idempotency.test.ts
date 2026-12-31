@@ -16,6 +16,7 @@ import { createDefaultConfig } from "../catalog/node-catalog";
 import {
   buildVisualWorkflowNodeIdempotencyKey,
   isExternalVisualWorkflowNode,
+  isRepeatableJobUpdate,
   isRepeatableVisualWorkflowAction,
   retryBodyRequiresDuplicateAcknowledgement,
   shouldReuseCompletedNodeRun,
@@ -74,6 +75,31 @@ describe("buildVisualWorkflowNodeIdempotencyKey", () => {
 });
 
 describe("isRepeatableVisualWorkflowAction", () => {
+  it("requires review for an uncertain Update Job write rather than replaying a stale version", () => {
+    expect(isExternalVisualWorkflowNode("action.update_job")).toBe(true);
+    expect(isRepeatableVisualWorkflowAction("action.update_job")).toBe(false);
+    const node = {
+      id: "update",
+      type: "action.update_job" as const,
+      config: createDefaultConfig("action.update_job"),
+    };
+    expect(retryBodyRequiresDuplicateAcknowledgement([node], [node.id])).toBe(true);
+  });
+
+  it("repeats an Update Job step only when it has no transition, check or note", () => {
+    const config = {
+      kind: "action.update_job" as const,
+      jobId: "job_1",
+      assigneeWorkosUserId: "",
+      title: "New title",
+    };
+    expect(isRepeatableJobUpdate(config)).toBe(true);
+    expect(isRepeatableJobUpdate({ ...config, transition: "succeeded" })).toBe(false);
+    expect(isRepeatableJobUpdate({ ...config, expectedVersion: 1 })).toBe(false);
+    expect(isRepeatableJobUpdate({ ...config, expectedStatus: "running" })).toBe(false);
+    expect(isRepeatableJobUpdate({ ...config, auditNote: "Why" })).toBe(false);
+  });
+
   it("treats job-creating and read-only localization steps as repeatable", () => {
     expect(isRepeatableVisualWorkflowAction("action.machine_translate")).toBe(true);
     expect(isRepeatableVisualWorkflowAction("action.create_translation_job")).toBe(true);

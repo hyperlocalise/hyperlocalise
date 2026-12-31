@@ -24,6 +24,7 @@ const mocks = vi.hoisted(() => {
       runScopedQaChecksAction: action(),
     },
     plain: {
+      runUpdateJobAction: action(),
       runMachineTranslateAction: action(),
       runCreateTaskAction: action(),
       runCheckProgressAction: action(),
@@ -37,7 +38,6 @@ vi.mock("./localization-actions", () => ({
   ...mocks.plain,
   runCreateTranslationJobAction: vi.fn(),
   runListSourceFilesAction: vi.fn(),
-  runUpdateJobAction: vi.fn(),
   parseWorkflowList: vi.fn(),
 }));
 
@@ -91,6 +91,25 @@ beforeEach(() => {
 });
 
 describe("localisation steps with a scope", () => {
+  it("redacts trigger and resolved credential secrets before passing an audit note to persistence", async () => {
+    const context = createVisualWorkflowExecutionContext({
+      triggerInput: { token: "trigger-secret" },
+    });
+    await executeVisualWorkflowNode({
+      node: node("action.update_job", {
+        jobId: "job_1",
+        auditNote: "Approved {{ trigger.token }} credential-secret",
+      }),
+      context,
+      organizationId,
+      secrets: ["credential-secret"],
+    });
+    expect(mocks.plain.runUpdateJobAction).toHaveBeenCalledWith(
+      expect.objectContaining({
+        auditNote: "Approved [redacted] [redacted]",
+      }),
+    );
+  });
   it("hands the scope, the trigger and earlier outputs to the scoped actions", async () => {
     await run(node("action.machine_translate", { scope, useTranslationMemory: false }));
     expect(mocks.scoped.runScopedMachineTranslateAction).toHaveBeenCalledWith(

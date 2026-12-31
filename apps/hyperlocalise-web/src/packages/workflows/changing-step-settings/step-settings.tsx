@@ -243,6 +243,7 @@ import {
 const ANY_PROJECT_VALUE = "__any_project__";
 const UNASSIGNED_VALUE = "__unassigned__";
 const KEEP_ASSIGNEE_VALUE = "__keep_assignee__";
+const NO_JOB_STATUS_VALUE = "__no_job_status__";
 const DEFAULT_ISSUE_PRIORITY_VALUE = "__default_priority__";
 const ONLY_ENABLED_REPOSITORY_VALUE = "__only_enabled_repository__";
 // Content sync runs for GitHub and GitLab only; other providers fail at run time.
@@ -3652,6 +3653,62 @@ export function StepSettings({
               onChange={(value) => onChangeConfig({ ...config, jobId: value })}
               placeholder="{{ nodes.create_task.jobId }}"
             />
+            <NumberField
+              id="vw-update-job-expected-version"
+              label={intl.formatMessage(settingUpStepsMessages.updateJobExpectedVersion)}
+              optional
+              description={intl.formatMessage(messages.updateJobExpectedVersionHint)}
+              value={config.expectedVersion}
+              onChange={(value) => {
+                const version = Number.parseInt(value, 10);
+                onChangeConfig({
+                  ...config,
+                  expectedVersion: Number.isFinite(version) && version > 0 ? version : undefined,
+                });
+              }}
+            />
+            <SelectField
+              id="vw-update-job-expected-status"
+              label={intl.formatMessage(settingUpStepsMessages.updateJobExpectedStatus)}
+              value={config.expectedStatus ?? NO_JOB_STATUS_VALUE}
+              items={[
+                {
+                  value: NO_JOB_STATUS_VALUE,
+                  label: intl.formatMessage(messages.updateJobAnyStatus),
+                },
+                ...JOB_STATUSES.map((status) => ({
+                  value: status,
+                  label: intl.formatMessage(JOB_STATUS_LABELS[status]),
+                })),
+              ]}
+              onValueChange={(value) =>
+                onChangeConfig({
+                  ...config,
+                  expectedStatus: value === NO_JOB_STATUS_VALUE ? undefined : (value as JobStatus),
+                })
+              }
+            />
+            <SelectField
+              id="vw-update-job-transition"
+              label={intl.formatMessage(settingUpStepsMessages.updateJobTransition)}
+              value={config.transition ?? NO_JOB_STATUS_VALUE}
+              items={[
+                {
+                  value: NO_JOB_STATUS_VALUE,
+                  label: intl.formatMessage(messages.updateJobKeepStatus),
+                },
+                ...JOB_STATUSES.map((status) => ({
+                  value: status,
+                  label: intl.formatMessage(JOB_STATUS_LABELS[status]),
+                })),
+              ]}
+              onValueChange={(value) =>
+                onChangeConfig({
+                  ...config,
+                  transition: value === NO_JOB_STATUS_VALUE ? undefined : (value as JobStatus),
+                })
+              }
+            />
             <SelectField
               id="vw-update-job-assignee"
               label={intl.formatMessage(settingUpStepsMessages.updateJobAssignee)}
@@ -3683,6 +3740,35 @@ export function StepSettings({
               value={config.title}
               {...connectedInputProps("title")}
               onChange={(value) => onChangeConfig({ ...config, title: value })}
+            />
+            <JsonBoundField
+              id="vw-update-job-outputs"
+              label={intl.formatMessage(settingUpStepsMessages.updateJobOutputs)}
+              description={intl.formatMessage(messages.updateJobOutputsHint)}
+              value={config.outputs}
+              allowOmit
+              port={portFor("outputs")}
+              onChange={(outputs) => onChangeConfig({ ...config, outputs })}
+            />
+            <JsonBoundField
+              id="vw-update-job-errors"
+              label={intl.formatMessage(settingUpStepsMessages.updateJobErrors)}
+              description={intl.formatMessage(messages.updateJobErrorsHint)}
+              value={config.errors}
+              allowOmit
+              port={portFor("errors")}
+              onChange={(errors) => onChangeConfig({ ...config, errors })}
+            />
+            <TextAreaField
+              id="vw-update-job-audit-note"
+              label={intl.formatMessage(settingUpStepsMessages.updateJobAuditNote)}
+              optional
+              description={intl.formatMessage(messages.updateJobAuditNoteHint)}
+              value={config.auditNote ?? ""}
+              {...connectedInputProps("auditNote")}
+              onChange={(auditNote) =>
+                onChangeConfig({ ...config, auditNote: auditNote || undefined })
+              }
             />
           </>
         ) : null}
@@ -5771,16 +5857,20 @@ function NumberField({
   value,
   onChange,
   description,
+  optional = false,
 }: {
   id: string;
   label: string;
   value: number | undefined;
   onChange: (value: string) => void;
   description?: string;
+  optional?: boolean;
 }) {
   return (
     <Box display="grid" spacing="1u">
-      <Label htmlFor={id}>{label}</Label>
+      <Label htmlFor={id} optional={optional}>
+        {label}
+      </Label>
       <Input
         id={id}
         type="number"
@@ -7330,6 +7420,7 @@ function JsonBoundField({
   invalid = false,
   description,
   requireObject = false,
+  allowOmit = false,
 }: {
   id: string;
   label: string;
@@ -7339,15 +7430,20 @@ function JsonBoundField({
   invalid?: boolean;
   description?: string;
   requireObject?: boolean;
+  allowOmit?: boolean;
 }) {
-  const formatted = JSON.stringify(value, null, 2) ?? "null";
+  const formatted =
+    allowOmit && value === undefined ? "" : (JSON.stringify(value, null, 2) ?? "null");
   const [draft, setDraft] = useState<{ text: string; base: string } | null>(null);
   const display = draft?.base === formatted ? draft.text : formatted;
   const parsed = tryParseJson(display);
   const draftInvalid =
-    !parsed.ok ||
-    (requireObject &&
-      (parsed.value === null || typeof parsed.value !== "object" || Array.isArray(parsed.value)));
+    !(allowOmit && display.trim() === "") &&
+    (!parsed.ok ||
+      (requireObject &&
+        (parsed.value === null ||
+          typeof parsed.value !== "object" ||
+          Array.isArray(parsed.value))));
 
   return (
     <WorkflowBoundField
@@ -7356,9 +7452,15 @@ function JsonBoundField({
       value={display}
       multiline
       description={description}
+      optional={allowOmit}
       invalid={invalid || draftInvalid}
       port={port}
       onChange={(text) => {
+        if (allowOmit && text.trim() === "") {
+          setDraft(null);
+          onChange(undefined);
+          return;
+        }
         const next = tryParseJson(text);
         if (
           !next.ok ||

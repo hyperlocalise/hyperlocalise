@@ -763,6 +763,36 @@ export const settingUpStepsMessages = defineMessages({
     id: "DIN/SkRphQ",
     description: "Job setting on the update job step",
   },
+  updateJobExpectedVersion: {
+    defaultMessage: "Expected version",
+    id: "Jl4H5FRhOE",
+    description: "Optimistic concurrency version on the update job step",
+  },
+  updateJobExpectedStatus: {
+    defaultMessage: "Expected current status",
+    id: "oYqlVIdLp9",
+    description: "Expected status guard on the update job step",
+  },
+  updateJobTransition: {
+    defaultMessage: "Transition to",
+    id: "S1Tp4Otkan",
+    description: "Target job status on the update job step",
+  },
+  updateJobOutputs: {
+    defaultMessage: "Outputs",
+    id: "fLxOtpCzSj",
+    description: "Structured job output on the update job step",
+  },
+  updateJobErrors: {
+    defaultMessage: "Errors",
+    id: "EIhCeVCLa/",
+    description: "Structured errors on the update job step",
+  },
+  updateJobAuditNote: {
+    defaultMessage: "Audit note",
+    id: "9IaFMjPKdV",
+    description: "Audit note on the update job step",
+  },
   updateJobAssignee: {
     defaultMessage: "New assignee",
     id: "TWlwUYYnne",

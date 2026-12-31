@@ -213,7 +213,7 @@ func (s *Store) RecordGenerationProvenance(ctx context.Context, jobID string, pr
 		return nil, err
 	}
 	// Provenance is no tracked column, so the write records no change event.
-	if _, err := s.Pool.Exec(ctx, `update jobs set generation_provenance = $2::jsonb, updated_at = now() where id = $1`,
+	if _, err := s.Pool.Exec(ctx, `update jobs set version = version + 1, generation_provenance = $2::jsonb, updated_at = now() where id = $1`,
 		jobID, encoded); err != nil {
 		return nil, fmt.Errorf("record job provenance: %w", err)
 	}
@@ -349,7 +349,7 @@ func (s *Store) WriteContextSnapshot(ctx context.Context, jobID, projectID strin
 		return err
 	}
 	// The snapshot is no tracked column, so the write records no change event.
-	if _, err := s.Pool.Exec(ctx, `update jobs set context_snapshot = $3::jsonb, updated_at = now() where id = $1 and project_id = $2`,
+	if _, err := s.Pool.Exec(ctx, `update jobs set version = version + 1, context_snapshot = $3::jsonb, updated_at = now() where id = $1 and project_id = $2`,
 		jobID, projectID, encoded); err != nil {
 		return fmt.Errorf("write context snapshot: %w", err)
 	}

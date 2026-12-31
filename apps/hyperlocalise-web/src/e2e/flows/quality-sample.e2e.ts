@@ -19,6 +19,7 @@ import type { Page } from "playwright";
 import { describe, expect, it } from "vite-plus/test";
 
 import { db, schema } from "@/lib/database/client";
+import { updateJobs } from "@/lib/job-change-events/job-writes";
 import { sampleCardMessages } from "@/packages/qa/checking-samples/sample-card.messages";
 import { sampleCheckerMessages } from "@/packages/qa/checking-samples/sample-checker.messages";
 import { sampleTextMessages } from "@/packages/qa/checking-samples/sample-text.messages";
@@ -68,10 +69,10 @@ async function setUp(name: string) {
     keyIds: Object.values(file.keyIds),
     title: "Launch strings",
   });
-  await db
-    .update(schema.jobs)
-    .set({ status: "succeeded", completedAt: new Date(), createdByUserId: project.userId })
-    .where(eq(schema.jobs.id, task));
+  await updateJobs(db, {
+    set: { status: "succeeded", completedAt: new Date(), createdByUserId: project.userId },
+    where: eq(schema.jobs.id, task),
+  });
   const manager: Teammate = { identity: admin, userId: project.userId, displayName: "" };
   return { page, project, manager, translator, reviewer, task };
 }

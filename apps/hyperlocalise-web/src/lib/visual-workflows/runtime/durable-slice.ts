@@ -35,6 +35,7 @@ import {
   collectRetryBodyNodeIds,
   collectRetryBodyNodeIdsForRetryNode,
   findRetryNodeForBodyNodeId,
+  isRepeatableJobUpdate,
   isRepeatableVisualWorkflowAction,
   shouldReuseCompletedNodeRun,
 } from "../validation/retry-idempotency";
@@ -263,6 +264,7 @@ export async function executeDurableWorkflowSlice(input: {
           args.node.config.kind === "flow.call_workflow" ||
           args.node.config.kind === "flow.human_approval" ||
           isRepeatableVisualWorkflowAction(args.node.type) ||
+          isRepeatableJobUpdate(args.node.config) ||
           (args.node.config.kind === "action.http" &&
             (args.node.config.method === "GET" || Boolean(args.node.config.idempotencyHeader)));
         const real = runsForReal(args.node.id);
@@ -294,6 +296,7 @@ export async function executeDurableWorkflowSlice(input: {
         const inRetryBody = retryBodyNodeIds.has(args.node.id);
         const resolved = {
           ...args,
+          secrets,
           node: { ...args.node, config: config as typeof args.node.config },
           inputsResolved: true,
           visualWorkflowId: input.run.visualWorkflowId,

@@ -24,7 +24,7 @@ import type { TranslationQaSummary } from "@/lib/database/schema/translation-qa"
 import { getRepositorySourceFileVersionForStoredFile } from "@/lib/file-storage/records";
 import { createLogger } from "@/lib/log";
 import { safeErrorLogFields } from "@/lib/safe-error-log-fields";
-import { isErr } from "@/lib/primitives/result/results";
+import { isErr, ok } from "@/lib/primitives/result/results";
 import type { TranslationQaQuality } from "@/packages/qa/setting-checks/qa-scoring";
 import { QA_DOMAIN_PROFILES, type QaDomain } from "@/packages/qa/setting-checks/quality-domains";
 import type {
@@ -733,11 +733,26 @@ export async function runListSourceFilesAction(
 
 export async function runUpdateJobAction(
   input: ActionInput & {
+    visualWorkflowRunId?: string;
+    nodeId?: string;
+    signal?: AbortSignal;
     jobId: string;
+    expectedVersion?: number;
+    expectedStatus?:
+      | "queued"
+      | "running"
+      | "succeeded"
+      | "failed"
+      | "waiting_for_review"
+      | "cancelled";
+    transition?: "queued" | "running" | "succeeded" | "failed" | "waiting_for_review" | "cancelled";
     assigneeWorkosUserId: string;
     title: string;
     dueAt?: string;
     dueInHours?: number;
+    outputs?: unknown;
+    errors?: unknown;
+    auditNote?: string;
   },
 ): Promise<VisualWorkflowNodeExecutionResult> {
   if (!input.jobId) {
@@ -746,25 +761,84 @@ export async function runUpdateJobAction(
   const title = input.title.trim();
   const dueAt = resolveWorkflowDueAt(input);
   if (dueAt === undefined) return invalidDueDate();
-  if (!input.assigneeWorkosUserId && !title && !dueAt) {
+  if (
+    !input.assigneeWorkosUserId &&
+    !title &&
+    !dueAt &&
+    !input.transition &&
+    input.outputs === undefined &&
+    input.errors === undefined
+  ) {
     return failure(
       "missing_update_job_change",
-      "Choose an assignee, a new title or a due date for the job.",
+      "Choose a status, an assignee, a new title, a due date, outputs or errors for the job.",
     );
   }
 
   const { updateNativeJob } = await import("@/lib/projects/jobs/update-native-job");
   const body = {
+    ...(input.expectedVersion === undefined ? {} : { expectedVersion: input.expectedVersion }),
+    ...(input.expectedStatus ? { expectedStatus: input.expectedStatus } : {}),
+    ...(input.transition ? { transition: input.transition } : {}),
     ...(input.assigneeWorkosUserId ? { ownerWorkosUserId: input.assigneeWorkosUserId } : {}),
     ...(title ? { title } : {}),
     ...(dueAt ? { dueAt: dueAt.toISOString() } : {}),
+    ...(input.outputs === undefined ? {} : { outputs: input.outputs }),
+    ...(input.errors === undefined ? {} : { errors: input.errors }),
+    ...(input.auditNote?.trim() ? { auditNote: input.auditNote.trim() } : {}),
   };
-  const result = await updateNativeJob({
+  let result = await updateNativeJob({
     organizationId: input.organizationId,
     jobId: input.jobId,
     body,
     accessWhere: eq(schema.jobs.organizationId, input.organizationId),
   });
+  const changedByLifecycle = isErr(result) && result.error.code === "task_lifecycle_required";
+  if (changedByLifecycle) {
+    if (!input.visualWorkflowRunId || !input.nodeId || !input.transition) {
+      return failure(
+        "permission_denied",
+        "An active workflow step is required to change this job's status.",
+      );
+    }
+    // The local transaction has ended without writing. Go rechecks the version under its own
+    // lock and commits metadata with the lifecycle change, including QA gates and follow-ups.
+    const { createGoSvcServerClient } = await import("@/lib/go-svc/go-svc-server-client");
+    const { GoSvcClientError } = await import("@/lib/go-svc/go-svc-request");
+    try {
+      type Job = import("@/lib/projects/jobs/update-native-job").UpdateNativeJobResult;
+      const { job } = await createGoSvcServerClient().job.transitionWorkflow<
+        Omit<Job, "updatedAt" | "dueAt"> & { updatedAt: string; dueAt: string | null }
+      >(
+        {
+          ...body,
+          organizationId: input.organizationId,
+          runId: input.visualWorkflowRunId,
+          nodeId: input.nodeId,
+          jobId: input.jobId,
+          transition: input.transition,
+        },
+        { signal: input.signal },
+      );
+      result = ok({
+        ...job,
+        updatedAt: new Date(job.updatedAt),
+        dueAt: job.dueAt ? new Date(job.dueAt) : null,
+      });
+    } catch (error) {
+      if (
+        error instanceof GoSvcClientError &&
+        error.status !== null &&
+        error.status >= 400 &&
+        error.status < 500
+      ) {
+        return failure(error.code, error.message);
+      }
+      // A lost response can follow a committed write: durable recovery must require attention,
+      // never replay this action or report a definitive business failure.
+      throw error;
+    }
+  }
   if (isErr(result)) {
     const error = result.error;
     return failure(
@@ -772,25 +846,39 @@ export async function runUpdateJobAction(
       error.code === "job_not_found" ? "The job to update was not found." : error.message,
     );
   }
-  // A workflow run makes this change, so the log names the system, as it does for approvals.
-  await enqueueJobUpdatedActivity({
-    actorCredentialId: null,
-    actorKind: "system",
-    actorUserId: null,
-    changedFields: jobUpdatedFields(body),
-    jobId: result.value.id,
-    kind: result.value.kind,
-    organizationId: input.organizationId,
-    projectId: result.value.projectId,
-  });
+  const { changedFields } = result.value;
+  // A workflow run makes this change, so the log names the system, as it does for approvals. go-svc
+  // logs a status it changed itself, and an update that changed nothing is not logged.
+  if (changedFields.some((field) => field !== "status" || !changedByLifecycle)) {
+    await enqueueJobUpdatedActivity({
+      actorCredentialId: null,
+      actorKind: "system",
+      actorUserId: null,
+      changedFields: jobUpdatedFields({
+        ...(changedFields.includes("title") ? { title: true } : {}),
+        ...(changedFields.includes("description") ? { description: true } : {}),
+        ...(changedFields.includes("dueAt") ? { dueAt: true } : {}),
+        ...(changedFields.includes("ownerUserId") ? { ownerWorkosUserId: true } : {}),
+        ...(changedFields.includes("ownerTeamId") ? { ownerTeamId: true } : {}),
+      }),
+      jobId: result.value.id,
+      kind: result.value.kind,
+      organizationId: input.organizationId,
+      projectId: result.value.projectId,
+    });
+  }
 
   return {
     ok: true,
     output: {
       jobId: result.value.id,
-      assigned: Boolean(input.assigneeWorkosUserId),
-      renamed: Boolean(title),
-      dueAt: dueAt?.toISOString() ?? null,
+      status: result.value.status,
+      version: result.value.version,
+      changedFields: result.value.changedFields,
+      updatedAt: result.value.updatedAt.toISOString(),
+      assigned: result.value.changedFields.includes("ownerUserId"),
+      renamed: result.value.changedFields.includes("title"),
+      dueAt: result.value.dueAt?.toISOString() ?? null,
     },
   };
 }
