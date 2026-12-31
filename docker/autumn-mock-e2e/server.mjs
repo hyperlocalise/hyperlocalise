@@ -4,12 +4,14 @@
 //   not know and starts new ones on the default plan.
 // - `billing.attach` changes the plan at once, without a payment. Tests use it to choose a plan.
 // - The limits below are the mock's own, not the real plans'.
-// - The AI credit feature starts without models, and tokens then have one price. `features.update` adds
-//   models with a price of their own.
+// - Tokens have one price, except those of the AI credit feature's models. MODELS_FILE holds these, in the
+//   form of Autumn's `model_markups`. It is read on each call, and wins over `features.update`.
 // - A call that is not listed here gets a 404, so a new one does not pass unnoticed.
+import { readFileSync } from "node:fs";
 import { createServer } from "node:http";
 
 const PORT = 4020;
+const MODELS_FILE = "/app/models.json";
 const DAY_MS = 24 * 60 * 60 * 1000;
 const UNLIMITED = Number.POSITIVE_INFINITY;
 const STARTED_AT = Date.now();
@@ -59,8 +61,8 @@ const USD_PER_MILLION_TOKENS = 1;
 const AI_CREDIT = "ai_tokens";
 
 const customers = new Map();
-/** The models of the AI credit feature, as the last `features.update` left them. */
-let models = {};
+/** The models that the last `features.update` sent. */
+let updatedModels = {};
 /** Every token charge, oldest first. */
 const events = [];
 
@@ -224,14 +226,16 @@ function useKey(customer, key) {
   customer.usedKeys.add(key);
 }
 
+const readModels = () => ({ ...updatedModels, ...JSON.parse(readFileSync(MODELS_FILE, "utf8")) });
+
 const aiCreditFeature = () => ({
   id: AI_CREDIT,
   type: "ai_credit_system",
-  model_markups: models,
+  model_markups: readModels(),
 });
 
 function tokenPrice({ model_id: modelId, input_tokens: input = 0, output_tokens: output = 0 }) {
-  const model = models[modelId];
+  const model = readModels()[modelId];
   if (!model) return ((input + output) * USD_PER_MILLION_TOKENS) / 1_000_000;
   const cost = (input * (model.input_cost ?? 0) + output * (model.output_cost ?? 0)) / 1_000_000;
   return cost * (1 + (model.markup ?? 0) / 100);
@@ -307,7 +311,7 @@ const calls = {
   "features.list": () => ({ list: [aiCreditFeature()] }),
   "features.get": aiCreditFeature,
   "features.update": (body) => {
-    models = body.model_markups ?? models;
+    updatedModels = body.model_markups ?? updatedModels;
     return aiCreditFeature();
   },
   "billing.attach": (body) => {
