@@ -204,8 +204,13 @@ export type PlanGatedFeature =
   | "guidelines"
   | "queries-board"
   | "automations"
-  | "automation_workflow";
-export type PlanRequestFeature = PlanLimitFeature | PlanGatedFeature | "ai_tokens";
+  | "automation_workflow"
+  | "activity_log_export";
+export type PlanRequestFeature =
+  | PlanLimitFeature
+  | PlanGatedFeature
+  | "ai_tokens"
+  | "activity_log_history_days";
 
 export type PlanRequest = {
   featureId: string;

@@ -99,7 +99,11 @@ export function AddTool({
             {AUTOMATION_TOOL_GROUPS.map((group) => (
               <CommandGroup key={group.id} heading={intl.formatMessage(group.title)}>
                 <CommandItems
-                  items={AUTOMATION_TOOLS.filter((tool) => tool.group === group.id)}
+                  items={AUTOMATION_TOOLS.filter(
+                    (tool) =>
+                      tool.group === group.id &&
+                      (tool.isAdded(form) || !connections.hiddenTools?.includes(tool.id)),
+                  )}
                   search={(tool) => ({
                     label: intl.formatMessage(tool.name),
                     keywords: [intl.formatMessage(tool.description)],

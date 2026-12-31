@@ -15,7 +15,6 @@ import { expect, fn } from "storybook/test";
 
 import { PageShell } from "@/components/ui/page-shell";
 
-import { ConnectProviderButton } from "./connect-provider-button";
 import { GlossariesEmptyState } from "./glossaries-empty-state";
 
 const meta = {
@@ -32,9 +31,6 @@ const meta = {
   ],
   args: {
     onCreate: fn(),
-    secondaryAction: (
-      <ConnectProviderButton integrationsLink={<a href="/org/acme/integrations" />} />
-    ),
   },
 } satisfies Meta<typeof GlossariesEmptyState>;
 

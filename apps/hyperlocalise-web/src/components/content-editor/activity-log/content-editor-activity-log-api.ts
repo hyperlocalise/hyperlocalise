@@ -12,6 +12,7 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import type { ActivityHistoryLimit } from "@/lib/activity-log/activity-history-limit";
 import type { FileHistoryItem } from "@/packages/content-editor/viewing-activity/file-history-entries";
 import {
   canUseGoSvcCat,
@@ -37,7 +38,7 @@ export type ContentEditorActivityLogQuery = {
   include?: "details";
 };
 
-export type ContentEditorActivityLogPage = {
+export type ContentEditorActivityLogPage = ActivityHistoryLimit & {
   activityLogs: FileHistoryItem[];
   nextCursor: string | null;
 };
@@ -78,6 +79,8 @@ export async function fetchContentEditorActivityLogs(input: {
     return {
       activityLogs: result.activityLogs.map(readActivityLogItem),
       nextCursor: result.nextCursor ?? null,
+      historyDays: result.historyDays,
+      olderHidden: result.olderHidden,
     };
   }
 
@@ -106,5 +109,7 @@ export async function fetchContentEditorActivityLogs(input: {
   return {
     activityLogs: body.activityLogs as FileHistoryItem[],
     nextCursor: body.nextCursor,
+    historyDays: body.historyDays,
+    olderHidden: body.olderHidden,
   };
 }

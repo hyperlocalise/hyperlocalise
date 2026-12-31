@@ -235,9 +235,10 @@ func (api *qaReportAPI) segmentQaHistory(ctx context.Context, actor qaReportActo
 	if err := api.attachSegmentHistoryFindings(ctx, actor.organizationID, query, runs); err != nil {
 		return nil, 0, err
 	}
-	revisions := []qaSegmentHistoryRevision{}
+	window := api.history.window(ctx, actor.organizationID)
+	revisions, olderHidden := []qaSegmentHistoryRevision{}, false
 	if translationID != nil {
-		revisions, err = api.segmentHistoryRevisions(ctx, actor.organizationID, *translationID, query, nextCursor)
+		revisions, olderHidden, err = api.segmentHistoryRevisions(ctx, actor.organizationID, *translationID, query, nextCursor, window)
 		if err != nil {
 			return nil, 0, err
 		}
@@ -248,6 +249,8 @@ func (api *qaReportAPI) segmentQaHistory(ctx context.Context, actor qaReportActo
 		"runs":             runs,
 		"revisions":        revisions,
 		"nextCursor":       nil,
+		"historyDays":      window.days,
+		"olderHidden":      olderHidden,
 	}
 	if nextCursor != nil {
 		history["nextCursor"] = encodeQaSegmentHistoryCursor(*nextCursor)
@@ -385,7 +388,10 @@ func (api *qaReportAPI) attachSegmentHistoryFindings(ctx context.Context, organi
 // A page's lower bound is the next page's cursor, its oldest run's created_at, which is also the
 // next page's upper bound. A bound at the run's started_at instead would lose the revisions written
 // while that run waited to start: newer than the next page's cursor, older than this page's bound.
-func (api *qaReportAPI) segmentHistoryRevisions(ctx context.Context, organizationID, translationID string, query qaSegmentHistoryQuery, nextCursor *qaSegmentHistoryCursor) ([]qaSegmentHistoryRevision, error) {
+//
+// Versions from before the plan's window are left out, as in the string's own history, and the second
+// result says so. The current one always shows.
+func (api *qaReportAPI) segmentHistoryRevisions(ctx context.Context, organizationID, translationID string, query qaSegmentHistoryQuery, nextCursor *qaSegmentHistoryCursor, window activityLogWindow) ([]qaSegmentHistoryRevision, bool, error) {
 	var upper *time.Time
 	if query.cursor != nil {
 		upper = &query.cursor.CreatedAt
@@ -396,7 +402,9 @@ func (api *qaReportAPI) segmentHistoryRevisions(ctx context.Context, organizatio
 	}
 	rows, err := api.pool.Query(ctx, `
         (select r.id::text, r.text, r.status::text, r.provenance::text, r.origin::text, r.actor_kind,
-            u.first_name, u.last_name, u.email, r.source_job_id, r.created_at, r.qa_check
+            u.first_name, u.last_name, u.email, r.source_job_id, r.created_at, r.qa_check,
+            r.id = (select latest.id from project_translation_revisions latest
+                where latest.translation_id = $1 order by latest.created_at desc, latest.id desc limit 1)
          from project_translation_revisions r
          left join users u on u.id = r.actor_user_id
          where r.translation_id = $1 and r.organization_id = $2
@@ -406,7 +414,9 @@ func (api *qaReportAPI) segmentHistoryRevisions(ctx context.Context, organizatio
          limit $5)
         union all
         (select r.id::text, r.text, r.status::text, r.provenance::text, r.origin::text, r.actor_kind,
-            u.first_name, u.last_name, u.email, r.source_job_id, r.created_at, r.qa_check
+            u.first_name, u.last_name, u.email, r.source_job_id, r.created_at, r.qa_check,
+            r.id = (select latest.id from project_translation_revisions latest
+                where latest.translation_id = $1 order by latest.created_at desc, latest.id desc limit 1)
          from project_translation_revisions r
          left join users u on u.id = r.actor_user_id
          where r.translation_id = $1 and r.organization_id = $2 and $4::timestamptz is not null
@@ -416,20 +426,26 @@ func (api *qaReportAPI) segmentHistoryRevisions(ctx context.Context, organizatio
         order by 11 desc, 1 desc`,
 		translationID, organizationID, upper, lower, qaSegmentHistoryMaxRevisions)
 	if err != nil {
-		return nil, err
+		return nil, false, err
 	}
 	defer rows.Close()
 	revisions := []qaSegmentHistoryRevision{}
+	olderHidden := false
 	for rows.Next() {
 		var (
 			revision           qaSegmentHistoryRevision
 			first, last, email *string
 			createdAt          time.Time
 			qaCheck            []byte
+			isCurrent          bool
 		)
 		if err := rows.Scan(&revision.ID, &revision.Text, &revision.Status, &revision.Provenance, &revision.Origin,
-			&revision.ActorKind, &first, &last, &email, &revision.JobID, &createdAt, &qaCheck); err != nil {
-			return nil, err
+			&revision.ActorKind, &first, &last, &email, &revision.JobID, &createdAt, &qaCheck, &isCurrent); err != nil {
+			return nil, false, err
+		}
+		if window.hides(createdAt) && !isCurrent {
+			olderHidden = true
+			continue
 		}
 		if revision.ActorKind == "user" {
 			revision.Actor = formatEditorCatAuthor(first, last, email)
@@ -442,5 +458,5 @@ func (api *qaReportAPI) segmentHistoryRevisions(ctx context.Context, organizatio
 		}
 		revisions = append(revisions, revision)
 	}
-	return revisions, rows.Err()
+	return revisions, olderHidden, rows.Err()
 }

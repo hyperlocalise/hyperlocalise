@@ -11,6 +11,8 @@
  * use of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { PlanHistoryLimit } from "@/components/billing/plan-button";
+import { activityHiddenAfterDays } from "@/lib/activity-log/activity-history-limit";
 import { NoValue } from "@/components/ui/no-value";
 import { Box } from "@/components/ui/layout/box";
 import { Row } from "@/components/ui/layout/row";
@@ -182,6 +184,7 @@ function GroupHistory({
   });
   const events = (logs.data?.pages.flatMap((page) => page.activityLogs) ??
     []) as unknown as ActivityLogItem[];
+  const hiddenAfter = activityHiddenAfterDays(logs.data?.pages);
   const operations = new Map<string, ActivityLogItem[]>();
   for (const event of events) {
     const key =
@@ -208,7 +211,7 @@ function GroupHistory({
           }
           onRetry={() => void logs.refetch()}
         />
-      ) : events.length === 0 ? (
+      ) : events.length === 0 && hiddenAfter !== null ? null : events.length === 0 ? (
         <Text size="small" tone="subtle">
           <FormattedMessage {...stringHistoryMessages.empty} />
         </Text>
@@ -234,6 +237,8 @@ function GroupHistory({
             <FormattedMessage {...stringHistoryMessages.older} />
           </Button>
         </Row>
+      ) : hiddenAfter !== null ? (
+        <PlanHistoryLimit organizationSlug={scope.organizationSlug} days={hiddenAfter} />
       ) : null}
     </>
   );

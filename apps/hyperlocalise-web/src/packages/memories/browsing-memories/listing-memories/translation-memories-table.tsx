@@ -13,10 +13,9 @@
  * Version 2.0 or later.
  */
 import { LANGUAGES_COLUMN_SIZE } from "@/components/ui/table-column-layout";
-import type { ReactElement, ReactNode } from "react";
+import type { ReactNode } from "react";
 import { FormattedMessage, useIntl } from "react-intl";
 
-import { Button } from "@/components/ui/button";
 import { Text } from "@/components/ui/typography";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 
@@ -106,7 +105,9 @@ export function useTranslationMemoriesTableColumns(
   {
     markAt,
     isDeleted,
+    showsSource,
   }: {
+    showsSource: boolean;
     markAt?: (memoryId: string) => ReactNode;
     isDeleted?: (memoryId: string) => boolean;
   },
@@ -119,7 +120,7 @@ export function useTranslationMemoriesTableColumns(
         ? providerLabel(memory.externalProviderKind)
         : intl.formatMessage(translationMemoriesTableMessages.sourceExternalTms);
 
-  return [
+  const columns: GroupedTableColumn<MemoryListRow>[] = [
     {
       id: "name",
       label: intl.formatMessage(translationMemoriesTableMessages.nameColumn),
@@ -188,16 +189,7 @@ export function useTranslationMemoriesTableColumns(
       cell: () => <RowMenuButton />,
     },
   ];
-}
 
-export function TranslationMemoriesEmptyAction({
-  integrationsLink,
-}: {
-  integrationsLink: ReactElement;
-}) {
-  return (
-    <Button render={integrationsLink} variant="outline" size="sm">
-      <FormattedMessage {...translationMemoriesTableMessages.connectProvider} />
-    </Button>
-  );
+  // Everything is the workspace's own when no TMS is there.
+  return showsSource ? columns : columns.filter((column) => column.id !== "source");
 }

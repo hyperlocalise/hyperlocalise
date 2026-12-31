@@ -281,10 +281,13 @@ function ReviewEntry({
 function VersionGroup({
   version,
   isCurrent,
+  olderHidden,
   checkLabel,
 }: {
   version: QaHistoryVersion;
   isCurrent: boolean;
+  /** The plan doesn't show every version, so scans without one may belong to those. */
+  olderHidden: boolean;
   checkLabel: CheckLabel;
 }) {
   const intl = useIntl();
@@ -305,7 +308,9 @@ function VersionGroup({
               {...(isCurrent ? messages.currentVersion : messages.earlierVersion)}
             />
           ) : (
-            <FormattedMessage {...messages.beforeVersions} />
+            <FormattedMessage
+              {...(olderHidden ? messages.olderVersions : messages.beforeVersions)}
+            />
           )}
         </Text>
         {revision ? (
@@ -362,9 +367,12 @@ export interface CheckHistoryState {
  */
 export function CheckHistory({
   history,
+  olderNotice,
   checkLabel,
 }: {
   history: CheckHistoryState;
+  /** Why older versions don't show, at the end of the list. Left out when all of them do. */
+  olderNotice?: React.ReactNode;
   /** The name of a check, such as "Placeholders". */
   checkLabel: (checkType: string) => string;
 }) {
@@ -376,6 +384,7 @@ export function CheckHistory({
     [history.pages],
   );
   const visible = useMemo(() => filterQaHistory(versions, filter), [versions, filter]);
+  const olderHidden = history.pages?.some((page) => page.olderHidden) ?? false;
   const currentRevisionId = versions.find((version) => version.revision)?.revision?.id;
 
   let body: React.ReactNode;
@@ -420,6 +429,7 @@ export function CheckHistory({
               key={version.revision?.id ?? "before"}
               version={version}
               checkLabel={checkLabel}
+              olderHidden={olderHidden}
               isCurrent={Boolean(version.revision && version.revision.id === currentRevisionId)}
             />
           ))
@@ -435,7 +445,9 @@ export function CheckHistory({
           >
             <FormattedMessage {...messages.loadMore} />
           </Button>
-        ) : null}
+        ) : (
+          olderNotice
+        )}
       </Rows>
     );
   }

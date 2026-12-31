@@ -18,6 +18,7 @@ import Link from "next/link";
 import { useMemo, useState } from "react";
 import { FormattedMessage, useIntl } from "react-intl";
 
+import { PlanHistoryLimit } from "@/components/billing/plan-button";
 import { workspaceActivityLogLinks } from "@/components/activity-log/workspace-activity-log-links";
 import { Box } from "@/components/ui/layout/box";
 import { Row } from "@/components/ui/layout/row";
@@ -29,6 +30,7 @@ import { TimelineSkeleton } from "@/components/ui/timeline";
 import { TypographyP } from "@/components/ui/typography";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { NothingFound } from "@/components/ui/nothing-found";
+import { activityHiddenAfterDays } from "@/lib/activity-log/activity-history-limit";
 import { saveGoSvcDownload } from "@/lib/go-svc/save-go-svc-download";
 import { fetchStoredFile } from "@/lib/go-svc/stored-file-download";
 import { useGoSvcClient } from "@/lib/go-svc/use-go-svc-client";
@@ -154,6 +156,7 @@ export function ContentEditorActivityLogDialog({
 
   const { hasNextPage } = activityQuery;
   const pages = activityQuery.data?.pages;
+  const hiddenAfter = activityHiddenAfterDays(pages);
   const entries = useMemo(
     () =>
       readFileHistory({
@@ -199,7 +202,8 @@ export function ContentEditorActivityLogDialog({
           title={<FormattedMessage {...messages.loadError} />}
           onRetry={() => void activityQuery.refetch()}
         />
-      ) : entries.length === 0 && hasActivityFilters(filters) ? (
+      ) : entries.length === 0 && hiddenAfter !== null ? null : entries.length === 0 &&
+        hasActivityFilters(filters) ? (
         <NothingFound
           things="activity"
           size="compact"
@@ -242,6 +246,8 @@ export function ContentEditorActivityLogDialog({
             <FormattedMessage {...messages.loadMore} />
           </Button>
         </Row>
+      ) : hiddenAfter !== null && !activityQuery.isError ? (
+        <PlanHistoryLimit organizationSlug={organizationSlug} days={hiddenAfter} />
       ) : null}
     </FormDialog>
   );

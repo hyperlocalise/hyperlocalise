@@ -13,6 +13,9 @@
 import type { Meta, StoryObj } from "@storybook/nextjs-vite";
 import { expect, fn, within } from "storybook/test";
 
+import { PlanHistoryNotice } from "@/components/ui/plan-limit";
+import { askAdminFixture, changePlanFixture } from "@/components/ui/plan-limit.fixture";
+
 import { ActivityLog, ALL_ACTIVITY, type ActivityLogPage } from "./activity-log";
 
 const page: ActivityLogPage = {
@@ -89,3 +92,33 @@ export const Empty: Story = { args: { pages: [], hasMore: false } };
 export const LoadMoreFailed: Story = { args: { loadMoreFailed: true } };
 
 export const LoadFailed: Story = { args: { pages: [], hasMore: false, loadFailed: true } };
+
+const limitedPage: ActivityLogPage = { ...page, historyDays: 7, olderHidden: true };
+
+/** The end of the log on a plan that shows a week. */
+export const LimitedByPlan: Story = {
+  args: {
+    pages: [limitedPage],
+    hasMore: false,
+    olderNotice: <PlanHistoryNotice days={7} wayOut={changePlanFixture} />,
+  },
+  play: async ({ canvas, canvasElement, userEvent }) => {
+    await expect(canvas.getByText("Your plan shows the last 7 days of activity")).toBeVisible();
+    await expect(canvas.getByRole("link", { name: /Change plan/ })).toBeVisible();
+    await userEvent.click(canvas.getByRole("button", { name: "Filter" }));
+    const body = within(canvasElement.ownerDocument.body);
+    await userEvent.click(await body.findByRole("menuitem", { name: /^(Time|Date|Range|When)/ }));
+    await expect(await body.findByRole("menuitemradio", { name: /7 days/ })).toBeVisible();
+    await expect(body.queryByRole("menuitemradio", { name: /30 days/ })).toBeNull();
+    await userEvent.keyboard("{Escape}{Escape}");
+  },
+};
+
+/** Nothing happened in the days that the plan shows, for someone who can't change the plan. */
+export const OnlyOlderActivity: Story = {
+  args: {
+    pages: [{ activityLogs: [], actors: [], historyDays: 7, olderHidden: true }],
+    hasMore: false,
+    olderNotice: <PlanHistoryNotice days={7} wayOut={askAdminFixture({ onAsk: fn() })} />,
+  },
+};

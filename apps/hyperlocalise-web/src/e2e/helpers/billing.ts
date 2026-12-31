@@ -19,7 +19,7 @@ const AUTUMN_MOCK_URL = process.env.E2E_AUTUMN_MOCK_URL ?? "http://localhost:402
  */
 export async function setWorkspacePlan(
   organizationId: string,
-  planId: "free" | "growth" | "enterprise",
+  planId: "free" | "pro" | "growth" | "enterprise",
 ) {
   const response = await fetch(`${AUTUMN_MOCK_URL}/v1/billing.attach`, {
     method: "POST",

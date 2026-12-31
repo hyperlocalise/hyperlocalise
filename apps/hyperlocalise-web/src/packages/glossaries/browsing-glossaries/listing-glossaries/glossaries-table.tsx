@@ -32,10 +32,11 @@ import { glossariesTableMessages } from "./glossaries-table.messages";
 
 export function useGlossariesTableColumns(
   links: GlossaryListLinks,
+  { showsSource }: { showsSource: boolean },
 ): GroupedTableColumn<GlossaryListRow>[] {
   const intl = useIntl();
 
-  return [
+  const columns: GroupedTableColumn<GlossaryListRow>[] = [
     {
       id: "name",
       label: intl.formatMessage(glossariesTableMessages.nameColumn),
@@ -121,6 +122,9 @@ export function useGlossariesTableColumns(
       },
     },
   ];
+
+  // Everything is the workspace's own when no TMS is there.
+  return showsSource ? columns : columns.filter((column) => column.id !== "source");
 }
 
 /** The source first, then what the glossary has terms in. */

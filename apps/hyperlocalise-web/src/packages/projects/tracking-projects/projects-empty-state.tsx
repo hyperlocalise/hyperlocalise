@@ -58,13 +58,7 @@ function ProjectPreview() {
   );
 }
 
-export function ProjectsEmptyState({
-  action,
-  connectAction,
-}: {
-  action: ReactNode;
-  connectAction: ReactNode;
-}) {
+export function ProjectsEmptyState({ action }: { action: ReactNode }) {
   return (
     <FirstRun
       title={<FormattedMessage {...messages.title} />}
@@ -88,7 +82,6 @@ export function ProjectsEmptyState({
         },
       ]}
       action={action}
-      secondaryAction={connectAction}
     />
   );
 }

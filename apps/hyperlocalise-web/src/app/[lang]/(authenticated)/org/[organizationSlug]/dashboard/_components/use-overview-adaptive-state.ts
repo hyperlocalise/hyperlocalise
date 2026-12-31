@@ -40,6 +40,7 @@ import {
   type OverviewViewer,
 } from "@/packages/workspace/viewing-overview/overview-mode";
 
+import { useExternalTmsEnabled } from "@/components/app-shell/store/app-shell-store-context";
 import { useActiveTmsProvider } from "../../_hooks/use-active-tms-provider";
 import { jobsPageContentMessages } from "../../jobs/_components/jobs-page-content.messages";
 import {
@@ -146,6 +147,7 @@ export function useOverviewAdaptiveState({
   const qaQuery = useWorkspaceQaReports(organizationSlug);
 
   // Connected work: the provider's own list is fresher than what was last stored.
+  const externalTmsEnabled = useExternalTmsEnabled();
   const activeProviderQuery = useActiveTmsProvider(organizationSlug);
   const hasProvider = Boolean(activeProviderQuery.data);
   const connectedJobsQuery = useQuery({
@@ -168,7 +170,7 @@ export function useOverviewAdaptiveState({
   });
   const assignedConnectedQuery = useQuery({
     queryKey: tmsJobsQueryKey(organizationSlug, { scope: "personal" }),
-    enabled: viewer.isContributor,
+    enabled: externalTmsEnabled && viewer.isContributor,
     refetchInterval: PROVIDER_REFRESH_INTERVAL_MS,
     queryFn: () =>
       fetchTmsWorkspaceJobs(goSvcClient.tms, organizationSlug, loadTmsJobsFailedMessage, true),

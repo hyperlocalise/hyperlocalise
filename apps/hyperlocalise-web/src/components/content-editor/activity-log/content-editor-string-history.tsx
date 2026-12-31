@@ -15,11 +15,13 @@ import { useInfiniteQuery, useMutation, useQueryClient } from "@tanstack/react-q
 import { useMemo, type ReactNode } from "react";
 import { useIntl } from "react-intl";
 
+import { PlanHistoryLimit } from "@/components/billing/plan-button";
 import type { ContentEditorProjectSource } from "@/components/content-editor/shared/content-editor-native-project";
 import { useContentEditorTaskScope } from "@/components/content-editor/shared/content-editor-task-scope-context";
 import { useDoneMark } from "@/components/ui/done-mark";
 import { doneMarkMessages } from "@/components/ui/done-mark.messages";
 import { useFailureNotice } from "@/components/ui/failure-notice";
+import { activityHiddenAfterDays } from "@/lib/activity-log/activity-history-limit";
 import { GoSvcClientError, type GoSvcClient } from "@/lib/go-svc/go-svc-client";
 import type { SegmentActivityFilter } from "@/packages/content-editor/viewing-activity/activity-kinds";
 import { StringHistory } from "@/packages/content-editor/viewing-activity/string-history";
@@ -124,6 +126,7 @@ export function ContentEditorStringHistory({
         ? {
             items: revisionPages?.flatMap((page) => page.revisions) ?? [],
             hasMore: revisions.hasNextPage,
+            olderHidden: activityHiddenAfterDays(revisionPages) !== null,
           }
         : null,
       events: hasEvents
@@ -141,6 +144,7 @@ export function ContentEditorStringHistory({
     revisions.hasNextPage,
     events.hasNextPage,
   ]);
+  const hiddenAfter = activityHiddenAfterDays(revisionPages) ?? activityHiddenAfterDays(eventPages);
   const currentId = revisionPages?.[0]?.revisions.find((revision) => revision.isCurrent)?.id;
 
   const loadOlder = () => {
@@ -227,6 +231,11 @@ export function ContentEditorStringHistory({
       }
       currentMark={done.markAt()}
       onLoadOlder={history?.older.versions || history?.older.events ? loadOlder : undefined}
+      olderNotice={
+        hiddenAfter === null ? undefined : (
+          <PlanHistoryLimit organizationSlug={scope.organizationSlug} days={hiddenAfter} />
+        )
+      }
       isLoadingOlder={revisions.isFetchingNextPage || events.isFetchingNextPage}
       olderFailed={revisions.isFetchNextPageError || events.isFetchNextPageError}
     />

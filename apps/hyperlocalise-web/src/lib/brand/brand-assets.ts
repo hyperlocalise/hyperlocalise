@@ -14,6 +14,9 @@ import { SITE_URL } from "@/lib/seo/site-url";
 
 export const BRAND_LOGO_PATH = "/images/logo";
 
+// Keep public/images/logo.png although nothing here uses it: emails sent before the logo moved to
+// BRAND_LOGO_PATH still load it. It has a white background so that it shows in dark mail apps.
+
 export const brandLogomarkDarkModePngSrc = `${BRAND_LOGO_PATH}/logomark-dark-mode.png`;
 export const brandLogomarkLightModePngSrc = `${BRAND_LOGO_PATH}/logomark-light-mode.png`;
 export const brandLogomarkDarkModeSvgSrc = `${BRAND_LOGO_PATH}/logomark-dark-mode.svg`;

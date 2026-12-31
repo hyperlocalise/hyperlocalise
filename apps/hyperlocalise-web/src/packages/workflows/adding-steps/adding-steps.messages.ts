@@ -15,6 +15,17 @@
 import { defineMessages } from "react-intl";
 
 export const addingStepsMessages = defineMessages({
+  needsCrowdin: {
+    defaultMessage: "Needs a Crowdin connection",
+    id: "37OJh/FsJM",
+    description: "Note under a Crowdin step in the step list, while Crowdin is not connected",
+  },
+  needsTms: {
+    defaultMessage: "Needs a TMS connection",
+    id: "f4KCiQxLOR",
+    description:
+      "Note under a step that works in a translation management system, while none is connected",
+  },
   comingSoon: {
     defaultMessage: "Coming soon",
     id: "Pbjej2iS6R",

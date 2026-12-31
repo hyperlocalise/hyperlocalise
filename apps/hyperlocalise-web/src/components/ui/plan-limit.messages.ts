@@ -319,6 +319,12 @@ export const planFeatureMessages = defineMessages({
     description:
       "The workspace's plan has no automation workflows. {plan} is the smallest plan that has them",
   },
+  activity_log_export: {
+    defaultMessage: "Activity log export comes with {plan}",
+    id: "cGge3h4/nM",
+    description:
+      "The workspace's plan can't export the activity log to a file. {plan} is the smallest plan that can",
+  },
 });
 
 /** Where it is not known which plan has it. */
@@ -348,9 +354,31 @@ export const planFeatureMissingMessages = defineMessages({
     id: "nFCFYlVgSd",
     description: "The workspace's plan has no automation workflows",
   },
+  activity_log_export: {
+    defaultMessage: "Activity log export isn’t in your plan",
+    id: "3QH/j3ckxv",
+    description: "The workspace's plan can't export the activity log to a file",
+  },
 });
 
 export const planLimitMessages = defineMessages({
+  historyDays: {
+    defaultMessage: "Your plan shows the last {days, plural, one {day} other {# days}} of activity",
+    id: "ONaLejRY0b",
+    description:
+      "At the end of a list of what people did, such as the activity log or the history of a string, when there is older activity that the plan doesn't show",
+  },
+  historyOlder: {
+    defaultMessage: "Older activity is kept. A bigger plan shows it.",
+    id: "tbvUYxsaeE",
+    description: "Under 'Your plan shows the last 7 days of activity'",
+  },
+  historyKept: {
+    defaultMessage: "Older activity is kept.",
+    id: "aVjupu8GUZ",
+    description:
+      "Under 'Your plan shows the last 90 days of activity', for the biggest plan, whose days are in the contract",
+  },
   used: {
     defaultMessage: "{used, number} of {limit, number} used",
     id: "6XaVofmls7",

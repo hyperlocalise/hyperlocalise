@@ -13,8 +13,10 @@
 import { keepPreviousData, useQuery } from "@tanstack/react-query";
 import { observer } from "mobx-react-lite";
 
+import { PlanHistoryLimit } from "@/components/billing/plan-button";
 import { segmentRevisionsQueryKey } from "@/components/content-editor/activity-log/content-editor-segment-revisions-query-key";
 import { useOptionalCatWorkspace } from "@/components/content-editor/workspace/content-editor-workspace-context";
+import { activityHiddenAfterDays } from "@/lib/activity-log/activity-history-limit";
 import { withCatBranch } from "@/lib/go-svc/go-svc-cat-api";
 import type { ContentEditorChangesBaseline } from "@/packages/content-editor/comparing-versions/changes-baseline";
 import { TranslationChanges } from "@/packages/content-editor/comparing-versions/translation-changes";
@@ -68,15 +70,20 @@ export const ContentEditorTranslationChanges = observer(function ContentEditorTr
         { ...withCatBranch(branch), signal },
       ),
     placeholderData: keepPreviousData,
-    select: (page) => page.revisions,
   });
+  const hiddenAfter = activityHiddenAfterDays(revisions.data && [revisions.data]);
 
   return (
     <TranslationChanges
       targetText={targetText}
       targetLocale={targetLocale}
-      versions={revisions.data}
+      versions={revisions.data?.revisions}
       failed={revisions.isError}
+      olderNotice={
+        hiddenAfter === null ? null : (
+          <PlanHistoryLimit organizationSlug={organizationSlug} days={hiddenAfter} />
+        )
+      }
       onRetry={() => void revisions.refetch()}
       baseline={baseline}
       onBaselineChange={onBaselineChange}

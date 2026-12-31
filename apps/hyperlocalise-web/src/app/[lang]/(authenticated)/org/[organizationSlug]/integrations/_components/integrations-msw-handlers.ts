@@ -69,6 +69,9 @@ function createIntegrationsGetHandlers({
         activeExternalTmsProviderCredential,
       }),
     ),
+    http.get("/api/orgs/:organizationSlug/external-tms-provider-credential/saved", () =>
+      HttpResponse.json({ providerKinds: [] }),
+    ),
     http.get("/api/orgs/:organizationSlug/github-installation", () =>
       HttpResponse.json({ installation: githubInstallation }),
     ),
@@ -165,6 +168,21 @@ function createIntegrationsGetHandlers({
 }
 
 export const integrationsConnectedMswHandlers = createIntegrationsGetHandlers();
+
+/** Crowdin was connected before the workspace's TMSs were turned off, until it is disconnected. */
+export function createIntegrationsSavedTmsMswHandlers() {
+  let providerKinds = ["crowdin"];
+  return [
+    http.get("/api/orgs/:organizationSlug/external-tms-provider-credential/saved", () =>
+      HttpResponse.json({ providerKinds }),
+    ),
+    http.delete("/api/orgs/:organizationSlug/external-tms-provider-credential/crowdin", () => {
+      providerKinds = [];
+      return new HttpResponse(null, { status: 204 });
+    }),
+    ...integrationsConnectedMswHandlers,
+  ];
+}
 
 const EXPIRED_PIPES = ["google-drive", "loops"];
 

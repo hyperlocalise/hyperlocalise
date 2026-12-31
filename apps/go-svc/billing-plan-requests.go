@@ -27,7 +27,7 @@ const (
 var planRequestFeatures = []string{
 	workspaceResourceSeatsFeatureID, "projects", "automations", workspaceResourceIntegrationsID,
 	autumn.GuidelineChecks, autumn.FeatureAITokens, "ai_features",
-	guidelinesFeatureID, queriesBoardFeatureID, automationWorkflowFeatureID,
+	guidelinesFeatureID, queriesBoardFeatureID, automationWorkflowFeatureID, activityLogHistoryFeatureID, activityLogExportFeatureID,
 }
 
 type planRequest struct {

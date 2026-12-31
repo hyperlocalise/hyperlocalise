@@ -66,7 +66,12 @@ export type StringHistoryEntry = EntryBase &
   );
 
 /** A list from the server, newest first, that may have older items to load. */
-export type HistoryPart<Item> = { items: readonly Item[]; hasMore: boolean };
+export type HistoryPart<Item> = {
+  items: readonly Item[];
+  hasMore: boolean;
+  /** There are older items, which the plan doesn't show. */
+  olderHidden?: boolean;
+};
 
 export type StringHistory = {
   entries: StringHistoryEntry[];
@@ -241,7 +246,7 @@ export function readStringHistory({
 
   const saved = versions?.items ?? [];
   const remaining = new Set(events?.items);
-  const saves = readSaves(saved, !versions?.hasMore);
+  const saves = readSaves(saved, !versions?.hasMore && !versions?.olderHidden);
   const texts = saves.map((save, index) => entryOfSave(save, saved[index + 1], remaining, saved));
   const others = [...remaining].flatMap((item): StringHistoryEntry[] => {
     const isEdit = item.eventType === "string_segment_translation_updated";

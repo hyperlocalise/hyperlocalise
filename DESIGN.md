@@ -552,6 +552,20 @@ These rules are for phones, below 640px. Between 640 and 1024px only side panels
   Example: [`integrations-overview.stories.tsx`](apps/hyperlocalise-web/src/packages/integrations/browsing-integrations/integrations-overview.stories.tsx).
   <!-- 2026-12-25: "Integration setting is also ugly and doesn't have good taste" -->
 
+- **A feature that we turn on per client shows in one place until it is on: the page where people would set it up, with Ask us instead of Connect. Where people build with it, as in the workflow steps, a short note says that it needs a connection. Everywhere else it isn't there: no tab, filter, template or prompt, and no padlock or disabled button.** For an external TMS (Crowdin, Phrase, Lokalise, Smartling) this is how it looks:
+
+  | Workspace             | What people see                                                                                                                                       |
+  | --------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------- |
+  | Off                   | The TMS rows in Integrations with Ask us, which opens an email to us. TMS steps in workflows with "Needs a TMS connection"                             |
+  | On, nothing connected | The same steps with the same note, and Connect in Integrations. No page asks people to connect one                                                     |
+  | Connected             | Its glossaries and memories in the same list as our own, with the TMS in the Source column and in the filters. Never a group or a tab for each source |
+
+  What someone already uses stays visible after the feature is turned off: a step, a tool, a saved filter. A connection that was saved before shows as Turned off in Integrations with a Disconnect button, because it still counts toward the plan. An old link opens Integrations with one neutral notice. Ask [`useExternalTmsEnabled`](apps/hyperlocalise-web/src/components/app-shell/store/app-shell-store-context.tsx) in the app and pass the answer to packages as a prop such as `offersTms`.
+  Why: a TMS isn't what Hyperlocalise sells, and a locked button on every page advertises something most clients can't use.
+  Not for: something that a person's role or plan doesn't allow, which is shown as locked with a reason.
+  Example: the Tms Off stories in [`integrations-page-content.stories.tsx`](apps/hyperlocalise-web/src/app/[lang]/(authenticated)/org/[organizationSlug]/integrations/_components/integrations-page-content.stories.tsx).
+  <!-- 2026-12-27: "I want to gate tms connection so we can enable for each client on demand", then "It's not the focus/main selling point so be subtle". 2026-12-28: "still should show in the integrations, but Ask Us instead of Connect", "still show for workflow steps, just a note", and "we should not need to group in glossaries etc UI anymore if tms isn't the main experience" -->
+
 - **Everything we send outside the app shares one look, the facts card: what happened with its icon and color, the name of the thing, each fact on its own line, and one button that names what it opens. Build emails from [`email-parts.tsx`](apps/hyperlocalise-web/src/emails/parts/email-parts.tsx).**
   An email with several updates puts "Needs you" first and "Other" after it, by the Inbox's own rule. The last line says why the person gets the email, only when we know, and links to where they can change or stop it.
   Mail apps block pictures and change colors, so an icon, a flag or a color never says something alone. Icons and flags are PNGs, drawn by `vp run generate:email-images`: Windows has no flag emoji, and not every mail app draws an SVG.

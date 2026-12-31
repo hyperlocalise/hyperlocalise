@@ -102,8 +102,13 @@ export const SortedAcrossSources: Story = {
   },
 };
 
-/** Only our own projects, with a way to connect a TMS. */
-export const WithoutTms: Story = { args: { tms: noTms } };
+/** Only our own projects: without a connected TMS the page doesn't speak of one. */
+export const WithoutTms: Story = {
+  args: { tms: noTms },
+  play: async ({ canvas }) => {
+    await expect(canvas.queryByText(/TMS|provider/)).not.toBeInTheDocument();
+  },
+};
 
 const noProjectsLeft = { kind: "projects", used: 5, limit: 5 } as const;
 

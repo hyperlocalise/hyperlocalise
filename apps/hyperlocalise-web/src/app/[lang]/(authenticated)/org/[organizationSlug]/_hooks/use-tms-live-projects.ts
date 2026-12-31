@@ -12,6 +12,7 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { useExternalTmsEnabled } from "@/components/app-shell/store/app-shell-store-context";
 import { useQuery } from "@tanstack/react-query";
 
 import type { GoSvcTmsApi } from "@/lib/go-svc/go-svc-tms-api";
@@ -31,10 +32,15 @@ export async function fetchTmsLiveProjects(tmsApi: GoSvcTmsApi, organizationSlug
 }
 
 export function useTmsLiveProjects(organizationSlug: string, options?: { enabled?: boolean }) {
+  const externalTmsEnabled = useExternalTmsEnabled();
+  const enabled = externalTmsEnabled && (options?.enabled ?? true);
   const { client: goSvcClient } = useGoSvcClient();
   return useQuery({
     queryKey: tmsLiveProjectsQueryKey(organizationSlug),
-    enabled: options?.enabled ?? true,
+    enabled,
+    // Without external TMS access there are none, and nothing is left to load.
+    placeholderData: externalTmsEnabled ? undefined : [],
+    select: (projects) => (enabled ? projects : []),
     queryFn: () => fetchTmsLiveProjects(goSvcClient.tms, organizationSlug),
   });
 }

@@ -12,8 +12,9 @@
  */
 "use client";
 
-import { useIntl } from "react-intl";
+import { FormattedMessage, useIntl } from "react-intl";
 
+import { useExternalTmsEnabled } from "@/components/app-shell/store/app-shell-store-context";
 import { usePlanLimit } from "@/components/billing/use-plan-limits";
 
 import { BrandLogomark } from "@/components/brand/brand-logomark";
@@ -57,14 +58,18 @@ export function IntegrationsPageContent({
   membershipRole,
   canSeeConnections,
   errorCode,
+  fromTmsLink = false,
 }: {
   organizationSlug: string;
   membershipRole: OrganizationMembershipRole;
   /** Without it, the services of the workspace stay out: their status is refused. */
   canSeeConnections: boolean;
   errorCode?: string | null;
+  /** They followed a link to something in a TMS, which sent them here because it is off. */
+  fromTmsLink?: boolean;
 }) {
   const intl = useIntl();
+  const externalTmsEnabled = useExternalTmsEnabled();
   const userIsAdmin = hasCapability(membershipRole, "integrations:write");
   const userCanManageAgents = hasCapability(membershipRole, "provider_credentials:write");
   const integrationLimit = usePlanLimit(organizationSlug, "integrations", {
@@ -249,7 +254,12 @@ export function IntegrationsPageContent({
       }
       integrationLimit={integrationLimit}
       hidesConnections={!canSeeConnections}
-      failure={getTmsUserOAuthErrorCopy(errorCode ?? null)}
+      notice={
+        fromTmsLink && !externalTmsEnabled ? (
+          <FormattedMessage {...integrationsPageContentMessages.tmsLinkClosed} />
+        ) : null
+      }
+      failure={externalTmsEnabled ? getTmsUserOAuthErrorCopy(errorCode ?? null) : null}
     />
   );
 }

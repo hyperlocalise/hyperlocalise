@@ -20,11 +20,13 @@ import { useIntl } from "react-intl";
 import { BrandLogomark } from "@/components/brand/brand-logomark";
 import { IntegrationLogo } from "@/components/integration-logo/integration-logo";
 import { SimpleBrandIcon } from "@/components/integration-logo/simple-brand-icon";
+import { useExternalTmsEnabled } from "@/components/app-shell/store/app-shell-store-context";
 import { createApiClient } from "@/lib/api-client";
 import { resolveTmsIntegrationConfigs } from "@/lib/integrations/workspace-integrations";
 import { CROWDIN_OAUTH_SCOPE_GUIDE } from "@/lib/providers/adapters/crowdin/crowdin-oauth-scopes";
 import { PHRASE_OAUTH_SCOPE_GUIDE } from "@/lib/providers/adapters/phrase/phrase-oauth-scopes";
 import type { ExternalTmsProviderKind } from "@/lib/providers/contracts/external-tms-provider-kind";
+import { SUPPORT_EMAIL } from "@/lib/support-contact";
 import type { TranslationSystemInput } from "@/packages/integrations/connecting-translation-systems/tms-provider-credential-panel";
 import {
   TranslationSystemsList,
@@ -32,6 +34,7 @@ import {
 } from "@/packages/integrations/connecting-translation-systems/translation-systems-list";
 
 import { tmsUserConnectCtaQueryKey } from "../../_hooks/use-tms-user-connect-cta";
+import { integrationsPageContentMessages as messages } from "./integrations-page-content.messages";
 import { readApiFailure } from "./read-api-failure";
 
 const credentialsApi =
@@ -92,9 +95,11 @@ export function WorkspaceTranslationSystemsList({
 }) {
   const intl = useIntl();
   const queryClient = useQueryClient();
+  const externalTmsEnabled = useExternalTmsEnabled();
   const credentialsKey = ["external-tms-credentials", organizationSlug];
   const credentialsQuery = useQuery({
     queryKey: credentialsKey,
+    enabled: externalTmsEnabled,
     queryFn: async () => {
       const response = await credentialsApi.$get({ param: { organizationSlug } });
       if (!response.ok) {
@@ -105,6 +110,18 @@ export function WorkspaceTranslationSystemsList({
         credentials: body.externalTmsProviderCredentials,
         active: body.activeExternalTmsProviderCredential ?? null,
       };
+    },
+  });
+  // While TMSs are off, a saved one still counts as an integration, so people can disconnect it.
+  const savedKindsQuery = useQuery({
+    queryKey: [...credentialsKey, "saved"],
+    enabled: !externalTmsEnabled && !disabled,
+    queryFn: async () => {
+      const response = await credentialsApi.saved.$get({ param: { organizationSlug } });
+      if (!response.ok) {
+        throw new Error("Couldn't fetch saved external TMS credentials");
+      }
+      return (await response.json()).providerKinds;
     },
   });
   const credentials = credentialsQuery.data?.credentials;
@@ -146,12 +163,22 @@ export function WorkspaceTranslationSystemsList({
       ),
     );
 
+  /** A draft to us, for a workspace that can't connect a system by itself. */
+  const askLink = (tms: string) => {
+    const values = { tms, workspace: organizationSlug };
+    const subject = encodeURIComponent(intl.formatMessage(messages.tmsRequestSubject, values));
+    const body = encodeURIComponent(intl.formatMessage(messages.tmsRequestBody, values));
+    return <a href={`mailto:${SUPPORT_EMAIL}?subject=${subject}&body=${body}`} />;
+  };
+
   return (
     <TranslationSystemsList
+      askLink={externalTmsEnabled ? undefined : askLink}
+      savedKinds={savedKindsQuery.data}
       systems={systems}
       activeKind={credentialsQuery.data?.active?.providerKind ?? null}
       canManage={!disabled}
-      isLoading={credentialsQuery.isLoading}
+      isLoading={credentialsQuery.isLoading || savedKindsQuery.isLoading}
       projectsLink={<Link href={`/org/${organizationSlug}/projects`} />}
       onSave={async (kind, input) => {
         const region = credentials?.find((item) => item.providerKind === kind)?.region ?? null;

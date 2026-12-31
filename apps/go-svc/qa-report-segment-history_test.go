@@ -76,7 +76,9 @@ type qaSegmentHistoryBody struct {
 			Actor   *string         `json:"actor"`
 			QaCheck json.RawMessage `json:"qaCheck"`
 		} `json:"revisions"`
-		NextCursor *string `json:"nextCursor"`
+		NextCursor  *string `json:"nextCursor"`
+		HistoryDays *int    `json:"historyDays"`
+		OlderHidden bool    `json:"olderHidden"`
 	} `json:"history"`
 }
 
@@ -258,4 +260,27 @@ func TestQaSegmentHistoryRevisionsWhileScanWaited(t *testing.T) {
 		body = get("locale=fr&limit=1&cursor=" + *body.History.NextCursor)
 	}
 	require.Equal(t, map[string]bool{"v1": true, "v2": true, "v3": true}, seen)
+	require.False(t, body.History.OlderHidden)
+
+	// A plan that shows a week leaves v1 out of every page, also where a scan ran on it.
+	plan := &activityLogPlan{days: 7}
+	api.history = useActivityLogPlan(plan)
+	texts := func(body qaSegmentHistoryBody) (shown []string) {
+		for _, r := range body.History.Revisions {
+			shown = append(shown, r.Text)
+		}
+		return shown
+	}
+	first := get("locale=fr&limit=1")
+	require.Equal(t, []string{"v3", "v2"}, texts(first))
+	require.True(t, first.History.OlderHidden)
+	require.Equal(t, 7, *first.History.HistoryDays)
+	last := get("locale=fr&limit=1&cursor=" + *first.History.NextCursor)
+	require.Empty(t, texts(last))
+	require.Len(t, last.History.Runs, 1, "scans stay")
+
+	plan.change(30)
+	require.Equal(t, []string{"v3", "v2", "v1"}, texts(get("locale=fr")))
+	exec(`update project_translation_revisions set created_at = created_at - interval '40 days' where translation_id = $1`, translationID)
+	require.Equal(t, []string{"v3"}, texts(get("locale=fr")), "the text the string has now always shows")
 }

@@ -76,6 +76,12 @@ const planRequestMessages = defineMessages({
     description:
       "Update for an admin, who can change the plan. name is the person who asks, such as: Lena Fischer asks for workflows",
   },
+  activity_log_history_days: {
+    defaultMessage: "{name} asks for more activity history",
+    id: "PrDxmPSXLP",
+    description:
+      "Update for an admin, who can change the plan. name is the person who asks, such as: Lena Fischer asks for more activity history",
+  },
   other: {
     defaultMessage: "{name} asks for a bigger plan",
     id: "/gXZIHyJPj",

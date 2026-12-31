@@ -103,4 +103,6 @@ export type AutomationConnections = {
   skillConnections: WorkspaceAutomationSkillConnections;
   /** Other tools whose status is loading or failed to load, so they don't claim to be missing. */
   unknownTools?: readonly AutomationToolId[];
+  /** Tools the workspace can't connect at all. They are only shown where one is in use already. */
+  hiddenTools?: readonly AutomationToolId[];
 };

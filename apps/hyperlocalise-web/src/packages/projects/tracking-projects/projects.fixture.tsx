@@ -90,5 +90,4 @@ export const projectLinksFixture: ProjectListLinks = {
   jobs: ({ projectId, prefetch: _prefetch, ...link }) => (
     <a href={`/org/acme/projects/${projectId}/jobs`} onClick={stay} {...link} />
   ),
-  integrations: <a href="/org/acme/integrations" onClick={stay} />,
 };

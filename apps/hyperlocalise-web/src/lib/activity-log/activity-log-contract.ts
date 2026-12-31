@@ -121,6 +121,7 @@ export const LATER_ACTIVITY_EVENT_TYPES = [
   "job_accepted",
   "job_declined",
   "job_reference_file_opened",
+  "activity_log_exported",
   "automation_created",
   "automation_deleted",
   "automation_run_started",
@@ -670,6 +671,12 @@ export type ActivityPayloadByEventType = {
     fileId: string;
     fileName: string;
   };
+  /** An admin exported the log to a file (go-svc `activity-log-export.go`). */
+  activity_log_exported: {
+    exportId: string;
+    from: string;
+    to: string;
+  };
   automation_created: {
     automationId: string;
     name: string;
@@ -976,6 +983,7 @@ export type ActivityTargetKindByEventType = {
   job_accepted: "job";
   job_declined: "job";
   job_reference_file_opened: "job";
+  activity_log_exported: "organization";
   automation_created: "automation";
   automation_deleted: "automation";
   automation_run_started: "automation";

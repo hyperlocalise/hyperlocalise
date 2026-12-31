@@ -50,6 +50,10 @@ export const autumnFeatureIds = {
   guidelines: "guidelines",
   /** Consumable allowance for per-segment CAT / MCP guideline format checks (go-svc). */
   guidelineChecks: "guideline_checks",
+  /** How many days of activity show. A plan without it shows everything. */
+  activityLogHistoryDays: "activity_log_history_days",
+  /** Boolean gate for exporting the activity log to a file (go-svc). */
+  activityLogExport: "activity_log_export",
 } as const;
 
 export type AutumnFeatureId = (typeof autumnFeatureIds)[keyof typeof autumnFeatureIds];

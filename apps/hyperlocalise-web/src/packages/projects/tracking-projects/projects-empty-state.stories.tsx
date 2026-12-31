@@ -20,7 +20,6 @@ const meta = {
   component: ProjectsEmptyState,
   args: {
     action: <Button>Create project</Button>,
-    connectAction: <Button variant="outline">Connect a provider</Button>,
   },
 } satisfies Meta<typeof ProjectsEmptyState>;
 

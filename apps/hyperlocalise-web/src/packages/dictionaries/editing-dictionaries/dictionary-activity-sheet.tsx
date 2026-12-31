@@ -237,6 +237,7 @@ export function DictionaryActivitySheet({
   hasMore,
   isLoadingMore,
   onLoadMore,
+  olderNotice,
   now,
 }: {
   open: boolean;
@@ -251,6 +252,8 @@ export function DictionaryActivitySheet({
   hasMore: boolean;
   isLoadingMore: boolean;
   onLoadMore: () => void;
+  /** Why older changes don't show, such as a `PlanHistoryNotice`. */
+  olderNotice?: ReactNode;
   /** Fixes today, for stories and tests. */
   now?: number;
 }) {
@@ -300,6 +303,8 @@ export function DictionaryActivitySheet({
               </Box>
             ) : loadError ? (
               <LoadError title={loadError.message} onRetry={loadError.onRetry} />
+            ) : items.length === 0 && olderNotice ? (
+              olderNotice
             ) : items.length === 0 ? (
               <Box tagName="p" paddingTop="1u" textSize="small" textTone="subtle">
                 <FormattedMessage {...messages.empty} />
@@ -325,7 +330,9 @@ export function DictionaryActivitySheet({
                     onShowMore={onLoadMore}
                     isLoadingMore={isLoadingMore}
                   />
-                ) : null}
+                ) : (
+                  olderNotice
+                )}
               </Box>
             )}
           </Box>

@@ -148,6 +148,7 @@ import {
   setCatSegmentLocks,
 } from "@/lib/projects/content-editor/content-editor-segment-lock-service";
 import { resolveProjectFileContentEditorPagination } from "@/lib/projects/content-editor/project-file-content-editor-pagination";
+import { readActivityHistoryDays } from "@/lib/billing/activity-history-days";
 import { listContentEditorActivityLogs } from "@/lib/projects/content-editor/content-editor-activity-log-service";
 import {
   getProjectFileDetail,
@@ -1432,7 +1433,11 @@ export function createProjectRoutes(options: CreateProjectRoutesOptions = {}) {
           return projectNotFoundResponse(c);
         }
 
+        const historyDays = await readActivityHistoryDays({
+          organizationId: c.var.auth.organization.localOrganizationId,
+        });
         const result = await listContentEditorActivityLogs({
+          historyDays,
           organizationId: c.var.auth.organization.localOrganizationId,
           projectId: params.projectId,
           sourcePath: query.sourcePath,
@@ -1448,7 +1453,15 @@ export function createProjectRoutes(options: CreateProjectRoutesOptions = {}) {
           return badRequestResponse(c, result.error, "Activity log cursor is invalid");
         }
 
-        return c.json({ activityLogs: result.activityLogs, nextCursor: result.nextCursor }, 200);
+        return c.json(
+          {
+            activityLogs: result.activityLogs,
+            nextCursor: result.nextCursor,
+            historyDays,
+            olderHidden: result.olderHidden,
+          },
+          200,
+        );
       },
     )
     .get("/:projectId/files/detail/cat/labels", validateProjectParams, async (c) => {

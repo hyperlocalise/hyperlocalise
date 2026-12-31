@@ -1,0 +1,13 @@
+{
+  "custom/li-ai-agent": { "input_cost": 0, "output_cost": 1, "markup": 25 },
+  "custom/li-ai-chat": { "input_cost": 0, "output_cost": 1, "markup": 25 },
+  "custom/li-ai-check": { "input_cost": 0, "output_cost": 1, "markup": 25 },
+  "custom/li-ai-translate": { "input_cost": 0, "output_cost": 1, "markup": 25 },
+  "custom/li-media-audio": { "input_cost": 0, "output_cost": 1, "markup": 25 },
+  "custom/li-media-dubbing": { "input_cost": 0, "output_cost": 1, "markup": 25 },
+  "custom/li-media-image": { "input_cost": 0, "output_cost": 1, "markup": 25 },
+  "custom/li-media-lipsync": { "input_cost": 0, "output_cost": 1, "markup": 25 },
+  "custom/li-media-speech": { "input_cost": 0, "output_cost": 1, "markup": 25 },
+  "custom/li-media-transcription": { "input_cost": 0, "output_cost": 1, "markup": 25 },
+  "custom/li-media-video": { "input_cost": 0, "output_cost": 1, "markup": 25 }
+}

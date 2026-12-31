@@ -1,5 +1,5 @@
 {
-  "id": "7e660fb6-578d-4a6e-9fe3-9ea9b56a45c9",
+  "id": "f50bac76-bfb9-47ba-ab81-284bd7a179f6",
   "prevId": "4acb1b91-a3af-4438-be7d-bb6b254a9cfa",
   "version": "7",
   "dialect": "postgresql",
@@ -3611,13 +3611,6 @@
           "notNull": true,
           "default": false
         },
-        "live_preview_urls": {
-          "name": "live_preview_urls",
-          "type": "jsonb",
-          "primaryKey": false,
-          "notNull": true,
-          "default": "'[]'::jsonb"
-        },
         "cat_grouping_revision": {
           "name": "cat_grouping_revision",
           "type": "integer",
@@ -6445,6 +6438,34 @@
             }
           ],
           "isUnique": false,
+          "concurrently": false,
+          "method": "gin",
+          "with": {}
+        },
+        "idx_memory_entries_approved_search_vector": {
+          "name": "idx_memory_entries_approved_search_vector",
+          "columns": [
+            {
+              "expression": "memory_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "target_locale",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "search_vector",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "where": "\"memory_entries\".\"review_status\" = 'approved'",
           "concurrently": false,
           "method": "gin",
           "with": {}

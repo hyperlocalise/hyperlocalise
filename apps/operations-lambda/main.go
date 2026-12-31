@@ -3,7 +3,7 @@
 //
 // A schedule invokes the same function to send lost messages again, to end operations whose worker
 // died, and to remove old ones. It does the same for the import and export runs of glossaries and
-// translation memories. The work itself is in internal/operations and in the packages that
+// translation memories, and deletes exported activity logs after a week. The work itself is in internal/operations and in the packages that
 // handler types come from.
 package main
 
@@ -20,6 +20,7 @@ import (
 	"github.com/aws/aws-sdk-go-v2/config"
 	awssecretsmanager "github.com/aws/aws-sdk-go-v2/service/secretsmanager"
 	"github.com/aws/aws-sdk-go-v2/service/sqs"
+	"github.com/hyperlocalise/hyperlocalise/internal/activityexport"
 	"github.com/hyperlocalise/hyperlocalise/internal/branchops"
 	"github.com/hyperlocalise/hyperlocalise/internal/filetranslation/pipeline"
 	"github.com/hyperlocalise/hyperlocalise/internal/interchangeruns"
@@ -103,6 +104,9 @@ func main() {
 		sweepRuns:  func(ctx context.Context) (interchangeruns.Swept, error) { return sweepRuns(ctx, pool, runs) },
 		queue:      operations.QueuePublisher{Queue: queue},
 		retryAfter: queue.RetryAfter,
+		removeFiles: func(ctx context.Context) (int, error) {
+			return activityexport.RemoveExpired(ctx, pool, objects)
+		},
 	}
 	lambda.Start(handler.Handle)
 }
@@ -138,6 +142,7 @@ func handlers(pool *pgxpool.Pool, connectDirect func(context.Context) (*pgxpool.
 	all := branchHandlers(connectDirect, objects)
 	// Its transactions are short, so it shares the pool through PgBouncer.
 	all[translationundo.Type] = translationundo.Handler(pool)
+	all[activityexport.Type] = activityexport.Handler(pool, connectDirect, objects)
 	return all
 }
 
