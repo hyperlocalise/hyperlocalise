@@ -20,7 +20,7 @@ import { testClient } from "hono/testing";
 import { app } from "@/api/app";
 import type { AppType } from "@/api/typed-app";
 import { db } from "@/lib/database/client";
-import { upsertOrganizationExternalTmsProviderCredential } from "@/lib/providers/credentials/organization-external-tms-provider-credentials";
+import { upsertCrowdinPatProviderCredential } from "@/lib/providers/credentials/organization-external-tms-provider-credentials";
 import { encodeProviderProjectId } from "@/lib/providers/jobs/tms-provider-resource-id";
 
 import { createProjectTestFixture } from "./project.fixture";
@@ -82,13 +82,11 @@ describe("GET /projects/:projectId/locale-progress", () => {
       externalProjectId,
     });
 
-    await upsertOrganizationExternalTmsProviderCredential({
+    await upsertCrowdinPatProviderCredential({
       organizationId,
       userId,
       role: "admin",
-      providerKind: "crowdin",
       displayName: "Crowdin",
-      secretMaterial: "crowdin-secret",
     });
 
     getTmsProviderLiveProjectMock.mockResolvedValue({

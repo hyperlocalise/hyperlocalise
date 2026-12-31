@@ -169,10 +169,8 @@ describe("extractRequestPathFromProviderApiError", () => {
       extractRequestPathFromProviderApiError(new Error("Crowdin API returned HTTP 401 for /user")),
     ).toBe("/user");
     expect(
-      extractRequestPathFromProviderApiError(
-        new Error("Phrase TMS API returned HTTP 401 for /api2/v1/auth/whoAmI"),
-      ),
-    ).toBe("/api2/v1/auth/whoAmI");
+      extractRequestPathFromProviderApiError(new Error("Crowdin API returned HTTP 401 for /user")),
+    ).toBe("/user");
   });
 });
 
@@ -197,29 +195,6 @@ describe("buildTmsUserOAuthTokenExchangeFailedLogContext", () => {
       isCustomBaseUrl: true,
       oauthError: "invalid_grant",
       oauthErrorDescription: "The authorization code has expired",
-    });
-  });
-
-  it("builds Phrase token exchange diagnostics for redirect_uri_mismatch", () => {
-    const context = buildTmsUserOAuthTokenExchangeFailedLogContext({
-      provider: "phrase",
-      credentialBaseUrl: null,
-      status: 400,
-      redirectUri: "https://app.example.com/api/auth/phrase/callback",
-      responseBody: {
-        error: "redirect_uri_mismatch",
-        error_description: "The redirect URI included in the request does not match",
-      },
-    });
-
-    expect(context).toMatchObject({
-      provider: "phrase",
-      status: 400,
-      redirectOrigin: "https://app.example.com",
-      apiHostname: "cloud.memsource.com",
-      isCustomBaseUrl: false,
-      oauthError: "redirect_uri_mismatch",
-      oauthErrorDescription: "The redirect URI included in the request does not match",
     });
   });
 });
@@ -293,34 +268,6 @@ describe("buildTmsUserOAuthProfileLookupLogContext", () => {
       status: null,
       errorName: "Error",
       errorType: "Error",
-    });
-  });
-
-  it("includes Lokalise resolution codes without provider API status", () => {
-    class LokaliseOAuthUserResolutionError extends Error {
-      readonly name = "LokaliseOAuthUserResolutionError";
-
-      constructor(readonly code: string) {
-        super(code);
-      }
-    }
-
-    const context = buildTmsUserOAuthProfileLookupLogContext({
-      provider: "lokalise",
-      credentialBaseUrl: null,
-      error: new LokaliseOAuthUserResolutionError("no_projects"),
-      resolutionCode: "no_projects",
-    });
-
-    expect(context).toMatchObject({
-      provider: "lokalise",
-      apiHostname: "api.lokalise.com",
-      isCustomBaseUrl: false,
-      apiEndpoint: "https://api.lokalise.com/api2/projects",
-      status: null,
-      resolutionCode: "no_projects",
-      errorName: "LokaliseOAuthUserResolutionError",
-      errorType: "LokaliseOAuthUserResolutionError",
     });
   });
 });

@@ -20,7 +20,7 @@ import { afterEach, beforeAll, describe, expect, it, vi } from "vite-plus/test";
 import { app } from "@/api/app";
 import type { AppType } from "@/api/typed-app";
 import { db } from "@/lib/database/client";
-import { upsertOrganizationExternalTmsProviderCredential } from "@/lib/providers/credentials/organization-external-tms-provider-credentials";
+import { upsertCrowdinPatProviderCredential } from "@/lib/providers/credentials/organization-external-tms-provider-credentials";
 import { createProviderCredentialTestFixture } from "../provider-credential/provider-credential.fixture";
 
 const { resolveApiAuthContextFromSessionMock } = vi.hoisted(() => ({
@@ -77,13 +77,11 @@ describe("tmsDashboardSummaryRoutes", () => {
     const headers = await fixture.authHeadersFor(identity);
     const authContext = globalThis.__testApiAuthContext!;
 
-    await upsertOrganizationExternalTmsProviderCredential({
+    await upsertCrowdinPatProviderCredential({
       organizationId: authContext.organization.localOrganizationId,
       userId: authContext.user.localUserId,
       role: "admin",
-      providerKind: "crowdin",
       displayName: "Crowdin Prod",
-      secretMaterial: "crowdin-token-super-secret",
     });
 
     const response = await client.api.orgs[":organizationSlug"]["tms-dashboard-summary"].$get(

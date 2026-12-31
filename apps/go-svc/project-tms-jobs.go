@@ -448,9 +448,9 @@ func (api *projectAPI) projectJobsCreateHandler(r *http.Request, actor projectAc
 	return map[string]any{"jobs": jobs}, http.StatusCreated, nil
 }
 
-// canEditLiveJob: Crowdin checks the member's own connection, so writing jobs
-// is enough. Smartling edits go through the workspace's shared credential, which
-// only those who manage integrations may use to write.
+// canEditLiveJob: the TMS checks the member's own connection, so writing jobs is
+// enough. Smartling's stay with those who manage any job, as before every member
+// had their own key.
 func (a projectActor) canEditLiveJob(providerKind string) bool {
 	if strings.EqualFold(providerKind, "smartling") {
 		return a.canManageAnyJob()

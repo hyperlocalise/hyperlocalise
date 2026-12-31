@@ -288,8 +288,8 @@ export const integrationCatalogCopy = {
     }),
     tagline: defineMessage({
       defaultMessage:
-        "OAuth into Lokalise so projects, tasks, glossaries, and memories stay in view.",
-      id: "qPBWqW8lPo",
+        "Sign in to Lokalise so projects, tasks, glossaries, and memories stay in view.",
+      id: "S9ny3Azbqm",
       description: "Lokalise TMS integration description on the integrations page",
     }),
     headline: defineMessage({
@@ -300,8 +300,8 @@ export const integrationCatalogCopy = {
     overview: [
       defineMessage({
         defaultMessage:
-          "Connect Lokalise with user OAuth to browse projects, tasks, glossaries, and translation memories from Hyperlocalise.",
-        id: "35XnJ41FFI",
+          "Each member signs in with their own Lokalise account to browse projects, tasks, glossaries, and translation memories from Hyperlocalise.",
+        id: "zchApOQPYG",
         description: "Lokalise integration marketing overview paragraph",
       }),
       defineMessage({
@@ -317,8 +317,8 @@ export const integrationCatalogCopy = {
       description: "Lokalise integration product name on marketing detail page",
     }),
     productDescription: defineMessage({
-      defaultMessage: "OAuth-backed TMS browsing for projects, tasks, and linguistic assets.",
-      id: "RZB90YddKz",
+      defaultMessage: "Live TMS browsing for projects, tasks, and linguistic assets.",
+      id: "0zdGSBpHrd",
       description: "Lokalise integration product description on marketing detail page",
     }),
     metadataTitle: defineMessage({
@@ -328,8 +328,8 @@ export const integrationCatalogCopy = {
     }),
     metadataDescription: defineMessage({
       defaultMessage:
-        "Keep Lokalise as your TMS. Connect with OAuth to browse projects, glossaries, and memories while review happens in Hyperlocalise.",
-      id: "j6mGl2bs7Q",
+        "Keep Lokalise as your TMS. Members sign in with their own account to browse projects, glossaries, and memories while review happens in Hyperlocalise.",
+      id: "gRXReDQITG",
       description: "Lokalise integration marketing page meta description",
     }),
   },
@@ -353,8 +353,8 @@ export const integrationCatalogCopy = {
     overview: [
       defineMessage({
         defaultMessage:
-          "Connect Phrase TMS with OAuth to copy its term bases and translation memories into Hyperlocalise.",
-        id: "vrOekd+MdE",
+          "Each member signs in with their own Phrase TMS account to copy its term bases and translation memories into Hyperlocalise.",
+        id: "PZXFR0VSDa",
         description: "Phrase integration marketing overview paragraph",
       }),
       defineMessage({

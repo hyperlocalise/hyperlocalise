@@ -18,11 +18,10 @@ import { getTmsProviderBranding } from "@/lib/providers/shared/tms-provider-bran
 
 import type { EmulatorIdentity } from "./emulator-identity";
 import { openIntegrations } from "./pipes-fixture";
-import { linkTmsAccount, linkTmsAccountButton, saveTmsOAuthApp } from "./tms-connection-fixture";
+import { saveTms, signInToTms } from "./tms-connection-fixture";
 
 /** The test controls of docker/phrase-mock-e2e/server.mjs, published on the host. */
 const PHRASE_MOCK_CONTROL_URL = process.env.E2E_PHRASE_MOCK_URL ?? "http://localhost:4200";
-const UI_WAIT = { timeout: 30_000 };
 
 export const PHRASE = getTmsProviderBranding("phrase").name;
 
@@ -45,17 +44,15 @@ export type PhraseMemory = {
 
 type PhraseProject = { uid: string; name: string; sourceLang: string; targetLangs: string[] };
 
-/** A person in Phrase TMS, with one OAuth app and what they can open. */
+/** A person in Phrase TMS, with what they can open. */
 export type PhraseAccount = {
   id: string;
-  clientId: string;
-  clientSecret: string;
   user: { uid: string; userName: string; email: string; firstName: string; lastName: string };
   projects: PhraseProject[];
   termBases: PhraseTermBase[];
   memories: PhraseMemory[];
-  /** How long an access token lasts. An hour when left out. */
-  accessTokenSeconds?: number;
+  /** What the app calls Phrase with for this person. The WorkOS emulator makes it up. */
+  accessToken?: string;
 };
 
 type PhraseRequest = {
@@ -122,8 +119,6 @@ export function buildPhraseAccount() {
   };
   const account: PhraseAccount = {
     id: `e2e-${randomUUID()}`,
-    clientId: `phrase-app-${suffix}`,
-    clientSecret: `phrase-secret-${randomUUID()}`,
     user: {
       uid: `user${suffix}`,
       userName: `phrase-${suffix}`,
@@ -176,26 +171,23 @@ export async function readPhraseRequests(account: PhraseAccount) {
   return ((await response.json()) as { requests: PhraseRequest[] }).requests;
 }
 
-/** Links the signed-in person's Phrase account with the button in the page's header. */
-export async function linkPhraseAccount(page: Page, account: PhraseAccount) {
-  await linkTmsAccount(page, {
-    name: PHRASE,
-    kind: "phrase",
-    authorizeUrl: "https://cloud.memsource.com/web/oauth/authorize",
-    mockUrl: PHRASE_MOCK_CONTROL_URL,
-    accountId: account.id,
-  });
+/** Connects the signed-in person's own Phrase account with the button in the page's header. */
+export async function linkPhraseAccount(
+  page: Page,
+  identity: EmulatorIdentity,
+  account: PhraseAccount,
+) {
+  const accessToken = await signInToTms(page, identity, { name: PHRASE, pipe: "phrase" });
+  await loadPhraseAccount({ ...account, accessToken });
 }
 
-/** Connects Phrase on the Integrations page: the workspace's OAuth app, then the person's account. */
+/** Connects Phrase on the Integrations page: for the workspace, then the person's own account. */
 export async function connectPhrase(
   page: Page,
   identity: EmulatorIdentity,
   account: PhraseAccount,
 ) {
-  await loadPhraseAccount(account);
   await openIntegrations(page, identity);
-  await saveTmsOAuthApp(page, PHRASE, { displayName: PHRASE, ...account });
-  await linkPhraseAccount(page, account);
-  await linkTmsAccountButton(page, PHRASE).waitFor({ state: "detached", ...UI_WAIT });
+  await saveTms(page, PHRASE);
+  await linkPhraseAccount(page, identity, account);
 }

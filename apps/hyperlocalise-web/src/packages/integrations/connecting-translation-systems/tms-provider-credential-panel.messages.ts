@@ -41,12 +41,6 @@ export const tmsProviderCredentialPanelMessages = defineMessages({
     id: "E5p3SqvCuO",
     description: "Intro text for Crowdin OAuth scope requirements",
   },
-  phraseOAuthScopesDescription: {
-    defaultMessage:
-      "Phrase TMS OAuth uses the scope below when Hyperlocalise requests an authorization code and exchanges it for a user bearer token.",
-    id: "SQRLgyMjtO",
-    description: "Intro text for Phrase OAuth scope requirements",
-  },
   oauthClientIdLabel: {
     defaultMessage: "OAuth client ID",
     id: "uBs3qiwQrd",
@@ -95,20 +89,20 @@ export const tmsProviderCredentialPanelMessages = defineMessages({
   },
   baseUrlGuidancePhrase: {
     defaultMessage:
-      "Leave blank for Phrase Cloud. For a custom Phrase TMS host, enter the full web API base URL, for example https://cloud.memsource.com/web.",
-    id: "NuOuhehPIz",
+      "Leave blank for the EU data center. For the US data center, enter https://us.cloud.memsource.com/web.",
+    id: "nXlZuAJlKn",
     description: "Guidance for the Phrase API base URL field",
   },
   baseUrlGuidanceLokalise: {
     defaultMessage:
-      "Leave blank for the standard Lokalise API. For a custom host, include the /api2 path, for example https://api.lokalise.com/api2.",
-    id: "hvxzMXw+ek",
+      "Leave blank for the standard Lokalise API. For another lokalise.com host, include the /api2 path, for example https://api.lokalise.com/api2.",
+    id: "isvdKF56tf",
     description: "Guidance for the Lokalise API base URL field",
   },
   baseUrlGuidanceSmartling: {
     defaultMessage:
-      "Leave blank for the standard Smartling API. For a custom host, include the auth API path, for example https://api.smartling.com/auth-api/v2.",
-    id: "anZVyDdEfq",
+      "Leave blank for the standard Smartling API. For another smartling.com host, include the auth API path, for example https://api.smartling.com/auth-api/v2.",
+    id: "MFz+MxDljy",
     description: "Guidance for the Smartling API base URL field",
   },
   baseUrlPlaceholderCrowdin: {
@@ -117,8 +111,8 @@ export const tmsProviderCredentialPanelMessages = defineMessages({
     description: "Example placeholder for the Crowdin API base URL field",
   },
   baseUrlPlaceholderPhrase: {
-    defaultMessage: "https://cloud.memsource.com/web",
-    id: "9hphmwIx1l",
+    defaultMessage: "https://us.cloud.memsource.com/web",
+    id: "N8ksIw5xGM",
     description: "Example placeholder for the Phrase API base URL field",
   },
   baseUrlPlaceholderLokalise: {
@@ -191,11 +185,17 @@ export const tmsProviderCredentialPanelMessages = defineMessages({
     id: "HNiNotPrg9",
     description: "Intro text before enabling Crowdin personal access token mode",
   },
-  saveCredentialsIntro: {
+  memberAccountsIntro: {
     defaultMessage:
-      "Save credentials to connect {providerName}. The secret is encrypted at rest and used for live API calls to projects, files, and jobs.",
-    id: "Sc1cRdhWAf",
-    description: "Intro text before saving API token credentials for a TMS provider",
+      "Save to use {providerName} in this workspace. Each member then signs in to {providerName} with their own account. There is nothing else to set up.",
+    id: "pTEvNruD5R",
+    description: "Intro text for a TMS that every member signs in to with an own account",
+  },
+  memberKeysIntro: {
+    defaultMessage:
+      "Save to use {providerName} in this workspace. Each member then adds a {providerName} key of their own. There is nothing else to set up.",
+    id: "YMaljHqyot",
+    description: "Intro text for a TMS that every member opens with an own API key",
   },
   displayNameLabel: {
     defaultMessage: "Display name",
@@ -216,16 +216,6 @@ export const tmsProviderCredentialPanelMessages = defineMessages({
     defaultMessage: "Reconnect with a different OAuth app",
     id: "tQNKmwbVHc",
     description: "Collapsible trigger to replace OAuth app credentials",
-  },
-  apiTokenSecretLabel: {
-    defaultMessage: "API token / secret",
-    id: "yHXzQ/SrSE",
-    description: "Label for the API token or secret field",
-  },
-  apiTokenPlaceholder: {
-    defaultMessage: "Enter provider API token",
-    id: "BVsezPmDFQ",
-    description: "Placeholder for the API token or secret field",
   },
   advancedSettings: {
     defaultMessage: "Advanced settings",
@@ -266,10 +256,5 @@ export const tmsProviderCredentialPanelMessages = defineMessages({
     defaultMessage: "Save {providerName}",
     id: "ajjoHt03BE",
     description: "Save button label when connecting a new OAuth-based TMS provider",
-  },
-  saveProviderGeneric: {
-    defaultMessage: "Save provider",
-    id: "bqM/HZdSBC",
-    description: "Save button label for non-OAuth TMS providers",
   },
 });

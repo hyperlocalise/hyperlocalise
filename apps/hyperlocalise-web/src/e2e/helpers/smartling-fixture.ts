@@ -14,13 +14,12 @@ import { randomUUID } from "node:crypto";
 
 import type { Page } from "playwright";
 
-import { doneMarkMessages } from "@/components/ui/done-mark.messages";
+import { smartlingKeyDialogMessages as keyMessages } from "@/components/app-shell/smartling-key-dialog.messages";
 import { getTmsProviderBranding } from "@/lib/providers/shared/tms-provider-branding";
 
 import type { EmulatorIdentity } from "./emulator-identity";
-import { waitForDone } from "./done-mark";
 import { openIntegrations } from "./pipes-fixture";
-import { saveTmsSecret, tmsRow } from "./tms-connection-fixture";
+import { linkTmsAccountButton, saveTms } from "./tms-connection-fixture";
 import { uiText } from "./ui-text";
 
 /** The test controls of docker/smartling-mock-e2e/server.mjs, published on the host. */
@@ -216,12 +215,24 @@ export async function readSmartlingRequests(account: SmartlingAccount) {
   return ((await response.json()) as { requests: SmartlingRequest[] }).requests;
 }
 
-/** What a person enters as the secret: Smartling's user identifier, user secret and account UID. */
-export function smartlingSecret({ userIdentifier, userSecret, uid }: SmartlingAccount) {
-  return `${userIdentifier}:${userSecret}:${uid}`;
+/** Opens the dialog for the person's own key, unless it is open, fills it in and submits it. */
+export async function submitSmartlingKey(page: Page, account: SmartlingAccount) {
+  const dialog = page.getByRole("dialog", {
+    name: uiText(keyMessages.title, { provider: SMARTLING }),
+  });
+  if (!(await dialog.isVisible())) await linkTmsAccountButton(page, SMARTLING).click(UI_WAIT);
+  const fill = (label: string, value: string) =>
+    dialog.getByRole("textbox", { name: label }).fill(value);
+  await fill(uiText(keyMessages.userIdentifierLabel), account.userIdentifier);
+  await dialog
+    .getByLabel(uiText(keyMessages.userSecretLabel), { exact: true })
+    .fill(account.userSecret);
+  await fill(uiText(keyMessages.accountUidLabel), account.uid);
+  await dialog.getByRole("button", { name: uiText(keyMessages.connect), exact: true }).click();
+  return dialog;
 }
 
-/** Connects Smartling on the Integrations page. */
+/** Connects Smartling on the Integrations page: for the workspace, then with the person's own key. */
 export async function connectSmartling(
   page: Page,
   identity: EmulatorIdentity,
@@ -229,7 +240,7 @@ export async function connectSmartling(
 ) {
   await loadSmartlingAccount(account);
   await openIntegrations(page, identity);
-  await saveTmsSecret(page, SMARTLING, smartlingSecret(account));
-  await waitForDone(page, doneMarkMessages.saved);
-  await tmsRow(page, SMARTLING).manage.waitFor({ state: "visible", ...UI_WAIT });
+  await saveTms(page, SMARTLING);
+  const dialog = await submitSmartlingKey(page, account);
+  await dialog.waitFor({ state: "hidden", ...UI_WAIT });
 }

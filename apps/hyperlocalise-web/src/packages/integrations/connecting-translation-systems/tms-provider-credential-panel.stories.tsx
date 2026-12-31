@@ -71,7 +71,23 @@ export const PersonalTokens: Story = {
   args: { credential: { ...credential, authMode: "pat" } },
 };
 
-export const ApiToken: Story = {
+/** Every member signs in with an account of their own, so there is no secret to save. */
+export const MemberAccounts: Story = {
+  args: { providerKind: "phrase", providerName: "Phrase", oauthScopes: undefined },
+  play: async ({ args }) => {
+    const save = screen.getByRole("button", { name: "Save Phrase" });
+    await expect(save).toBeDisabled();
+    await userEvent.type(screen.getByLabelText("Display name"), "Phrase");
+    await userEvent.click(save);
+    await expect(args.onSave).toHaveBeenCalledWith({
+      method: "member_accounts",
+      displayName: "Phrase",
+    });
+  },
+};
+
+/** Every member adds a key of their own. */
+export const MemberKeys: Story = {
   args: { providerKind: "smartling", providerName: "Smartling", oauthScopes: undefined },
 };
 

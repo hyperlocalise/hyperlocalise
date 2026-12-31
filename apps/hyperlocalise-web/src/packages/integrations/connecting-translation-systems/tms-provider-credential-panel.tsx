@@ -52,7 +52,7 @@ export type TranslationSystemKind = "crowdin" | "phrase" | "lokalise" | "smartli
 /** What is saved of the workspace's connection to a system. */
 export type TranslationSystemCredential = {
   displayName: string;
-  /** `oauth`, `api_token`, or `pat` when every member uses a token of their own. */
+  /** `oauth`, or `pat` when every member pastes a token or key of their own. */
   authMode: string;
   baseUrl: string | null;
   oauthExpiresAt: string | null;
@@ -60,11 +60,15 @@ export type TranslationSystemCredential = {
   validationStatus: string;
 };
 
-/** What people saved. Client ID and secret come together, or not at all to keep the saved ones. */
+/**
+ * What people saved. Crowdin takes an OAuth app or personal tokens; the other systems save nothing
+ * but which one it is, because every member connects an account of their own. Client ID and secret come
+ * together, or not at all to keep the saved ones.
+ */
 export type TranslationSystemInput = { displayName: string; baseUrl?: string } & (
   | { method: "oauth"; oauthClientId?: string; oauthClientSecret?: string }
   | { method: "pat" }
-  | { method: "api_token"; secret: string }
+  | { method: "member_accounts" }
 );
 
 /** What our app may do in a system, for the people who set that up there. */
@@ -97,7 +101,6 @@ function getTmsBaseUrlPlaceholder(intl: IntlShape, providerKind: TranslationSyst
 }
 
 function CrowdinOAuthSetupFields({
-  providerKind,
   providerName,
   oauthScopes,
   crowdinRedirectUri,
@@ -110,7 +113,6 @@ function CrowdinOAuthSetupFields({
   onOauthClientSecretChange,
   allowExistingCredentials,
 }: {
-  providerKind: TranslationSystemKind;
   providerName: string;
   oauthScopes: readonly OAuthScope[];
   crowdinRedirectUri: string;
@@ -168,9 +170,7 @@ function CrowdinOAuthSetupFields({
           </Text>
           <Text lineHeight="loose" size="small" tone="subtle">
             <FormattedMessage
-              {...(providerKind === "crowdin"
-                ? tmsProviderCredentialPanelMessages.crowdinOAuthScopesDescription
-                : tmsProviderCredentialPanelMessages.phraseOAuthScopesDescription)}
+              {...tmsProviderCredentialPanelMessages.crowdinOAuthScopesDescription}
             />
           </Text>
         </Rows>
@@ -261,7 +261,6 @@ export function TmsProviderCredentialPanel({
   const failure = useFailureNotice();
   const done = useDoneMark();
   const [displayName, setDisplayName] = useState(credential?.displayName ?? "");
-  const [secret, setSecret] = useState("");
   const [oauthClientId, setOauthClientId] = useState("");
   const [oauthClientSecret, setOauthClientSecret] = useState("");
   const [baseUrl, setBaseUrl] = useState(credential?.baseUrl ?? "");
@@ -273,7 +272,6 @@ export function TmsProviderCredentialPanel({
   );
   const fieldId = useId();
   const displayNameFieldId = `${fieldId}-name`;
-  const secretFieldId = `${fieldId}-secret`;
   const oauthClientIdFieldId = `${fieldId}-client-id`;
   const oauthClientSecretFieldId = `${fieldId}-client-secret`;
   const redirectUriFieldId = `${fieldId}-redirect-uri`;
@@ -282,14 +280,9 @@ export function TmsProviderCredentialPanel({
   const isCrowdin = providerKind === "crowdin";
   const isCrowdinOAuthMode = isCrowdin && crowdinAuthMode === OAUTH_AUTH_MODE;
   const isCrowdinPatMode = isCrowdin && crowdinAuthMode === PAT_AUTH_MODE;
-  const isOAuthProvider =
-    isCrowdinOAuthMode || providerKind === "phrase" || providerKind === "lokalise";
   const [advancedSettingsOpen, setAdvancedSettingsOpen] = useState(false);
 
-  const isOAuthConnected =
-    isOAuthProvider &&
-    credential?.authMode === OAUTH_AUTH_MODE &&
-    (!isCrowdin || crowdinAuthMode === OAUTH_AUTH_MODE);
+  const isOAuthConnected = isCrowdinOAuthMode && credential?.authMode === OAUTH_AUTH_MODE;
   const isPatConnected =
     isCrowdin && credential?.authMode === PAT_AUTH_MODE && crowdinAuthMode === PAT_AUTH_MODE;
   const [oauthReconnectOpen, setOauthReconnectOpen] = useState(false);
@@ -297,22 +290,15 @@ export function TmsProviderCredentialPanel({
   const hasPartialOAuthCredentials =
     Boolean(oauthClientId.trim()) !== Boolean(oauthClientSecret.trim());
 
-  const canSubmit = isCrowdinPatMode
-    ? Boolean(displayName.trim())
-    : isOAuthProvider
-      ? isOAuthConnected && !oauthReconnectOpen
-        ? Boolean(displayName.trim()) && !hasPartialOAuthCredentials
-        : Boolean(displayName.trim()) &&
-          !hasPartialOAuthCredentials &&
-          (isOAuthConnected || Boolean(oauthClientId.trim() && oauthClientSecret.trim()))
-      : Boolean(displayName.trim() && secret.trim());
-  const showOrgApiTokenField = !isOAuthProvider && !isCrowdinPatMode;
+  const hasOAuthApp = isOAuthConnected || Boolean(oauthClientId.trim() && oauthClientSecret.trim());
+  const canSubmit =
+    Boolean(displayName.trim()) &&
+    (!isCrowdinOAuthMode || (hasOAuthApp && !hasPartialOAuthCredentials));
 
   const save = useAction({
     onStart: failure.clear,
     run: onSave,
     onDone: () => {
-      setSecret("");
       setOauthClientId("");
       setOauthClientSecret("");
       done.show(intl.formatMessage(doneMarkMessages.saved));
@@ -331,7 +317,7 @@ export function TmsProviderCredentialPanel({
     };
     if (isCrowdinPatMode) {
       save.start({ method: "pat", ...common });
-    } else if (isOAuthProvider) {
+    } else if (isCrowdinOAuthMode) {
       const hasNewApp = oauthClientId.trim() && oauthClientSecret.trim();
       save.start({
         method: "oauth",
@@ -341,7 +327,7 @@ export function TmsProviderCredentialPanel({
           : {}),
       });
     } else {
-      save.start({ method: "api_token", ...common, secret: secret.trim() });
+      save.start({ method: "member_accounts", ...common });
     }
   }
 
@@ -354,7 +340,7 @@ export function TmsProviderCredentialPanel({
           submit();
         }}
       >
-        {isOAuthProvider && isOAuthConnected ? (
+        {isCrowdinOAuthMode && isOAuthConnected ? (
           <Rows spacing="0.5u">
             <Text weight="medium" tone="content" size="small">
               <FormattedMessage
@@ -425,7 +411,7 @@ export function TmsProviderCredentialPanel({
           </Field>
         ) : null}
 
-        {isOAuthProvider && !isOAuthConnected ? (
+        {isCrowdinOAuthMode && !isOAuthConnected ? (
           <Text lineHeight="loose" size="small" tone="subtle">
             <FormattedMessage
               {...tmsProviderCredentialPanelMessages.connectOAuthIntro}
@@ -436,10 +422,12 @@ export function TmsProviderCredentialPanel({
           <Text lineHeight="loose" size="small" tone="subtle">
             <FormattedMessage {...tmsProviderCredentialPanelMessages.crowdinPatIntro} />
           </Text>
-        ) : !isOAuthProvider ? (
+        ) : !isCrowdinOAuthMode ? (
           <Text lineHeight="loose" size="small" tone="subtle">
             <FormattedMessage
-              {...tmsProviderCredentialPanelMessages.saveCredentialsIntro}
+              {...(providerKind === "smartling"
+                ? tmsProviderCredentialPanelMessages.memberKeysIntro
+                : tmsProviderCredentialPanelMessages.memberAccountsIntro)}
               values={{ providerName }}
             />
           </Text>
@@ -474,7 +462,7 @@ export function TmsProviderCredentialPanel({
           </Field>
         ) : null}
 
-        {isOAuthProvider && isOAuthConnected ? (
+        {isCrowdinOAuthMode && isOAuthConnected ? (
           <Collapsible open={oauthReconnectOpen} onOpenChange={setOauthReconnectOpen}>
             <CollapsibleTrigger
               render={
@@ -491,7 +479,6 @@ export function TmsProviderCredentialPanel({
             />
             <CollapsibleContent paddingTop="1.5u" spacing="3u">
               <CrowdinOAuthSetupFields
-                providerKind={providerKind}
                 providerName={providerName}
                 oauthScopes={oauthScopes}
                 crowdinRedirectUri={oauthRedirectUri}
@@ -508,9 +495,8 @@ export function TmsProviderCredentialPanel({
           </Collapsible>
         ) : null}
 
-        {isOAuthProvider && showOAuthSetupFields && !isOAuthConnected ? (
+        {isCrowdinOAuthMode && showOAuthSetupFields && !isOAuthConnected ? (
           <CrowdinOAuthSetupFields
-            providerKind={providerKind}
             providerName={providerName}
             oauthScopes={oauthScopes}
             crowdinRedirectUri={oauthRedirectUri}
@@ -522,27 +508,6 @@ export function TmsProviderCredentialPanel({
             oauthClientSecret={oauthClientSecret}
             onOauthClientSecretChange={setOauthClientSecret}
           />
-        ) : null}
-
-        {showOrgApiTokenField ? (
-          <Field density="compact">
-            <FieldLabel htmlFor={secretFieldId}>
-              {intl.formatMessage(tmsProviderCredentialPanelMessages.apiTokenSecretLabel)}
-            </FieldLabel>
-            <PasswordInput
-              key={providerName}
-              id={secretFieldId}
-              autoComplete="off"
-              value={secret}
-              onChange={(event) => setSecret(event.target.value)}
-              placeholder={intl.formatMessage(
-                tmsProviderCredentialPanelMessages.apiTokenPlaceholder,
-              )}
-              icon={<KeyIcon aria-hidden />}
-              showLabel={intl.formatMessage(tmsProviderCredentialPanelMessages.showSecretAriaLabel)}
-              hideLabel={intl.formatMessage(tmsProviderCredentialPanelMessages.hideSecretAriaLabel)}
-            />
-          </Field>
         ) : null}
 
         {!isCrowdinPatMode ? (
@@ -599,27 +564,25 @@ export function TmsProviderCredentialPanel({
             disabled={!canSubmit}
           >
             <FloppyDiskIcon data-icon="inline-start" />
-            {isCrowdinPatMode
-              ? isPatConnected
+            {!isCrowdinOAuthMode
+              ? (isCrowdin ? isPatConnected : credential)
                 ? intl.formatMessage(tmsProviderCredentialPanelMessages.saveProviderSettings, {
                     providerName,
                   })
-                : intl.formatMessage(tmsProviderCredentialPanelMessages.enableProviderTokens, {
-                    providerName,
-                  })
-              : isOAuthProvider
-                ? isOAuthConnected && !oauthReconnectOpen
-                  ? intl.formatMessage(tmsProviderCredentialPanelMessages.saveProviderSettings, {
-                      providerName,
-                    })
-                  : isOAuthConnected
-                    ? intl.formatMessage(tmsProviderCredentialPanelMessages.updateProvider, {
-                        providerName,
-                      })
-                    : intl.formatMessage(tmsProviderCredentialPanelMessages.saveProvider, {
-                        providerName,
-                      })
-                : intl.formatMessage(tmsProviderCredentialPanelMessages.saveProviderGeneric)}
+                : intl.formatMessage(
+                    isCrowdin
+                      ? tmsProviderCredentialPanelMessages.enableProviderTokens
+                      : tmsProviderCredentialPanelMessages.saveProvider,
+                    { providerName },
+                  )
+              : intl.formatMessage(
+                  !isOAuthConnected
+                    ? tmsProviderCredentialPanelMessages.saveProvider
+                    : oauthReconnectOpen
+                      ? tmsProviderCredentialPanelMessages.updateProvider
+                      : tmsProviderCredentialPanelMessages.saveProviderSettings,
+                  { providerName },
+                )}
           </Button>
         </PanelActions>
       </form>

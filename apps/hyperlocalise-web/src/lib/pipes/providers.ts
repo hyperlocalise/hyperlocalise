@@ -28,13 +28,17 @@ export const PIPES_PROVIDER_SLUGS = [
   "iterable",
   "jira",
   "linear",
+  "lokalise",
   "loops",
   "mailchimp",
   "notion",
+  "phrase",
+  "phrase-us",
   "resend",
   "sanity",
   "sendgrid",
   "similarweb",
+  "smartling",
   "storyblok",
   "webflow",
 ] as const;
@@ -64,6 +68,10 @@ export const PIPES_PROVIDER_CATEGORIES = {
   atlassian: "collaboration",
   jira: "collaboration",
   linear: "collaboration",
+  lokalise: "tms",
+  phrase: "tms",
+  "phrase-us": "tms",
+  smartling: "tms",
 } as const satisfies Record<PipesProviderSlug, IntegrationCategory>;
 
 export function isPipesProviderSlug(value: string): value is PipesProviderSlug {

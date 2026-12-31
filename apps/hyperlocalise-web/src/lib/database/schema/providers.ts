@@ -125,7 +125,7 @@ export const organizationMachineTranslationCredentials = pgTable(
 );
 
 /**
- * Stores encrypted external TMS credentials for an organization. These rows back connected projects, provider sync, webhook setup, and provider health checks.
+ * Which external TMS an organization uses, and for Crowdin its encrypted OAuth app. These rows back connected projects, provider sync, webhook setup, and provider health checks.
  */
 export const organizationExternalTmsProviderCredentials = pgTable(
   "organization_external_tms_provider_credentials",
@@ -145,6 +145,8 @@ export const organizationExternalTmsProviderCredentials = pgTable(
     /**
      * Crowdin supports `oauth` or `pat` (per-user tokens via `crowdin_user_connections`).
      * Legacy `api_token` rows must be re-saved as PAT mode in Integrations.
+     * Lokalise and Phrase are `oauth` and Smartling is `pat`: every member's account is in WorkOS
+     * Pipes, so these rows hold no secret (`encryption_algorithm` is `none`).
      */
     authMode: text("auth_mode").notNull().default("api_token"),
     region: text("region"),
@@ -260,163 +262,6 @@ export const crowdinUserConnections = pgTable(
       table.crowdinUserId,
     ),
     index("idx_crowdin_user_connections_provider_credential").on(table.providerCredentialId),
-  ],
-);
-
-/**
- * Stores short-lived Phrase OAuth state for linking the signed-in Hyperlocalise user to
- * their own Phrase account. This mirrors Crowdin's user-link flow while keeping provider
- * tokens separate.
- */
-export const phraseUserOAuthStates = pgTable(
-  "phrase_user_oauth_states",
-  {
-    id: uuid("id").defaultRandom().primaryKey(),
-    nonce: text("nonce").notNull(),
-    codeVerifier: text("code_verifier").notNull(),
-    organizationId: uuid("organization_id")
-      .notNull()
-      .references(() => organizations.id, { onDelete: "cascade" }),
-    userId: uuid("user_id")
-      .notNull()
-      .references(() => users.id, { onDelete: "cascade" }),
-    providerCredentialId: uuid("provider_credential_id")
-      .notNull()
-      .references(() => organizationExternalTmsProviderCredentials.id, { onDelete: "cascade" }),
-    returnTo: text("return_to"),
-    expiresAt: timestamp("expires_at", { withTimezone: true }).notNull(),
-    consumedAt: timestamp("consumed_at", { withTimezone: true }),
-    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
-    updatedAt: timestamp("updated_at", { withTimezone: true })
-      .notNull()
-      .defaultNow()
-      .$onUpdateFn(() => new Date()),
-  },
-  (table) => [
-    uniqueIndex("phrase_user_oauth_states_nonce_key").on(table.nonce),
-    index("idx_phrase_user_oauth_states_org_user").on(table.organizationId, table.userId),
-    index("idx_phrase_user_oauth_states_expires_at").on(table.expiresAt),
-  ],
-);
-
-/**
- * Links a Hyperlocalise user to their Phrase identity and stores the user's OAuth token
- * bundle for user-attributed Phrase actions.
- */
-export const phraseUserConnections = pgTable(
-  "phrase_user_connections",
-  {
-    id: uuid("id").defaultRandom().primaryKey(),
-    organizationId: uuid("organization_id")
-      .notNull()
-      .references(() => organizations.id, { onDelete: "cascade" }),
-    userId: uuid("user_id")
-      .notNull()
-      .references(() => users.id, { onDelete: "cascade" }),
-    providerCredentialId: uuid("provider_credential_id")
-      .notNull()
-      .references(() => organizationExternalTmsProviderCredentials.id, { onDelete: "cascade" }),
-    phraseUserUid: text("phrase_user_uid").notNull(),
-    username: text("username").notNull(),
-    email: text("email"),
-    fullName: text("full_name"),
-    oauthExpiresAt: timestamp("oauth_expires_at", { withTimezone: true }),
-    encryptionAlgorithm: text("encryption_algorithm").notNull(),
-    ciphertext: text("ciphertext").notNull(),
-    iv: text("iv").notNull(),
-    authTag: text("auth_tag").notNull(),
-    keyVersion: integer("key_version").notNull().default(1),
-    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
-    updatedAt: timestamp("updated_at", { withTimezone: true })
-      .notNull()
-      .defaultNow()
-      .$onUpdateFn(() => new Date()),
-  },
-  (table) => [
-    uniqueIndex("phrase_user_connections_org_user_key").on(table.organizationId, table.userId),
-    uniqueIndex("phrase_user_connections_org_phrase_user_key").on(
-      table.organizationId,
-      table.phraseUserUid,
-    ),
-    index("idx_phrase_user_connections_provider_credential").on(table.providerCredentialId),
-  ],
-);
-
-/**
- * Stores short-lived Lokalise OAuth state for linking the signed-in Hyperlocalise user to
- * their own Lokalise account. Lokalise OAuth tokens are user-scoped and should not be
- * replaced by organization-level API keys in the web app.
- */
-export const lokaliseUserOAuthStates = pgTable(
-  "lokalise_user_oauth_states",
-  {
-    id: uuid("id").defaultRandom().primaryKey(),
-    nonce: text("nonce").notNull(),
-    organizationId: uuid("organization_id")
-      .notNull()
-      .references(() => organizations.id, { onDelete: "cascade" }),
-    userId: uuid("user_id")
-      .notNull()
-      .references(() => users.id, { onDelete: "cascade" }),
-    providerCredentialId: uuid("provider_credential_id")
-      .notNull()
-      .references(() => organizationExternalTmsProviderCredentials.id, { onDelete: "cascade" }),
-    returnTo: text("return_to"),
-    expiresAt: timestamp("expires_at", { withTimezone: true }).notNull(),
-    consumedAt: timestamp("consumed_at", { withTimezone: true }),
-    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
-    updatedAt: timestamp("updated_at", { withTimezone: true })
-      .notNull()
-      .defaultNow()
-      .$onUpdateFn(() => new Date()),
-  },
-  (table) => [
-    uniqueIndex("lokalise_user_oauth_states_nonce_key").on(table.nonce),
-    index("idx_lokalise_user_oauth_states_org_user").on(table.organizationId, table.userId),
-    index("idx_lokalise_user_oauth_states_expires_at").on(table.expiresAt),
-  ],
-);
-
-/**
- * Links a Hyperlocalise user to their Lokalise identity and stores the user's OAuth token
- * bundle for user-attributed Lokalise actions.
- */
-export const lokaliseUserConnections = pgTable(
-  "lokalise_user_connections",
-  {
-    id: uuid("id").defaultRandom().primaryKey(),
-    organizationId: uuid("organization_id")
-      .notNull()
-      .references(() => organizations.id, { onDelete: "cascade" }),
-    userId: uuid("user_id")
-      .notNull()
-      .references(() => users.id, { onDelete: "cascade" }),
-    providerCredentialId: uuid("provider_credential_id")
-      .notNull()
-      .references(() => organizationExternalTmsProviderCredentials.id, { onDelete: "cascade" }),
-    lokaliseUserId: integer("lokalise_user_id").notNull(),
-    username: text("username").notNull(),
-    email: text("email"),
-    fullName: text("full_name"),
-    oauthExpiresAt: timestamp("oauth_expires_at", { withTimezone: true }),
-    encryptionAlgorithm: text("encryption_algorithm").notNull(),
-    ciphertext: text("ciphertext").notNull(),
-    iv: text("iv").notNull(),
-    authTag: text("auth_tag").notNull(),
-    keyVersion: integer("key_version").notNull().default(1),
-    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
-    updatedAt: timestamp("updated_at", { withTimezone: true })
-      .notNull()
-      .defaultNow()
-      .$onUpdateFn(() => new Date()),
-  },
-  (table) => [
-    uniqueIndex("lokalise_user_connections_org_user_key").on(table.organizationId, table.userId),
-    uniqueIndex("lokalise_user_connections_org_lokalise_user_key").on(
-      table.organizationId,
-      table.lokaliseUserId,
-    ),
-    index("idx_lokalise_user_connections_provider_credential").on(table.providerCredentialId),
   ],
 );
 

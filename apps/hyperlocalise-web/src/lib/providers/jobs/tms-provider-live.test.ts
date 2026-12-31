@@ -15,13 +15,9 @@ import { afterEach, describe, expect, it, vi } from "vite-plus/test";
 const {
   getActiveOrganizationExternalTmsProviderCredentialRowMock,
   resolveExternalTmsSecretMaterialMock,
-  getPhraseUserConnectionMock,
-  resolvePhraseUserConnectionSecretMaterialMock,
 } = vi.hoisted(() => ({
   getActiveOrganizationExternalTmsProviderCredentialRowMock: vi.fn(),
   resolveExternalTmsSecretMaterialMock: vi.fn(),
-  getPhraseUserConnectionMock: vi.fn(),
-  resolvePhraseUserConnectionSecretMaterialMock: vi.fn(),
 }));
 
 vi.mock(
@@ -35,23 +31,13 @@ vi.mock(
       ...actual,
       getActiveOrganizationExternalTmsProviderCredentialRow: (...args: unknown[]) =>
         getActiveOrganizationExternalTmsProviderCredentialRowMock(...args),
-      resolveExternalTmsSecretMaterial: (...args: unknown[]) =>
-        resolveExternalTmsSecretMaterialMock(...args),
     };
   },
 );
 
-vi.mock("@/lib/providers/adapters/crowdin/crowdin-auth", () => ({
-  crowdinAuth: {
-    getUserConnection: vi.fn(),
-    resolveUserConnectionSecretMaterial: vi.fn(),
-  },
-}));
-
-vi.mock("@/lib/providers/adapters/phrase/phrase-auth", () => ({
-  getPhraseUserConnection: (...args: unknown[]) => getPhraseUserConnectionMock(...args),
-  resolvePhraseUserConnectionSecretMaterial: (...args: unknown[]) =>
-    resolvePhraseUserConnectionSecretMaterialMock(...args),
+vi.mock("@/lib/providers/shared/tms-provider-content", () => ({
+  resolveExternalTmsSecretMaterialForActor: (...args: unknown[]) =>
+    resolveExternalTmsSecretMaterialMock(...args),
 }));
 
 vi.mock("@/lib/providers/adapters/crowdin/crowdin-api", () => ({
@@ -110,24 +96,20 @@ describe("tryLoadActiveTmsProviderContext", () => {
     vi.clearAllMocks();
   });
 
-  it.each(["phrase_oauth_token_response_invalid", "phrase_user_connection_not_found"] as const)(
-    "normalizes %s to a Phrase auth error",
-    async (errorCode) => {
-      getActiveOrganizationExternalTmsProviderCredentialRowMock.mockResolvedValue(
-        phraseOAuthCredential,
-      );
-      getPhraseUserConnectionMock.mockResolvedValue({ id: "connection-1" });
-      resolvePhraseUserConnectionSecretMaterialMock.mockRejectedValue(new Error(errorCode));
+  it("tells a member to reconnect an account that ended", async () => {
+    getActiveOrganizationExternalTmsProviderCredentialRowMock.mockResolvedValue(
+      phraseOAuthCredential,
+    );
+    resolveExternalTmsSecretMaterialMock.mockRejectedValue(new Error("phrase_user_auth_invalid"));
 
-      const promise = tryLoadActiveTmsProviderContext("org-1", { actorUserId: "user-1" });
+    const promise = tryLoadActiveTmsProviderContext("org-1", { actorUserId: "user-1" });
 
-      await expect(promise).rejects.toBeInstanceOf(TmsProviderLiveError);
-      await expect(promise).rejects.toMatchObject({
-        code: "phrase_user_auth_invalid",
-        message: "Your Phrase connection is invalid. Reconnect Phrase and try again.",
-      });
-    },
-  );
+    await expect(promise).rejects.toBeInstanceOf(TmsProviderLiveError);
+    await expect(promise).rejects.toMatchObject({
+      code: "phrase_user_auth_invalid",
+      message: "Your Phrase connection is invalid. Reconnect Phrase and try again.",
+    });
+  });
 });
 
 describe("getTmsProviderLiveProject", () => {

@@ -89,9 +89,9 @@ When **Integrations** lists Crowdin, Phrase, or Smartling, you can copy a provid
 
 **Supported providers.** Crowdin, Phrase, and Smartling. Phrase term bases need a Phrase TMS connection. Lokalise and other connectors do not expose this copy path yet.
 
-**Permissions.** The acting user's TMS token must be able to list and export the chosen glossary. Crowdin can store per-user connections; use a user who can read the glossary.
+**Permissions.** The acting user's TMS token must be able to list and export the chosen glossary. Every member connects their own TMS account, so use a member who can read the glossary.
 
-**Failures.** Reconnect the TMS when the API returns `tms_not_connected`. Add a Smartling account UID on the connection, or link a Smartling project in the workspace, when Smartling requires account scope. Empty exports fail with `tms_export_empty`.
+**Failures.** Connect your own TMS account again when the API returns `tms_not_connected`. Add the **Account UID** when you connect Smartling, or link a Smartling project in the workspace, when Smartling requires account scope. Empty exports fail with `tms_export_empty`.
 
 ## Export in Platform
 

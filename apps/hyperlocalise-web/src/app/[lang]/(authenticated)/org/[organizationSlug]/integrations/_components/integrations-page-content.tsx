@@ -12,6 +12,7 @@
  */
 "use client";
 
+import { useEffect } from "react";
 import { FormattedMessage, useIntl } from "react-intl";
 
 import { useExternalTmsEnabled } from "@/components/app-shell/store/app-shell-store-context";
@@ -24,6 +25,8 @@ import {
   workspacePipesCmsSlugs,
   workspacePipesSeoToolSlugs,
 } from "@/lib/integrations/workspace-integrations";
+import { closeReturnedSignInWindow } from "@/lib/pipes/sign-in-window";
+import { TMS_PIPES_PROVIDERS } from "@/lib/providers/contracts/pipes-tms-provider";
 import { getTmsUserOAuthErrorCopy } from "@/lib/providers/credentials/tms-user-oauth-error-copy";
 import { IntegrationRow } from "@/packages/integrations/browsing-integrations/integration-row";
 import { IntegrationsOverview } from "@/packages/integrations/browsing-integrations/integrations-overview";
@@ -72,6 +75,8 @@ export function IntegrationsPageContent({
   const externalTmsEnabled = useExternalTmsEnabled();
   const userIsAdmin = hasCapability(membershipRole, "integrations:write");
   const userCanManageAgents = hasCapability(membershipRole, "provider_credentials:write");
+  // Members sign in to the workspace's TMS from other pages, also those who can't see connections.
+  useEffect(() => TMS_PIPES_PROVIDERS.forEach(closeReturnedSignInWindow), []);
   const integrationLimit = usePlanLimit(organizationSlug, "integrations", {
     enabled: canSeeConnections,
   });

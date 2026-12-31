@@ -23,7 +23,7 @@ import { afterEach, beforeAll, describe, expect, it, vi } from "vite-plus/test";
 import { app } from "@/api/app";
 import type { AppType } from "@/api/typed-app";
 import { db, schema } from "@/lib/database/client";
-import { upsertOrganizationExternalTmsProviderCredential } from "@/lib/providers/credentials/organization-external-tms-provider-credentials";
+import { upsertCrowdinPatProviderCredential } from "@/lib/providers/credentials/organization-external-tms-provider-credentials";
 import { err, ok } from "@/lib/primitives/result/results";
 import { TmsProviderLiveError } from "@/lib/providers/jobs/tms-provider-live-error";
 import { encodeProviderProjectId } from "@/lib/providers/jobs/tms-provider-resource-id";
@@ -105,13 +105,11 @@ describe("project detail route", () => {
       externalProjectId,
     });
 
-    const credential = await upsertOrganizationExternalTmsProviderCredential({
+    const credential = await upsertCrowdinPatProviderCredential({
       organizationId,
       userId,
       role: "admin",
-      providerKind: "crowdin",
       displayName: "Crowdin",
-      secretMaterial: "crowdin-secret",
     });
 
     await db.insert(schema.projects).values({
@@ -188,13 +186,11 @@ describe("project detail route", () => {
       externalProjectId,
     });
 
-    await upsertOrganizationExternalTmsProviderCredential({
+    await upsertCrowdinPatProviderCredential({
       organizationId,
       userId,
       role: "admin",
-      providerKind: "crowdin",
       displayName: "Crowdin",
-      secretMaterial: "crowdin-secret",
     });
 
     getTmsProviderLiveProjectMock.mockResolvedValue({
@@ -246,13 +242,11 @@ describe("project file provider routes", () => {
       externalProjectId,
     });
 
-    await upsertOrganizationExternalTmsProviderCredential({
+    await upsertCrowdinPatProviderCredential({
       organizationId,
       userId,
       role: "admin",
-      providerKind: "crowdin",
       displayName: "Crowdin",
-      secretMaterial: "crowdin-secret",
     });
     listTmsProviderLiveFilesForProjectMock.mockResolvedValue([
       {
@@ -1730,13 +1724,11 @@ describe("project CAT labels route", () => {
       providerKind: "crowdin",
       externalProjectId,
     });
-    await upsertOrganizationExternalTmsProviderCredential({
+    await upsertCrowdinPatProviderCredential({
       organizationId,
       userId,
       role: "admin",
-      providerKind: "crowdin",
       displayName: "Crowdin",
-      secretMaterial: "crowdin-secret",
     });
     getTmsProviderLiveCatLabelsMock.mockResolvedValue(
       ok([
@@ -1783,13 +1775,11 @@ describe("project CAT labels route", () => {
       providerKind: "crowdin",
       externalProjectId,
     });
-    await upsertOrganizationExternalTmsProviderCredential({
+    await upsertCrowdinPatProviderCredential({
       organizationId,
       userId,
       role: "admin",
-      providerKind: "crowdin",
       displayName: "Crowdin",
-      secretMaterial: "crowdin-secret",
     });
     getTmsProviderLiveCatLabelsMock.mockResolvedValue(
       err(

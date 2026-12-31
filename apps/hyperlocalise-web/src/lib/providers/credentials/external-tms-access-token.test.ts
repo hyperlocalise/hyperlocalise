@@ -12,17 +12,31 @@
  */
 vi.mock("@/lib/flags/external-tms-access", () => import("@/lib/flags/external-tms-access.fixture"));
 
+const { loadPipesAccessToken, loadPipesApiKey } = vi.hoisted(() => ({
+  loadPipesAccessToken: vi.fn(),
+  loadPipesApiKey: vi.fn(),
+}));
+
+vi.mock("@/lib/pipes/accounts", () => ({
+  getPipesAccountStatus: vi.fn(),
+  loadPipesAccessToken,
+  loadPipesApiKey,
+}));
+
 import "dotenv/config";
 
 import { afterEach, beforeAll, describe, expect, it, vi } from "vite-plus/test";
 
+import { eq } from "drizzle-orm";
+
+import { db, schema } from "@/lib/database/client";
 import { createAuthTestFixture } from "@/api/test-auth.fixture";
-import { isErr } from "@/lib/primitives/result/results";
+import { err, isErr, ok } from "@/lib/primitives/result/results";
 import { crowdinAuth } from "@/lib/providers/adapters/crowdin/crowdin-auth";
 import {
   upsertCrowdinOAuthProviderCredential,
   upsertCrowdinPatProviderCredential,
-  upsertOrganizationExternalTmsProviderCredential,
+  upsertPipesTmsProviderCredential,
 } from "@/lib/providers/credentials/organization-external-tms-provider-credentials";
 
 import {
@@ -36,6 +50,19 @@ async function adminAuth() {
   const identity = fixture.createWorkosIdentityWithRole("admin");
   await fixture.authHeadersFor(identity);
   return globalThis.__testApiAuthContext!;
+}
+
+function savePipesTms(
+  auth: Awaited<ReturnType<typeof adminAuth>>,
+  providerKind: "lokalise" | "phrase" | "smartling",
+) {
+  return upsertPipesTmsProviderCredential({
+    organizationId: auth.organization.localOrganizationId,
+    userId: auth.user.localUserId,
+    role: "admin",
+    providerKind,
+    displayName: providerKind,
+  });
 }
 
 describe("mintExternalTmsAccessToken", () => {
@@ -64,60 +91,99 @@ describe("mintExternalTmsAccessToken", () => {
     });
   });
 
-  it("mints a Phrase Strings API token without calling Phrase", async () => {
+  it.each([
+    {
+      providerKind: "phrase",
+      baseUrl: undefined,
+      pipe: "phrase",
+      minted: {
+        baseUrl: "https://cloud.memsource.com/web",
+        probeUrl: "https://cloud.memsource.com/web/api2/v1/auth/whoAmI",
+      },
+    },
+    {
+      providerKind: "phrase",
+      baseUrl: "https://us.cloud.memsource.com/web",
+      pipe: "phrase-us",
+      minted: { baseUrl: "https://us.cloud.memsource.com/web" },
+    },
+    {
+      providerKind: "lokalise",
+      baseUrl: undefined,
+      pipe: "lokalise",
+      minted: {
+        baseUrl: "https://api.lokalise.com/api2",
+        probeUrl: "https://api.lokalise.com/api2/projects?limit=1",
+      },
+    },
+  ] as const)("gives the member's $pipe token", async ({ providerKind, baseUrl, pipe, minted }) => {
     const auth = await adminAuth();
-    const credential = await upsertOrganizationExternalTmsProviderCredential({
-      organizationId: auth.organization.localOrganizationId,
-      userId: auth.user.localUserId,
-      role: "admin",
-      providerKind: "phrase",
-      displayName: "Phrase",
-      secretMaterial: "phrase-api-token",
-    });
-    const fetchMock = vi.fn();
+    await savePipesTms(auth, providerKind);
+    // Saving it would look the host up in DNS.
+    if (baseUrl) {
+      await db
+        .update(schema.organizationExternalTmsProviderCredentials)
+        .set({ baseUrl })
+        .where(
+          eq(
+            schema.organizationExternalTmsProviderCredentials.organizationId,
+            auth.organization.localOrganizationId,
+          ),
+        );
+    }
+    loadPipesAccessToken.mockResolvedValue(ok("member-token"));
 
-    const token = await mintExternalTmsAccessToken({
-      organizationId: auth.organization.localOrganizationId,
-      providerKind: "phrase",
-      credentialId: credential.id,
-      fetchFn: fetchMock,
-    });
-
-    expect(fetchMock).not.toHaveBeenCalled();
-    expect(token).toMatchObject({
-      providerKind: "phrase",
-      credentialId: credential.id,
-      authMode: "api_token",
+    await expect(
+      mintExternalTmsAccessToken({
+        organizationId: auth.organization.localOrganizationId,
+        providerKind,
+        actorUserId: auth.user.localUserId,
+      }),
+    ).resolves.toMatchObject({
+      ...minted,
+      authMode: "oauth",
       headerName: "Authorization",
-      headerValue: "token phrase-api-token",
+      headerValue: "Bearer member-token",
       expiresAt: null,
-      probeUrl: "https://api.phrase.com/v2/user",
     });
-    expect(JSON.stringify(token)).not.toMatch(/refresh/i);
+    expect(loadPipesAccessToken).toHaveBeenCalledWith(
+      expect.objectContaining({
+        provider: pipe,
+        localOrganizationId: auth.organization.localOrganizationId,
+        workosUserId: auth.user.workosUserId,
+      }),
+    );
   });
 
-  it("mints a Lokalise token whose base URL holds the API path", async () => {
+  it.each([
+    ["pipes_not_connected", { code: "lokalise_user_connection_required", status: 400 }],
+    ["pipes_needs_reauthorization", { code: "lokalise_user_auth_invalid", status: 400 }],
+    ["pipes_unavailable", { code: "tms_accounts_unavailable", status: 502 }],
+  ])("says why there is no token: %s", async (code, expected) => {
     const auth = await adminAuth();
-    await upsertOrganizationExternalTmsProviderCredential({
-      organizationId: auth.organization.localOrganizationId,
-      userId: auth.user.localUserId,
-      role: "admin",
-      providerKind: "lokalise",
-      displayName: "Lokalise",
-      secretMaterial: "lokalise-api-token",
-    });
+    await savePipesTms(auth, "lokalise");
+    loadPipesAccessToken.mockResolvedValue(err({ code, message: "No token" }));
 
     await expect(
       mintExternalTmsAccessToken({
         organizationId: auth.organization.localOrganizationId,
         providerKind: "lokalise",
+        actorUserId: auth.user.localUserId,
       }),
-    ).resolves.toMatchObject({
-      baseUrl: "https://api.lokalise.com/api2",
-      probeUrl: "https://api.lokalise.com/api2/projects?limit=1",
-      headerName: "X-Api-Token",
-      headerValue: "lokalise-api-token",
-    });
+    ).rejects.toMatchObject(expected);
+  });
+
+  it("has no shared account for work without a member", async () => {
+    const auth = await adminAuth();
+    await savePipesTms(auth, "smartling");
+
+    await expect(
+      mintExternalTmsAccessToken({
+        organizationId: auth.organization.localOrganizationId,
+        providerKind: "smartling",
+      }),
+    ).rejects.toMatchObject({ code: "smartling_user_connection_required", status: 400 });
+    expect(loadPipesApiKey).not.toHaveBeenCalled();
   });
 
   it("exchanges Smartling user secrets for an access token", async () => {
@@ -125,17 +191,16 @@ describe("mintExternalTmsAccessToken", () => {
     vi.setSystemTime(new Date("2026-01-01T00:00:00.000Z"));
 
     const auth = await adminAuth();
-    const credential = await upsertOrganizationExternalTmsProviderCredential({
-      organizationId: auth.organization.localOrganizationId,
-      userId: auth.user.localUserId,
-      role: "admin",
-      providerKind: "smartling",
-      displayName: "Smartling",
-      secretMaterial: JSON.stringify({
-        userIdentifier: "user-1",
-        userSecret: "secret-1",
-      }),
-    });
+    const credential = await savePipesTms(auth, "smartling");
+    loadPipesApiKey.mockResolvedValue(
+      ok(
+        JSON.stringify({
+          userIdentifier: "user-1",
+          userSecret: "secret-1",
+          accountUid: "account-1",
+        }),
+      ),
+    );
 
     const fetchMock = vi.fn(async (url) => {
       expect(String(url)).toContain("/auth-api/v2/authenticate");
@@ -157,12 +222,14 @@ describe("mintExternalTmsAccessToken", () => {
     const token = await mintExternalTmsAccessToken({
       organizationId: auth.organization.localOrganizationId,
       providerKind: "smartling",
+      actorUserId: auth.user.localUserId,
       fetchFn: fetchMock,
     });
 
     expect(token).toMatchObject({
       providerKind: "smartling",
-      credentialId: credential.id,
+      credentialId: credential!.id,
+      accountId: "account-1",
       headerName: "Authorization",
       headerValue: "Bearer smartling-access",
       expiresAt: "2026-01-01T01:00:00.000Z",
@@ -177,19 +244,22 @@ describe("mintExternalTmsAccessToken", () => {
     ["an outage", 503, { status: 502 }],
   ])("tells %s at Smartling apart", async (_name, answer, expected) => {
     const auth = await adminAuth();
-    await upsertOrganizationExternalTmsProviderCredential({
-      organizationId: auth.organization.localOrganizationId,
-      userId: auth.user.localUserId,
-      role: "admin",
-      providerKind: "smartling",
-      displayName: "Smartling",
-      secretMaterial: JSON.stringify({ userIdentifier: "user-1", userSecret: "secret-1" }),
-    });
+    await savePipesTms(auth, "smartling");
+    loadPipesApiKey.mockResolvedValue(
+      ok(
+        JSON.stringify({
+          userIdentifier: "user-1",
+          userSecret: "secret-1",
+          accountUid: "account-1",
+        }),
+      ),
+    );
 
     await expect(
       mintExternalTmsAccessToken({
         organizationId: auth.organization.localOrganizationId,
         providerKind: "smartling",
+        actorUserId: auth.user.localUserId,
         fetchFn: (async () =>
           Response.json(
             { response: { code: "AUTHENTICATION_ERROR", errors: [] } },

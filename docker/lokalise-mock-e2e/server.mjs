@@ -1,34 +1,28 @@
-// Stands in for Lokalise: its OAuth server (https://app.lokalise.com/oauth2) and its API v2
+// Stands in for Lokalise's API v2
 // (https://developers.lokalise.com/reference) with the calls behind live Lokalise projects:
 // - Projects with their languages, keys, translations, key comments and tasks. The app writes
 //   translations and comments, and the next read shows them.
 // - Files: an uploaded JSON file is read in the background into keys, and a download is a ZIP archive
 //   with a JSON file for each asked language.
-// - The OAuth sign-in: the page where a person agrees, and the tokens for the code it hands out.
-//   Lokalise is asked for a new access token with the refresh token.
 // - For `hl lokalise` and `hl sync`, new keys, a person's own API token, project branches and glossary terms.
 //
-// - docker/mock-gateway-e2e answers at the real https://app.lokalise.com and
-//   https://api.lokalise.com, and passes each call on to port 4211. The app has no setting for the
-//   first, so tests use the real names.
-// - Tests use the control API on plain HTTP port 4210. An account is a person in Lokalise with one
-//   OAuth app; `id` is any name a test chooses:
-//     PUT    /accounts/{id}           load { clientId, clientSecret, user, projects, apiToken,
-//                                     accessTokenSeconds }, back to "normal"
+// - docker/mock-gateway-e2e answers at the real https://api.lokalise.com, and passes each call on to
+//   port 4211.
+// - Tests use the control API on plain HTTP port 4210. An account is a person in Lokalise;
+//   `id` is any name a test chooses:
+//     PUT    /accounts/{id}           load { user, projects, accessToken, apiToken }, back to "normal"
 //     PUT    /accounts/{id}/mode      { "mode": "normal" | "fail" | "revoked" }
 //     PUT    /accounts/{id}/translations  { projectId, keyId, languageIso, translation }: a change
 //                                     somebody makes in Lokalise itself
 //     PUT    /accounts/{id}/tasks/{taskId}  { status }: people finish a task
 //     GET    /accounts/{id}/projects  the projects as Lokalise holds them now
-//     GET    /accounts/{id}/requests  every API and token request of the account, oldest first,
+//     GET    /accounts/{id}/requests  every API request of the account, oldest first,
 //                                     with the body of each write
 //     DELETE /accounts/{id}           forget the account
 //   "fail": every API call answers 503, as in an outage. "revoked": the person took the app's access
 //   away in Lokalise, so its tokens are refused.
-// - The browser is outside the stack, so tests send the sign-in page to
-//   http://localhost:4210/oauth2/auth with `account` added. It agrees at once.
-// - Tokens hold the scopes the app asked for, and calls on files, processes and new tasks answer 403
-//   without theirs. A person's own API token can do everything.
+// - People sign in through WorkOS Pipes, so `accessToken` is the token the WorkOS emulator made up for
+//   the person. An unknown token gets 401.
 // - A branch starts as a copy of its project. Calls name it as `{projectId}:{branch}`.
 // - A call that is not listed here gets 404 and is logged and recorded.
 import { randomUUID } from "node:crypto";
@@ -43,11 +37,8 @@ const CHANGED_AT_TIMESTAMP = 1_796_083_200;
 const PLATFORMS = ["ios", "android", "web", "other"];
 const MODES = new Set(["normal", "fail", "revoked"]);
 
-/** id -> { id, clientId, clientSecret, user, projects, accessTokenSeconds, mode, requests } */
+/** id -> { id, user, projects, accessToken, apiToken, mode, requests } */
 const accounts = new Map();
-
-/** Codes and tokens the OAuth server handed out -> { accountId, kind, redirectUri }. */
-const grants = new Map();
 
 /** Archives to download -> their bytes. */
 const bundles = new Map();
@@ -78,67 +69,6 @@ function readJson(req) {
       }
     });
     req.on("error", reject);
-  });
-}
-
-// ---- OAuth --------------------------------------------------------------------------------------
-
-function grant(account, kind, extra = {}) {
-  const value = `lokalise-${kind}-${randomUUID()}`;
-  grants.set(value, { accountId: account.id, kind, ...extra });
-  return value;
-}
-
-/** The page where a person agrees. It sends them back with a code, or with why it can't. */
-function authorize(url, res) {
-  const account = accounts.get(url.searchParams.get("account"));
-  const redirectUri = url.searchParams.get("redirect_uri");
-  if (!account || !redirectUri || url.searchParams.get("response_type") !== "code") {
-    return send(res, 400, { error: "invalid_request" });
-  }
-  const back = new URL(redirectUri);
-  back.searchParams.set("state", url.searchParams.get("state") ?? "");
-  if (url.searchParams.get("client_id") !== account.clientId) {
-    back.searchParams.set("error", "unauthorized_client");
-  } else {
-    back.searchParams.set(
-      "code",
-      grant(account, "code", { redirectUri, scopes: url.searchParams.get("scope") ?? "" }),
-    );
-  }
-  res.writeHead(302, { location: back.toString() });
-  return res.end();
-}
-
-async function handleToken(req, res) {
-  const body = await readJson(req);
-  const refresh = body.grant_type === "refresh_token";
-  const used = grants.get(refresh ? body.refresh_token : body.code);
-  const account = used && accounts.get(used.accountId);
-  const kind = refresh ? "refresh" : "code";
-  if (!account || used.kind !== kind) return send(res, 400, { error: "invalid_grant" });
-
-  account.requests.push({
-    method: req.method,
-    path: "/oauth2/token",
-    query: {},
-    body: { grant_type: body.grant_type },
-  });
-  if (body.client_id !== account.clientId || body.client_secret !== account.clientSecret) {
-    return send(res, 401, { error: "invalid_client" });
-  }
-  if (account.mode === "revoked") return send(res, 400, { error: "invalid_grant" });
-  if (!refresh) {
-    // A code works once, and only for the address it was made for.
-    grants.delete(body.code);
-    if (body.redirect_uri !== used.redirectUri) return send(res, 400, { error: "invalid_grant" });
-  }
-  return send(res, 200, {
-    access_token: grant(account, "access", { scopes: used.scopes }),
-    // Lokalise keeps the refresh token, so it names one only the first time.
-    ...(refresh ? {} : { refresh_token: grant(account, "refresh", { scopes: used.scopes }) }),
-    token_type: "Bearer",
-    expires_in: account.accessTokenSeconds,
   });
 }
 
@@ -374,13 +304,6 @@ function addComments(account, project, key, body, res) {
 // ---- Files and tasks ----------------------------------------------------------------------------
 
 /** The scope Lokalise asks for on the calls behind a task for a file. */
-function neededScope(method, path) {
-  if (path.endsWith("/files/upload")) return "write_files";
-  if (path.endsWith("/files/download")) return "read_files";
-  if (path.includes("/processes/")) return "read_background_processes";
-  return method === "POST" && path.endsWith("/tasks") ? "write_tasks" : null;
-}
-
 /** Reads an uploaded file into keys. A key the project has keeps its translations. */
 function importFile(project, { data, filename, lang_iso: iso, distinguish_by_file: byFile }) {
   const strings = JSON.parse(Buffer.from(data, "base64").toString("utf8"));
@@ -636,7 +559,6 @@ function noRoute(method, path, res) {
 
 async function handleApi(req, res) {
   const url = new URL(req.url ?? "/", "https://api.lokalise.com");
-  if (url.pathname === "/oauth2/token" && req.method === "POST") return handleToken(req, res);
   const bundle = req.method === "GET" && bundles.get(url.pathname);
   if (bundle) {
     // The address is the secret, so Lokalise asks for no token.
@@ -646,12 +568,11 @@ async function handleApi(req, res) {
   if (!url.pathname.startsWith(`${API_PREFIX}/`)) return noRoute(req.method, url.pathname, res);
 
   const token = (req.headers.authorization ?? "").replace(/^Bearer\s+/i, "");
-  const used = grants.get(token);
   // A person's own API token comes in a header of its own.
   const apiToken = req.headers["x-api-token"];
-  const account = apiToken
-    ? [...accounts.values()].find((item) => item.apiToken === apiToken)
-    : used?.kind === "access" && accounts.get(used.accountId);
+  const account = [...accounts.values()].find((item) =>
+    apiToken ? item.apiToken === apiToken : token && item.accessToken === token,
+  );
   if (!account) return lokaliseError(res, 401, "Invalid `X-Api-Token` header");
 
   const path = url.pathname.slice(API_PREFIX.length);
@@ -661,11 +582,6 @@ async function handleApi(req, res) {
   if (req.method !== "GET") request.body = body;
   if (account.mode === "revoked") return lokaliseError(res, 401, "Invalid `X-Api-Token` header");
   if (account.mode === "fail") return lokaliseError(res, 503, "Service Unavailable");
-
-  const scope = neededScope(req.method, path);
-  if (scope && !apiToken && !used.scopes?.split(/[ +]/).includes(scope)) {
-    return lokaliseError(res, 403, `Token does not have the ${scope} scope`);
-  }
 
   if (path === "/projects" && req.method === "GET") {
     return sendPage(res, account.projects.map(projectResource), url.searchParams, "projects");
@@ -687,7 +603,6 @@ async function handleApi(req, res) {
 async function handleControl(req, res) {
   const url = new URL(req.url ?? "/", "http://localhost");
   if (url.pathname === "/health") return send(res, 200, { ok: true });
-  if (url.pathname === "/oauth2/auth") return authorize(url, res);
 
   const match = url.pathname.match(
     /^\/accounts\/([^/]+)(?:\/(mode|translations|projects|requests|tasks\/\d+))?$/,
@@ -700,11 +615,9 @@ async function handleControl(req, res) {
     const body = await readJson(req);
     accounts.set(id, {
       id,
-      clientId: body.clientId,
-      clientSecret: body.clientSecret,
       user: body.user,
       apiToken: body.apiToken,
-      accessTokenSeconds: body.accessTokenSeconds ?? 3600,
+      accessToken: body.accessToken,
       projects: (body.projects ?? []).map((project) => ({
         ...project,
         comments: [],

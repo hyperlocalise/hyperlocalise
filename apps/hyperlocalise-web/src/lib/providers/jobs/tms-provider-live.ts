@@ -26,14 +26,8 @@ import {
 } from "@/lib/providers/adapters/crowdin/crowdin-api";
 import { findCrowdinHiddenFileIds } from "@/lib/providers/adapters/crowdin/crowdin-hidden-files";
 import { crowdinTmsProvider } from "@/lib/providers/adapters/crowdin/crowdin-provider";
-import { crowdinAuth } from "@/lib/providers/adapters/crowdin/crowdin-auth";
-import {
-  getPhraseUserConnection,
-  resolvePhraseUserConnectionSecretMaterial,
-} from "@/lib/providers/adapters/phrase/phrase-auth";
 import { phraseTmsProvider } from "@/lib/providers/adapters/phrase/phrase-provider";
 import { PhraseApiClient, PhraseApiError } from "@/lib/providers/adapters/phrase/phrase-api";
-import { lokaliseAuth } from "@/lib/providers/adapters/lokalise/lokalise-auth";
 import { lokaliseTmsProvider } from "@/lib/providers/adapters/lokalise/lokalise-provider";
 import { LokaliseApiClient } from "@/lib/providers/adapters/lokalise/lokalise-api";
 import {
@@ -45,10 +39,7 @@ import { smartlingTmsProvider } from "@/lib/providers/adapters/smartling/smartli
 import { TmsProviderLiveError } from "@/lib/providers/jobs/tms-provider-live-error";
 import {
   API_TOKEN_AUTH_MODE,
-  crowdinUsesPerUserAuth,
-  OAUTH_AUTH_MODE,
   getActiveOrganizationExternalTmsProviderCredentialRow,
-  resolveExternalTmsSecretMaterial,
   type ExternalTmsCredential,
   type ExternalTmsProviderKind,
   type ExternalTmsProviderCredentialSummary,
@@ -67,6 +58,9 @@ import {
   type ExternalTmsFileKeyMetadata,
   type ExternalTmsProjectMetadata,
 } from "@/lib/providers/jobs/tms-provider-types";
+import { isPipesTmsProviderKind } from "@/lib/providers/contracts/pipes-tms-provider";
+import { formatTmsUserConnectProviderLabel } from "@/lib/providers/credentials/tms-user-connection-shared";
+import { resolveExternalTmsSecretMaterialForActor } from "@/lib/providers/shared/tms-provider-content";
 import { sanitizeExternalUrl } from "@/lib/security/safe-external-url";
 
 const logger = createLogger("tms-provider-live");
@@ -79,16 +73,14 @@ const PROVIDER_CONNECTION_SECRET_ERROR_CODES = new Set([
   "crowdin_oauth_token_invalid",
   "crowdin_user_connection_required",
   "crowdin_user_connection_auth_mode_mismatch",
-  "phrase_oauth_refresh_failed",
-  "phrase_oauth_token_invalid",
-  "phrase_oauth_token_response_invalid",
-  "phrase_user_connection_not_found",
+  "phrase_user_auth_invalid",
   "phrase_user_connection_required",
-  "lokalise_oauth_refresh_failed",
-  "lokalise_oauth_token_invalid",
-  "lokalise_oauth_token_response_invalid",
-  "lokalise_user_connection_not_found",
+  "lokalise_user_auth_invalid",
   "lokalise_user_connection_required",
+  "smartling_user_auth_invalid",
+  "smartling_user_connection_required",
+  "provider_base_url_invalid",
+  "tms_accounts_unavailable",
 ]);
 
 function sanitizeCrowdinProjectLogo(value: string | null | undefined): string | null {
@@ -276,7 +268,7 @@ async function buildActiveTmsProviderContext(
   const providerKind = credential.providerKind as ExternalTmsProviderKind;
   let secretMaterial: string;
   try {
-    secretMaterial = await resolveActiveTmsProviderSecretMaterial({
+    secretMaterial = await resolveExternalTmsSecretMaterialForActor({
       organizationId,
       credential,
       actorUserId: options?.actorUserId,
@@ -295,29 +287,22 @@ async function buildActiveTmsProviderContext(
           "Reconnect your Crowdin account after the workspace authentication mode changed.",
         );
       }
-      if (error.message === "phrase_user_connection_required") {
+      if (error.message === "tms_accounts_unavailable") {
         throw new TmsProviderLiveError(
-          "phrase_user_connection_required",
-          "Connect your Phrase account before using Phrase.",
+          error.message,
+          "We could not reach your TMS account right now. Try again later.",
         );
       }
-      if (error.message === "lokalise_user_connection_required") {
-        throw new TmsProviderLiveError(
-          "lokalise_user_connection_required",
-          "Connect your Lokalise account before using Lokalise.",
-        );
+      if (error.message === "provider_base_url_invalid") {
+        throw new TmsProviderLiveError(error.message, "The TMS base URL is invalid.");
       }
-
-      if (error.message.startsWith("phrase_")) {
+      if (isPipesTmsProviderKind(providerKind)) {
+        const label = formatTmsUserConnectProviderLabel(providerKind);
         throw new TmsProviderLiveError(
-          "phrase_user_auth_invalid",
-          "Your Phrase connection is invalid. Reconnect Phrase and try again.",
-        );
-      }
-      if (error.message.startsWith("lokalise_")) {
-        throw new TmsProviderLiveError(
-          "lokalise_user_auth_invalid",
-          "Your Lokalise connection is invalid. Reconnect Lokalise and try again.",
+          error.message,
+          error.message.endsWith("_user_connection_required")
+            ? `Connect your ${label} account before using ${label}.`
+            : `Your ${label} connection is invalid. Reconnect ${label} and try again.`,
         );
       }
 
@@ -351,163 +336,6 @@ async function buildActiveTmsProviderContext(
     secretMaterial,
     providerKind,
   };
-}
-
-async function resolveActiveTmsProviderSecretMaterial(input: {
-  organizationId: string;
-  credential: ExternalTmsCredential;
-  actorUserId?: string | null;
-}) {
-  if (
-    input.credential.providerKind === "crowdin" &&
-    crowdinUsesPerUserAuth(input.credential.authMode)
-  ) {
-    logger.info(
-      {
-        organizationId: input.organizationId,
-        providerCredentialId: input.credential.id,
-        actorUserId: input.actorUserId ?? null,
-        hasActorUserId: Boolean(input.actorUserId),
-      },
-      "resolving crowdin oauth user secret material",
-    );
-  }
-  if (input.credential.providerKind === "phrase" && input.credential.authMode === OAUTH_AUTH_MODE) {
-    logger.info(
-      {
-        organizationId: input.organizationId,
-        providerCredentialId: input.credential.id,
-        actorUserId: input.actorUserId ?? null,
-        hasActorUserId: Boolean(input.actorUserId),
-      },
-      "resolving phrase oauth user secret material",
-    );
-  }
-  if (
-    input.credential.providerKind === "lokalise" &&
-    input.credential.authMode === OAUTH_AUTH_MODE
-  ) {
-    logger.info(
-      {
-        organizationId: input.organizationId,
-        providerCredentialId: input.credential.id,
-        actorUserId: input.actorUserId ?? null,
-        hasActorUserId: Boolean(input.actorUserId),
-      },
-      "resolving lokalise oauth user secret material",
-    );
-  }
-
-  const usesCrowdinPerUserAuth =
-    input.credential.providerKind === "crowdin" &&
-    crowdinUsesPerUserAuth(input.credential.authMode);
-  const usesPhraseUserOAuth =
-    input.credential.providerKind === "phrase" && input.credential.authMode === OAUTH_AUTH_MODE;
-  const usesLokaliseUserOAuth =
-    input.credential.providerKind === "lokalise" && input.credential.authMode === OAUTH_AUTH_MODE;
-
-  if (
-    (!usesCrowdinPerUserAuth && !usesPhraseUserOAuth && !usesLokaliseUserOAuth) ||
-    !input.actorUserId
-  ) {
-    return resolveExternalTmsSecretMaterial({ credential: input.credential });
-  }
-
-  if (usesPhraseUserOAuth) {
-    const phraseUserConnection = await getPhraseUserConnection({
-      organizationId: input.organizationId,
-      userId: input.actorUserId,
-    });
-    if (!phraseUserConnection) {
-      logger.warn(
-        {
-          organizationId: input.organizationId,
-          providerCredentialId: input.credential.id,
-          actorUserId: input.actorUserId,
-        },
-        "phrase user connection missing while resolving provider secret",
-      );
-      throw new Error("phrase_user_connection_required");
-    }
-
-    logger.info(
-      {
-        organizationId: input.organizationId,
-        providerCredentialId: input.credential.id,
-        actorUserId: input.actorUserId,
-        connectionId: phraseUserConnection.id,
-      },
-      "phrase user connection found while resolving provider secret",
-    );
-
-    return resolvePhraseUserConnectionSecretMaterial({
-      connection: phraseUserConnection,
-      baseUrl: input.credential.baseUrl,
-    });
-  }
-
-  if (usesLokaliseUserOAuth) {
-    const lokaliseUserConnection = await lokaliseAuth.getUserConnection({
-      organizationId: input.organizationId,
-      userId: input.actorUserId,
-    });
-    if (!lokaliseUserConnection) {
-      logger.warn(
-        {
-          organizationId: input.organizationId,
-          providerCredentialId: input.credential.id,
-          actorUserId: input.actorUserId,
-        },
-        "lokalise user connection missing while resolving provider secret",
-      );
-      throw new Error("lokalise_user_connection_required");
-    }
-
-    logger.info(
-      {
-        organizationId: input.organizationId,
-        providerCredentialId: input.credential.id,
-        actorUserId: input.actorUserId,
-        connectionId: lokaliseUserConnection.id,
-      },
-      "lokalise user connection found while resolving provider secret",
-    );
-
-    return lokaliseAuth.resolveUserConnectionSecretMaterial({
-      connection: lokaliseUserConnection,
-    });
-  }
-
-  const crowdinUserConnection = await crowdinAuth.getUserConnection({
-    organizationId: input.organizationId,
-    userId: input.actorUserId,
-  });
-  if (!crowdinUserConnection) {
-    logger.warn(
-      {
-        organizationId: input.organizationId,
-        providerCredentialId: input.credential.id,
-        actorUserId: input.actorUserId,
-      },
-      "crowdin user connection missing while resolving provider secret",
-    );
-    throw new Error("crowdin_user_connection_required");
-  }
-
-  logger.info(
-    {
-      organizationId: input.organizationId,
-      providerCredentialId: input.credential.id,
-      actorUserId: input.actorUserId,
-      connectionId: crowdinUserConnection.id,
-    },
-    "crowdin user connection found while resolving provider secret",
-  );
-
-  return crowdinAuth.resolveUserConnectionSecretMaterial({
-    connection: crowdinUserConnection,
-    authMode: input.credential.authMode ?? OAUTH_AUTH_MODE,
-  });
 }
 
 export async function tryLoadActiveTmsProviderContext(

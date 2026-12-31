@@ -70,6 +70,8 @@ export function getTmsProviderLiveErrorStatus(code: string): TmsProviderLiveErro
     case "lokalise_user_auth_invalid":
     case "lokalise_user_connection_required":
     case "smartling_auth_invalid":
+    case "smartling_user_auth_invalid":
+    case "smartling_user_connection_required":
     case "tms_not_connected":
       return 401;
     // The translation changed in the TMS since the person loaded it.
@@ -99,6 +101,7 @@ export function getTmsProviderLiveErrorStatus(code: string): TmsProviderLiveErro
     case "invalid_job_update":
     case "unsupported_job_field_update":
     case "invalid_crowdin_assignee_id":
+    case "provider_base_url_invalid":
       return 400;
     case "provider_fetcher_unavailable":
     case "provider_description_edit_unsupported":
@@ -112,6 +115,8 @@ export function getTmsProviderLiveErrorStatus(code: string): TmsProviderLiveErro
     case "tms_timeout":
     case "tms_unavailable":
     case "tms_unreachable":
+    // WorkOS, which keeps members' accounts, gave no answer.
+    case "tms_accounts_unavailable":
       return 503;
     default:
       return 500;

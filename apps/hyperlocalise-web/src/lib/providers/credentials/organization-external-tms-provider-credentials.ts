@@ -10,7 +10,7 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
-import { canUseExternalTms, requireExternalTms } from "@/lib/flags/external-tms-access";
+import { canUseExternalTms } from "@/lib/flags/external-tms-access";
 import { and, desc, eq, inArray, ne, sql } from "drizzle-orm";
 import { z } from "zod";
 
@@ -20,20 +20,19 @@ import type { OrganizationMembershipRole } from "@/lib/database/types";
 import {
   decryptProviderCredential,
   encryptProviderCredential,
-  maskProviderCredentialSuffix,
   unwrapProviderCredentialCrypto,
   type EncryptedProviderCredential,
 } from "@/lib/security/provider-credential-crypto";
 import { assertProviderUrlResolvable } from "@/lib/providers/shared/provider-url-resolve";
 import { normalizeProviderBaseUrl } from "@/lib/providers/shared/provider-url-safety";
-import { resolvePhraseBaseUrl } from "@/lib/providers/adapters/phrase/phrase-api";
-import { resolvePhraseTmsBaseUrl } from "@/lib/providers/adapters/phrase/phrase-tms-api";
+import {
+  isAllowedPipesTmsBaseUrl,
+  type PipesTmsProviderKind,
+} from "@/lib/providers/contracts/pipes-tms-provider";
 
 export type { ExternalTmsProviderKind } from "@/lib/providers/contracts/external-tms-provider-kind";
 import type { ExternalTmsProviderKind } from "@/lib/providers/contracts/external-tms-provider-kind";
 import {
-  API_TOKEN_AUTH_MODE,
-  crowdinUsesPerUserAuth,
   OAUTH_AUTH_MODE,
   PAT_AUTH_MODE,
   type ExternalTmsProviderCredentialListItem,
@@ -47,10 +46,8 @@ export {
   type ExternalTmsProviderCredentialListItem,
   type ExternalTmsProviderCredentialSummary,
 } from "@/lib/providers/contracts/external-tms-provider-credential";
+const CROWDIN_DEFAULT_BASE_URL = "https://api.crowdin.com/api/v2";
 export const CROWDIN_OAUTH_TOKEN_REFRESH_BUFFER_MS = 5 * 60 * 1000;
-export const PHRASE_OAUTH_TOKEN_REFRESH_BUFFER_MS = 5 * 60 * 1000;
-export const LOKALISE_OAUTH_TOKEN_REFRESH_BUFFER_MS = 5 * 60 * 1000;
-
 type OrganizationExternalTmsProviderCredential =
   typeof schema.organizationExternalTmsProviderCredentials.$inferSelect;
 
@@ -185,47 +182,11 @@ const crowdinOAuthClientMaterialSchema = z.object({
 
 export type CrowdinOAuthClientMaterial = z.infer<typeof crowdinOAuthClientMaterialSchema>;
 
-const phraseOAuthTokenBundleSchema = z.object({
-  clientId: z.string().min(1),
-  clientSecret: z.string().min(1),
-  accessToken: z.string().min(1),
-  refreshToken: z.string().min(1),
-  tokenType: z.string().min(1).default("Bearer"),
-  expiresAt: z.string().datetime(),
-});
-
-export type PhraseOAuthTokenBundle = z.infer<typeof phraseOAuthTokenBundleSchema>;
-
-const phraseOAuthClientMaterialSchema = z.object({
-  clientId: z.string().min(1),
-  clientSecret: z.string().min(1),
-});
-
-export type PhraseOAuthClientMaterial = z.infer<typeof phraseOAuthClientMaterialSchema>;
-
-const lokaliseOAuthTokenBundleSchema = z.object({
-  clientId: z.string().min(1),
-  clientSecret: z.string().min(1),
-  accessToken: z.string().min(1),
-  refreshToken: z.string().min(1),
-  tokenType: z.string().min(1).default("Bearer"),
-  expiresAt: z.string().datetime(),
-});
-
-export type LokaliseOAuthTokenBundle = z.infer<typeof lokaliseOAuthTokenBundleSchema>;
-
-const lokaliseOAuthClientMaterialSchema = z.object({
-  clientId: z.string().min(1),
-  clientSecret: z.string().min(1),
-});
-
-export type LokaliseOAuthClientMaterial = z.infer<typeof lokaliseOAuthClientMaterialSchema>;
-
 export function assertExternalTmsCredentialAdmin(role: OrganizationMembershipRole) {
   assertCapability(role, "provider_credentials:write");
 }
 
-function summarizeExternalCredential(
+export function summarizeExternalCredential(
   credential: typeof schema.organizationExternalTmsProviderCredentials.$inferSelect,
 ): ExternalTmsProviderCredentialSummary {
   return {
@@ -353,110 +314,70 @@ export async function getOrganizationExternalTmsProviderCredentialSummaryById(
     : null;
 }
 
-export async function getOrganizationExternalTmsProviderCredentialSummary(
-  organizationId: string,
-  providerKind: ExternalTmsProviderKind,
-) {
-  const [credential] = await db
-    .select()
-    .from(schema.organizationExternalTmsProviderCredentials)
-    .where(
-      and(
-        eq(schema.organizationExternalTmsProviderCredentials.organizationId, organizationId),
-        eq(schema.organizationExternalTmsProviderCredentials.providerKind, providerKind),
-      ),
-    )
-    .limit(1);
+/** An `encryption_algorithm` for a row that holds no secret. */
+const NO_SECRET = {
+  encryptionAlgorithm: "none",
+  ciphertext: "",
+  iv: "",
+  authTag: "",
+  maskedSecretSuffix: "",
+};
 
-  return credential && (await canUseExternalTms(organizationId))
-    ? summarizeExternalCredential(credential)
-    : null;
-}
-
-export async function upsertOrganizationExternalTmsProviderCredential(input: {
+/**
+ * Makes Lokalise, Phrase or Smartling the workspace's TMS. It saves no secret: every member opens
+ * it with an account of their own (`loadTmsMemberSecret`).
+ */
+export async function upsertPipesTmsProviderCredential(input: {
   organizationId: string;
   userId: string;
   role: OrganizationMembershipRole;
-  providerKind: ExternalTmsProviderKind;
+  providerKind: PipesTmsProviderKind;
   displayName: string;
-  secretMaterial: string;
-  region?: string | null;
   baseUrl?: string | null;
   db?: DatabaseClient;
 }) {
   assertExternalTmsCredentialAdmin(input.role);
 
-  const now = new Date();
-  const encrypted = unwrapProviderCredentialCrypto(encryptProviderCredential(input.secretMaterial));
-  const baseUrl = await normalizeExternalTmsCredentialBaseUrl({
-    providerKind: input.providerKind,
-    region: input.region ?? null,
-    baseUrl: input.baseUrl ?? null,
-  });
+  const baseUrl = await normalizePipesTmsBaseUrl(input.providerKind, input.baseUrl);
+  const settings = {
+    updatedByUserId: input.userId,
+    displayName: input.displayName,
+    // How members connect: they sign in, or paste a key.
+    authMode: input.providerKind === "smartling" ? PAT_AUTH_MODE : OAUTH_AUTH_MODE,
+    region: null,
+    baseUrl,
+    oauthExpiresAt: null,
+    validationStatus: "unvalidated",
+    validationMessage: null,
+    lastValidatedAt: null,
+    ...NO_SECRET,
+  };
+  const table = schema.organizationExternalTmsProviderCredentials;
 
-  const credential = await runInDatabaseTransaction(input.db, async (tx) => {
+  return runInDatabaseTransaction(input.db, async (tx) => {
     await tx
-      .delete(schema.organizationExternalTmsProviderCredentials)
+      .delete(table)
       .where(
         and(
-          eq(
-            schema.organizationExternalTmsProviderCredentials.organizationId,
-            input.organizationId,
-          ),
-          ne(schema.organizationExternalTmsProviderCredentials.providerKind, input.providerKind),
+          eq(table.organizationId, input.organizationId),
+          ne(table.providerKind, input.providerKind),
         ),
       );
-
     const [row] = await tx
-      .insert(schema.organizationExternalTmsProviderCredentials)
+      .insert(table)
       .values({
         organizationId: input.organizationId,
         createdByUserId: input.userId,
-        updatedByUserId: input.userId,
         providerKind: input.providerKind,
-        displayName: input.displayName,
-        authMode: API_TOKEN_AUTH_MODE,
-        region: input.region ?? null,
-        baseUrl,
-        oauthExpiresAt: null,
-        validationStatus: "unvalidated",
-        encryptionAlgorithm: encrypted.algorithm,
-        ciphertext: encrypted.ciphertext,
-        iv: encrypted.iv,
-        authTag: encrypted.authTag,
-        keyVersion: encrypted.keyVersion,
-        maskedSecretSuffix: maskProviderCredentialSuffix(input.secretMaterial),
+        ...settings,
       })
       .onConflictDoUpdate({
-        target: [
-          schema.organizationExternalTmsProviderCredentials.organizationId,
-          schema.organizationExternalTmsProviderCredentials.providerKind,
-        ],
-        set: {
-          updatedByUserId: input.userId,
-          displayName: input.displayName,
-          authMode: API_TOKEN_AUTH_MODE,
-          region: input.region ?? null,
-          baseUrl,
-          oauthExpiresAt: null,
-          validationStatus: "unvalidated",
-          validationMessage: null,
-          lastValidatedAt: null,
-          encryptionAlgorithm: encrypted.algorithm,
-          ciphertext: encrypted.ciphertext,
-          iv: encrypted.iv,
-          authTag: encrypted.authTag,
-          keyVersion: encrypted.keyVersion,
-          maskedSecretSuffix: maskProviderCredentialSuffix(input.secretMaterial),
-          updatedAt: now,
-        },
+        target: [table.organizationId, table.providerKind],
+        set: { ...settings, updatedAt: new Date() },
       })
       .returning();
-
     return row;
   });
-
-  return credential;
 }
 
 export async function upsertCrowdinOAuthProviderCredential(input: {
@@ -473,11 +394,7 @@ export async function upsertCrowdinOAuthProviderCredential(input: {
 
   const now = new Date();
   const oauthClient = input.oauthClient ?? input.tokenBundle;
-  const baseUrl = await normalizeExternalTmsCredentialBaseUrl({
-    providerKind: "crowdin",
-    region: null,
-    baseUrl: input.baseUrl ?? null,
-  });
+  const baseUrl = await normalizeCrowdinBaseUrl(input.baseUrl);
 
   const credential = await runInDatabaseTransaction(input.db, async (tx) => {
     await invalidateCrowdinUserConnectionsOnCredentialAuthModeChange(tx, {
@@ -577,11 +494,7 @@ export async function upsertCrowdinPatProviderCredential(input: {
   assertExternalTmsCredentialAdmin(input.role);
 
   const now = new Date();
-  const baseUrl = await normalizeExternalTmsCredentialBaseUrl({
-    providerKind: "crowdin",
-    region: null,
-    baseUrl: input.baseUrl ?? null,
-  });
+  const baseUrl = await normalizeCrowdinBaseUrl(input.baseUrl);
 
   const credential = await runInDatabaseTransaction(input.db, async (tx) => {
     await invalidateCrowdinUserConnectionsOnCredentialAuthModeChange(tx, {
@@ -657,196 +570,6 @@ export async function upsertCrowdinPatProviderCredential(input: {
   return credential;
 }
 
-export async function upsertPhraseOAuthProviderCredential(input: {
-  organizationId: string;
-  userId: string;
-  role: OrganizationMembershipRole;
-  displayName: string;
-  oauthClient?: PhraseOAuthClientMaterial;
-  baseUrl?: string | null;
-  db?: DatabaseClient;
-}) {
-  assertExternalTmsCredentialAdmin(input.role);
-
-  const now = new Date();
-  const baseUrl = await normalizePhraseOAuthCredentialBaseUrl(input.baseUrl ?? null);
-
-  const credential = await runInDatabaseTransaction(input.db, async (tx) => {
-    const { encrypted, maskedSecretSuffix, replacesOAuthClient } =
-      await resolveOAuthCredentialCryptoForUpsert({
-        organizationId: input.organizationId,
-        providerKind: "phrase",
-        oauthClient: input.oauthClient,
-        db: tx,
-      });
-
-    await tx
-      .delete(schema.organizationExternalTmsProviderCredentials)
-      .where(
-        and(
-          eq(
-            schema.organizationExternalTmsProviderCredentials.organizationId,
-            input.organizationId,
-          ),
-          ne(schema.organizationExternalTmsProviderCredentials.providerKind, "phrase"),
-        ),
-      );
-
-    const credentialReplacementFields = replacesOAuthClient
-      ? {
-          authMode: OAUTH_AUTH_MODE,
-          oauthExpiresAt: null,
-          validationStatus: "unvalidated" as const,
-          validationMessage: null,
-          lastValidatedAt: null,
-          encryptionAlgorithm: encrypted.algorithm,
-          ciphertext: encrypted.ciphertext,
-          iv: encrypted.iv,
-          authTag: encrypted.authTag,
-          keyVersion: encrypted.keyVersion,
-          maskedSecretSuffix,
-        }
-      : {};
-
-    const [row] = await tx
-      .insert(schema.organizationExternalTmsProviderCredentials)
-      .values({
-        organizationId: input.organizationId,
-        createdByUserId: input.userId,
-        updatedByUserId: input.userId,
-        providerKind: "phrase",
-        displayName: input.displayName,
-        authMode: OAUTH_AUTH_MODE,
-        region: null,
-        baseUrl,
-        oauthExpiresAt: null,
-        validationStatus: "unvalidated",
-        encryptionAlgorithm: encrypted.algorithm,
-        ciphertext: encrypted.ciphertext,
-        iv: encrypted.iv,
-        authTag: encrypted.authTag,
-        keyVersion: encrypted.keyVersion,
-        maskedSecretSuffix,
-      })
-      .onConflictDoUpdate({
-        target: [
-          schema.organizationExternalTmsProviderCredentials.organizationId,
-          schema.organizationExternalTmsProviderCredentials.providerKind,
-        ],
-        set: {
-          updatedByUserId: input.userId,
-          displayName: input.displayName,
-          region: null,
-          baseUrl,
-          updatedAt: now,
-          ...credentialReplacementFields,
-        },
-      })
-      .returning();
-
-    return row;
-  });
-
-  return credential;
-}
-
-export async function upsertLokaliseOAuthProviderCredential(input: {
-  organizationId: string;
-  userId: string;
-  role: OrganizationMembershipRole;
-  displayName: string;
-  oauthClient?: LokaliseOAuthClientMaterial;
-  baseUrl?: string | null;
-  db?: DatabaseClient;
-}) {
-  assertExternalTmsCredentialAdmin(input.role);
-
-  const now = new Date();
-  const baseUrl = await normalizeExternalTmsCredentialBaseUrl({
-    providerKind: "lokalise",
-    region: null,
-    baseUrl: input.baseUrl ?? null,
-  });
-
-  const credential = await runInDatabaseTransaction(input.db, async (tx) => {
-    const { encrypted, maskedSecretSuffix, replacesOAuthClient } =
-      await resolveOAuthCredentialCryptoForUpsert({
-        organizationId: input.organizationId,
-        providerKind: "lokalise",
-        oauthClient: input.oauthClient,
-        db: tx,
-      });
-
-    await tx
-      .delete(schema.organizationExternalTmsProviderCredentials)
-      .where(
-        and(
-          eq(
-            schema.organizationExternalTmsProviderCredentials.organizationId,
-            input.organizationId,
-          ),
-          ne(schema.organizationExternalTmsProviderCredentials.providerKind, "lokalise"),
-        ),
-      );
-
-    const credentialReplacementFields = replacesOAuthClient
-      ? {
-          authMode: OAUTH_AUTH_MODE,
-          oauthExpiresAt: null,
-          validationStatus: "unvalidated" as const,
-          validationMessage: null,
-          lastValidatedAt: null,
-          encryptionAlgorithm: encrypted.algorithm,
-          ciphertext: encrypted.ciphertext,
-          iv: encrypted.iv,
-          authTag: encrypted.authTag,
-          keyVersion: encrypted.keyVersion,
-          maskedSecretSuffix,
-        }
-      : {};
-
-    const [row] = await tx
-      .insert(schema.organizationExternalTmsProviderCredentials)
-      .values({
-        organizationId: input.organizationId,
-        createdByUserId: input.userId,
-        updatedByUserId: input.userId,
-        providerKind: "lokalise",
-        displayName: input.displayName,
-        authMode: OAUTH_AUTH_MODE,
-        region: null,
-        baseUrl,
-        oauthExpiresAt: null,
-        validationStatus: "unvalidated",
-        encryptionAlgorithm: encrypted.algorithm,
-        ciphertext: encrypted.ciphertext,
-        iv: encrypted.iv,
-        authTag: encrypted.authTag,
-        keyVersion: encrypted.keyVersion,
-        maskedSecretSuffix,
-      })
-      .onConflictDoUpdate({
-        target: [
-          schema.organizationExternalTmsProviderCredentials.organizationId,
-          schema.organizationExternalTmsProviderCredentials.providerKind,
-        ],
-        set: {
-          updatedByUserId: input.userId,
-          displayName: input.displayName,
-          region: null,
-          baseUrl,
-          updatedAt: now,
-          ...credentialReplacementFields,
-        },
-      })
-      .returning();
-
-    return row;
-  });
-
-  return credential;
-}
-
 type CredentialCryptoFields = Pick<
   ExternalTmsCredential,
   "encryptionAlgorithm" | "keyVersion" | "ciphertext" | "iv" | "authTag"
@@ -867,46 +590,6 @@ export function decryptCrowdinOAuthTokenBundle(
   const parsed = crowdinOAuthTokenBundleSchema.safeParse(safeJsonParse(secretMaterial));
   if (!parsed.success) {
     throw new Error("crowdin_oauth_token_invalid");
-  }
-
-  return parsed.data;
-}
-
-export function decryptPhraseOAuthTokenBundle(
-  credential: CredentialCryptoFields,
-): PhraseOAuthTokenBundle {
-  const secretMaterial = unwrapProviderCredentialCrypto(
-    decryptProviderCredential({
-      algorithm: credential.encryptionAlgorithm,
-      keyVersion: credential.keyVersion,
-      ciphertext: credential.ciphertext,
-      iv: credential.iv,
-      authTag: credential.authTag,
-    }),
-  );
-  const parsed = phraseOAuthTokenBundleSchema.safeParse(safeJsonParse(secretMaterial));
-  if (!parsed.success) {
-    throw new Error("phrase_oauth_token_invalid");
-  }
-
-  return parsed.data;
-}
-
-export function decryptLokaliseOAuthTokenBundle(
-  credential: CredentialCryptoFields,
-): LokaliseOAuthTokenBundle {
-  const secretMaterial = unwrapProviderCredentialCrypto(
-    decryptProviderCredential({
-      algorithm: credential.encryptionAlgorithm,
-      keyVersion: credential.keyVersion,
-      ciphertext: credential.ciphertext,
-      iv: credential.iv,
-      authTag: credential.authTag,
-    }),
-  );
-  const parsed = lokaliseOAuthTokenBundleSchema.safeParse(safeJsonParse(secretMaterial));
-  if (!parsed.success) {
-    throw new Error("lokalise_oauth_token_invalid");
   }
 
   return parsed.data;
@@ -941,135 +624,10 @@ function decryptCrowdinOAuthClientMaterial(
   throw new Error("crowdin_oauth_client_invalid");
 }
 
-function decryptPhraseOAuthClientMaterial(
-  credential: CredentialCryptoFields,
-): PhraseOAuthClientMaterial {
-  const secretMaterial = unwrapProviderCredentialCrypto(
-    decryptProviderCredential({
-      algorithm: credential.encryptionAlgorithm,
-      keyVersion: credential.keyVersion,
-      ciphertext: credential.ciphertext,
-      iv: credential.iv,
-      authTag: credential.authTag,
-    }),
-  );
-  const raw = safeJsonParse(secretMaterial);
-  const clientMaterial = phraseOAuthClientMaterialSchema.safeParse(raw);
-  if (clientMaterial.success) {
-    return clientMaterial.data;
-  }
-
-  const tokenBundle = phraseOAuthTokenBundleSchema.safeParse(raw);
-  if (tokenBundle.success) {
-    return {
-      clientId: tokenBundle.data.clientId,
-      clientSecret: tokenBundle.data.clientSecret,
-    };
-  }
-
-  throw new Error("phrase_oauth_client_invalid");
-}
-
-function decryptLokaliseOAuthClientMaterial(
-  credential: CredentialCryptoFields,
-): LokaliseOAuthClientMaterial {
-  const secretMaterial = unwrapProviderCredentialCrypto(
-    decryptProviderCredential({
-      algorithm: credential.encryptionAlgorithm,
-      keyVersion: credential.keyVersion,
-      ciphertext: credential.ciphertext,
-      iv: credential.iv,
-      authTag: credential.authTag,
-    }),
-  );
-  const raw = safeJsonParse(secretMaterial);
-  const clientMaterial = lokaliseOAuthClientMaterialSchema.safeParse(raw);
-  if (clientMaterial.success) {
-    return clientMaterial.data;
-  }
-
-  const tokenBundle = lokaliseOAuthTokenBundleSchema.safeParse(raw);
-  if (tokenBundle.success) {
-    return {
-      clientId: tokenBundle.data.clientId,
-      clientSecret: tokenBundle.data.clientSecret,
-    };
-  }
-
-  throw new Error("lokalise_oauth_client_invalid");
-}
-
 export function isCrowdinOAuthAccessTokenFresh(tokenBundle: CrowdinOAuthTokenBundle) {
   return (
     new Date(tokenBundle.expiresAt).getTime() - Date.now() > CROWDIN_OAUTH_TOKEN_REFRESH_BUFFER_MS
   );
-}
-
-export function isPhraseOAuthAccessTokenFresh(tokenBundle: PhraseOAuthTokenBundle) {
-  return (
-    new Date(tokenBundle.expiresAt).getTime() - Date.now() > PHRASE_OAUTH_TOKEN_REFRESH_BUFFER_MS
-  );
-}
-
-export function isLokaliseOAuthAccessTokenFresh(tokenBundle: LokaliseOAuthTokenBundle) {
-  return (
-    new Date(tokenBundle.expiresAt).getTime() - Date.now() > LOKALISE_OAUTH_TOKEN_REFRESH_BUFFER_MS
-  );
-}
-
-export function formatPhraseOAuthAuthorizationSecret(tokenBundle: PhraseOAuthTokenBundle) {
-  const tokenType = tokenBundle.tokenType.trim() || "Bearer";
-  return `${tokenType} ${tokenBundle.accessToken}`;
-}
-
-export function formatLokaliseOAuthAuthorizationSecret(tokenBundle: LokaliseOAuthTokenBundle) {
-  const tokenType = tokenBundle.tokenType.trim() || "Bearer";
-  return `${tokenType} ${tokenBundle.accessToken}`;
-}
-
-export async function resolveExternalTmsSecretMaterial(input: {
-  credential: ExternalTmsCredential;
-  fetchFn?: typeof fetch;
-}) {
-  await requireExternalTms(input.credential.organizationId);
-  const secretMaterial = unwrapProviderCredentialCrypto(
-    decryptProviderCredential({
-      algorithm: input.credential.encryptionAlgorithm,
-      keyVersion: input.credential.keyVersion,
-      ciphertext: input.credential.ciphertext,
-      iv: input.credential.iv,
-      authTag: input.credential.authTag,
-    }),
-  );
-
-  if (
-    input.credential.providerKind === "crowdin" &&
-    input.credential.authMode === API_TOKEN_AUTH_MODE
-  ) {
-    throw new Error("crowdin_legacy_api_token_deprecated");
-  }
-
-  if (
-    input.credential.providerKind !== "crowdin" ||
-    !crowdinUsesPerUserAuth(input.credential.authMode)
-  ) {
-    if (
-      input.credential.providerKind === "phrase" &&
-      input.credential.authMode === OAUTH_AUTH_MODE
-    ) {
-      throw new Error("phrase_user_connection_required");
-    }
-    if (
-      input.credential.providerKind === "lokalise" &&
-      input.credential.authMode === OAUTH_AUTH_MODE
-    ) {
-      throw new Error("lokalise_user_connection_required");
-    }
-
-    return secretMaterial;
-  }
-
-  throw new Error("crowdin_user_connection_required");
 }
 
 export async function resolveDeprecatedCrowdinOAuthSecretMaterial(input: {
@@ -1156,90 +714,12 @@ export async function refreshCrowdinOAuthToken(input: {
   });
 }
 
-export async function refreshPhraseOAuthToken(input: {
-  tokenBundle: PhraseOAuthTokenBundle;
-  baseUrl?: string | null;
-  fetchFn?: typeof fetch;
-}): Promise<PhraseOAuthTokenBundle> {
-  const body = new URLSearchParams({
-    grant_type: "refresh_token",
-    client_id: input.tokenBundle.clientId,
-    client_secret: input.tokenBundle.clientSecret,
-    refresh_token: input.tokenBundle.refreshToken,
-  });
-
-  const response = await (input.fetchFn ?? fetch)(
-    `${resolvePhraseTmsBaseUrl({ baseUrl: input.baseUrl })}/oauth/token`,
-    {
-      method: "POST",
-      headers: { "Content-Type": "application/x-www-form-urlencoded" },
-      body,
-      redirect: "error",
-    },
-  );
-
-  if (!response.ok) {
-    throw new Error("phrase_oauth_refresh_failed");
-  }
-
-  const responseBody = await response.json();
-  return mapPhraseOAuthTokenResponse(responseBody, {
-    clientId: input.tokenBundle.clientId,
-    clientSecret: input.tokenBundle.clientSecret,
-    refreshToken: input.tokenBundle.refreshToken,
-  });
-}
-
-export async function refreshLokaliseOAuthToken(input: {
-  tokenBundle: LokaliseOAuthTokenBundle;
-  fetchFn?: typeof fetch;
-}): Promise<LokaliseOAuthTokenBundle> {
-  const response = await (input.fetchFn ?? fetch)("https://app.lokalise.com/oauth2/token", {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({
-      grant_type: "refresh_token",
-      client_id: input.tokenBundle.clientId,
-      client_secret: input.tokenBundle.clientSecret,
-      refresh_token: input.tokenBundle.refreshToken,
-    }),
-    redirect: "error",
-  });
-
-  if (!response.ok) {
-    throw new Error("lokalise_oauth_refresh_failed");
-  }
-
-  const responseBody = await response.json();
-  return mapLokaliseOAuthTokenResponse(responseBody, {
-    clientId: input.tokenBundle.clientId,
-    clientSecret: input.tokenBundle.clientSecret,
-    refreshToken: input.tokenBundle.refreshToken,
-  });
-}
-
 export function getCrowdinOAuthClientFromCredential(credential: ExternalTmsCredential) {
   if (credential.providerKind !== "crowdin" || credential.authMode !== OAUTH_AUTH_MODE) {
     throw new Error("crowdin_oauth_credential_required");
   }
 
   return decryptCrowdinOAuthClientMaterial(credential);
-}
-
-export function getPhraseOAuthClientFromCredential(credential: ExternalTmsCredential) {
-  if (credential.providerKind !== "phrase" || credential.authMode !== OAUTH_AUTH_MODE) {
-    throw new Error("phrase_oauth_credential_required");
-  }
-
-  return decryptPhraseOAuthClientMaterial(credential);
-}
-
-export function getLokaliseOAuthClientFromCredential(credential: ExternalTmsCredential) {
-  if (credential.providerKind !== "lokalise" || credential.authMode !== OAUTH_AUTH_MODE) {
-    throw new Error("lokalise_oauth_credential_required");
-  }
-
-  return decryptLokaliseOAuthClientMaterial(credential);
 }
 
 export function mapCrowdinOAuthTokenResponse(
@@ -1269,79 +749,10 @@ export function mapCrowdinOAuthTokenResponse(
   };
 }
 
-export function mapPhraseOAuthTokenResponse(
-  body: unknown,
-  client: { clientId: string; clientSecret: string; refreshToken?: string },
-): PhraseOAuthTokenBundle {
-  const parsed = z
-    .object({
-      access_token: z.string().min(1),
-      refresh_token: z.string().min(1).optional(),
-      token_type: z.string().min(1).default("Bearer"),
-      expires_in: z.number().positive(),
-    })
-    .safeParse(body);
+async function normalizeCrowdinBaseUrl(baseUrl: string | null | undefined) {
+  if (!baseUrl?.trim()) return null;
 
-  if (!parsed.success) {
-    throw new Error("phrase_oauth_token_response_invalid");
-  }
-
-  const refreshToken = parsed.data.refresh_token ?? client.refreshToken;
-  if (!refreshToken) {
-    throw new Error("phrase_oauth_token_response_invalid");
-  }
-
-  return {
-    clientId: client.clientId,
-    clientSecret: client.clientSecret,
-    accessToken: parsed.data.access_token,
-    refreshToken,
-    tokenType: parsed.data.token_type,
-    expiresAt: new Date(Date.now() + parsed.data.expires_in * 1000).toISOString(),
-  };
-}
-
-export function mapLokaliseOAuthTokenResponse(
-  body: unknown,
-  client: { clientId: string; clientSecret: string; refreshToken?: string },
-): LokaliseOAuthTokenBundle {
-  const parsed = z
-    .object({
-      access_token: z.string().min(1),
-      refresh_token: z.string().min(1).optional(),
-      token_type: z.string().min(1).default("Bearer"),
-      expires_in: z.number().positive(),
-    })
-    .safeParse(body);
-
-  if (!parsed.success) {
-    throw new Error("lokalise_oauth_token_response_invalid");
-  }
-
-  const refreshToken = parsed.data.refresh_token ?? client.refreshToken;
-  if (!refreshToken) {
-    throw new Error("lokalise_oauth_token_response_invalid");
-  }
-
-  return {
-    clientId: client.clientId,
-    clientSecret: client.clientSecret,
-    accessToken: parsed.data.access_token,
-    refreshToken,
-    tokenType: parsed.data.token_type,
-    expiresAt: new Date(Date.now() + parsed.data.expires_in * 1000).toISOString(),
-  };
-}
-
-async function normalizeExternalTmsCredentialBaseUrl(input: {
-  providerKind: ExternalTmsProviderKind;
-  region: string | null;
-  baseUrl: string | null;
-}) {
-  if (!input.baseUrl?.trim()) return null;
-
-  const defaultBaseUrl = getExternalTmsDefaultBaseUrl(input.providerKind, input.region);
-  const normalized = normalizeProviderBaseUrl(input.baseUrl, defaultBaseUrl);
+  const normalized = normalizeProviderBaseUrl(baseUrl, CROWDIN_DEFAULT_BASE_URL);
   if (!normalized) {
     throw new Error("provider_base_url_invalid");
   }
@@ -1350,71 +761,21 @@ async function normalizeExternalTmsCredentialBaseUrl(input: {
   return normalized;
 }
 
-async function normalizePhraseOAuthCredentialBaseUrl(baseUrl: string | null) {
+async function normalizePipesTmsBaseUrl(
+  providerKind: PipesTmsProviderKind,
+  baseUrl: string | null | undefined,
+) {
   if (!baseUrl?.trim()) return null;
 
-  const normalized = resolvePhraseTmsBaseUrl({ baseUrl });
+  const normalized = isAllowedPipesTmsBaseUrl(providerKind, baseUrl)
+    ? normalizeProviderBaseUrl(baseUrl, baseUrl)
+    : null;
+  if (!normalized) {
+    throw new Error("provider_base_url_invalid");
+  }
+
   await assertProviderUrlResolvable(normalized);
   return normalized;
-}
-
-function getExternalTmsDefaultBaseUrl(
-  providerKind: ExternalTmsProviderKind,
-  region: string | null,
-) {
-  switch (providerKind) {
-    case "crowdin":
-      return "https://api.crowdin.com/api/v2";
-    case "phrase":
-      return resolvePhraseBaseUrl({ region });
-    case "lokalise":
-      return "https://api.lokalise.com/api2";
-    case "smartling":
-      return "https://api.smartling.com/auth-api/v2";
-  }
-}
-
-export async function revealOrganizationExternalTmsProviderCredential(input: {
-  organizationId: string;
-  role: OrganizationMembershipRole;
-  providerKind: ExternalTmsProviderKind;
-}) {
-  assertExternalTmsCredentialAdmin(input.role);
-
-  const [credential] = await db
-    .select()
-    .from(schema.organizationExternalTmsProviderCredentials)
-    .where(
-      and(
-        eq(schema.organizationExternalTmsProviderCredentials.organizationId, input.organizationId),
-        eq(schema.organizationExternalTmsProviderCredentials.providerKind, input.providerKind),
-      ),
-    )
-    .limit(1);
-
-  if (!credential) return null;
-  if (credential.providerKind === "crowdin" && crowdinUsesPerUserAuth(credential.authMode)) {
-    throw new Error("crowdin_oauth_secret_unavailable");
-  }
-  if (credential.providerKind === "phrase" && credential.authMode === OAUTH_AUTH_MODE) {
-    throw new Error("phrase_oauth_secret_unavailable");
-  }
-  if (credential.providerKind === "lokalise" && credential.authMode === OAUTH_AUTH_MODE) {
-    throw new Error("lokalise_oauth_secret_unavailable");
-  }
-
-  return {
-    summary: credential,
-    secretMaterial: unwrapProviderCredentialCrypto(
-      decryptProviderCredential({
-        algorithm: credential.encryptionAlgorithm,
-        keyVersion: credential.keyVersion,
-        ciphertext: credential.ciphertext,
-        iv: credential.iv,
-        authTag: credential.authTag,
-      }),
-    ),
-  };
 }
 
 function safeJsonParse(input: string): unknown {

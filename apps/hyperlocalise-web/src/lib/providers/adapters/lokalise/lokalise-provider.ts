@@ -50,13 +50,6 @@ import {
   type LokaliseTranslation,
 } from "./lokalise-api";
 
-export {
-  LOKALISE_OAUTH_SCOPE_GUIDE,
-  LOKALISE_OAUTH_SCOPES,
-  getLokaliseOAuthScopeString,
-  type LokaliseOAuthScopeGuideEntry,
-} from "@/lib/providers/adapters/lokalise/lokalise-oauth-scopes";
-
 /**
  * Lokalise TMS provider adapter.
  *

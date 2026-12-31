@@ -14,14 +14,14 @@
  */
 import Link from "next/link";
 import { useEffect, useMemo, useState, type ReactNode } from "react";
-import { useMutation, useQueryClient } from "@tanstack/react-query";
+import { useQueryClient } from "@tanstack/react-query";
 import { ArrowSquareOutIcon, FilesIcon, GitBranchIcon } from "@phosphor-icons/react";
 import { FormattedMessage, useIntl } from "react-intl";
 
 import { BackIcon } from "@/components/ui/app-icons";
 import { LoadError } from "@/components/ui/load-error";
 import { buildProjectPath } from "@/components/app-shell/navigation-config";
-import { startTmsUserOAuth } from "@/components/app-shell/tms-user-connect-button";
+import { useTmsAccountSignIn } from "@/components/app-shell/use-tms-account-sign-in";
 import { useJobModel } from "@/components/model-picker/use-job-model";
 import { isOutOfCredit } from "@/components/ui/ai-cost";
 import { Button } from "@/components/ui/button";
@@ -41,7 +41,7 @@ import { useBulkRun } from "@/hooks/use-bulk-run";
 import { readApiResponseError } from "@/lib/api-error";
 import { apiClient } from "@/lib/api-client-instance";
 import { formatLocaleDisplayName } from "@/lib/i18n/locale-display-names.messages";
-import type { TmsUserConnectProviderKind } from "@/lib/providers/credentials/tms-user-connection-shared";
+import type { TmsPipesProvider } from "@/lib/providers/contracts/pipes-tms-provider";
 import { inferSupportedTranslationFileFormat } from "@/lib/translation/file-formats";
 import type {
   ProjectSourceChanges,
@@ -436,7 +436,7 @@ export function ReconnectTmsDialog({
   organizationSlug,
   projectId,
   project,
-  providerKind,
+  pipesProvider,
   providerLabel,
   connectMethod,
 }: {
@@ -445,23 +445,21 @@ export function ReconnectTmsDialog({
   organizationSlug: string;
   projectId: string;
   project: Pick<ProjectListRow, "name">;
-  providerKind: TmsUserConnectProviderKind;
+  /** Where the account is kept. Left out for Crowdin. */
+  pipesProvider?: TmsPipesProvider;
   providerLabel: string;
   connectMethod: "oauth" | "pat";
 }) {
   const intl = useIntl();
   const values = { provider: providerLabel };
   const failure = useFailureNotice();
-  const connect = useMutation({
-    onMutate: failure.clear,
-    mutationFn: () =>
-      startTmsUserOAuth({
-        organizationSlug,
-        providerKind,
-        fallbackMessage: intl.formatMessage(messages.reconnectFailed),
-      }),
-    onSuccess: (url) => window.location.assign(url),
-    onError: (error) => failure.show(intl.formatMessage(messages.reconnectFailed), error),
+  const connect = useTmsAccountSignIn({
+    organizationSlug,
+    pipesProvider,
+    fallbackMessage: intl.formatMessage(messages.reconnectFailed),
+    onStart: failure.clear,
+    onFail: (error) => failure.show(intl.formatMessage(messages.reconnectFailed), error),
+    onFinished: () => onOpenChange(false),
   });
 
   return (
@@ -487,7 +485,7 @@ export function ReconnectTmsDialog({
           </Button>
         )
       }
-      onConfirm={() => connect.mutate()}
+      onConfirm={connect.signIn}
     >
       <FieldList
         fields={[

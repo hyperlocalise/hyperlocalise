@@ -16,6 +16,7 @@ import { useRouter } from "next/navigation";
 import { useIntl } from "react-intl";
 import { useMemo, useState, type ReactNode } from "react";
 
+import { SmartlingKeyDialog } from "@/components/app-shell/smartling-key-dialog";
 import { useDoneMark } from "@/components/ui/done-mark";
 import { doneMarkMessages } from "@/components/ui/done-mark.messages";
 import { useFailureNotice } from "@/components/ui/failure-notice";
@@ -979,14 +980,21 @@ export function ProjectOverviewPageContent({
           setSelection(NO_SELECTION);
         }}
       />
-      {project && tmsCta?.showConnectCta ? (
+      {tmsCta?.showConnectCta && tmsCta.providerKind === "smartling" ? (
+        <SmartlingKeyDialog
+          organizationSlug={organizationSlug}
+          providerDisplayName={tmsCta.providerDisplayName}
+          open={reconnectOpen}
+          onOpenChange={setReconnectOpen}
+        />
+      ) : project && tmsCta?.showConnectCta ? (
         <ReconnectTmsDialog
           open={reconnectOpen}
           onOpenChange={setReconnectOpen}
           organizationSlug={organizationSlug}
           projectId={projectId}
           project={project}
-          providerKind={tmsCta.providerKind}
+          pipesProvider={tmsCta.pipesProvider}
           providerLabel={tmsCta.providerDisplayName}
           connectMethod={tmsCta.connectMethod}
         />

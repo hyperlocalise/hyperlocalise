@@ -16,16 +16,10 @@ import {
   isCrowdinEnterpriseApiBaseUrl,
   resolveCrowdinApiBaseUrl,
 } from "@/lib/providers/adapters/crowdin/crowdin-api";
-import { LOKALISE_DEFAULT_BASE_URL } from "@/lib/providers/adapters/lokalise/lokalise-api";
-import {
-  PHRASE_TMS_DEFAULT_BASE_URL,
-  resolvePhraseTmsBaseUrl,
-} from "@/lib/providers/adapters/phrase/phrase-tms-api";
-import { requireProviderBaseUrl } from "@/lib/providers/shared/provider-url-safety";
 
 const PROVIDER_API_PATH_PATTERN = / returned HTTP \d+ for (.+)$/;
 
-export type TmsUserOAuthProvider = "crowdin" | "phrase" | "lokalise";
+export type TmsUserOAuthProvider = "crowdin";
 
 type ProviderOAuthProfileLookupConfig = {
   defaultBaseUrl: string;
@@ -45,21 +39,6 @@ const PROVIDER_OAUTH_PROFILE_LOOKUP_CONFIG: Record<
     resolveProfileLookupEndpoint: (baseUrl) =>
       crowdinAuthenticatedUserUrl(baseUrl) ?? `${CROWDIN_DEFAULT_API_BASE_URL}/user`,
   },
-  phrase: {
-    defaultBaseUrl: PHRASE_TMS_DEFAULT_BASE_URL,
-    defaultRequestPath: "/api2/v1/auth/whoAmI",
-    resolveBaseUrl: (baseUrl) => resolvePhraseTmsBaseUrl({ baseUrl }),
-    resolveProfileLookupEndpoint: (baseUrl) =>
-      `${resolvePhraseTmsBaseUrl({ baseUrl })}/api2/v1/auth/whoAmI`,
-  },
-  lokalise: {
-    defaultBaseUrl: LOKALISE_DEFAULT_BASE_URL,
-    defaultRequestPath: "/projects",
-    resolveBaseUrl: (baseUrl) =>
-      requireProviderBaseUrl(baseUrl, LOKALISE_DEFAULT_BASE_URL, "Lokalise"),
-    resolveProfileLookupEndpoint: (baseUrl) =>
-      `${requireProviderBaseUrl(baseUrl, LOKALISE_DEFAULT_BASE_URL, "Lokalise")}/projects`,
-  },
 };
 
 type ProviderApiErrorLike = Error & {
@@ -77,7 +56,6 @@ export type TmsUserOAuthProfileLookupLogContext = {
   providerErrorMessage?: string;
   errorName?: string;
   errorType?: string;
-  resolutionCode?: string;
 };
 
 export type TmsUserPatLinkLogContext = {
@@ -383,7 +361,6 @@ export function buildTmsUserOAuthProfileLookupLogContext(input: {
   provider: TmsUserOAuthProvider;
   credentialBaseUrl: string | null | undefined;
   error: unknown;
-  resolutionCode?: string | null;
 }): TmsUserOAuthProfileLookupLogContext {
   const config = PROVIDER_OAUTH_PROFILE_LOOKUP_CONFIG[input.provider];
   const resolvedBaseUrl = config.resolveBaseUrl(input.credentialBaseUrl);
@@ -394,10 +371,6 @@ export function buildTmsUserOAuthProfileLookupLogContext(input: {
     apiEndpoint: endpointForLog(config.resolveProfileLookupEndpoint(input.credentialBaseUrl)),
     status: null,
   };
-
-  if (input.resolutionCode) {
-    context.resolutionCode = input.resolutionCode;
-  }
 
   if (isProviderApiError(input.error)) {
     context.status = input.error.status;

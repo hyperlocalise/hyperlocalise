@@ -30,4 +30,14 @@ export const tmsUserConnectButtonMessages = defineMessages({
     id: "ArChOlYYTZ",
     description: "Toast error when starting a TMS OAuth connection fails",
   },
+  windowBlocked: {
+    defaultMessage: "Your browser blocked the sign-in window. Allow pop-ups and try again.",
+    id: "tdd0TlTJ+L",
+    description: "Reason shown when the browser did not open the window to sign in to a TMS",
+  },
+  connected: {
+    defaultMessage: "{provider} connected",
+    id: "PKfU/Ob4p7",
+    description: "Toast after a person saved their own key for a TMS",
+  },
 });

@@ -108,7 +108,7 @@ What the copy does with entries:
 - Copying the same memory again adds nothing twice. It updates the entries of the earlier copy with the TMS's current text, including those you edited in Hyperlocalise.
 - A TMS may name a language without a region, such as `fr`. The entry gets the region your projects use, such as `fr-CA`: the memory's own projects first, then the workspace's. Without one, it gets the usual region, such as `fr-FR`.
 
-The workspace uses the most recently updated TMS credential; the request must name that credential id and the provider memory's external id. Supported providers are Crowdin, Phrase, and Smartling. Phrase translation memories need a Phrase TMS connection: Phrase Strings has none to copy. The acting user's token must be able to export the memory. Smartling may require an account UID on the connection or a linked Smartling project in the workspace.
+The workspace uses the most recently updated TMS credential; the request must name that credential id and the provider memory's external id. Supported providers are Crowdin, Phrase, and Smartling. Phrase translation memories need a Phrase TMS connection: Phrase Strings has none to copy. The acting user's token must be able to export the memory. Smartling may require the **Account UID** in the key you connected with or a linked Smartling project in the workspace.
 
 ## Export in Platform
 

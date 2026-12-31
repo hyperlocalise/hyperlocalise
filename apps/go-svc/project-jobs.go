@@ -535,16 +535,17 @@ func (api *projectAPI) jobAssignedCondition(ctx context.Context, actor projectAc
         ))`, owner, len(args)), args, nil
 }
 
+// providerAssigneeCandidates are the names a TMS may give a person as an assignee: their email, and
+// their Crowdin account. The other TMSs' accounts are in WorkOS Pipes, which does not say who they are.
 func (api *projectAPI) providerAssigneeCandidates(ctx context.Context, actor projectActor) ([]string, error) {
-	values := make([]*string, 7)
+	values := make([]*string, 4)
 	err := api.pool.QueryRow(ctx, `
-        select u.email, c.username, c.email, c.full_name, ph.username, ph.email, ph.full_name
+        select u.email, c.username, c.email, c.full_name
         from users u
         left join crowdin_user_connections c on c.organization_id = $1 and c.user_id = u.id
-        left join phrase_user_connections ph on ph.organization_id = $1 and ph.user_id = u.id
         where u.id = $2`,
 		actor.organizationID, actor.userID,
-	).Scan(&values[0], &values[1], &values[2], &values[3], &values[4], &values[5], &values[6])
+	).Scan(&values[0], &values[1], &values[2], &values[3])
 	if errors.Is(err, pgx.ErrNoRows) {
 		return nil, nil
 	}

@@ -10,22 +10,24 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { crowdinAuth } from "@/lib/providers/adapters/crowdin/crowdin-auth";
+import { createLogger } from "@/lib/log";
+import { isErr } from "@/lib/primitives/result/results";
+import {
+  isPipesTmsCredential,
+  tmsPipesProvider,
+} from "@/lib/providers/contracts/pipes-tms-provider";
 import {
   crowdinUsesPerUserAuth,
-  OAUTH_AUTH_MODE,
-  PAT_AUTH_MODE,
   getActiveOrganizationExternalTmsProviderCredentialRow,
-  type ExternalTmsProviderKind,
+  PAT_AUTH_MODE,
+  type ExternalTmsCredential,
 } from "@/lib/providers/credentials/organization-external-tms-provider-credentials";
-import { crowdinAuth } from "@/lib/providers/adapters/crowdin/crowdin-auth";
-import { lokaliseAuth } from "@/lib/providers/adapters/lokalise/lokalise-auth";
-import { getPhraseUserConnection } from "@/lib/providers/adapters/phrase/phrase-auth";
+import { getTmsMemberAccountStatus } from "@/lib/providers/credentials/tms-member-accounts";
 import {
   formatTmsUserConnectProviderLabel,
   type TmsUserConnectCta,
-  type TmsUserConnectProviderKind,
 } from "@/lib/providers/credentials/tms-user-connection-shared";
-import { createLogger } from "@/lib/log";
 
 const logger = createLogger("tms-user-connection");
 
@@ -39,205 +41,73 @@ export type {
   TmsUserConnectProviderKind,
 } from "@/lib/providers/credentials/tms-user-connection-shared";
 
-async function resolveCrowdinUserConnectCta(input: {
-  organizationId: string;
-  userId: string;
-  displayName: string;
-  connectMethod: "oauth" | "pat";
-}): Promise<TmsUserConnectCta> {
-  const connection = await crowdinAuth.getUserConnection({
-    organizationId: input.organizationId,
-    userId: input.userId,
-  });
-  if (connection) {
-    logger.info(
-      {
-        organizationId: input.organizationId,
-        userId: input.userId,
-        connectionId: connection.id,
-      },
-      "crowdin user connect cta hidden: connection found",
-    );
+type Member = { organizationId: string; userId: string };
+
+function displayNameOf(credential: ExternalTmsCredential) {
+  return (
+    credential.displayName.trim() || formatTmsUserConnectProviderLabel(credential.providerKind)
+  );
+}
+
+async function resolveCrowdinCta(
+  { organizationId, userId }: Member,
+  credential: ExternalTmsCredential,
+): Promise<TmsUserConnectCta> {
+  if (!crowdinUsesPerUserAuth(credential.authMode)) return { showConnectCta: false };
+  if (await crowdinAuth.getUserConnection({ organizationId, userId })) {
     return { showConnectCta: false };
   }
-
-  logger.info(
-    {
-      organizationId: input.organizationId,
-      userId: input.userId,
-    },
-    "crowdin user connect cta shown: connection missing",
-  );
-
   return {
     showConnectCta: true,
     providerKind: "crowdin",
-    providerDisplayName: input.displayName,
-    connectMethod: input.connectMethod,
-  };
-}
-
-async function resolvePhraseUserConnectCta(input: {
-  organizationId: string;
-  userId: string;
-  displayName: string;
-}): Promise<TmsUserConnectCta> {
-  const connection = await getPhraseUserConnection({
-    organizationId: input.organizationId,
-    userId: input.userId,
-  });
-  if (connection) {
-    logger.info(
-      {
-        organizationId: input.organizationId,
-        userId: input.userId,
-        connectionId: connection.id,
-      },
-      "phrase user connect cta hidden: connection found",
-    );
-    return { showConnectCta: false };
-  }
-
-  logger.info(
-    {
-      organizationId: input.organizationId,
-      userId: input.userId,
-    },
-    "phrase user connect cta shown: connection missing",
-  );
-
-  return {
-    showConnectCta: true,
-    providerKind: "phrase",
-    providerDisplayName: input.displayName,
-    connectMethod: "oauth",
-  };
-}
-
-async function resolveLokaliseUserConnectCta(input: {
-  organizationId: string;
-  userId: string;
-  displayName: string;
-}): Promise<TmsUserConnectCta> {
-  const connection = await lokaliseAuth.getUserConnection({
-    organizationId: input.organizationId,
-    userId: input.userId,
-  });
-  if (connection) {
-    logger.info(
-      {
-        organizationId: input.organizationId,
-        userId: input.userId,
-        connectionId: connection.id,
-      },
-      "lokalise user connect cta hidden: connection found",
-    );
-    return { showConnectCta: false };
-  }
-
-  logger.info(
-    {
-      organizationId: input.organizationId,
-      userId: input.userId,
-    },
-    "lokalise user connect cta shown: connection missing",
-  );
-
-  return {
-    showConnectCta: true,
-    providerKind: "lokalise",
-    providerDisplayName: input.displayName,
-    connectMethod: "oauth",
+    providerDisplayName: displayNameOf(credential),
+    connectMethod: credential.authMode === PAT_AUTH_MODE ? "pat" : "oauth",
   };
 }
 
 /**
- * Whether the signed-in user should link a personal account for the org's active TMS.
- * Based on the active integration only — not a hardcoded Crowdin assumption.
+ * Whether the signed-in user should connect an account of their own to the workspace's TMS, as far
+ * as our database knows. `undefined` when only WorkOS knows, so that a page does not wait for it.
  */
-export async function getTmsUserConnectCtaState(input: {
-  organizationId: string;
-  userId: string;
-}): Promise<TmsUserConnectCta> {
+export async function getStoredTmsUserConnectCta(
+  member: Member,
+): Promise<TmsUserConnectCta | undefined> {
   const credential = await getActiveOrganizationExternalTmsProviderCredentialRow(
-    input.organizationId,
+    member.organizationId,
   );
-  if (!credential) {
-    logger.info(
+  if (!credential) return { showConnectCta: false };
+  return isPipesTmsCredential(credential) ? undefined : resolveCrowdinCta(member, credential);
+}
+
+/** Whether the signed-in user should connect an account of their own to the workspace's TMS. */
+export async function getTmsUserConnectCtaState(member: Member): Promise<TmsUserConnectCta> {
+  const credential = await getActiveOrganizationExternalTmsProviderCredentialRow(
+    member.organizationId,
+  );
+  if (!credential) return { showConnectCta: false };
+  if (!isPipesTmsCredential(credential)) return resolveCrowdinCta(member, credential);
+
+  const account = {
+    providerKind: credential.providerKind,
+    providerDisplayName: displayNameOf(credential),
+    connectMethod: credential.providerKind === "smartling" ? "pat" : "oauth",
+    pipesProvider: tmsPipesProvider(credential),
+  } as const;
+  const status = await getTmsMemberAccountStatus({ credential, actorUserId: member.userId });
+  if (isErr(status)) {
+    // Asking someone who is connected to connect again would be wrong.
+    logger.warn(
       {
-        organizationId: input.organizationId,
-        userId: input.userId,
+        organizationId: member.organizationId,
+        userId: member.userId,
+        providerCredentialId: credential.id,
+        errorCode: status.error.code,
       },
-      "tms user connect cta hidden: no active credential",
+      "tms user connect cta hidden: account status unavailable",
     );
     return { showConnectCta: false };
   }
-
-  const providerKind = credential.providerKind as ExternalTmsProviderKind;
-  const displayName =
-    credential.displayName.trim() ||
-    formatTmsUserConnectProviderLabel(providerKind as TmsUserConnectProviderKind);
-
-  if (providerKind === "crowdin" && crowdinUsesPerUserAuth(credential.authMode)) {
-    logger.info(
-      {
-        organizationId: input.organizationId,
-        userId: input.userId,
-        providerCredentialId: credential.id,
-        authMode: credential.authMode,
-      },
-      "tms user connect cta checking crowdin connection",
-    );
-    return resolveCrowdinUserConnectCta({
-      organizationId: input.organizationId,
-      userId: input.userId,
-      displayName,
-      connectMethod: credential.authMode === PAT_AUTH_MODE ? "pat" : "oauth",
-    });
-  }
-
-  if (providerKind === "phrase" && credential.authMode === OAUTH_AUTH_MODE) {
-    logger.info(
-      {
-        organizationId: input.organizationId,
-        userId: input.userId,
-        providerCredentialId: credential.id,
-      },
-      "tms user connect cta checking phrase connection",
-    );
-    return resolvePhraseUserConnectCta({
-      organizationId: input.organizationId,
-      userId: input.userId,
-      displayName,
-    });
-  }
-
-  if (providerKind === "lokalise" && credential.authMode === OAUTH_AUTH_MODE) {
-    logger.info(
-      {
-        organizationId: input.organizationId,
-        userId: input.userId,
-        providerCredentialId: credential.id,
-      },
-      "tms user connect cta checking lokalise connection",
-    );
-    return resolveLokaliseUserConnectCta({
-      organizationId: input.organizationId,
-      userId: input.userId,
-      displayName,
-    });
-  }
-
-  logger.info(
-    {
-      organizationId: input.organizationId,
-      userId: input.userId,
-      providerCredentialId: credential.id,
-      providerKind,
-      authMode: credential.authMode,
-    },
-    "tms user connect cta hidden: provider does not require user link",
-  );
-
-  return { showConnectCta: false };
+  return status.value.connected && !status.value.needsReauthorization
+    ? { showConnectCta: false, account }
+    : { showConnectCta: true, ...account };
 }
