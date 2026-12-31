@@ -14,8 +14,8 @@
 #   scripts/e2e.sh down                                  # only remove the stack and its data
 #
 # Test paths are relative to apps/hyperlocalise-web. --base is ecr when
-# E2E_BASE_IMAGE_REGISTRY is set, else public. When E2E_BILLING_REPO is a checkout of the billing
-# service, the stack includes that service, and a run of every test includes the billing tests.
+# E2E_BASE_IMAGE_REGISTRY is set, else public. When E2E_BILLING_REPO is a checkout of our private
+# billing service, the stack includes that service, and a run of every test includes the billing tests.
 # Guide: docs/contributing/e2e-testing.mdx.
 set -euo pipefail
 
@@ -63,11 +63,13 @@ if [[ $only_remove -eq 0 && -n "${E2E_BILLING_REPO:-}" ]]; then
         echo "E2E_BILLING_REPO is not a directory: $E2E_BILLING_REPO" >&2
         exit 2
     fi
-    # The compose file, e2e-stack.mjs and the tests read it too, from other folders.
     export E2E_BILLING_REPO="$billing_repo"
     # Keep the files the same as COMPOSE_FILES in e2e-stack.mjs.
-    compose+=(-f "$repo_root/docker-compose.e2e-billing.yml")
-    app_services+=(billing-svc)
+    if [[ -f "$billing_repo/docker-compose.e2e.yml" ]]; then
+        compose+=(-f "$billing_repo/docker-compose.e2e.yml")
+    else
+        echo "==> The stack has no billing service: $billing_repo has no docker-compose.e2e.yml" >&2
+    fi
 fi
 
 if [[ $build -eq 0 && $rebuild -eq 1 ]]; then
@@ -261,6 +263,12 @@ if [[ -n $fresh ]]; then
     fi
 elif [[ ${#to_update[@]} -gt 0 ]]; then
     start_step "Updating ${to_update[*]} in the running stack"
+    for service in "${to_update[@]}"; do
+        # The billing service's repository names its own services.
+        if [[ " ${app_services[*]} " != *" $service "* ]]; then
+            app_services+=("$service")
+        fi
+    done
     # Without their dependencies: `up` would run the one-off services again too.
     if ! "${compose[@]}" run --rm --no-deps migrate ||
         ! "${compose[@]}" up --detach --wait --no-deps "${app_services[@]}" ||
@@ -283,8 +291,8 @@ status=0
 vp run test:e2e "${tests[@]+"${tests[@]}"}" || status=$?
 
 # The billing tests start the billing service and a go-svc of their own, and use only the stack's
-# Postgres and Valkey. They have their own database in each: go-svc and billing-svc of the stack would
-# take their usage first. They also run when a browser test failed.
+# Postgres and Valkey. They have their own database in each: the stack's go-svc would send their usage
+# first. They also run when a browser test failed.
 if [[ ${#tests[@]} -eq 0 ]]; then
     if [[ -n $billing_repo ]]; then
         start_step "Running the billing tests"

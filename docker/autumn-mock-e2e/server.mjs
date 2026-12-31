@@ -5,8 +5,6 @@
 //   not know and starts new ones on the default plan.
 // - `billing.attach` changes the plan at once, without a payment. Tests use it to choose a plan.
 // - The limits below are the mock's own, not the real plans'.
-// - The private billing service, when it is in the stack, charges its own models (`custom/...`), which it
-//   adds with `features.update`. A person sets their markup in the real dashboard; here it is 0.
 // - A call that is not listed here gets a 404, so a new one does not pass unnoticed.
 import { createServer } from "node:http";
 
@@ -57,13 +55,8 @@ const NEW_CUSTOMER_PLAN = "growth";
 // Used up and given back as resources come and go, so these do not reset each month.
 const RESOURCES = new Set(["seats", "projects", "automations", "integrations"]);
 const USD_PER_MILLION_TOKENS = 1;
-const CREDIT_FEATURE = "ai_tokens";
 
 const customers = new Map();
-/** The credit feature's models, as `features.update` last set them. */
-let models = {};
-/** Every token charge, oldest first. */
-const events = [];
 
 class ApiError extends Error {
   constructor(status, code, message) {
@@ -211,64 +204,6 @@ function customerBody(customer) {
   };
 }
 
-/** Refuses a key that this customer already used, as Autumn does. */
-function useKey(customer, key) {
-  if (!key) return;
-  if (customer.usedKeys.has(key)) {
-    throw new ApiError(409, "duplicate_idempotency_key", "This key was already used");
-  }
-  customer.usedKeys.add(key);
-}
-
-function creditFeature() {
-  return { id: CREDIT_FEATURE, type: "ai_credit_system", model_markups: models };
-}
-
-function tokenPrice(body) {
-  const { input_tokens: input = 0, output_tokens: output = 0, model_id: modelId } = body;
-  if (!modelId?.startsWith("custom/")) {
-    return ((input + output) * USD_PER_MILLION_TOKENS) / 1_000_000;
-  }
-  const model = models[modelId];
-  if (!model) {
-    throw new ApiError(400, "invalid_request", `Model ${modelId} not found`);
-  }
-  const cost = (input * model.input_cost + output * model.output_cost) / 1_000_000;
-  return cost * (1 + model.markup / 100);
-}
-
-/** Charges tokens. Unless the call lets it go below zero, the balance gives only what it has. */
-function trackTokens(body, headers) {
-  const customer = customerOf(body);
-  const featureId = body.feature_id ?? CREDIT_FEATURE;
-  const price = tokenPrice(body);
-  useKey(customer, headers["idempotency-key"]);
-  const balance = balanceOf(customer, featureId);
-  const available = balance?.unlimited ? price : (balance?.remaining ?? 0);
-  const charged = body.overage_behavior === "cap" ? Math.min(price, available) : price;
-  const deductions =
-    balance && charged > 0
-      ? [
-          {
-            feature_id: featureId,
-            value: charged,
-            balance_id: `balance_${featureId}`,
-            plan_id: customer.planId,
-            reset: null,
-          },
-        ]
-      : [];
-  events.push({
-    customer_id: customer.id,
-    feature_id: featureId,
-    timestamp: Date.now(),
-    value: price,
-    properties: { ...body.properties, model: body.model_id },
-    deductions,
-  });
-  return { ...track(customer, featureId, charged), value: price, deductions };
-}
-
 function track(customer, featureId, value) {
   customer.usage[featureId] = (customer.usage[featureId] ?? 0) + value;
   return { customer_id: customer.id, value, balance: balanceOf(customer, featureId) };
@@ -303,30 +238,18 @@ const calls = {
   },
   "balances.track": (body) => {
     const customer = customerOf(body);
-    useKey(customer, body.idempotency_key);
+    if (body.idempotency_key) {
+      if (customer.usedKeys.has(body.idempotency_key)) {
+        throw new ApiError(409, "duplicate_idempotency_key", "This key was already used");
+      }
+      customer.usedKeys.add(body.idempotency_key);
+    }
     return track(customer, body.feature_id, body.value ?? 1);
   },
-  "balances.track_tokens": trackTokens,
-  // The page is never full: tests charge a few times.
-  "events.list": (body) => {
-    const { start = 0, end = Number.POSITIVE_INFINITY } = body.custom_range ?? {};
-    const list = events.filter(
-      (event) =>
-        event.customer_id === body.customer_id &&
-        (!body.feature_id || event.feature_id === body.feature_id) &&
-        event.timestamp >= start &&
-        event.timestamp <= end,
-    );
-    return { list: list.reverse(), next_cursor: null };
-  },
-  // The billing service calls it at its start to check its key.
-  "features.list": () => ({ list: [creditFeature()] }),
-  "features.get": creditFeature,
-  "features.update": (body) => {
-    models = Object.fromEntries(
-      Object.entries(body.model_markups ?? {}).map(([id, model]) => [id, { markup: 0, ...model }]),
-    );
-    return creditFeature();
+  "balances.track_tokens": (body) => {
+    const tokens = (body.input_tokens ?? 0) + (body.output_tokens ?? 0);
+    const usd = (tokens * USD_PER_MILLION_TOKENS) / 1_000_000;
+    return track(customerOf(body), body.feature_id ?? "ai_tokens", usd);
   },
   "billing.attach": (body) => {
     const customer = customerOf(body);
@@ -366,7 +289,7 @@ async function answer(request) {
     throw new ApiError(401, "invalid_secret_key", "A secret key is required");
   }
   const chunks = await Array.fromAsync(request);
-  return calls[name](JSON.parse(Buffer.concat(chunks).toString() || "{}"), request.headers);
+  return calls[name](JSON.parse(Buffer.concat(chunks).toString() || "{}"));
 }
 
 const server = createServer(async (request, response) => {

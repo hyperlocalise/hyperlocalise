@@ -10,11 +10,6 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
-import { asc, eq } from "drizzle-orm";
-import { vi } from "vite-plus/test";
-
-import { db, schema } from "@/lib/database/client";
-
 const AUTUMN_MOCK_URL = process.env.E2E_AUTUMN_MOCK_URL ?? "http://localhost:4020";
 
 /**
@@ -94,40 +89,4 @@ async function trackUsage(organizationId: string, featureId: string, value: numb
   const { balance } = (await response.json()) as { balance: { remaining: number } | null };
   if (!balance) throw new Error(`The workspace's plan has no allowance of ${featureId}`);
   return balance.remaining;
-}
-
-/** Whether the stack has the private billing service: scripts/e2e.sh adds it for E2E_BILLING_REPO. */
-export const HAS_BILLING_SERVICE = Boolean(process.env.E2E_BILLING_REPO);
-
-/** The usage a workspace recorded for the billing service, with the ledger line of each record. */
-export async function readRecordedCharges(organizationId: string) {
-  const { usageOutbox, workLedger } = schema;
-  return db
-    .select({
-      status: usageOutbox.status,
-      lastError: usageOutbox.lastError,
-      lineItemId: workLedger.lineItemId,
-      jobId: workLedger.jobId,
-      amountUsd: usageOutbox.amountUsd,
-      ledgerUsd: workLedger.amountUsd,
-    })
-    .from(usageOutbox)
-    .leftJoin(workLedger, eq(workLedger.operationKey, usageOutbox.operationKey))
-    .where(eq(usageOutbox.organizationId, organizationId))
-    .orderBy(asc(usageOutbox.createdAt));
-}
-
-/** Waits until go-svc has sent all of a workspace's usage, and the billing service has charged it. */
-export async function waitForCharges(organizationId: string) {
-  return vi.waitFor(
-    async () => {
-      const charges = await readRecordedCharges(organizationId);
-      const waiting = charges.filter(({ status }) => status !== "sent");
-      if (charges.length === 0 || waiting.length > 0) {
-        throw new Error(`Usage is not charged yet: ${JSON.stringify(waiting)}`);
-      }
-      return charges;
-    },
-    { timeout: 60_000, interval: 500 },
-  );
 }
