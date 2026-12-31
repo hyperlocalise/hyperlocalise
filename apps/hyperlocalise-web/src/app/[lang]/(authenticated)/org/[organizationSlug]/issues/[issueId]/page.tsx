@@ -10,13 +10,13 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
-import { hasCapability } from "@/api/auth/policy";
 import { PlanFeaturePage } from "@/components/plan-feature-page/plan-feature-page";
 import { autumnFeatureIds } from "@/lib/billing/autumn-ids";
 import { getAutumnWorkspaceBooleanFeatureEnabled } from "@/lib/flags/workspace-flags";
 import { requireAppAuthContext } from "@/lib/workos/app-auth";
 import { generateAuthenticatedPageMetadata } from "@/lib/seo/authenticated-page-metadata";
 
+import { pageAccess } from "../../_components/page-access";
 import { IssueDetailPageContent } from "../../projects/[projectId]/issue-sheet/[issueId]/_components/issue-detail-page-content";
 
 export async function generateMetadata({ params }: { params: Promise<{ lang: string }> }) {
@@ -47,7 +47,7 @@ async function OrganizationIssueDetailPageLoader({
       organizationSlug={organizationSlug}
       issueId={issueId}
       detailScope="organization"
-      canDelete={hasCapability(auth.membership.role, "write_back:translation")}
+      {...pageAccess.query(auth.membership.role)}
     />
   );
 }

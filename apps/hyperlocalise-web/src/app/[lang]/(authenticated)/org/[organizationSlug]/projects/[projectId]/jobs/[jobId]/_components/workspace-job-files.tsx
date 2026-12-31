@@ -12,7 +12,7 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
-import Link from "next/link";
+import { OrgNavLink } from "@/components/app-shell/org-nav-link";
 
 import { DEFAULT_PROJECT_BRANCH_NAME } from "@/lib/projects/branches/project-branch-name";
 import { JobFiles } from "@/packages/jobs/viewing-jobs/job-files";
@@ -59,7 +59,7 @@ export function WorkspaceJobFiles({
       showUrgent={showUrgent}
       renderLink={
         contentEditorHref
-          ? (file) => <Link href={fileHref(contentEditorHref, file.path)} />
+          ? (file) => <OrgNavLink href={fileHref(contentEditorHref, file.path)} />
           : undefined
       }
       renderUrgentField={

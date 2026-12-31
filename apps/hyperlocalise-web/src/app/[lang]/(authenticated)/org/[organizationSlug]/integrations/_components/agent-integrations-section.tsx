@@ -13,7 +13,7 @@
 "use client";
 
 import { useMemo } from "react";
-import Link from "next/link";
+import { OrgNavLink } from "@/components/app-shell/org-nav-link";
 import { useIntl } from "react-intl";
 
 import { BrandLogomark } from "@/components/brand/brand-logomark";
@@ -317,7 +317,7 @@ export function ExperimentationIntegrationsSection({
         description={intl.formatMessage(integrationsPageContentMessages.hyperlabDetail)}
         icon={<BrandLogomark alt="" width={20} height={20} />}
         action="open"
-        openLink={<Link href={`/org/${organizationSlug}/hyperlab`} />}
+        openLink={<OrgNavLink href={`/org/${organizationSlug}/hyperlab`} />}
       />
       {comingSoonExperimentation.map((integration) => (
         <ComingSoonIntegrationRow key={integration.slug} integration={integration} />

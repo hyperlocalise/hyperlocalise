@@ -58,6 +58,8 @@ type projectAPI struct {
 
 type projectActor struct {
 	userID, organizationID, role string
+	// system is reserved for authenticated, organization-scoped background workflow calls.
+	system bool
 	// vendor is set for a person in a vendor team, who reaches only their own tasks
 	// (vendor-access.go). Only the routes opened to vendors see it set.
 	vendor bool
@@ -69,6 +71,9 @@ type projectActor struct {
 
 // activityActor is who the activity log names for the actor's own actions.
 func (a projectActor) activityActor() (kind, credentialID string) {
+	if a.system {
+		return "system", ""
+	}
 	if a.credentialID != "" {
 		return a.credentialKind, a.credentialID
 	}
@@ -160,6 +165,7 @@ func writeProjectError(w http.ResponseWriter, r *http.Request, phase string, err
 }
 
 func (api *projectAPI) register(mux *http.ServeMux, verifier SessionVerifier) {
+	api.registerWorkflowJobTransition(mux)
 	projects := orgRoutePrefix + "/projects"
 	project := projects + "/{projectId}"
 	route := func(pattern string, fn func(*http.Request, projectActor) (any, int, error)) {

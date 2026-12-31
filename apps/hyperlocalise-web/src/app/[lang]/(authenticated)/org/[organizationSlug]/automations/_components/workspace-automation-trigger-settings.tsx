@@ -12,7 +12,7 @@
  */
 "use client";
 
-import Link from "next/link";
+import { OrgNavLink } from "@/components/app-shell/org-nav-link";
 import { useIntl } from "react-intl";
 
 import { AutomationTimeZoneSelect } from "@/components/automation/automation-time-zone-select";
@@ -269,7 +269,7 @@ function useTriggerParts({
                     ),
                     link: (
                       // oxlint-disable-next-line hyperlocalise/own-pages-same-tab -- The chat is tried beside changes that are not saved yet.
-                      <Link
+                      <OrgNavLink
                         href={buildWorkspaceAutomationWebChatHref({
                           organizationSlug,
                           automationId,

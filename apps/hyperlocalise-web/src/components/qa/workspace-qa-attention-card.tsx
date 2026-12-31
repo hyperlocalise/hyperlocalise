@@ -12,7 +12,7 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
-import Link from "next/link";
+import { OrgNavLink } from "@/components/app-shell/org-nav-link";
 
 import { buildOrganizationPath, buildProjectPath } from "@/components/app-shell/navigation-config";
 import { useWorkspaceQaReports } from "@/lib/qa/use-workspace-qa-reports";
@@ -33,7 +33,7 @@ export function WorkspaceQaAttentionCard({
       attention={summarizeQaAttention(reportsQuery.data?.reports, projectId)}
       scope={projectId ? "project" : "workspace"}
       reviewLink={
-        <Link
+        <OrgNavLink
           href={
             projectId
               ? buildProjectPath(organizationSlug, projectId, "qa")

@@ -13,7 +13,11 @@
 import type { Query, QueryCache, QueryClient, QueryKey } from "@tanstack/react-query";
 
 import { GoSvcClientError } from "@/lib/go-svc/go-svc-request";
-import { parseProviderProjectId } from "@/lib/providers/jobs/tms-provider-resource-id";
+import {
+  parseLiveProviderGlossaryId,
+  parseLiveProviderMemoryId,
+  parseProviderProjectId,
+} from "@/lib/providers/jobs/tms-provider-resource-id";
 
 import type { Owner } from "./replica";
 import { SavedLists } from "./saved-lists";
@@ -41,8 +45,17 @@ const SAVED_QUERIES: ReadonlySet<unknown> = new Set([
   "guideline-assignment-projects",
   "content-editor-guidance",
   "native-glossaries",
+  "glossary",
+  "glossary-concepts-page",
+  "glossary-projects",
   "translation-memories",
+  "translation-memory",
+  "translation-memory-entries",
+  "translation-memory-projects",
   "spellcheck-dictionaries",
+  "spellcheck-dictionary",
+  "dictionary-projects",
+  "dictionary-words",
   "workspace-qa-reports",
   "project-qa-reports",
   "organization-issues",
@@ -69,7 +82,7 @@ const SAVED_REPORTS: ReadonlySet<unknown> = new Set([
 ]);
 
 /**
- * Whether a key is of a list from another translation system, or a project there. Reading those is
+ * Whether a key is of a list from another translation system, or of a project, glossary or memory there. Reading those is
  * slow and counts against that system's limits, and Harmonia does not know when they change.
  */
 export function isProviderQuery(queryKey: QueryKey) {
@@ -77,7 +90,10 @@ export function isProviderQuery(queryKey: QueryKey) {
   return (
     part === "tms-live" ||
     part === "live" ||
-    (typeof part === "string" && parseProviderProjectId(part) !== null)
+    (typeof part === "string" &&
+      (parseProviderProjectId(part) ??
+        parseLiveProviderGlossaryId(part) ??
+        parseLiveProviderMemoryId(part)) !== null)
   );
 }
 

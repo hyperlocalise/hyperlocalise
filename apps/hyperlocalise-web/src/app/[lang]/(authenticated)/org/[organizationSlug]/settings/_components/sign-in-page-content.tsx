@@ -13,6 +13,7 @@
  * Version 2.0 or later.
  */
 import { useQuery } from "@tanstack/react-query";
+// oxlint-disable-next-line no-restricted-imports -- The contact page is not part of a workspace.
 import Link from "next/link";
 
 import { withGoSvcErrorReason } from "@/lib/go-svc/go-svc-error";

@@ -12,7 +12,7 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
-import Link from "next/link";
+import { OrgNavLink } from "@/components/app-shell/org-nav-link";
 import { usePathname } from "next/navigation";
 import { FormattedMessage, useIntl } from "react-intl";
 
@@ -70,7 +70,7 @@ export function WorkspacePeopleNav({ organizationSlug }: { organizationSlug: str
           const isActive = activeSection === section.id;
 
           return (
-            <Link
+            <OrgNavLink
               key={section.id}
               href={href}
               aria-current={isActive ? "page" : undefined}
@@ -83,7 +83,7 @@ export function WorkspacePeopleNav({ organizationSlug }: { organizationSlug: str
               )}
             >
               <FormattedMessage {...section.labelMessage} />
-            </Link>
+            </OrgNavLink>
           );
         })}
       </Row>

@@ -12,7 +12,7 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
-import Link from "next/link";
+import { OrgNavLink } from "@/components/app-shell/org-nav-link";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useIntl } from "react-intl";
 
@@ -92,7 +92,7 @@ export function useSlackDirectMessages({
       onConnect: () => change.mutate("$post"),
       onDisconnect: () => change.mutate("$delete"),
       setUpLink: canConnectWorkspace ? (
-        <Link href={`/org/${organizationSlug}/integrations`} />
+        <OrgNavLink href={`/org/${organizationSlug}/integrations`} />
       ) : undefined,
       notice: failure.notice,
     },

@@ -13,6 +13,7 @@ import (
 	"testing"
 	"time"
 
+	"github.com/hyperlocalise/hyperlocalise/internal/activitylog"
 	"github.com/hyperlocalise/hyperlocalise/internal/testenv"
 	"github.com/stretchr/testify/require"
 	"github.com/workos/workos-go/v11"
@@ -74,7 +75,9 @@ func (failingActivityLogPublisher) Publish(context.Context, activityLogEventInpu
 	return errors.New("queue unavailable")
 }
 
-func (failingActivityLogPublisher) Ping(context.Context) error { return nil }
+func (failingActivityLogPublisher) Record(context.Context, activitylog.Executor, activityLogEventInput) error {
+	return nil
+}
 
 type apiKeyTestEnv struct {
 	scope     *testenv.Scope

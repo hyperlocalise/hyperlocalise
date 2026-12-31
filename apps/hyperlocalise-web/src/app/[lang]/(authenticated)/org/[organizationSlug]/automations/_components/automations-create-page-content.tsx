@@ -13,7 +13,7 @@
  * Version 2.0 or later.
  */
 import { useExternalTmsEnabled } from "@/components/app-shell/store/app-shell-store-context";
-import Link from "next/link";
+import { OrgNavLink } from "@/components/app-shell/org-nav-link";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useIntl } from "react-intl";
 
@@ -42,9 +42,9 @@ function renderProductionAutomationLink({
   className,
 }: Parameters<AutomationLinkRenderer>[0]) {
   return (
-    <Link href={href} className={className}>
+    <OrgNavLink href={href} className={className}>
       {children}
-    </Link>
+    </OrgNavLink>
   );
 }
 

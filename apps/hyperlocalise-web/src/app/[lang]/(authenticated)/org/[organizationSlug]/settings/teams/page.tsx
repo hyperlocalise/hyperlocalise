@@ -10,10 +10,10 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
-import { hasCapability } from "@/api/auth/policy";
 import { requireAppAuthContext } from "@/lib/workos/app-auth";
 import { generateAuthenticatedPageMetadata } from "@/lib/seo/authenticated-page-metadata";
 
+import { pageAccess } from "../../_components/page-access";
 import { TeamsPageContent } from "./_components/teams-page-content";
 
 export async function generateMetadata({ params }: { params: Promise<{ lang: string }> }) {
@@ -31,7 +31,7 @@ async function TeamsPageLoader({ params }: { params: Promise<{ organizationSlug:
   return (
     <TeamsPageContent
       organizationSlug={organizationSlug}
-      canManageTeams={hasCapability(auth.membership.role, "teams:write")}
+      {...pageAccess.settingsTeams(auth.membership.role)}
     />
   );
 }

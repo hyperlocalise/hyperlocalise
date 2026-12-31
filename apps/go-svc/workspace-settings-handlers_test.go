@@ -153,7 +153,7 @@ func TestUpdateWorkspaceScripted(t *testing.T) {
 	updated := dbStep{op: opQueryRow, scan: workspaceUnitRow("acme", "active", nil)}
 
 	t.Run("renames and publishes", func(t *testing.T) {
-		pool := &scriptPool{steps: []dbStep{{op: opBegin}, locked, updated}}
+		pool := &scriptPool{steps: []dbStep{{op: opBegin}, locked, updated, {op: opExec}}}
 		workos := &stubWorkspaceIdentityWorkos{}
 		activity := &recordingActivityLogPublisher{}
 		api := &workspaceSettingsAPI{pool: pool, workos: workos, activityLog: activity}
@@ -170,7 +170,7 @@ func TestUpdateWorkspaceScripted(t *testing.T) {
 	})
 
 	t.Run("new slug checks for conflicts", func(t *testing.T) {
-		pool := &scriptPool{steps: []dbStep{{op: opQueryRow, scan: []any{false}}, {op: opBegin}, locked, updated}}
+		pool := &scriptPool{steps: []dbStep{{op: opQueryRow, scan: []any{false}}, {op: opBegin}, locked, updated, {op: opExec}}}
 		activity := &recordingActivityLogPublisher{}
 		api := &workspaceSettingsAPI{pool: pool, activityLog: activity}
 		_, _, err := api.updateWorkspace(workspaceUnitPatch(`{"slug":"acme-two"}`), workspaceUnitActor("admin"))
@@ -251,6 +251,7 @@ func TestArchiveWorkspaceScripted(t *testing.T) {
 	pool := &scriptPool{steps: []dbStep{
 		{op: opBegin},
 		{op: opQueryRow, scan: []any{workspaceUnitOrganizationID}},
+		{op: opExec},
 		{op: opExec},
 		{op: opExec},
 	}}

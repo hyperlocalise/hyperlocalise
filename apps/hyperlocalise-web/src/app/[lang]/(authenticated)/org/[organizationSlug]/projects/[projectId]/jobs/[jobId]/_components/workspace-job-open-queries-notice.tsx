@@ -13,7 +13,7 @@
  * Version 2.0 or later.
  */
 
-import Link from "next/link";
+import { OrgNavLink } from "@/components/app-shell/org-nav-link";
 import { useQuery } from "@tanstack/react-query";
 
 import { buildProjectPath } from "@/components/app-shell/navigation-config";
@@ -67,7 +67,10 @@ export function WorkspaceJobOpenQueriesNotice({
       count={count}
       targetLocales={targetLocales}
       renderQueriesLink={(props) => (
-        <Link href={buildProjectPath(organizationSlug, projectId, "issue-sheet")} {...props} />
+        <OrgNavLink
+          href={buildProjectPath(organizationSlug, projectId, "issue-sheet")}
+          {...props}
+        />
       )}
     />
   );

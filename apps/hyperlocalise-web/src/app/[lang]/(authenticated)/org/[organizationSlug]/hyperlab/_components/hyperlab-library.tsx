@@ -14,7 +14,7 @@
  */
 import type { ReactNode } from "react";
 import { useQueryClient } from "@tanstack/react-query";
-import Link from "next/link";
+import { OrgNavLink } from "@/components/app-shell/org-nav-link";
 import { useRouter } from "next/navigation";
 import { useIntl } from "react-intl";
 
@@ -53,14 +53,14 @@ export function HyperlabAudienceLibrary({
       projectId={projectId}
       views={views}
       note={note}
-      createLink={canWrite ? <Link href={paths.item("new")} /> : null}
+      createLink={canWrite ? <OrgNavLink href={paths.item("new")} /> : null}
       renderAudienceLink={({ id, name }) => (
-        <Link
+        <OrgNavLink
           href={paths.item(id)}
           className="font-medium break-words underline-offset-4 hover:underline"
         >
           <SearchMatch text={name} />
-        </Link>
+        </OrgNavLink>
       )}
     />
   );
@@ -100,14 +100,14 @@ export function HyperlabFlagLibrary({
       views={views}
       note={note}
       onCreate={canWrite ? createFlag : null}
-      keysLink={<Link href={buildHyperlabKeysPath(organizationSlug)} />}
+      keysLink={<OrgNavLink href={buildHyperlabKeysPath(organizationSlug)} />}
       renderFlagLink={({ id, key }) => (
-        <Link
+        <OrgNavLink
           href={paths.item(id)}
           className="font-mono text-xs font-medium wrap-anywhere underline-offset-4 hover:underline"
         >
           <SearchMatch text={key} />
-        </Link>
+        </OrgNavLink>
       )}
     />
   );

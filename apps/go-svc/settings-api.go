@@ -174,7 +174,11 @@ func decodeSettingsBody(r *http.Request, target any, invalidCode string) error {
 }
 
 func (api *settingsAPI) publishActivity(ctx context.Context, actor organizationActor, eventType, targetKind, targetID string, payload map[string]any) {
-	publishActivityEvent(ctx, api.activityLog, "settings", activityLogEventInput{
+	publishActivityEvent(ctx, api.activityLog, "settings", settingsActivity(actor, eventType, targetKind, targetID, payload))
+}
+
+func settingsActivity(actor organizationActor, eventType, targetKind, targetID string, payload map[string]any) activityLogEventInput {
+	return activityLogEventInput{
 		ActorKind:      "user",
 		ActorUserID:    actor.UserID,
 		EventType:      eventType,
@@ -182,7 +186,7 @@ func (api *settingsAPI) publishActivity(ctx context.Context, actor organizationA
 		Payload:        payload,
 		TargetID:       targetID,
 		TargetKind:     targetKind,
-	})
+	}
 }
 
 // optionalField tells a field left out of a patch from one sent as null.

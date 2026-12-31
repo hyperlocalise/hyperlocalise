@@ -13,7 +13,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import Link from "next/link";
+import { OrgNavLink } from "@/components/app-shell/org-nav-link";
 import { useQueryClient } from "@tanstack/react-query";
 import { useIntl } from "react-intl";
 
@@ -272,7 +272,7 @@ export function ImportTranslationsDialog({
       onImport={(chosen) => void startImports(chosen)}
       results={results}
       renderEditorLink={({ sourcePath, locale }) => (
-        <Link
+        <OrgNavLink
           href={buildProjectSourceFileContentEditorHref(
             organizationSlug,
             projectId,

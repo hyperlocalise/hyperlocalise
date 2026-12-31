@@ -12,7 +12,7 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
-import Link from "next/link";
+import { OrgNavLink } from "@/components/app-shell/org-nav-link";
 import { useQuery } from "@tanstack/react-query";
 import { useIntl } from "react-intl";
 
@@ -74,7 +74,7 @@ export function BillingAiUsageCard({
       isLoading={usageQuery.isLoading}
       isUnavailable={usageQuery.isError || from === null}
       renderReportLink={(props) => (
-        <Link {...props} ref={undefined} href={`/org/${organizationSlug}/reports?tab=ai`} />
+        <OrgNavLink {...props} ref={undefined} href={`/org/${organizationSlug}/reports?tab=ai`} />
       )}
     />
   );

@@ -13,7 +13,7 @@
  * Version 2.0 or later.
  */
 import { useState } from "react";
-import Link from "next/link";
+import { OrgNavLink } from "@/components/app-shell/org-nav-link";
 import { useIntl } from "react-intl";
 
 import { buildProjectPath } from "@/components/app-shell/navigation-config";
@@ -151,12 +151,12 @@ export function ReportsPage({
         // Where the project's state now is: not counted here.
         projectLink={
           projectId ? (
-            <Link
+            <OrgNavLink
               className="underline underline-offset-4"
               href={buildProjectPath(organizationSlug, projectId)}
             >
               {intl.formatMessage(messages.languagesLink)}
-            </Link>
+            </OrgNavLink>
           ) : undefined
         }
         emailsButton={

@@ -12,17 +12,17 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
-import Link from "next/link";
+import { OrgNavLink } from "@/components/app-shell/org-nav-link";
 
 import type { ActivityLogLinks } from "@/packages/workspace/following-activity/activity-log-list";
 
 /** Where the entries of the activity log link to. Without a workspace, only to what changed. */
 export function workspaceActivityLogLinks(organizationSlug?: string): ActivityLogLinks {
   return {
-    renderTarget: (href, link) => <Link {...link} ref={undefined} href={href} />,
+    renderTarget: (href, link) => <OrgNavLink {...link} ref={undefined} href={href} />,
     renderJob: organizationSlug
       ? ({ projectId, jobId }, link) => (
-          <Link
+          <OrgNavLink
             {...link}
             ref={undefined}
             href={`/org/${organizationSlug}/projects/${encodeURIComponent(projectId)}/jobs/${encodeURIComponent(jobId)}`}
@@ -31,7 +31,11 @@ export function workspaceActivityLogLinks(organizationSlug?: string): ActivityLo
       : undefined,
     renderApiKeys: organizationSlug
       ? (link) => (
-          <Link {...link} ref={undefined} href={`/org/${organizationSlug}/settings/api-keys`} />
+          <OrgNavLink
+            {...link}
+            ref={undefined}
+            href={`/org/${organizationSlug}/settings/api-keys`}
+          />
         )
       : undefined,
   };

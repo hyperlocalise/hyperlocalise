@@ -10,7 +10,11 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
-import type { CanonicalVisualWorkflowNode, VisualCatalogType } from "../schema/types";
+import type {
+  CanonicalVisualWorkflowNode,
+  VisualCatalogType,
+  VisualNodeConfig,
+} from "../schema/types";
 
 const EXTERNAL_TYPES: ReadonlySet<VisualCatalogType> = new Set([
   "action.http",
@@ -64,7 +68,6 @@ const REPEATABLE_ACTION_TYPES: ReadonlySet<VisualCatalogType> = new Set([
   "action.file_read",
   "action.file_write",
   "action.file_convert",
-  "action.update_job",
   "action.pick_assignee",
   "action.crowdin_check_progress",
   "action.tms_check_progress",
@@ -80,6 +83,21 @@ export function isExternalVisualWorkflowNode(type: VisualCatalogType): boolean {
 
 export function isRepeatableVisualWorkflowAction(type: VisualCatalogType): boolean {
   return REPEATABLE_ACTION_TYPES.has(type);
+}
+
+/**
+ * Whether an Update job step only sets the same owner, title or due date again. A step that changes
+ * the status, or that checks the version or status first, would fail on its own earlier write, and
+ * an audit note would be saved twice: those need review when their outcome is unknown.
+ */
+export function isRepeatableJobUpdate(config: VisualNodeConfig): boolean {
+  return (
+    config.kind === "action.update_job" &&
+    !config.transition &&
+    config.expectedVersion === undefined &&
+    !config.expectedStatus &&
+    !config.auditNote
+  );
 }
 
 export function isSafeIdempotentHttpNode(node: CanonicalVisualWorkflowNode): boolean {

@@ -15,6 +15,7 @@ import { describe, expect, it } from "vite-plus/test";
 import {
   AUTUMN_BILLING_WRITE_ROUTE_NAMES,
   checkAutumnRequest,
+  hasContractPlan,
   getAutumnRouteNameFromPath,
 } from "@/lib/billing/autumn-route-access";
 import { isErr } from "@/lib/primitives/result/results";
@@ -53,6 +54,29 @@ describe("autumn route access", () => {
     ["openCustomerPortal", null],
   ])("takes what the web app sends: %s %j", (route, body) => {
     expect(checkAutumnRequest(route, body)).toMatchObject({ ok: true });
+  });
+
+  it.each(["enterprise", "Enterprise", "enterprise_acme"])(
+    "doesn't start, cancel or restore %s",
+    (planId) => {
+      for (const [route, body] of [
+        ["attach", { planId }],
+        ["updateSubscription", { planId, cancelAction: "cancel_end_of_cycle" }],
+        ["updateSubscription", { planId, cancelAction: "uncancel" }],
+      ] as const) {
+        expect(checkAutumnRequest(route, body)).toMatchObject({
+          error: { code: "enterprise_needs_contract" },
+        });
+      }
+    },
+  );
+
+  it("knows a workspace with a contract, also beside another plan", () => {
+    const free = { planId: "free", status: "active" };
+    expect(hasContractPlan([free, { planId: "enterprise_acme", status: "active" }])).toBe(true);
+    expect(hasContractPlan([free, { planId: "enterprise", status: "expired" }])).toBe(false);
+    expect(hasContractPlan([free, { planId: "enterprise", status: "scheduled" }])).toBe(true);
+    expect(hasContractPlan(undefined)).toBe(false);
   });
 
   it.each([

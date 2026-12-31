@@ -14,7 +14,7 @@
  */
 import { ClockCounterClockwiseIcon } from "@phosphor-icons/react";
 import { keepPreviousData, useInfiniteQuery, useMutation } from "@tanstack/react-query";
-import Link from "next/link";
+import { OrgNavLink } from "@/components/app-shell/org-nav-link";
 import { useMemo, useState } from "react";
 import { FormattedMessage, useIntl } from "react-intl";
 
@@ -225,7 +225,7 @@ export function ContentEditorActivityLogDialog({
             entries={entries}
             showFiles={allFiles}
             links={{
-              renderFile: (href) => <Link href={href} />,
+              renderFile: (href) => <OrgNavLink href={href} />,
               renderJob: workspaceActivityLogLinks(organizationSlug).renderJob,
             }}
             onDownload={download.mutate}

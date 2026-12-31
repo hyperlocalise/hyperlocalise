@@ -11,7 +11,7 @@
  * Version 2.0 or later.
  */
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import Link from "next/link";
+import { OrgNavLink } from "@/components/app-shell/org-nav-link";
 
 import { buildProjectPath } from "@/components/app-shell/navigation-config";
 import { useGoSvcClient } from "@/lib/go-svc/use-go-svc-client";
@@ -68,9 +68,9 @@ export function WorkspaceGuidelineProjects({
       onRetry={() => void assignmentsQuery.refetch()}
       canUpdate={canUpdate}
       renderProjectLink={(project, className) => (
-        <Link href={buildProjectPath(organizationSlug, project.id)} className={className}>
+        <OrgNavLink href={buildProjectPath(organizationSlug, project.id)} className={className}>
           {project.name}
-        </Link>
+        </OrgNavLink>
       )}
       onScopeChange={async (nextIsGlobal) => {
         await withGuidelineFailureReason(() =>

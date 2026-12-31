@@ -191,23 +191,28 @@ func (api *teamAPI) updateOwningTeamLocalesHandler(r *http.Request, actor teamAc
 		}
 		return nil, 0, err
 	}
-	if _, err := api.pool.Exec(ctx, `
-        update projects set owning_team_locales = $3, updated_at = now()
-        where id = $1 and organization_id = $2`, project.id, actor.organizationID, locales); err != nil {
-		return nil, 0, err
-	}
 	payload := map[string]any{"projectId": project.id, "principalKind": "owning_team", "locales": locales}
 	if project.teamID != nil {
 		payload["teamId"] = *project.teamID
 	}
-	publishActivityEvent(ctx, api.activityLog, "project", activityLogEventInput{
-		ActorUserID:    actor.userID,
-		EventType:      "project_access_updated",
-		OrganizationID: actor.organizationID,
-		Payload:        payload,
-		TargetID:       project.id,
-		TargetKind:     "project",
+	err = pgx.BeginFunc(ctx, api.pool, func(tx pgx.Tx) error {
+		if _, err := tx.Exec(ctx, `
+        update projects set owning_team_locales = $3, updated_at = now()
+        where id = $1 and organization_id = $2`, project.id, actor.organizationID, locales); err != nil {
+			return err
+		}
+		return recordActivityEvent(ctx, api.activityLog, "project", tx, activityLogEventInput{
+			ActorUserID:    actor.userID,
+			EventType:      "project_access_updated",
+			OrganizationID: actor.organizationID,
+			Payload:        payload,
+			TargetID:       project.id,
+			TargetKind:     "project",
+		})
 	})
+	if err != nil {
+		return nil, 0, err
+	}
 	return map[string]any{"owningTeamLocales": locales}, 200, nil
 }
 

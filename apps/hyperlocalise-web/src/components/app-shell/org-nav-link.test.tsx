@@ -14,14 +14,11 @@
 import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test";
 
-const { prefetch } = vi.hoisted(() => ({ prefetch: vi.fn() }));
-
 vi.mock("next/navigation", () => ({
   usePathname: () => "/en/org/acme/dashboard",
-  useRouter: () => ({ prefetch }),
 }));
 
-import { setPageCodeLoader } from "@/lib/navigation/page-code";
+import { addPageLoader } from "@/lib/navigation/page-ahead";
 
 import { OrgNavLink } from "./org-nav-link";
 
@@ -31,26 +28,27 @@ const wait = (ms: number) => {
   });
 };
 
+const load = vi.fn();
+let removeLoader = () => {};
+
 describe("OrgNavLink", () => {
   beforeEach(() => {
     vi.useFakeTimers();
-    prefetch.mockClear();
+    load.mockClear();
+    removeLoader = addPageLoader(load);
   });
   afterEach(() => {
     cleanup();
+    removeLoader();
     vi.useRealTimers();
   });
 
   it("fetches the whole page once the pointer rests on the link", () => {
-    const loadCode = vi.fn();
-    setPageCodeLoader(loadCode);
     render(<OrgNavLink href="/org/acme/projects">Projects</OrgNavLink>);
     fireEvent.pointerEnter(screen.getByRole("link"));
-    expect(prefetch).not.toHaveBeenCalled();
+    expect(load).not.toHaveBeenCalled();
     wait(100);
-    expect(prefetch).toHaveBeenCalledExactlyOnceWith("/en/org/acme/projects", { kind: "full" });
-    expect(loadCode).toHaveBeenCalledExactlyOnceWith("/en/org/acme/projects");
-    setPageCodeLoader(undefined);
+    expect(load).toHaveBeenCalledExactlyOnceWith("/en/org/acme/projects");
   });
 
   it("fetches nothing when the pointer only passes, or when the click comes first", () => {
@@ -62,14 +60,14 @@ describe("OrgNavLink", () => {
     fireEvent.pointerEnter(link);
     fireEvent.click(link);
     wait(100);
-    expect(prefetch).not.toHaveBeenCalled();
+    expect(load).not.toHaveBeenCalled();
   });
 
   it("does not fetch ahead a page that reads data on the server", () => {
     render(<OrgNavLink href="/org/acme/settings/account">Account</OrgNavLink>);
     fireEvent.pointerEnter(screen.getByRole("link"));
     wait(100);
-    expect(prefetch).not.toHaveBeenCalled();
+    expect(load).not.toHaveBeenCalled();
   });
 
   it("still calls the handlers it was given", () => {

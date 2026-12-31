@@ -18,7 +18,7 @@ import { useOpenCreateFromUrl } from "@/hooks/use-open-create-from-url";
 import { useNow } from "@/hooks/use-now";
 import { observer } from "mobx-react-lite";
 import { useState } from "react";
-import Link from "next/link";
+import { OrgNavLink } from "@/components/app-shell/org-nav-link";
 import { useRouter } from "next/navigation";
 import { hashKey, useQuery } from "@tanstack/react-query";
 import { CaretDownIcon, PlusIcon, TranslateIcon } from "@phosphor-icons/react";
@@ -105,18 +105,18 @@ function renderProductionJobLink({
 }: Parameters<JobLinkRenderer>[0]) {
   if (kind === "card") {
     return (
-      <Link href={href} className={className} aria-label={ariaLabel}>
+      <OrgNavLink href={href} className={className} aria-label={ariaLabel}>
         {children}
-      </Link>
+      </OrgNavLink>
     );
   }
 
-  if (kind === "menu") return <Link href={href} />;
+  if (kind === "menu") return <OrgNavLink href={href} />;
 
   if (kind === "title") {
     return (
       <Button
-        render={<Link href={href} />}
+        render={<OrgNavLink href={href} />}
         variant="ghost"
         align="start"
         width="shrink"
@@ -131,7 +131,7 @@ function renderProductionJobLink({
   if (kind === "content-editor" || kind === "row-content-editor") {
     return (
       <Button
-        render={<Link href={href} aria-label={ariaLabel} />}
+        render={<OrgNavLink href={href} aria-label={ariaLabel} />}
         variant="outline"
         size={kind === "content-editor" ? "sm" : "xs"}
         width="content"
@@ -145,7 +145,7 @@ function renderProductionJobLink({
   if (kind === "card-content-editor") {
     return (
       <Button
-        render={<Link href={href} aria-label={ariaLabel} />}
+        render={<OrgNavLink href={href} aria-label={ariaLabel} />}
         size="icon-compact"
         height="line"
         revealOnHover
@@ -159,7 +159,7 @@ function renderProductionJobLink({
   if (kind === "quiet") {
     return (
       <Button
-        render={<Link href={href} aria-label={ariaLabel} />}
+        render={<OrgNavLink href={href} aria-label={ariaLabel} />}
         variant="quiet"
         size="sm"
         width="content"
@@ -171,7 +171,7 @@ function renderProductionJobLink({
   }
 
   return (
-    <Button render={<Link href={href} />} variant="outline" size="sm" width="content">
+    <Button render={<OrgNavLink href={href} />} variant="outline" size="sm" width="content">
       {children}
     </Button>
   );

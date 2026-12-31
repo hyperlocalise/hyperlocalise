@@ -13,7 +13,7 @@
  * Version 2.0 or later.
  */
 import type { ReactNode } from "react";
-import Link from "next/link";
+import { OrgNavLink } from "@/components/app-shell/org-nav-link";
 import { usePathname } from "next/navigation";
 
 import type { OrganizationCapability } from "@/api/auth/policy";
@@ -46,7 +46,11 @@ export function SettingsLayoutClient({
           groups={filterVisibleSettingsNavGroups(settingsNavGroups, capabilities)}
           activeItem={resolveActiveSettingsNavItem(pathname, organizationSlug)}
           renderItemLink={(href, props) => (
-            <Link {...props} ref={undefined} href={buildSettingsItemHref(organizationSlug, href)} />
+            <OrgNavLink
+              {...props}
+              ref={undefined}
+              href={buildSettingsItemHref(organizationSlug, href)}
+            />
           )}
         />
       }

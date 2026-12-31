@@ -13,7 +13,7 @@
 "use client";
 
 import { useState, type ComponentProps, type ReactElement, type ReactNode } from "react";
-import Link from "next/link";
+import { OrgNavLink } from "@/components/app-shell/org-nav-link";
 import { FormattedMessage, useIntl } from "react-intl";
 
 import { buildProjectPath } from "@/components/app-shell/navigation-config";
@@ -186,7 +186,7 @@ export function WorkspaceDistributionDetail({
                 size="sm"
                 variant="quiet"
                 render={
-                  <Link
+                  <OrgNavLink
                     href={`${releasesPath}?${new URLSearchParams({
                       [RELEASES_TAB_SEARCH_PARAM]: "activity",
                       [ACTIVITY_DISTRIBUTION_SEARCH_PARAM]: distribution.id,
@@ -271,7 +271,7 @@ function DistributionOverview({
             firstSourcePath === undefined
               ? undefined
               : (locale) => (
-                  <Link
+                  <OrgNavLink
                     href={buildProjectSourceFileContentEditorHref(
                       organizationSlug,
                       projectId,

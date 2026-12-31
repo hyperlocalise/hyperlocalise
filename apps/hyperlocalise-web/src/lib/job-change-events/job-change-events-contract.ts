@@ -50,6 +50,8 @@ export type JobChangeEventRecord = {
   assigneeType: JobAssigneeType | null;
   /** Who made the change, when the writer recorded it. Never sent outside (webhooks, workflows). */
   actorUserId?: string | null;
+  /** Internal audit context. Never sent outside in job-change payloads. */
+  auditNote?: string | null;
   occurredAt: Date;
 };
 

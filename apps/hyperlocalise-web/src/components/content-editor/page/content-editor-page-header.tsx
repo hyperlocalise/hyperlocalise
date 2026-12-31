@@ -13,7 +13,7 @@
  * Version 2.0 or later.
  */
 import { SidebarSimpleIcon } from "@phosphor-icons/react";
-import Link from "next/link";
+import { OrgNavLink } from "@/components/app-shell/org-nav-link";
 import { FilesPageLink } from "@/components/app-shell/files-and-editor-transition";
 import type { ReactNode } from "react";
 import { observer } from "mobx-react-lite";
@@ -184,7 +184,8 @@ export const ContentEditorPageHeader = observer(function ContentEditorPageHeader
 function BackLink({ back, iconOnly }: { back: ContentEditorPageBack; iconOnly: boolean }) {
   const intl = useIntl();
   const label = intl.formatMessage(back.to === "job" ? messages.backToJob : messages.backToFiles);
-  const link = back.to === "files" ? <FilesPageLink href={back.href} /> : <Link href={back.href} />;
+  const link =
+    back.to === "files" ? <FilesPageLink href={back.href} /> : <OrgNavLink href={back.href} />;
   const icon = <BackIcon className="size-4" aria-hidden />;
   if (!iconOnly) {
     return (

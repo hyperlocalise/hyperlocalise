@@ -15,7 +15,7 @@
 import { PersonAvatar } from "@/components/ui/person-avatar";
 import { FlagEmoji } from "@/components/ui/language";
 import { useState } from "react";
-import Link from "next/link";
+import { OrgNavLink } from "@/components/app-shell/org-nav-link";
 import {
   UserCircleIcon,
   CreditCardIcon,
@@ -175,13 +175,15 @@ export function NavUser({
           ) : null}
           <DropdownMenuSeparator />
           <DropdownMenuGroup>
-            <DropdownMenuItem render={<Link href={`/org/${organizationSlug}/settings/account`} />}>
+            <DropdownMenuItem
+              render={<OrgNavLink href={`/org/${organizationSlug}/settings/account`} />}
+            >
               <UserCircleIcon />
               <FormattedMessage {...navUserMessages.account} />
             </DropdownMenuItem>
             {showMembersLink ? (
               <DropdownMenuItem
-                render={<Link href={`/org/${organizationSlug}/settings/members`} />}
+                render={<OrgNavLink href={`/org/${organizationSlug}/settings/members`} />}
               >
                 <UsersThreeIcon />
                 <FormattedMessage {...navUserMessages.members} />
@@ -189,14 +191,14 @@ export function NavUser({
             ) : null}
             {showApiKeysLink ? (
               <DropdownMenuItem
-                render={<Link href={`/org/${organizationSlug}/settings/api-keys`} />}
+                render={<OrgNavLink href={`/org/${organizationSlug}/settings/api-keys`} />}
               >
                 <KeyIcon />
                 <FormattedMessage {...navUserMessages.apiKeys} />
               </DropdownMenuItem>
             ) : null}
             {showBillingLink ? (
-              <DropdownMenuItem render={<Link href={buildPlanUsageHref(organizationSlug)} />}>
+              <DropdownMenuItem render={<OrgNavLink href={buildPlanUsageHref(organizationSlug)} />}>
                 <CreditCardIcon />
                 <FormattedMessage {...navUserMessages.billing} />
               </DropdownMenuItem>

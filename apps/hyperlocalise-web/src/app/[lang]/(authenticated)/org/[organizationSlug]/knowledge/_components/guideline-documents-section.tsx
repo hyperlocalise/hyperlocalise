@@ -11,7 +11,7 @@
  * Version 2.0 or later.
  */
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import Link from "next/link";
+import { OrgNavLink } from "@/components/app-shell/org-nav-link";
 
 import { buildOrganizationPath, buildProjectPath } from "@/components/app-shell/navigation-config";
 import type { GuidelineDocument } from "@/lib/go-svc/go-svc-guidelines-api";
@@ -162,11 +162,11 @@ export function GuidelineDocumentsSection({
       inProject={projectId != null}
       canUpdate={canUpdate}
       showActions={canUpdate || canAssignGuideline}
-      addLink={createGuidelineHref ? <Link href={createGuidelineHref} /> : undefined}
+      addLink={createGuidelineHref ? <OrgNavLink href={createGuidelineHref} /> : undefined}
       renderGuidelineLink={({ id, title }) => {
         const path = `knowledge/${encodeURIComponent(id)}`;
         return (
-          <Link
+          <OrgNavLink
             href={
               projectId
                 ? buildProjectPath(organizationSlug, projectId, path)
@@ -174,13 +174,13 @@ export function GuidelineDocumentsSection({
             }
           >
             <SearchMatch text={title} />
-          </Link>
+          </OrgNavLink>
         );
       }}
       renderProjectLink={(project, className) => (
-        <Link href={buildProjectPath(organizationSlug, project.id)} className={className}>
+        <OrgNavLink href={buildProjectPath(organizationSlug, project.id)} className={className}>
           {project.name}
-        </Link>
+        </OrgNavLink>
       )}
       renderEditDialog={
         canUpdate

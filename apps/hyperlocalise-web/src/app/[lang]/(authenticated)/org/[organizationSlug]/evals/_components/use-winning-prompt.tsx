@@ -11,7 +11,7 @@
  * Version 2.0 or later.
  */
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import Link from "next/link";
+import { OrgNavLink } from "@/components/app-shell/org-nav-link";
 import { useIntl } from "react-intl";
 
 import { projectContentEditorBehaviorQueryKey } from "@/lib/ai/use-project-ai-disabled-by";
@@ -95,6 +95,6 @@ export function useWinningPrompt(
         );
       }
     },
-    settingsLink: <Link href={`/org/${organizationSlug}/projects/${projectId}/settings`} />,
+    settingsLink: <OrgNavLink href={`/org/${organizationSlug}/projects/${projectId}/settings`} />,
   };
 }

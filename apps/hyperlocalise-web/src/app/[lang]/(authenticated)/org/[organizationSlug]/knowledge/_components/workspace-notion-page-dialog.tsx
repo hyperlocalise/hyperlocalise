@@ -10,7 +10,7 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
-import Link from "next/link";
+import { OrgNavLink } from "@/components/app-shell/org-nav-link";
 
 import { useNotionPages } from "@/hooks/use-notion-pages";
 import { goSvcErrorMessage } from "@/lib/go-svc/go-svc-error";
@@ -74,7 +74,7 @@ function OpenNotionPageDialog({
     <NotionPageDialog
       {...notionPages}
       renderGuidelineLink={({ guidelineId, ...link }) => (
-        <Link href={guidelineDocumentPath(organizationSlug, guidelineId)} {...link} />
+        <OrgNavLink href={guidelineDocumentPath(organizationSlug, guidelineId)} {...link} />
       )}
       onAdd={async (pageId) => {
         try {

@@ -270,7 +270,7 @@ export const webhooksPageContentMessages = defineMessages({
   },
   statusAutoDisabled: {
     defaultMessage: "Too many failures",
-    id: 'EnvbYQy2Eu',
+    id: "EnvbYQy2Eu",
     description: "Badge for a webhook endpoint switched off after failing many times in a row",
   },
   sendTest: {

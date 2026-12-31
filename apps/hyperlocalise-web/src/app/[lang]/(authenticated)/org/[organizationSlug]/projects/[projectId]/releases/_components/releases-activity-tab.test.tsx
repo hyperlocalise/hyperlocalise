@@ -22,7 +22,10 @@ const listMock = vi.hoisted(() => vi.fn());
 const activityMock = vi.hoisted(() => vi.fn());
 const searchParamsMock = vi.hoisted(() => ({ value: new URLSearchParams() }));
 
-vi.mock("next/navigation", () => ({ useSearchParams: () => searchParamsMock.value }));
+vi.mock("next/navigation", () => ({
+  usePathname: () => null,
+  useSearchParams: () => searchParamsMock.value,
+}));
 
 vi.mock("@/lib/api-client-instance", () => ({
   apiClient: {

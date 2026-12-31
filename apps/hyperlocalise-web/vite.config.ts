@@ -446,6 +446,28 @@ export default defineConfig({
         rules: { "hyperlocalise/package-boundaries": "off" },
       },
       {
+        // `next/link` waits for the click before it loads a page and its data.
+        files: ["src/app/*/(authenticated)/org/**/*.tsx"],
+        rules: {
+          "no-restricted-imports": [
+            "error",
+            {
+              paths: [
+                {
+                  name: "next/link",
+                  message:
+                    "Use OrgNavLink from @/components/app-shell/org-nav-link. It loads the page and its data once someone points at the link.",
+                },
+              ],
+            },
+          ],
+        },
+      },
+      {
+        files: ["src/app/*/(authenticated)/org/**/*.{stories,test,fixture}.tsx"],
+        rules: { "no-restricted-imports": "off" },
+      },
+      {
         // Tests, stories and sample data may borrow a page's sample data.
         files: ["**/*.{stories,test,fixture}.{ts,tsx}", "**/*-msw-handlers.ts", "src/test/**"],
         rules: { "hyperlocalise/no-page-imports": "off" },

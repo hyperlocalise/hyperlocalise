@@ -12,7 +12,7 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
-import Link from "next/link";
+import { OrgNavLink } from "@/components/app-shell/org-nav-link";
 import { useMemo, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 
@@ -46,9 +46,9 @@ function renderProductionAutomationLink({
   className,
 }: Parameters<NonNullable<Parameters<typeof AutomationsPageView>[0]["renderAutomationLink"]>>[0]) {
   return (
-    <Link href={href} className={className}>
+    <OrgNavLink href={href} className={className}>
       {children}
-    </Link>
+    </OrgNavLink>
   );
 }
 
@@ -58,7 +58,7 @@ function renderProductionActionLink({
   kind = "header",
 }: Parameters<NonNullable<Parameters<typeof AutomationsPageView>[0]["renderActionLink"]>>[0]) {
   return (
-    <Button render={<Link href={href} />} {...AUTOMATIONS_ACTION_LINK_BUTTON_PROPS[kind]}>
+    <Button render={<OrgNavLink href={href} />} {...AUTOMATIONS_ACTION_LINK_BUTTON_PROPS[kind]}>
       {children}
     </Button>
   );

@@ -392,7 +392,7 @@ func TestWorkspaceSettingsWorkosFailureRollsBack(t *testing.T) {
 		requireWorkspaceError(t, rec, http.StatusInternalServerError, "workspace_identity_unavailable", "WorkOS organization identity is unavailable")
 		require.Equal(t, before, f.stored(t))
 		require.Len(t, f.workos.recorded(), 1)
-		require.Empty(t, f.activity.recorded())
+		require.Zero(t, countActivityEvents(t, f.scope), "the event is rolled back with the change")
 	})
 
 	t.Run("not configured", func(t *testing.T) {
@@ -440,7 +440,7 @@ func TestWorkspaceSettingsCommitFailureAfterWorkosSync(t *testing.T) {
 	requireWorkspaceError(t, f.patch(`{"name":"Diverged Co"}`), http.StatusInternalServerError, "internal_error", "An unexpected error occurred")
 	require.Equal(t, before, f.stored(t))
 	require.Equal(t, []workspaceNameSyncCall{{f.scope.WorkOSOrganizationID, "Diverged Co"}}, f.workos.recorded(), "WorkOS keeps the new name; no cross-system atomicity")
-	require.Empty(t, f.activity.recorded())
+	require.Zero(t, countActivityEvents(t, f.scope), "the event is rolled back with the change")
 }
 
 func TestWorkspaceSettingsConcurrentUpdatesSerialize(t *testing.T) {

@@ -18,6 +18,27 @@ import type { JobChangeEventType } from "@/lib/job-change-events/job-change-even
 import { jobAssigneeTypeEnum, jobKindEnum, jobStatusEnum } from "./enums";
 import { organizations } from "./organizations";
 
+/** Private audit history, independent of dispatchable changes and outbox retention. */
+export const jobAuditNotes = pgTable(
+  "job_audit_notes",
+  {
+    id: uuid("id").defaultRandom().primaryKey(),
+    organizationId: uuid("organization_id")
+      .notNull()
+      .references(() => organizations.id, { onDelete: "cascade" }),
+    jobId: text("job_id").notNull(),
+    version: integer("version").notNull(),
+    actorUserId: uuid("actor_user_id"),
+    note: text("note").notNull(),
+    occurredAt: timestamp("occurred_at", { withTimezone: true })
+      .notNull()
+      .default(sql`clock_timestamp()`),
+  },
+  (table) => [
+    index("idx_job_audit_notes_org_job").on(table.organizationId, table.jobId, table.occurredAt),
+  ],
+);
+
 /**
  * Outbox of job changes. Rows are written by `insertJobs` and `updateJobs` in
  * `lib/job-change-events/job-writes.ts`, and by the Go public API's job update, in the same
@@ -42,6 +63,8 @@ export const jobChangeEvents = pgTable(
     // Who made the change, when the writer knows (app assignment paths). Null for system writes
     // and the Go public API. Used to skip telling someone about their own assignment.
     actorUserId: uuid("actor_user_id"),
+    // Internal audit context. Deliberately omitted from webhook and workflow event payloads.
+    auditNote: text("audit_note"),
     occurredAt: timestamp("occurred_at", { withTimezone: true })
       .notNull()
       .default(sql`clock_timestamp()`),

@@ -97,7 +97,7 @@ func UpdateTracked(ctx context.Context, tx pgx.Tx, actorUserID, set, where strin
         with before as (
             select `+trackedColumnsAs+` from jobs j where `+where+` for update of j
         ), after as (
-            update jobs j set `+set+` from before b where j.id = b.t_id
+            update jobs j set version = j.version + 1, `+set+` from before b where j.id = b.t_id
             returning `+trackedColumnsAs+`
         )
         select b.t_id, b.t_organization_id, b.t_project_id, b.t_kind, b.t_status, b.t_owner_user_id,

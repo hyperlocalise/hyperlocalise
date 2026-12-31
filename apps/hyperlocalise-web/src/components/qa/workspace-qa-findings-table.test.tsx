@@ -48,6 +48,7 @@ vi.mock("next/link", () => ({
 }));
 
 vi.mock("next/navigation", () => ({
+  usePathname: () => null,
   useSearchParams: () => new URLSearchParams(window.location.search),
 }));
 

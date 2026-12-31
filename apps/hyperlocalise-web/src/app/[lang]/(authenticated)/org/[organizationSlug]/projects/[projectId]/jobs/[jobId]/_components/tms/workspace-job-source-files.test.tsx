@@ -31,6 +31,7 @@ function renderWithIntl(ui: ReactElement) {
 const { routerPushMock } = vi.hoisted(() => ({ routerPushMock: vi.fn() }));
 
 vi.mock("next/navigation", () => ({
+  usePathname: () => null,
   useRouter: () => ({
     push: routerPushMock,
   }),

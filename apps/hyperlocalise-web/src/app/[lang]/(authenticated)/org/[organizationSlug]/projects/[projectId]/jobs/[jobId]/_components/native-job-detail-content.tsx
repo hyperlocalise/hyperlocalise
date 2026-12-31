@@ -33,7 +33,7 @@ import { useJobAiSpend } from "./use-job-ai-spend";
 import { useUndoJobTranslations } from "./use-undo-job-translations";
 import { modelMessages } from "@/components/model-picker/model-picker.messages";
 import { livePollInterval, useProjectStatusChanges } from "@/lib/harmonia/use-project-status";
-import Link from "next/link";
+import { OrgNavLink } from "@/components/app-shell/org-nav-link";
 import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
@@ -1056,7 +1056,7 @@ export function NativeJobDetailContent({
       onMarkDone={statusChanges.onMarkDone}
       onReopen={statusChanges.onReopen}
       editorLink={
-        showCatAction && contentEditorHref ? <Link href={contentEditorHref} /> : undefined
+        showCatAction && contentEditorHref ? <OrgNavLink href={contentEditorHref} /> : undefined
       }
       editorIsSecondary={(isFailed && showRetry) || job.claimableByMe || answerState === "offered"}
       retry={retryInHeader ? retryButton : null}
@@ -1349,13 +1349,13 @@ function jobStatusMove(job: JobDetailRecord, to: JobStatus, intl: IntlShape): Jo
 function untranslatedLinkRenderer(href: string): UntranslatedLinkRenderer {
   return function renderUntranslatedLink({ kind, children }) {
     return kind === "button" ? (
-      <Button autoFocus render={<Link href={href} />}>
+      <Button autoFocus render={<OrgNavLink href={href} />}>
         {children}
       </Button>
     ) : (
-      <Link href={href} className="w-fit font-medium underline underline-offset-4">
+      <OrgNavLink href={href} className="w-fit font-medium underline underline-offset-4">
         {children}
-      </Link>
+      </OrgNavLink>
     );
   };
 }

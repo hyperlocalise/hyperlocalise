@@ -12,6 +12,7 @@
  */
 import { z } from "zod";
 
+import { autumnPlanIds } from "@/lib/billing/autumn-ids";
 import { err, ok, type Result } from "@/lib/primitives/result/results";
 
 /** Autumn handler route names that mutate billing state (admin-only). */
@@ -22,6 +23,9 @@ export const AUTUMN_BILLING_WRITE_ROUTE_NAMES = new Set([
   "setupPayment",
   "openCustomerPortal",
 ]);
+
+/** The routes that start, end or restore a plan. */
+export const PLAN_CHANGE_ROUTE_NAMES = new Set(["attach", "updateSubscription"]);
 
 const noInput = z.strictObject({});
 
@@ -49,17 +53,42 @@ const ROUTE_INPUTS = new Map<string, z.ZodType>([
   ["openCustomerPortal", z.strictObject({ returnUrl: z.string().optional() })],
 ]);
 
+/** A plan that comes with a contract, so nobody can start, cancel or restore it in the app. */
+export function isSalesLedPlan(planId: string) {
+  return planId.toLowerCase().split(/[_-]/)[0] === autumnPlanIds.enterprise;
+}
+
+/** Whether a workspace is on such a plan, or will be. Another plan can be active beside it. */
+export function hasContractPlan(
+  subscriptions: readonly { planId: string; status: string }[] | null | undefined,
+) {
+  return Boolean(
+    subscriptions?.some(
+      ({ planId, status }) =>
+        (status === "active" || status === "scheduled") && isSalesLedPlan(planId),
+    ),
+  );
+}
+
+export type AutumnRequestRefusal = {
+  code: "billing_change_not_allowed" | "enterprise_needs_contract";
+};
+
 /** Checks a request from the web app before it goes to Autumn. No body is the same as an empty one. */
 export function checkAutumnRequest(
   routeName: string,
   body: unknown,
-): Result<void, { code: "billing_change_not_allowed" }> {
+): Result<void, AutumnRequestRefusal> {
   const input = body ?? {};
   // No route takes this key, and the schemas do not report it.
   const hidden = typeof input === "object" && Object.hasOwn(input, "__proto__");
-  return !hidden && ROUTE_INPUTS.get(routeName)?.safeParse(input).success
-    ? ok(undefined)
-    : err({ code: "billing_change_not_allowed" });
+  if (hidden || !ROUTE_INPUTS.get(routeName)?.safeParse(input).success) {
+    return err({ code: "billing_change_not_allowed" });
+  }
+  return PLAN_CHANGE_ROUTE_NAMES.has(routeName) &&
+    isSalesLedPlan((input as { planId: string }).planId)
+    ? err({ code: "enterprise_needs_contract" })
+    : ok(undefined);
 }
 
 /** Settings in Autumn's answers that the web app has no use for. */

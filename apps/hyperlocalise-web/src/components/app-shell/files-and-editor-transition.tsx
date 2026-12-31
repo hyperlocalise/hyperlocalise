@@ -12,7 +12,7 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
-import Link from "next/link";
+import { OrgNavLink } from "@/components/app-shell/org-nav-link";
 import { useRouter } from "next/navigation";
 import type { ComponentProps } from "react";
 
@@ -81,10 +81,10 @@ export function moveWithFilesList(to: FilesListPlace, navigate: () => void) {
 export function FilesPageLink({
   href,
   ...props
-}: Omit<ComponentProps<typeof Link>, "href" | "onNavigate"> & { href: string }) {
+}: Omit<ComponentProps<typeof OrgNavLink>, "href" | "onNavigate"> & { href: string }) {
   const router = useRouter();
   return (
-    <Link
+    <OrgNavLink
       {...props}
       href={href}
       onNavigate={(event) => {
