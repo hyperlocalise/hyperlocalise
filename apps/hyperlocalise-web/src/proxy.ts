@@ -273,6 +273,13 @@ export default async function proxy(request: NextRequest, event: NextFetchEvent)
 
 export const config = {
   matcher: [
+    // Each excluded address is matched whole: a folder on its own or followed by "/", a file only by
+    // its exact name. Something that only starts the same, such as /api-docs or /sitemap.xml.gz,
+    // must reach the proxy for its 404. Otherwise it reaches /[lang] or the not-found page, where
+    // withAuth() throws without AuthKit and answers 500.
+    // A missing address under an excluded folder needs its own 404 too: see the catch-all routes in
+    // app/images and app/.well-known.
+    //
     // Exclude opaque UUID roots (BotID challenge scripts) so locale proxy does not 404 them.
     // Exclude /auth.md so the AuthKit agent skill is not wrapped in a session proxy.
     // Exclude /llms.txt and /llms-full.txt so coding agents can read them without locale 404s.
@@ -282,7 +289,7 @@ export const config = {
     // would reach /[lang], where withAuth() throws without AuthKit.
     // favicon.ico skips AuthKit; serve it from public/favicon.ico so the request never
     // falls through to /[lang] and root layout withAuth() (AuthKit "not covered" error).
-    "/((?!_next/static|_next/image|favicon.ico|fonts/twemoji-country-flags\\.woff2$|images|api|mcp|auth\\.md|llms\\.txt|llms-full\\.txt|\\.well-known|install|sitemap\\.xml|robots\\.txt|[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}).*)",
+    "/((?!(?:_next/static|_next/image|images|api|mcp|\\.well-known|[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12})(?:/|$)|(?:favicon\\.ico|fonts/twemoji-country-flags\\.woff2|auth\\.md|llms\\.txt|llms-full\\.txt|install|sitemap\\.xml|robots\\.txt)$).*)",
     "/api/:path*",
     "/mcp/:path*",
   ],
