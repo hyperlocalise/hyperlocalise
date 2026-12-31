@@ -201,7 +201,8 @@ func scan(row pgx.CollectableRow) (Export, error) {
 	if err := json.Unmarshal(params, &export.Range); err != nil {
 		return Export{}, err
 	}
-	if result != nil {
+	// An export that is running or has failed can have a result too, for RemoveExpired.
+	if result != nil && export.Status == operations.StatusSucceeded {
 		if err := json.Unmarshal(result, &export.File); err != nil {
 			return Export{}, err
 		}
@@ -245,9 +246,14 @@ func Handler(pool Pool, connect func(context.Context) (*pgxpool.Pool, error), ob
 		if _, err := file.Seek(0, io.SeekStart); err != nil {
 			return fmt.Errorf("read activity log file: %w", err)
 		}
-		// The same key in every try, so that a later one replaces the file of an earlier one.
+		// The same key in every try, so that a later one replaces the file of an earlier one. It is saved
+		// before the file is stored, so that RemoveExpired also finds the file of an export that then fails.
 		result := Result{Filename: exported.filename(), Rows: rows, Bytes: size}
 		result.Key = keyPrefix + run.OrganizationID + "/" + run.ID + "/" + result.Filename
+		result.Location = objects.DefaultLocationID()
+		if err := reserve(ctx, pool, run.ID, result); err != nil {
+			return err
+		}
 		ref, _, err := objects.Put(ctx, objectstore.PutInput{Key: result.Key, Body: file, Size: size, ContentType: contentType})
 		if err != nil {
 			return fmt.Errorf("store activity log file: %w", err)
@@ -256,6 +262,23 @@ func Handler(pool Pool, connect func(context.Context) (*pgxpool.Pool, error), ob
 		servicelog.NoteContext(ctx, "rows", rows, "file_bytes", size)
 		return pgx.BeginFunc(ctx, pool, func(tx pgx.Tx) error { return run.Succeed(ctx, tx, result) })
 	}
+}
+
+// reserve saves where the file will be. An export that has ended, such as one that another try
+// finished, keeps what it has.
+func reserve(ctx context.Context, db operations.DB, id string, result Result) error {
+	body, err := json.Marshal(result)
+	if err != nil {
+		return fmt.Errorf("marshal activity log file: %w", err)
+	}
+	tag, err := db.Exec(ctx, `update operations set result = $2 where id = $1 and status = 'running'`, id, body)
+	if err != nil {
+		return fmt.Errorf("save where the activity log file will be: %w", err)
+	}
+	if tag.RowsAffected() == 0 {
+		return errors.New("activity log export is not running")
+	}
+	return nil
 }
 
 // limitedWriter refuses a file that is too big, in words for the person.
@@ -274,7 +297,7 @@ func (w *limitedWriter) Write(p []byte) (int, error) {
 }
 
 var header = []string{
-	"time", "actor_type", "actor", "actor_email", "event", "target_type", "target_id", "target", "details",
+	"time", "actor_type", "actor", "actor_email", "api_key_id", "api_key_name", "api_key_prefix", "event", "target_type", "target_id", "target", "details",
 }
 
 // rowsSQL reads the events with the names that the activity log page shows. Names are the ones of
@@ -284,7 +307,8 @@ const rowsSQL = `
 		case e.actor_kind when 'system' then 'System' when 'agent' then 'Agent' else
 			coalesce(nullif(btrim(concat_ws(' ', nullif(btrim(u.first_name), ''), nullif(btrim(u.last_name), ''))), ''), u.email,
 				case when e.actor_kind = 'api_key' then coalesce(nullif(k.name, ''), 'API credential') else 'Deleted user' end) end,
-		coalesce(u.email, ''), e.event_type, e.target_kind, e.target_id,
+		coalesce(u.email, ''), case when e.actor_kind = 'api_key' then coalesce(e.actor_credential_id::text, '') else '' end,
+		coalesce(k.name, ''), coalesce(k.key_prefix, ''), e.event_type, e.target_kind, e.target_id,
 		coalesce(p.name, g.name, m.name, d.name, ld.domain_key, j.kind::text, wa.name, vw.name, q.identifier,
 			nullif(btrim(concat_ws(' ', nullif(btrim(member.first_name), ''), nullif(btrim(member.last_name), ''))), ''), member.email,
 			nullif(btrim(e.payload->>'name'), ''), nullif(btrim(e.payload->>'identifier'), ''), nullif(btrim(e.payload->>'fileName'), ''),
@@ -323,7 +347,11 @@ func Write(ctx context.Context, db operations.DB, organizationID string, exporte
 	for rows.Next() {
 		var at time.Time
 		row := make([]string, len(header))
-		if err := rows.Scan(&at, &row[1], &row[2], &row[3], &row[4], &row[5], &row[6], &row[7], &row[8]); err != nil {
+		columns := []any{&at}
+		for i := range row[1:] {
+			columns = append(columns, &row[i+1])
+		}
+		if err := rows.Scan(columns...); err != nil {
 			return 0, fmt.Errorf("read activity log: %w", err)
 		}
 		row[0] = at.UTC().Format(timeFormat)
@@ -339,7 +367,8 @@ func Write(ctx context.Context, db operations.DB, organizationID string, exporte
 	return count, out.Error()
 }
 
-// RemoveExpired deletes the files that can no longer be downloaded, and returns how many.
+// RemoveExpired deletes the files that can no longer be downloaded, and those that exports which
+// failed or were cancelled may have left, and returns how many.
 func RemoveExpired(ctx context.Context, db operations.DB, objects *objectstore.Registry) (int, error) {
 	rows, err := db.Query(ctx, `
 		select id::text, result->>'location', result->>'key' from operations
@@ -370,7 +399,7 @@ func remove(ctx context.Context, db operations.DB, objects *objectstore.Registry
 	if err != nil {
 		return fmt.Errorf("find storage of an activity log file: %w", err)
 	}
-	if err := store.Delete(ctx, key); err != nil {
+	if err := store.Delete(ctx, key); err != nil && !errors.Is(err, objectstore.ErrNotFound) {
 		return fmt.Errorf("delete activity log file: %w", err)
 	}
 	if _, err := db.Exec(ctx, `update operations set result = result - 'key' - 'location' where id = $1`, id); err != nil {

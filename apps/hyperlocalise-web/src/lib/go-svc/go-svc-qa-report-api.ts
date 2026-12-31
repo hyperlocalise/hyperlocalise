@@ -21,6 +21,7 @@ import { orgPath, type GoSvcRequest } from "./go-svc-request";
 import type { MqmDimension, MqmSeverity, MqmSubcategory } from "@/packages/qa/setting-checks/mqm";
 import type { QaCustomCheck } from "@/packages/qa/setting-checks/qa-policy";
 import type { TranslationQaQuality } from "@/packages/qa/setting-checks/qa-scoring";
+import type { ActivityHistoryLimit } from "@/lib/activity-log/activity-history-limit";
 import type { QaSegmentHistoryPage } from "@/packages/content-editor/viewing-check-history/check-history-page";
 
 export class GoSvcQaReportApi {
@@ -240,7 +241,7 @@ export class GoSvcProjectQaReportApi {
     query: { locale: string; cursor?: string; limit?: string },
     options: GoSvcRequestOptions = {},
   ) {
-    return this.request.json<{ history: QaSegmentHistoryPage }>(
+    return this.request.json<{ history: QaSegmentHistoryPage & ActivityHistoryLimit }>(
       orgPath(
         organizationSlug,
         "projects",

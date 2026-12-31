@@ -214,6 +214,7 @@ func main() {
 			h.activityLogs.history = history
 			h.activityLogs.exportAllowed = activityLogExportAllowed(client)
 			h.contentEditor.history = history
+			h.qaReports.history = history
 		}
 	}
 	var membershipLookup organizationMembershipLookup

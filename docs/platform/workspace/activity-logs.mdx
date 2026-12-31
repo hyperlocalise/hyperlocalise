@@ -14,7 +14,7 @@ You need the **Admin** or **Localization manager** role. Open **Settings** → *
 - **Actor.** **Everyone**, a selected person, **System**, **Agent**, or an **API credential**.
 - **Time range.** The last 24 hours, 7 days, 30 days, or **All time**.
 
-The page says so when your plan shows only the most recent days. Older entries are kept: they show again when you move to a plan that shows more. The same number of days applies to a string's history, except for its current version, which always shows. See [Billing](/platform/settings#account-and-billing) to change your plan, or select **Ask an admin** if you can't.
+The page says so when your plan shows only the most recent days. Older entries are kept: they show again when you move to a plan that shows more. The same number of days applies to the versions in a string's history and QA history, except for its current version, which always shows. QA scans stay in the QA history. See [Billing](/platform/settings#account-and-billing) to change your plan, or select **Ask an admin** if you can't.
 
 Select a person's or key's name on a row to show only their activity. Select **Show details** to see the full record: the actor, the API key name and prefix when a key made the change, the target, the time, and the event payload.
 
@@ -29,7 +29,7 @@ On a plan with activity log export, an admin can save the log as a CSV file:
 
 The workspace makes one export at a time. Files are deleted after 7 days. Each export is an event in the log.
 
-The file has one row for each entry, newest first, with the time in UTC, the type, name and email of who did it, the event, its target, and the details as JSON.
+The file has one row for each entry, newest first, with the time in UTC, the type, name and email of who did it, the ID, name and prefix of the API key when one made the change, the event, its target, and the details as JSON.
 
 ## What is recorded
 

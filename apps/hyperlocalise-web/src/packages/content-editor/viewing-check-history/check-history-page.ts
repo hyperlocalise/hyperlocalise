@@ -76,4 +76,6 @@ export type QaSegmentHistoryPage = {
   runs: QaSegmentHistoryRun[];
   revisions: QaSegmentHistoryRevision[];
   nextCursor: string | null;
+  /** There are older versions that the plan doesn't show. */
+  olderHidden?: boolean;
 };
