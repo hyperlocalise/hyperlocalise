@@ -17,8 +17,8 @@ export type AiCredit = {
   remaining: number;
   unlimited: boolean;
   /**
-   * The usage over the credit that will be invoiced, zero while there is credit left. Null when AI
-   * work stops once the credit is used up.
+   * The usage over the credit since it last reset, zero while there is credit left. Some of it may be
+   * on an invoice already. Null when AI work stops once the credit is used up.
    */
   overage: number | null;
   /** Share of the allowance used, 0 to 100, or null when there is no fixed allowance. */
@@ -53,6 +53,8 @@ export type BillingPlan = {
   id: string | null;
   name: string | null;
   isActive: boolean;
+  /** It comes with a contract, so people contact us to change or end it. */
+  hasContract: boolean;
   isScheduledForCancel: boolean;
   /** When it renews or ends, in the person's language. */
   renewalLabel: string | null;

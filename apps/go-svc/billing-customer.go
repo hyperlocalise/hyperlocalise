@@ -6,6 +6,7 @@ import (
 	"errors"
 	"io"
 	"net/http"
+	"slices"
 	"strings"
 
 	"github.com/hyperlocalise/hyperlocalise/internal/autumn"
@@ -140,6 +141,14 @@ func (api *billingAPI) serveInvoices(w http.ResponseWriter, r *http.Request) {
 	writeJSON(w, http.StatusOK, map[string]any{"invoices": invoices, "nextCursor": listed.NextCursor})
 }
 
+const contactUsAboutEnterprise = "Contact us to set up, change or end an Enterprise contract"
+
+func hasActiveContract(subscriptions []autumn.CustomerSubscription) bool {
+	return slices.ContainsFunc(subscriptions, func(subscription autumn.CustomerSubscription) bool {
+		return subscription.Status == "active" && knownPlanTier(subscription.PlanID, "") == autumn.PlanEnterprise
+	})
+}
+
 func (api *billingAPI) serveCheckout(w http.ResponseWriter, r *http.Request) {
 	w.Header().Set("Cache-Control", "no-store")
 	if denyBrowserMutation(r) {
@@ -161,7 +170,7 @@ func (api *billingAPI) serveCheckout(w http.ResponseWriter, r *http.Request) {
 	planID := strings.ToLower(strings.TrimSpace(body.PlanID))
 	if planID == autumn.PlanEnterprise {
 		// It comes with a contract, and may be invoiced for usage over what it includes.
-		writeBillingError(w, r, "plan", billingFailure(400, "invalid_plan", "Contact us to set up the Enterprise plan"))
+		writeBillingError(w, r, "plan", billingFailure(400, "invalid_plan", contactUsAboutEnterprise))
 		return
 	}
 	if _, ok := paidAutumnPlans[planID]; !ok {
@@ -170,6 +179,16 @@ func (api *billingAPI) serveCheckout(w http.ResponseWriter, r *http.Request) {
 	}
 	if api.autumn == nil || !api.autumn.HasSecretKey() {
 		writeBillingError(w, r, "availability", billingFailure(503, "billing_unavailable", "Billing is unavailable"))
+		return
+	}
+	customer, err := api.autumn.GetCustomer(ctx, actor.OrganizationID)
+	if err != nil && !autumn.IsNotFound(err) {
+		writeBillingError(w, r, "customer", mapAutumnBillingError(err, "Unable to start checkout"))
+		return
+	}
+	if hasActiveContract(customer.Subscriptions) {
+		// Another plan would end the contract.
+		writeBillingError(w, r, "plan", billingFailure(400, "invalid_plan", contactUsAboutEnterprise))
 		return
 	}
 	attached, err := api.autumn.Attach(ctx, autumn.AttachRequest{

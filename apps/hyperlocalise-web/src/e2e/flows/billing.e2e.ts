@@ -211,7 +211,7 @@ describe("billing", () => {
     expect(await createProject(identity, "Second project")).toBe(201);
   }, 180_000);
 
-  it("invoices Enterprise for AI usage over its credit, and doesn't sell it in the app", async () => {
+  it("shows Enterprise its AI usage over its credit, and has people contact us to start, change or end it", async () => {
     const { page, identity, project } = await provisionWorkspace();
     const { organizationId } = project;
 
@@ -233,9 +233,28 @@ describe("billing", () => {
     await openBilling(page, identity);
     await page
       .getByTestId("page-billing")
-      .getByText(uiPattern(billingSettingsContentMessages.aiCreditToInvoice))
+      .getByText(uiPattern(billingSettingsContentMessages.aiCreditOverage))
       .filter({ hasText: "12.50" })
       .waitFor({ state: "visible", timeout: UI_TIMEOUT_MS });
+
+    const contactUs = { name: uiText(billingSettingsContentMessages.contactSales) };
+    await planCard(page).getByRole("link", contactUs).waitFor({ state: "visible" });
+    await planOffer(page, "Growth").getByRole("link", contactUs).waitFor({ state: "visible" });
+    expect(await billingButton(page, "cancelAtPeriodEnd").count()).toBe(0);
+    expect(await billingButton(page, "selectPlan").count()).toBe(0);
+    const before = await readSubscription(organizationId);
+    for (const [route, data] of [
+      ["attach", { planId: "growth" }],
+      ["updateSubscription", { planId: "enterprise", cancelAction: "cancel_end_of_cycle" }],
+    ] as const) {
+      const change = await page.request.post(e2eUrl(`${AUTUMN_API_PATH_PREFIX}/${route}`), {
+        headers: { [ORGANIZATION_SLUG_HEADER]: identity.organizationSlug },
+        data,
+      });
+      expect(change.status(), route).toBe(400);
+      expect(await change.json(), route).toMatchObject({ error: "enterprise_needs_contract" });
+    }
+    expect(await readSubscription(organizationId)).toEqual(before);
   }, 180_000);
 
   it("cancels a plan at the end of its period, and restores it", async () => {

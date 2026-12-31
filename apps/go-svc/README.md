@@ -1053,7 +1053,7 @@ without it these return `503 workos_server_not_configured`.
 Workspace Autumn customer snapshot, checkout, portal, invoices, and
 organization-wide resource usage at `/v1/orgs/{organizationSlug}/billing`.
 Customer ID is the local `organizations.id`. Checkout only attaches `starter` or
-`growth`: Enterprise comes with a contract. Topup opens the Stripe portal; it does not sell fake credit packs.
+`growth`, and not for a workspace on Enterprise: that comes with a contract. Topup opens the Stripe portal; it does not sell fake credit packs.
 
 Requires WorkOS session authentication and `DATABASE_URL`. Reads require
 `billing:read` (`admin` or `localization_manager`); other roles receive

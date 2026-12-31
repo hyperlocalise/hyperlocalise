@@ -69,6 +69,15 @@ vi.mock("autumn-js/hono", () => ({
   autumnHandler: autumnHandlerMock,
 }));
 
+const { readHasActiveContractMock } = vi.hoisted(() => ({
+  readHasActiveContractMock: vi.fn(async () => false),
+}));
+
+vi.mock("@/lib/billing/autumn-customer", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@/lib/billing/autumn-customer")>()),
+  readHasActiveContract: readHasActiveContractMock,
+}));
+
 import { createApp } from "@/api/app";
 import type { WorkosAuthIdentity } from "@/api/auth/workos";
 import { createAuthTestFixture } from "@/api/test-auth.fixture";
@@ -161,6 +170,21 @@ describe("autumnRoutes", () => {
 
     expect((await postAutumnRoute("attach", headers, { planId: "growth" })).status).toBe(200);
     expect(autumnRequestHandlerMock).toHaveBeenCalledTimes(1);
+  });
+
+  it("doesn't change the plan of a workspace with a contract, or when it can't tell", async () => {
+    const identity = fixture.createWorkosIdentityWithRole("admin");
+    const { cookie } = await fixture.authHeadersFor(identity);
+    const headers = { cookie, [ORGANIZATION_SLUG_HEADER]: identity.organization.slug ?? "" };
+
+    readHasActiveContractMock.mockResolvedValueOnce(true);
+    const refused = await postAutumnRoute("attach", headers, { planId: "growth" });
+    expect(refused.status).toBe(400);
+    await expect(refused.json()).resolves.toMatchObject({ error: "enterprise_needs_contract" });
+
+    readHasActiveContractMock.mockRejectedValueOnce(new Error("no answer"));
+    expect((await postAutumnRoute("attach", headers, { planId: "growth" })).status).toBe(503);
+    expect(autumnRequestHandlerMock).not.toHaveBeenCalled();
   });
 
   it("scopes Autumn identity to the active organization from the slug header", async () => {

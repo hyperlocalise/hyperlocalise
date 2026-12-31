@@ -56,11 +56,11 @@ export const planUsageSummaryMessages = defineMessages({
     id: "gOFmKJfoMx",
     description: "AI credit left this cycle; remaining is a money amount",
   },
-  creditToInvoice: {
-    defaultMessage: "{amount} to be invoiced",
-    id: "RmuiCmftYT",
+  creditOverage: {
+    defaultMessage: "{amount} over your credit",
+    id: "y1K20Y+Kc8",
     description:
-      "AI credit used over what the contract includes this cycle; amount is a money amount for the next invoice",
+      "AI credit used over what the contract includes since the credit last reset; amount is a money amount",
   },
   creditResets: {
     defaultMessage: "Resets {date}",

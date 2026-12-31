@@ -50,9 +50,18 @@ const ROUTE_INPUTS = new Map<string, z.ZodType>([
   ["openCustomerPortal", z.strictObject({ returnUrl: z.string().optional() })],
 ]);
 
-/** A plan that comes with a contract, so nobody can start it in the app. */
+/** A plan that comes with a contract, so nobody can start, cancel or restore it in the app. */
 export function isSalesLedPlan(planId: string) {
   return planId.toLowerCase().split(/[_-]/)[0] === autumnPlanIds.enterprise;
+}
+
+/** Whether a workspace is on such a plan now. Another plan can be active beside it. */
+export function hasActiveContract(
+  subscriptions: readonly { planId: string; status: string }[] | null | undefined,
+) {
+  return Boolean(
+    subscriptions?.some(({ planId, status }) => status === "active" && isSalesLedPlan(planId)),
+  );
 }
 
 export type AutumnRequestRefusal = {
@@ -70,7 +79,8 @@ export function checkAutumnRequest(
   if (hidden || !ROUTE_INPUTS.get(routeName)?.safeParse(input).success) {
     return err({ code: "billing_change_not_allowed" });
   }
-  return routeName === "attach" && isSalesLedPlan((input as { planId: string }).planId)
+  const changesPlan = routeName === "attach" || routeName === "updateSubscription";
+  return changesPlan && isSalesLedPlan((input as { planId: string }).planId)
     ? err({ code: "enterprise_needs_contract" })
     : ok(undefined);
 }

@@ -29,6 +29,7 @@ const meta = {
       id: "team",
       name: "Team",
       isActive: true,
+      hasContract: false,
       isScheduledForCancel: false,
       renewalLabel: "Dec 31, 2026",
       cycleStart: start,
@@ -142,13 +143,14 @@ export const PlanNotStarted: Story = {
   },
 };
 
-/** A contract that allows more usage than its credit. The plan is not one that people can choose. */
+/** A contract that allows more usage than its credit. People contact us to change or end it. */
 export const OverTheCredit: Story = {
   args: {
     plan: {
       ...meta.args.plan,
       id: "enterprise",
       name: "Enterprise",
+      hasContract: true,
       aiCredit: {
         ...meta.args.plan.aiCredit,
         usage: 74.25,
@@ -158,12 +160,19 @@ export const OverTheCredit: Story = {
         tone: "default",
       },
     },
-    offers: [{ id: "enterprise", name: "Enterprise", description: null, isSalesLed: true }],
+    offers: [
+      ...meta.args.offers,
+      { id: "enterprise", name: "Enterprise", description: null, isSalesLed: true },
+    ],
     autoTopup: undefined,
   },
   play: async ({ canvas }) => {
     await expect(await canvas.findByText(/\$14\.25 over your credit/)).toBeVisible();
     await expect(canvas.queryByText(/remaining/)).toBeNull();
+    // For the plan itself, and in place of the button to select each other plan.
+    await expect(canvas.getAllByText("Contact us")).toHaveLength(3);
+    await expect(canvas.queryByRole("button", { name: "Select" })).toBeNull();
+    await expect(canvas.queryByRole("button", { name: "Cancel at period end" })).toBeNull();
   },
 };
 

@@ -16,6 +16,7 @@ import { eq } from "drizzle-orm";
 
 import type { ApiAuthContext } from "@/api/auth/workos";
 import { getAutumnApiUrl } from "@/lib/billing/autumn-config";
+import { hasActiveContract } from "@/lib/billing/autumn-route-access";
 import { db, schema } from "@/lib/database/client";
 import { ok, type Result } from "@/lib/primitives/result/results";
 
@@ -52,6 +53,27 @@ export function isAutumnCustomerNotFoundError(error: unknown): boolean {
   return error.message.includes("customer_not_found");
 }
 
+const autumnClient = (secretKey: string) =>
+  new Autumn({
+    secretKey,
+    serverURL: getAutumnApiUrl(),
+    xApiVersion: AUTUMN_API_VERSION,
+    failOpen: false,
+  });
+
+/** Whether a workspace is on a plan with a contract. Throws when Autumn doesn't say. */
+export async function readHasActiveContract(
+  { customerId, customerData }: ResolvedIdentity,
+  autumnApiKey: string | undefined,
+): Promise<boolean> {
+  if (!autumnApiKey) throw new Error("Autumn is not set up");
+  const customer = await autumnClient(autumnApiKey).customers.getOrCreate({
+    customerId: customerId ?? null,
+    ...customerData,
+  });
+  return hasActiveContract(customer.subscriptions);
+}
+
 /** Registers the workspace in Autumn when limit checks run before billing UI has loaded. */
 export async function ensureAutumnBillingCustomer(input: {
   organizationId: string;
@@ -69,14 +91,7 @@ export async function ensureAutumnBillingCustomer(input: {
     name = organization?.name ?? "Workspace";
   }
 
-  const autumn = new Autumn({
-    secretKey: input.autumnApiKey,
-    serverURL: getAutumnApiUrl(),
-    xApiVersion: AUTUMN_API_VERSION,
-    failOpen: false,
-  });
-
-  await autumn.customers.getOrCreate({
+  await autumnClient(input.autumnApiKey).customers.getOrCreate({
     customerId: input.organizationId,
     name,
     email: input.email,

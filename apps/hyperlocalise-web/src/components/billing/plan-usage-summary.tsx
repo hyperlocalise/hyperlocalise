@@ -310,7 +310,7 @@ function AiCreditQuickView({
               >
                 {meter.overage ? (
                   <FormattedMessage
-                    {...planUsageSummaryMessages.creditToInvoice}
+                    {...planUsageSummaryMessages.creditOverage}
                     values={{ amount: formatCreditUsd(intl, meter.overage) }}
                   />
                 ) : (

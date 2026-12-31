@@ -10,12 +10,16 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
-import { Hono } from "hono";
+import { Hono, type Context } from "hono";
 import { createMiddleware } from "hono/factory";
 import type { ResolvedIdentity } from "autumn-js/backend";
 import { autumnHandler } from "autumn-js/hono";
 
-import { badRequestResponse, forbiddenResponse } from "@/api/response.schema";
+import {
+  badRequestResponse,
+  forbiddenResponse,
+  serviceUnavailableResponse,
+} from "@/api/response.schema";
 import { hasCapability } from "@/api/auth/policy";
 import { createWorkosAuthMiddleware, type AuthVariables } from "@/api/auth/workos";
 import {
@@ -24,7 +28,10 @@ import {
   getAutumnSecretKey,
   ORGANIZATION_SLUG_HEADER,
 } from "@/lib/billing/autumn-config";
-import { resolveAutumnCustomerIdentity } from "@/lib/billing/autumn-customer";
+import {
+  readHasActiveContract,
+  resolveAutumnCustomerIdentity,
+} from "@/lib/billing/autumn-customer";
 import {
   AUTUMN_BILLING_WRITE_ROUTE_NAMES,
   checkAutumnRequest,
@@ -65,6 +72,13 @@ const requireBillingWriteForRouteMiddleware = createMiddleware<{ Variables: Auth
   },
 );
 
+const enterpriseNeedsContractResponse = (c: Context) =>
+  badRequestResponse(
+    c,
+    "enterprise_needs_contract",
+    "Contact us to set up, change or end an Enterprise contract",
+  );
+
 /** The web app can only ask Autumn for what it uses. */
 const requireKnownRequestMiddleware = createMiddleware<{ Variables: AuthVariables }>(
   async (c, next) => {
@@ -79,7 +93,7 @@ const requireKnownRequestMiddleware = createMiddleware<{ Variables: AuthVariable
     const allowed = checkAutumnRequest(isErr(routeName) ? "" : routeName.value, body);
     if (isErr(allowed)) {
       return allowed.error.code === "enterprise_needs_contract"
-        ? badRequestResponse(c, allowed.error.code, "Contact us to set up the Enterprise plan")
+        ? enterpriseNeedsContractResponse(c)
         : badRequestResponse(c, "billing_change_not_allowed", "This change can't be made here");
     }
 
@@ -107,6 +121,22 @@ const requireBillableWorkspaceMiddleware = createMiddleware<{ Variables: AutumnV
   },
 );
 
+/** Choosing another plan would end the contract. */
+const refusePlanChangeUnderContractMiddleware = (secretKey: string | undefined) =>
+  createMiddleware<{ Variables: AutumnVariables }>(async (c, next) => {
+    const routeName = getAutumnRouteNameFromPath(new URL(c.req.url).pathname);
+    if (!isErr(routeName) && routeName.value === "attach") {
+      let hasContract: boolean;
+      try {
+        hasContract = await readHasActiveContract(c.get("autumnCustomerIdentity"), secretKey);
+      } catch {
+        return serviceUnavailableResponse(c, "billing_unavailable", "Billing is unavailable");
+      }
+      if (hasContract) return enterpriseNeedsContractResponse(c);
+    }
+    await next();
+  });
+
 export function createAutumnRoutes() {
   const secretKey = getAutumnSecretKey();
 
@@ -116,6 +146,7 @@ export function createAutumnRoutes() {
     .use("*", requireBillingWriteForRouteMiddleware)
     .use("*", requireKnownRequestMiddleware)
     .use("*", requireBillableWorkspaceMiddleware)
+    .use("*", refusePlanChangeUnderContractMiddleware(secretKey))
     .use(
       "*",
       autumnHandler({

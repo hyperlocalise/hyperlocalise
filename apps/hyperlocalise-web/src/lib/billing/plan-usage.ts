@@ -274,8 +274,8 @@ export type AiCreditMeter = {
   remaining: number;
   unlimited: boolean;
   /**
-   * The usage over the credit that will be invoiced, zero while there is credit left. Null on a plan
-   * whose AI work stops when the credit is used up.
+   * The usage over the credit since it last reset, zero while there is credit left. Some of it may be
+   * on an invoice already. Null on a plan whose AI work stops when the credit is used up.
    */
   overage: number | null;
   /** Share of the allowance used, 0–100, or null when there is no fixed allowance. */

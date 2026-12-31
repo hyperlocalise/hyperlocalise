@@ -108,11 +108,14 @@ func TestBillingSnapshotOfPlanWithOverage(t *testing.T) {
 
 func TestBillingCheckoutAndPortal(t *testing.T) {
 	api, scope := billingTestAPI(t, "admin")
+	currentPlan := "starter"
 	var paths []string
 	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		paths = append(paths, r.URL.Path)
 		raw, _ := io.ReadAll(r.Body)
 		switch r.URL.Path {
+		case "/v1/customers.get":
+			_, _ = w.Write([]byte(`{"subscriptions":[{"plan_id":"free","status":"active"},{"plan_id":"` + currentPlan + `","status":"active"}]}`))
 		case "/v1/billing.attach":
 			var body map[string]any
 			_ = json.Unmarshal(raw, &body)
@@ -146,7 +149,14 @@ func TestBillingCheckoutAndPortal(t *testing.T) {
 
 	topup := billingJSONRequest(api, scope.WorkOSUserID, http.MethodPost, scope.OrgPath("/billing/topup"), `{}`)
 	require.Equal(t, http.StatusOK, topup.Code, topup.Body.String())
-	require.Equal(t, []string{"/v1/billing.attach", "/v1/billing.open_customer_portal", "/v1/billing.open_customer_portal"}, paths)
+	require.Equal(t, []string{"/v1/customers.get", "/v1/billing.attach", "/v1/billing.open_customer_portal", "/v1/billing.open_customer_portal"}, paths)
+
+	// Another plan would end a contract.
+	currentPlan, paths = "enterprise_acme", nil
+	refused := billingJSONRequest(api, scope.WorkOSUserID, http.MethodPost, scope.OrgPath("/billing/checkout"), `{"planId":"growth"}`)
+	require.Equal(t, http.StatusBadRequest, refused.Code)
+	require.Contains(t, refused.Body.String(), "Contact us")
+	require.Equal(t, []string{"/v1/customers.get"}, paths)
 }
 
 func TestBillingInvoices(t *testing.T) {
