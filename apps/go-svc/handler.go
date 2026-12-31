@@ -98,7 +98,7 @@ type handler struct {
 	notifications         *notificationsAPI
 	activityLogs          *activityLogAPI
 	billing               *billingAPI
-	activityLog           activityLogPublisher
+	activityLog           healthPinger
 	contentEditor         *editorCatAPI
 	projects              *projectAPI
 	conversations         *conversationAPI

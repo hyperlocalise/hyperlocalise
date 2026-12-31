@@ -615,6 +615,7 @@ go_integration_test(
         "activity-log-export_test.go",
         "activity-log-history_test.go",
         "activity-log-publisher_test.go",
+        "activity-log-record_test.go",
         "activity-log_benchmark_test.go",
         "activity-log_test.go",
         "ai-policy_test.go",

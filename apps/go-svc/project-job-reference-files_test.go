@@ -25,7 +25,9 @@ type storingActivityLog struct {
 	actorKinds []string
 }
 
-func (l *storingActivityLog) Ping(context.Context) error { return nil }
+func (l *storingActivityLog) Record(ctx context.Context, _ activitylog.Executor, input activityLogEventInput) error {
+	return l.Publish(ctx, input)
+}
 
 func (l *storingActivityLog) Publish(_ context.Context, input activityLogEventInput) error {
 	if l.err != nil {

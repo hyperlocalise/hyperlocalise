@@ -380,7 +380,7 @@ GO_SVC_CORS_ORIGINS='http://localhost:3000'
 Optional:
 
 ```bash
-# Publishes glossary activity events and checks the queue in /health.
+# Used for an activity event only when the database does not take it, and checked in /health.
 ACTIVITY_LOG_QUEUE_URL='https://sqs.us-east-1.amazonaws.com/.../activity-log'
 # Enables asynchronous glossary import/export publishing and checks the queue in /health.
 GLOSSARY_INTERCHANGE_QUEUE_URL='https://sqs.us-east-1.amazonaws.com/.../glossary-interchange'
@@ -992,6 +992,17 @@ Query parameters match Hono: `actor`, `cursor`, `eventTypes`, `limit` (1–100,
 default 50), `range` (`24h` \| `7d` \| `30d` \| `all`). Response:
 `{ activityLogs, actors, nextCursor }`.
 
+### Saving events
+
+go-svc writes events straight to `organization_activity_events`. There are two ways:
+
+- `recordActivityEvent` saves the event in the transaction that makes the change, so neither is
+  saved without the other. Use it for changes to access, tokens and workspace settings, and for
+  deletions.
+- `publishActivityEvent` saves the event after the change has committed, also when the client has
+  disconnected. A failure is logged and the request still succeeds. When the database does not take
+  the event within a second, it goes to `ACTIVITY_LOG_QUEUE_URL`, if that is set.
+
 ## Session account
 
 Signed-in WorkOS user profile at `/v1/me`. Notification preferences reuse
@@ -1281,7 +1292,7 @@ WorkOS and PostgreSQL are not atomically committed. If the database commit fails
 
 DELETE soft-archives the workspace without deleting its data.
 
-Successful changes publish `workspace_updated` or `workspace_archived` activity events after commit. Publishing is best-effort and does not affect the API response.
+Changes save their `workspace_updated` or `workspace_archived` activity event in the same transaction. If the event cannot be saved, the change is rolled back.
 
 ### Session handling
 
@@ -1335,9 +1346,9 @@ also list and revoke other members' tokens through `api_keys:read` and
 - **Listing.** Tokens are ordered by `created_at`, then `id`. Ownerless legacy
   tokens are reported as revoked.
 
-Create and revoke publish `organization_api_key_created` and
-`organization_api_key_revoked` activity events. Publishing failures are logged
-without failing the request. Historical rows may still use the personal-access-token
+Create and revoke record `organization_api_key_created` and
+`organization_api_key_revoked` activity events, saved in the same transaction as
+the token change. Historical rows may still use the personal-access-token
 event names.
 
 Tests cover authorization, validation, audit failure, log hygiene, concurrent

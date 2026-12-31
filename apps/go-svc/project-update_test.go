@@ -7,6 +7,7 @@ import (
 	"sync"
 	"testing"
 
+	"github.com/hyperlocalise/hyperlocalise/internal/activitylog"
 	"github.com/hyperlocalise/hyperlocalise/internal/testenv"
 	"github.com/stretchr/testify/require"
 )
@@ -23,7 +24,13 @@ func (p *recordingActivityLogPublisher) Publish(_ context.Context, input activit
 	return nil
 }
 
-func (p *recordingActivityLogPublisher) Ping(context.Context) error { return nil }
+// Record also saves the event, so an event that the real log would refuse fails the change here too.
+func (p *recordingActivityLogPublisher) Record(ctx context.Context, db activitylog.Executor, input activityLogEventInput) error {
+	if err := (&databaseActivityLog{}).Record(ctx, db, input); err != nil {
+		return err
+	}
+	return p.Publish(ctx, input)
+}
 
 func (p *recordingActivityLogPublisher) recorded() []activityLogEventInput {
 	p.mu.Lock()

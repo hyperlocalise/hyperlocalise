@@ -195,14 +195,56 @@ func (api *workspaceSettingsAPI) updateWorkspace(r *http.Request, actor organiza
 		}
 	}
 
-	record, previousName, err := api.applyWorkspaceUpdate(ctx, actor, update)
+	record, err := api.applyWorkspaceUpdate(ctx, actor, update)
 	if err != nil {
 		return nil, 0, err
 	}
 	if record.Slug == nil {
 		return nil, 0, workspaceSettingsFailure(http.StatusBadRequest, "workspace_missing_slug", "Workspace slug is required")
 	}
+	return map[string]any{
+		"workspace":  record,
+		"redirectTo": "/org/" + *record.Slug + "/settings/account",
+	}, http.StatusOK, nil
+}
 
+func workspaceSlugConflict() error {
+	return workspaceSettingsFailure(http.StatusConflict, "workspace_slug_conflict", "Workspace slug already exists")
+}
+
+func (api *workspaceSettingsAPI) applyWorkspaceUpdate(ctx context.Context, actor organizationActor, update workspaceSettingsUpdate) (workspaceSettingsRecord, error) {
+	tx, err := api.pool.Begin(ctx)
+	if err != nil {
+		return workspaceSettingsRecord{}, err
+	}
+	defer func() { _ = tx.Rollback(context.WithoutCancel(ctx)) }()
+
+	var previousName, lifecycleStatus string
+	err = tx.QueryRow(ctx,
+		`select name, lifecycle_status::text from organizations where id=$1 for update`,
+		actor.OrganizationID).Scan(&previousName, &lifecycleStatus)
+	if errors.Is(err, pgx.ErrNoRows) || err == nil && lifecycleStatus != "active" {
+		return workspaceSettingsRecord{}, workspaceNotFound()
+	}
+	if err != nil {
+		return workspaceSettingsRecord{}, err
+	}
+
+	record, err := scanWorkspaceSettingsRecord(tx.QueryRow(ctx, `
+        update organizations
+        set name=coalesce($2, name), slug=coalesce($3, slug), ai_disabled=coalesce($4, ai_disabled), updated_at=now()
+        where id=$1 and lifecycle_status='active'
+        returning `+workspaceSettingsColumns,
+		actor.OrganizationID, update.name, update.slug, update.aiDisabled))
+	if err != nil {
+		var pgErr *pgconn.PgError
+		if errors.As(err, &pgErr) && pgErr.Code == "23505" && pgErr.ConstraintName == organizationsSlugConstraint {
+			return workspaceSettingsRecord{}, workspaceSlugConflict()
+		}
+		return workspaceSettingsRecord{}, err
+	}
+
+	// Before the WorkOS call, so an event that cannot be saved does not leave the two names apart.
 	changedFields := []string{}
 	payload := map[string]any{}
 	if update.name != nil {
@@ -218,7 +260,7 @@ func (api *workspaceSettingsAPI) updateWorkspace(r *http.Request, actor organiza
 		payload["aiDisabled"] = record.AIDisabled
 	}
 	payload["changedFields"] = changedFields
-	api.publishActivity(ctx, activityLogEventInput{
+	if err := recordActivityEvent(ctx, api.activityLog, "workspace_settings", tx, activityLogEventInput{
 		ActorKind:      "user",
 		ActorUserID:    actor.UserID,
 		EventType:      "workspace_updated",
@@ -226,47 +268,8 @@ func (api *workspaceSettingsAPI) updateWorkspace(r *http.Request, actor organiza
 		Payload:        payload,
 		TargetID:       actor.OrganizationID,
 		TargetKind:     "organization",
-	})
-	return map[string]any{
-		"workspace":  record,
-		"redirectTo": "/org/" + *record.Slug + "/settings/account",
-	}, http.StatusOK, nil
-}
-
-func workspaceSlugConflict() error {
-	return workspaceSettingsFailure(http.StatusConflict, "workspace_slug_conflict", "Workspace slug already exists")
-}
-
-func (api *workspaceSettingsAPI) applyWorkspaceUpdate(ctx context.Context, actor organizationActor, update workspaceSettingsUpdate) (workspaceSettingsRecord, string, error) {
-	tx, err := api.pool.Begin(ctx)
-	if err != nil {
-		return workspaceSettingsRecord{}, "", err
-	}
-	defer func() { _ = tx.Rollback(context.WithoutCancel(ctx)) }()
-
-	var previousName, lifecycleStatus string
-	err = tx.QueryRow(ctx,
-		`select name, lifecycle_status::text from organizations where id=$1 for update`,
-		actor.OrganizationID).Scan(&previousName, &lifecycleStatus)
-	if errors.Is(err, pgx.ErrNoRows) || err == nil && lifecycleStatus != "active" {
-		return workspaceSettingsRecord{}, "", workspaceNotFound()
-	}
-	if err != nil {
-		return workspaceSettingsRecord{}, "", err
-	}
-
-	record, err := scanWorkspaceSettingsRecord(tx.QueryRow(ctx, `
-        update organizations
-        set name=coalesce($2, name), slug=coalesce($3, slug), ai_disabled=coalesce($4, ai_disabled), updated_at=now()
-        where id=$1 and lifecycle_status='active'
-        returning `+workspaceSettingsColumns,
-		actor.OrganizationID, update.name, update.slug, update.aiDisabled))
-	if err != nil {
-		var pgErr *pgconn.PgError
-		if errors.As(err, &pgErr) && pgErr.Code == "23505" && pgErr.ConstraintName == organizationsSlugConstraint {
-			return workspaceSettingsRecord{}, "", workspaceSlugConflict()
-		}
-		return workspaceSettingsRecord{}, "", err
+	}); err != nil {
+		return workspaceSettingsRecord{}, err
 	}
 
 	if update.name != nil {
@@ -276,7 +279,7 @@ func (api *workspaceSettingsAPI) applyWorkspaceUpdate(ctx context.Context, actor
 				"workos_organization_id", record.WorkosOrganizationID,
 				"error", err,
 			)
-			return workspaceSettingsRecord{}, "", workspaceSettingsFailure(http.StatusInternalServerError, "workspace_identity_unavailable", "WorkOS organization identity is unavailable")
+			return workspaceSettingsRecord{}, workspaceSettingsFailure(http.StatusInternalServerError, "workspace_identity_unavailable", "WorkOS organization identity is unavailable")
 		}
 	}
 
@@ -290,9 +293,9 @@ func (api *workspaceSettingsAPI) applyWorkspaceUpdate(ctx context.Context, actor
 				"error", err,
 			)
 		}
-		return workspaceSettingsRecord{}, "", err
+		return workspaceSettingsRecord{}, err
 	}
-	return record, previousName, nil
+	return record, nil
 }
 
 func (api *workspaceSettingsAPI) syncWorkosOrganizationName(ctx context.Context, workosOrganizationID, name string) error {
@@ -332,10 +335,7 @@ func (api *workspaceSettingsAPI) archiveWorkspace(r *http.Request, actor organiz
 			return nil, 0, err
 		}
 	}
-	if err := tx.Commit(r.Context()); err != nil {
-		return nil, 0, err
-	}
-	api.publishActivity(r.Context(), activityLogEventInput{
+	if err := recordActivityEvent(r.Context(), api.activityLog, "workspace_settings", tx, activityLogEventInput{
 		ActorKind:      "user",
 		ActorUserID:    actor.UserID,
 		EventType:      "workspace_archived",
@@ -343,6 +343,11 @@ func (api *workspaceSettingsAPI) archiveWorkspace(r *http.Request, actor organiz
 		Payload:        map[string]any{"lifecycleStatus": "archived"},
 		TargetID:       organizationID,
 		TargetKind:     "organization",
-	})
+	}); err != nil {
+		return nil, 0, err
+	}
+	if err := tx.Commit(r.Context()); err != nil {
+		return nil, 0, err
+	}
 	return nil, http.StatusNoContent, nil
 }

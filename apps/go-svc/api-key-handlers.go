@@ -330,11 +330,7 @@ func (api *apiKeyAPI) createAPIKey(ctx context.Context, actor organizationActor,
 		return createdAPIKey{}, apiKeyInternalFailure("access_token_audit_failed",
 			"The token could not be recorded safely and was not issued", auditErr)
 	}
-	if err := tx.Commit(ctx); err != nil {
-		return createdAPIKey{}, apiKeyInternalFailure("internal_error", "The token could not be created", err)
-	}
-
-	api.publishActivity(ctx, activityLogEventInput{
+	if err := recordActivityEvent(ctx, api.activityLog, "api_key", tx, activityLogEventInput{
 		ActorUserID:    actor.UserID,
 		EventType:      "organization_api_key_created",
 		OrganizationID: actor.OrganizationID,
@@ -346,7 +342,12 @@ func (api *apiKeyAPI) createAPIKey(ctx context.Context, actor organizationActor,
 		},
 		TargetID:   created.ID,
 		TargetKind: "organization_api_key",
-	})
+	}); err != nil {
+		return createdAPIKey{}, apiKeyInternalFailure("internal_error", "The token could not be created", err)
+	}
+	if err := tx.Commit(ctx); err != nil {
+		return createdAPIKey{}, apiKeyInternalFailure("internal_error", "The token could not be created", err)
+	}
 
 	created.Key = plainKey
 	return created, nil
@@ -369,13 +370,30 @@ func (api *apiKeyAPI) revokeAPIKey(ctx context.Context, actor organizationActor,
 		tokenID, keyPrefix, name, organizationID string
 		ownerUserID                              *string
 	)
-	err := api.pool.QueryRow(ctx, `
+	err := pgx.BeginFunc(ctx, api.pool, func(tx pgx.Tx) error {
+		if err := tx.QueryRow(ctx, `
         update organization_api_keys set revoked_at=now(), updated_at=now()
         where id=$1 and organization_id=$2
           and ($3::uuid is null or created_by_user_id = $3::uuid)
           and revoked_at is null
         returning id, key_prefix, name, organization_id, created_by_user_id::text`,
-		apiKeyID, actor.OrganizationID, owner).Scan(&tokenID, &keyPrefix, &name, &organizationID, &ownerUserID)
+			apiKeyID, actor.OrganizationID, owner).Scan(&tokenID, &keyPrefix, &name, &organizationID, &ownerUserID); err != nil {
+			return err
+		}
+		return recordActivityEvent(ctx, api.activityLog, "api_key", tx, activityLogEventInput{
+			ActorUserID:    actor.UserID,
+			EventType:      "organization_api_key_revoked",
+			OrganizationID: organizationID,
+			Payload: map[string]any{
+				"apiKeyId":  tokenID,
+				"keyPrefix": keyPrefix,
+				"name":      name,
+				"reason":    patRevokeReasonManual,
+			},
+			TargetID:   tokenID,
+			TargetKind: "organization_api_key",
+		})
+	})
 	if errors.Is(err, pgx.ErrNoRows) {
 		var exists int
 		err = api.pool.QueryRow(ctx, `
@@ -401,19 +419,6 @@ func (api *apiKeyAPI) revokeAPIKey(ctx context.Context, actor organizationActor,
 		reason:         patRevokeReasonManual,
 	})
 	logPatAuditFailure(ctx, patRevokedAuditAction, organizationID, tokenID, err)
-	api.publishActivity(ctx, activityLogEventInput{
-		ActorUserID:    actor.UserID,
-		EventType:      "organization_api_key_revoked",
-		OrganizationID: organizationID,
-		Payload: map[string]any{
-			"apiKeyId":  tokenID,
-			"keyPrefix": keyPrefix,
-			"name":      name,
-			"reason":    patRevokeReasonManual,
-		},
-		TargetID:   tokenID,
-		TargetKind: "organization_api_key",
-	})
 	return nil
 }
 

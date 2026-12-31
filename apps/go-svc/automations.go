@@ -201,28 +201,7 @@ func (api *automationAPI) actor(ctx context.Context, claims AuthClaims, slug str
 }
 
 func (api *automationAPI) publishActivity(ctx context.Context, input activityLogEventInput) {
-	if api.activityLog == nil {
-		slog.WarnContext(ctx, "automation_activity_log_publish_skipped",
-			"reason", "publisher_disabled",
-			"environment_variable", activityLogQueueURLEnv,
-			"event_type", input.EventType,
-			"organization_id", input.OrganizationID,
-			"target_id", input.TargetID,
-			"target_kind", input.TargetKind,
-		)
-		return
-	}
-	publishCtx, cancel := context.WithTimeout(context.WithoutCancel(ctx), activityLogPublishTimeout)
-	defer cancel()
-	if err := api.activityLog.Publish(publishCtx, input); err != nil {
-		slog.ErrorContext(ctx, "automation_activity_log_publish_failed",
-			"event_type", input.EventType,
-			"organization_id", input.OrganizationID,
-			"target_id", input.TargetID,
-			"target_kind", input.TargetKind,
-			"error", err,
-		)
-	}
+	publishActivityEvent(ctx, api.activityLog, "automation", input)
 }
 
 func automationIDParam(r *http.Request, name, code string) (string, error) {

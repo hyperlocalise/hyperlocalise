@@ -127,30 +127,3 @@ func (api *apiKeyAPI) handle(fn func(*http.Request, organizationActor) (any, int
 		apiKeyJSON(r.Context(), w, status, value)
 	})
 }
-
-// publishActivity is best-effort, like the Hono route: the token change has
-// already committed, so a queue failure is logged and never fails the request.
-func (api *apiKeyAPI) publishActivity(ctx context.Context, input activityLogEventInput) {
-	if api.activityLog == nil {
-		slog.WarnContext(ctx, "api_key_activity_log_publish_skipped",
-			"reason", "publisher_disabled",
-			"environment_variable", activityLogQueueURLEnv,
-			"event_type", input.EventType,
-			"organization_id", input.OrganizationID,
-			"target_id", input.TargetID,
-			"target_kind", input.TargetKind,
-		)
-		return
-	}
-	publishCtx, cancel := context.WithTimeout(context.WithoutCancel(ctx), activityLogPublishTimeout)
-	defer cancel()
-	if err := api.activityLog.Publish(publishCtx, input); err != nil {
-		slog.ErrorContext(ctx, "api_key_activity_log_publish_failed",
-			"event_type", input.EventType,
-			"organization_id", input.OrganizationID,
-			"target_id", input.TargetID,
-			"target_kind", input.TargetKind,
-			"error", err,
-		)
-	}
-}
