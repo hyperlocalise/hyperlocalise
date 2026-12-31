@@ -1,0 +1,1 @@
+CREATE INDEX "idx_memory_entries_approved_search_vector" ON "memory_entries" USING gin ("memory_id","target_locale","search_vector") WHERE "memory_entries"."review_status" = 'approved';
