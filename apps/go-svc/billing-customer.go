@@ -50,12 +50,17 @@ type workspacePaymentMethod struct {
 }
 
 type workspaceAITokenBalance struct {
-	FeatureID   string  `json:"featureId"`
-	Remaining   float64 `json:"remaining"`
-	Granted     float64 `json:"granted"`
-	Usage       float64 `json:"usage"`
-	Unlimited   bool    `json:"unlimited"`
-	NextResetAt *int64  `json:"nextResetAt"`
+	FeatureID string  `json:"featureId"`
+	Remaining float64 `json:"remaining"`
+	Granted   float64 `json:"granted"`
+	Usage     float64 `json:"usage"`
+	// Unlimited is also true while usage over the credit goes on and is invoiced, because installed copies
+	// of Iris don't read the two fields below it.
+	Unlimited bool `json:"unlimited"`
+	// OverageAllowed means usage over the credit is invoiced, up to OverageLimit if there is one.
+	OverageAllowed bool     `json:"overageAllowed"`
+	OverageLimit   *float64 `json:"overageLimit"`
+	NextResetAt    *int64   `json:"nextResetAt"`
 }
 
 type workspaceInvoice struct {
@@ -319,8 +324,16 @@ func billingSnapshotFromCustomer(customer autumn.Customer) workspaceBillingSnaps
 			Usage:     derefFloat(balance.Usage),
 			// Work doesn't stop at zero when usage over the credit is invoiced. Iris tells people that they
 			// have no credit left when this is false and nothing remains.
-			Unlimited:   balance.Unlimited || balance.OverageAllowed,
-			NextResetAt: balance.NextResetAt,
+			Unlimited:      balance.Unlimited || balance.OverageAllowed,
+			OverageAllowed: balance.OverageAllowed && !balance.Unlimited,
+			NextResetAt:    balance.NextResetAt,
+		}
+		if credit := &snapshot.AITokens; credit.OverageAllowed {
+			credit.OverageLimit = customer.OverageLimit(autumn.FeatureAITokens)
+			// The same check as before AI work starts.
+			if limit := credit.OverageLimit; limit != nil && credit.Granted+*limit-credit.Usage < irisMinAICreditUSD {
+				credit.Unlimited = false
+			}
 		}
 	}
 	return snapshot

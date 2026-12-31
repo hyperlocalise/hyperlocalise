@@ -1062,7 +1062,7 @@ Requires WorkOS session authentication and `DATABASE_URL`. Reads require
 
 | Method | Path | Operation |
 |--------|------|-----------|
-| GET | `/billing` | Autumn workspace snapshot (plan, AI credit, payment method) |
+| GET | `/billing` | Autumn workspace snapshot (plan, AI credit, payment method). With `aiTokens.overageAllowed`, usage over the credit is invoiced, up to `overageLimit` if it is not null |
 | GET | `/billing/invoices` | Autumn invoices (major currency units, `createdAt` unix ms). Pass `cursor` for the next page; response includes `nextCursor` |
 | POST | `/billing/checkout` | Attach `starter` or `growth` and return a checkout URL |
 | POST | `/billing/portal` | Open the Stripe customer portal |

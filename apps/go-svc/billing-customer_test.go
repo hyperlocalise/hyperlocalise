@@ -106,6 +106,34 @@ func TestBillingSnapshotOfPlanWithOverage(t *testing.T) {
 	}
 }
 
+func TestBillingSnapshotOfOverageLimit(t *testing.T) {
+	granted, usage := 20.0, 25.0
+	for name, tc := range map[string]struct {
+		limits    string
+		limit     *float64
+		unlimited bool
+	}{
+		"none":               {`[]`, nil, true},
+		"not reached":        {`[{"feature_id":"ai_tokens","enabled":true,"overage_limit":10}]`, new(10.0), true},
+		"reached":            {`[{"feature_id":"ai_tokens","enabled":true,"overage_limit":5}]`, new(5.0), false},
+		"reached, for all":   {`[{"enabled":true,"overage_limit":5},{"feature_id":"ai_tokens","enabled":true,"overage_limit":10}]`, new(5.0), false},
+		"off":                {`[{"feature_id":"ai_tokens","enabled":false,"overage_limit":5}]`, nil, true},
+		"of another feature": {`[{"feature_id":"seats","enabled":true,"overage_limit":5}]`, nil, true},
+		"a percentage":       {`[{"feature_id":"ai_tokens","enabled":true,"overage_limit":5,"limit_type":"usage_percentage"}]`, nil, true},
+	} {
+		t.Run(name, func(t *testing.T) {
+			customer := autumn.Customer{Balances: map[string]autumn.Balance{
+				autumn.FeatureAITokens: {Granted: &granted, Usage: &usage, OverageAllowed: true},
+			}}
+			require.NoError(t, json.Unmarshal([]byte(tc.limits), &customer.Controls.SpendLimits))
+			credit := billingSnapshotFromCustomer(customer).AITokens
+			require.True(t, credit.OverageAllowed)
+			require.Equal(t, tc.limit, credit.OverageLimit)
+			require.Equal(t, tc.unlimited, credit.Unlimited)
+		})
+	}
+}
+
 func TestBillingCheckoutAndPortal(t *testing.T) {
 	api, scope := billingTestAPI(t, "admin")
 	currentPlan, status := "starter", "active"
