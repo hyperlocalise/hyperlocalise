@@ -251,8 +251,17 @@ function trackTokens(body, headers) {
   const balance = balanceOf(customer, featureId);
   const capped = body.overage_behavior === "cap" && !balance?.unlimited;
   const charged = capped ? Math.min(price, balance?.remaining ?? 0) : price;
-  const deductions = charged > 0 ? [{ feature_id: featureId, value: charged }] : [];
+  // The web app's Autumn SDK refuses a deduction that lacks any of these fields.
+  const deduction = {
+    balance_id: `balance_${customer.id}_${featureId}`,
+    feature_id: featureId,
+    plan_id: customer.planId,
+    reset: { interval: "month", resets_at: periodEnd(customer) },
+    value: charged,
+  };
+  const deductions = charged > 0 ? [deduction] : [];
   events.push({
+    id: `event_${events.length + 1}`,
     customer_id: customer.id,
     feature_id: featureId,
     timestamp: Date.now(),
