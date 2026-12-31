@@ -19,23 +19,30 @@ import { AUTUMN_API_PATH_PREFIX } from "@/lib/billing/autumn-public-config";
 const CYCLE_START = Date.UTC(2026, 10, 28);
 const CYCLE_END = Date.UTC(2026, 11, 28);
 
-export type AutumnStoryCreditState = "active" | "nearLimit" | "usedUp" | "unlimited";
+export type AutumnStoryCreditState = "active" | "nearLimit" | "usedUp" | "overage" | "unlimited";
 
 const creditBalances: Record<AutumnStoryCreditState, Record<string, unknown>> = {
   active: { usage: 42.1, granted: 100, remaining: 57.9 },
   nearLimit: { usage: 96.4, granted: 100, remaining: 3.6 },
   usedUp: { usage: 100, granted: 100, remaining: 0 },
+  /** A contract that allows more usage than its credit. */
+  overage: { usage: 114.25, granted: 100, remaining: 0, overageAllowed: true },
   unlimited: { usage: 18.25, granted: 0, remaining: 0, unlimited: true },
 };
 
 export function buildAutumnStoryCustomer(state: AutumnStoryCreditState = "active") {
+  // Only contracts go past their credit.
+  const plan =
+    state === "overage"
+      ? { id: "enterprise", name: "Enterprise" }
+      : { id: "growth", name: "Growth" };
   return {
     id: "org_story",
     subscriptions: [
       {
-        planId: "growth",
+        planId: plan.id,
         status: "active",
-        plan: { name: "Growth" },
+        plan: { name: plan.name },
         canceledAt: null,
         currentPeriodStart: CYCLE_START,
         currentPeriodEnd: CYCLE_END,
@@ -50,7 +57,7 @@ export function buildAutumnStoryCustomer(state: AutumnStoryCreditState = "active
     invoices: [
       {
         id: "inv_story_1",
-        planIds: ["growth"],
+        planIds: [plan.id],
         stripeId: "in_story_1",
         status: "paid",
         total: 99,

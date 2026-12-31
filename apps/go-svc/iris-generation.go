@@ -196,7 +196,8 @@ func (api *irisGenerationAPI) autumnEstimate(ctx context.Context, orgID string, 
 	}
 	if credit.Balance != nil {
 		estimate.Remaining = credit.Balance.Remaining
-		estimate.Unlimited = credit.Balance.Unlimited
+		// Iris compares the price with what remains, which says nothing when the rest is invoiced.
+		estimate.Unlimited = credit.Balance.Unlimited || credit.Balance.OverageAllowed
 	}
 	return estimate
 }

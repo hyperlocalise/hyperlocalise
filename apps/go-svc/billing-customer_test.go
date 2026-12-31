@@ -92,13 +92,58 @@ func TestBillingSnapshotFromAutumn(t *testing.T) {
 	require.Equal(t, reset, *snapshot.CurrentPeriodEnd)
 }
 
+func TestBillingSnapshotOfPlanWithOverage(t *testing.T) {
+	remaining, granted, usage := -2.5, 20.0, 22.5
+	balance := autumn.Balance{Remaining: &remaining, Granted: &granted, Usage: &usage}
+	for overage, unlimited := range map[bool]bool{true: true, false: false} {
+		balance.OverageAllowed = overage
+		credit := billingSnapshotFromCustomer(autumn.Customer{
+			Balances: map[string]autumn.Balance{autumn.FeatureAITokens: balance},
+		}).AITokens
+		require.Equal(t, unlimited, credit.Unlimited)
+		require.Zero(t, credit.Remaining)
+		require.Equal(t, usage, credit.Usage)
+	}
+}
+
+func TestBillingSnapshotOfOverageLimit(t *testing.T) {
+	granted, usage := 20.0, 25.0
+	for name, tc := range map[string]struct {
+		limits    string
+		limit     *float64
+		unlimited bool
+	}{
+		"none":               {`[]`, nil, true},
+		"not reached":        {`[{"feature_id":"ai_tokens","enabled":true,"overage_limit":10}]`, new(10.0), true},
+		"reached":            {`[{"feature_id":"ai_tokens","enabled":true,"overage_limit":5}]`, new(5.0), false},
+		"reached, for all":   {`[{"enabled":true,"overage_limit":5},{"feature_id":"ai_tokens","enabled":true,"overage_limit":10}]`, new(5.0), false},
+		"off":                {`[{"feature_id":"ai_tokens","enabled":false,"overage_limit":5}]`, nil, true},
+		"of another feature": {`[{"feature_id":"seats","enabled":true,"overage_limit":5}]`, nil, true},
+		"a percentage":       {`[{"feature_id":"ai_tokens","enabled":true,"overage_limit":5,"limit_type":"usage_percentage"}]`, nil, true},
+	} {
+		t.Run(name, func(t *testing.T) {
+			customer := autumn.Customer{Balances: map[string]autumn.Balance{
+				autumn.FeatureAITokens: {Granted: &granted, Usage: &usage, OverageAllowed: true},
+			}}
+			require.NoError(t, json.Unmarshal([]byte(tc.limits), &customer.Controls.SpendLimits))
+			credit := billingSnapshotFromCustomer(customer).AITokens
+			require.True(t, credit.OverageAllowed)
+			require.Equal(t, tc.limit, credit.OverageLimit)
+			require.Equal(t, tc.unlimited, credit.Unlimited)
+		})
+	}
+}
+
 func TestBillingCheckoutAndPortal(t *testing.T) {
 	api, scope := billingTestAPI(t, "admin")
+	currentPlan, status := "starter", "active"
 	var paths []string
 	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		paths = append(paths, r.URL.Path)
 		raw, _ := io.ReadAll(r.Body)
 		switch r.URL.Path {
+		case "/v1/customers.get":
+			_, _ = w.Write([]byte(`{"subscriptions":[{"plan_id":"free","status":"active"},{"plan_id":"` + currentPlan + `","status":"` + status + `"}]}`))
 		case "/v1/billing.attach":
 			var body map[string]any
 			_ = json.Unmarshal(raw, &body)
@@ -120,8 +165,11 @@ func TestBillingCheckoutAndPortal(t *testing.T) {
 	require.Equal(t, http.StatusOK, checkout.Code, checkout.Body.String())
 	require.Contains(t, checkout.Body.String(), "https://checkout.example/s")
 
-	invalid := billingJSONRequest(api, scope.WorkOSUserID, http.MethodPost, scope.OrgPath("/billing/checkout"), `{"planId":"pro"}`)
-	require.Equal(t, http.StatusBadRequest, invalid.Code)
+	for _, planID := range []string{"pro", "enterprise", " Enterprise "} {
+		refused := billingJSONRequest(api, scope.WorkOSUserID, http.MethodPost, scope.OrgPath("/billing/checkout"), `{"planId":"`+planID+`"}`)
+		require.Equal(t, http.StatusBadRequest, refused.Code, planID)
+		require.Contains(t, refused.Body.String(), "invalid_plan", planID)
+	}
 
 	portal := billingJSONRequest(api, scope.WorkOSUserID, http.MethodPost, scope.OrgPath("/billing/portal"), `{"returnUrl":"https://iris.example/billing"}`)
 	require.Equal(t, http.StatusOK, portal.Code, portal.Body.String())
@@ -129,7 +177,17 @@ func TestBillingCheckoutAndPortal(t *testing.T) {
 
 	topup := billingJSONRequest(api, scope.WorkOSUserID, http.MethodPost, scope.OrgPath("/billing/topup"), `{}`)
 	require.Equal(t, http.StatusOK, topup.Code, topup.Body.String())
-	require.Equal(t, []string{"/v1/billing.attach", "/v1/billing.open_customer_portal", "/v1/billing.open_customer_portal"}, paths)
+	require.Equal(t, []string{"/v1/customers.get", "/v1/billing.attach", "/v1/billing.open_customer_portal", "/v1/billing.open_customer_portal"}, paths)
+
+	// Another plan would end a contract.
+	currentPlan = "enterprise_acme"
+	for _, status = range []string{"active", "scheduled"} {
+		paths = nil
+		refused := billingJSONRequest(api, scope.WorkOSUserID, http.MethodPost, scope.OrgPath("/billing/checkout"), `{"planId":"growth"}`)
+		require.Equal(t, http.StatusBadRequest, refused.Code)
+		require.Contains(t, refused.Body.String(), "Contact us")
+		require.Equal(t, []string{"/v1/customers.get"}, paths)
+	}
 }
 
 func TestBillingInvoices(t *testing.T) {

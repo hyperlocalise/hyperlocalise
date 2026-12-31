@@ -308,10 +308,17 @@ function AiCreditQuickView({
                   meter.tone === "default" && "text-foreground",
                 )}
               >
-                <FormattedMessage
-                  {...planUsageSummaryMessages.creditRemaining}
-                  values={{ remaining: formatCreditUsd(intl, meter.remaining) }}
-                />
+                {meter.overage ? (
+                  <FormattedMessage
+                    {...planUsageSummaryMessages.creditOverage}
+                    values={{ amount: formatCreditUsd(intl, meter.overage) }}
+                  />
+                ) : (
+                  <FormattedMessage
+                    {...planUsageSummaryMessages.creditRemaining}
+                    values={{ remaining: formatCreditUsd(intl, meter.remaining) }}
+                  />
+                )}
               </span>
             )}
             {meter.resetAt ? (

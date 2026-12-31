@@ -211,6 +211,7 @@ describe("resolveAiCreditMeter", () => {
       granted: 100,
       remaining: 57.9,
       unlimited: false,
+      overage: null,
       percent: 42.1,
       tone: "default",
       resetAt: 1_798_416_000_000,
@@ -226,6 +227,23 @@ describe("resolveAiCreditMeter", () => {
       remaining: 0,
       tone: "critical",
     });
+  });
+
+  it("has the usage to invoice on a plan that allows more than its credit", () => {
+    const balance = { granted: 100, remaining: 0, overageAllowed: true };
+    expect(resolveAiCreditMeter({ ai_tokens: { ...balance, usage: 120.5 } })).toMatchObject({
+      overage: 20.5,
+      remaining: 0,
+      percent: 100,
+      tone: "default",
+    });
+    // Autumn may give a negative balance.
+    expect(
+      resolveAiCreditMeter({ ai_tokens: { ...balance, remaining: -20.5, usage: 120.5 } }),
+    ).toMatchObject({ overage: 20.5, remaining: 0 });
+    expect(
+      resolveAiCreditMeter({ ai_tokens: { ...balance, remaining: 10, usage: 90 } }),
+    ).toMatchObject({ overage: 0, remaining: 10, tone: "default" });
   });
 
   it("has no percent when the allowance is unlimited", () => {

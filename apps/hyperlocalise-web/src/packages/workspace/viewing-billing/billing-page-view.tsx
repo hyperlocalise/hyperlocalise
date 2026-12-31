@@ -12,7 +12,7 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
-import { useState, type ReactNode } from "react";
+import { useState, type ReactElement, type ReactNode } from "react";
 import { ArrowSquareOutIcon } from "@phosphor-icons/react";
 import { FormattedMessage, useIntl, type IntlShape, type MessageDescriptor } from "react-intl";
 
@@ -45,11 +45,13 @@ import {
 function formatCurrentPlanCopy({
   intl,
   hasActiveSubscription,
+  hasContract,
   isScheduledForCancel,
   renewalLabel,
 }: {
   intl: IntlShape;
   hasActiveSubscription: boolean;
+  hasContract: boolean;
   isScheduledForCancel: boolean;
   renewalLabel: string | null;
 }) {
@@ -63,9 +65,11 @@ function formatCurrentPlanCopy({
       })
     : null;
   const hint = intl.formatMessage(
-    isScheduledForCancel
-      ? messages.subscriptionCancelingDescription
-      : messages.subscriptionActiveDescription,
+    hasContract
+      ? messages.contractDescription
+      : isScheduledForCancel
+        ? messages.subscriptionCancelingDescription
+        : messages.subscriptionActiveDescription,
   );
 
   return renewal ? `${renewal}. ${hint}` : hint;
@@ -87,6 +91,7 @@ export function BillingPageView({
   onSelectPlan,
   onCancelPlan,
   onRestorePlan,
+  renderContactLink,
 }: {
   plan: BillingPlan;
   /** The plans that people can choose from. */
@@ -105,6 +110,8 @@ export function BillingPageView({
   onSelectPlan: (planId: string) => Promise<void>;
   onCancelPlan: () => Promise<void>;
   onRestorePlan: () => Promise<void>;
+  /** The link to contact us about a plan that has or needs a contract. */
+  renderContactLink: () => ReactElement;
 }) {
   const intl = useIntl();
   const failure = useFailureNotice();
@@ -118,9 +125,11 @@ export function BillingPageView({
     },
   });
   const actionPending = action.input?.id;
+  const canChangePlan = canManageBilling && !plan.hasContract;
   const planCopy = formatCurrentPlanCopy({
     intl,
     hasActiveSubscription: plan.isActive,
+    hasContract: plan.hasContract,
     isScheduledForCancel: plan.isScheduledForCancel,
     renewalLabel: plan.renewalLabel,
   });
@@ -194,7 +203,12 @@ export function BillingPageView({
             <Button variant="outline" size="sm" onClick={onViewPlans}>
               <FormattedMessage {...messages.viewPlans} />
             </Button>
-            {canManageBilling && plan.isScheduledForCancel ? (
+            {canManageBilling && plan.hasContract ? (
+              <Button variant="quiet" size="sm" render={renderContactLink()}>
+                <FormattedMessage {...messages.contactSales} />
+              </Button>
+            ) : null}
+            {canChangePlan && plan.isScheduledForCancel ? (
               <Button
                 variant="quiet"
                 size="sm"
@@ -213,7 +227,7 @@ export function BillingPageView({
                 <FormattedMessage {...messages.restoreSubscription} />
               </Button>
             ) : null}
-            {canManageBilling && plan.isActive && !plan.isScheduledForCancel ? (
+            {canChangePlan && plan.isActive && !plan.isScheduledForCancel ? (
               <Button
                 variant="quiet"
                 size="sm"
@@ -356,6 +370,10 @@ export function BillingPageView({
                     <Badge variant="secondary">
                       <FormattedMessage {...messages.currentPlan} />
                     </Badge>
+                  ) : canManageBilling && (offer.isSalesLed || plan.hasContract) ? (
+                    <Button size="sm" variant="outline" render={renderContactLink()}>
+                      <FormattedMessage {...messages.contactSales} />
+                    </Button>
                   ) : canManageBilling ? (
                     <Button
                       size="sm"
@@ -513,10 +531,17 @@ function BillingAiCreditCard({
                 numeric="tabular"
                 size="inherit"
               >
-                <FormattedMessage
-                  {...messages.usageRemaining}
-                  values={{ remaining: formatBillingUsd(intl, credit.remaining) }}
-                />
+                {credit.overage ? (
+                  <FormattedMessage
+                    {...messages.aiCreditOverage}
+                    values={{ amount: formatBillingUsd(intl, credit.overage) }}
+                  />
+                ) : (
+                  <FormattedMessage
+                    {...messages.usageRemaining}
+                    values={{ remaining: formatBillingUsd(intl, credit.remaining) }}
+                  />
+                )}
               </Text>
             )}
             {credit.resetAt ? (
@@ -530,6 +555,11 @@ function BillingAiCreditCard({
               </Text>
             ) : null}
           </Row>
+          {credit.overage !== null ? (
+            <Text size="small" tone="subtle">
+              <FormattedMessage {...messages.aiCreditOverageAllowed} />
+            </Text>
+          ) : null}
         </>
       )}
     </BillingCard>
