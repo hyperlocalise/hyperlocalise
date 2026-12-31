@@ -14,6 +14,7 @@ import { describe, expect, it } from "vite-plus/test";
 
 import {
   AUTUMN_BILLING_WRITE_ROUTE_NAMES,
+  checkAutumnRequest,
   getAutumnRouteNameFromPath,
 } from "@/lib/billing/autumn-route-access";
 import { isErr } from "@/lib/primitives/result/results";
@@ -40,5 +41,34 @@ describe("autumn route access", () => {
     expect([...AUTUMN_BILLING_WRITE_ROUTE_NAMES].sort()).toEqual(
       ["attach", "multiAttach", "openCustomerPortal", "setupPayment", "updateSubscription"].sort(),
     );
+  });
+
+  it.each([
+    ["getOrCreateCustomer", { expand: ["invoices"] }],
+    ["getOrCreateCustomer", {}],
+    ["listPlans", {}],
+    ["attach", { planId: "growth", successUrl: "https://app.test/billing" }],
+    ["updateSubscription", { planId: "growth", cancelAction: "uncancel" }],
+    ["openCustomerPortal", { returnUrl: "https://app.test/billing" }],
+    ["openCustomerPortal", null],
+  ])("takes what the web app sends: %s %j", (route, body) => {
+    expect(checkAutumnRequest(route, body)).toMatchObject({ ok: true });
+  });
+
+  it.each([
+    ["getOrCreateCustomer", { note: "x" }],
+    ["getOrCreateCustomer", JSON.parse('{"__proto__":{"note":"x"}}')],
+    ["listPlans", { note: "x" }],
+    ["attach", { planId: "growth", note: "x" }],
+    ["attach", { planId: ["growth"] }],
+    ["attach", "growth"],
+    ["updateSubscription", { planId: "growth", cancelAction: "other" }],
+    ["openCustomerPortal", { note: "x" }],
+    ["multiAttach", {}],
+    ["listEvents", {}],
+  ])("refuses anything else: %s %j", (route, body) => {
+    expect(checkAutumnRequest(route, body)).toMatchObject({
+      error: { code: "billing_change_not_allowed" },
+    });
   });
 });
