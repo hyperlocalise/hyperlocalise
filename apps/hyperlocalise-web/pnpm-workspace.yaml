@@ -89,6 +89,6 @@ overrides:
   # @tiptap/pm 3.31.2 pulls prosemirror-view 1.42.3 while nested PM packages
   # still resolve 1.42.2; dual copies make DecorationSet unassignable to
   # Plugin props.decorations (DecorationSource).
-  prosemirror-view: "1.45.0"
+  prosemirror-view: "1.46.0"
   vite@*: 'catalog:'
   vitest@*: 'catalog:'

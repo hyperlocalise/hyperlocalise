@@ -190,7 +190,7 @@ catalogs:
 overrides:
   semver@6: 6.3.2
   undici@^7.0.0: 7.30.5
-  shell-quote: 1.12.0
+  shell-quote: 1.12.1
   postcss@^8.0.0: 8.5.35
   vite@*: npm:@voidzero-dev/vite-plus-core@8.4.5000
 
@@ -1565,8 +1565,8 @@ packages:
     resolution: {integrity: sha512-GYrCADwpu6yV5OAvchkQ27Z5wwMxWAEMg5NNWjyHh/5DboFFqbdbvYNIvZouQpxXyeMPoTOh0vdPYKlf0ZswdQ==}
     hasBin: true
 
-  shell-quote@1.12.0:
-    resolution: {integrity: sha512-PcByqNyT/38F2kDNi006HAMRJaULuBzq/FOsw3qdZvX/GA9W/jamDaRskgHjubHiftXK5sIFxLNkvrXUwcof6Q==}
+  shell-quote@1.12.1:
+    resolution: {integrity: sha512-sQ6hnTp4V2/qmAV5HniaAkzIuAO6BmdVkf4V98XJEXNP8PMDf5OLyPBGyia3cXuL24QSD3moZ36UFV3FgUyPZA==}
     engines: {node: '>= 0.4'}
 
   simple-code-frame@1.3.0:
@@ -2502,7 +2502,7 @@ snapshots:
     dependencies:
       chalk: 6.0.1
       rxjs: 7.8.2
-      shell-quote: 1.12.0
+      shell-quote: 1.12.1
       supports-color: 11.0.0
       tree-kill: 1.2.2
       yargs: 18.2.0
@@ -2862,7 +2862,7 @@ snapshots:
 
   semver@6.3.2: {}
 
-  shell-quote@1.12.0: {}
+  shell-quote@1.12.1: {}
 
   simple-code-frame@1.3.0:
     dependencies:
