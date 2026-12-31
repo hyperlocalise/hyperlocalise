@@ -47,6 +47,8 @@ export function findChangesBaseline(
   revisions: readonly SavedVersion[],
   baseline: ContentEditorChangesBaseline,
   currentText: string,
+  /** The string has older versions that are not in `revisions`. */
+  olderHidden = false,
 ): SavedVersion | null {
   if (baseline === "approved") {
     return revisions.find((revision) => revision.status === "approved") ?? null;
@@ -62,5 +64,6 @@ export function findChangesBaseline(
   );
   // Only one person ever wrote it: the version before their last one. A first version that is
   // being edited is compared with itself as it was saved.
+  if (!beforeEdits && olderHidden) return null;
   return beforeEdits ?? versions[1] ?? (newest.text === currentText ? null : newest);
 }

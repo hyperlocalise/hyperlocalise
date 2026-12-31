@@ -20,6 +20,7 @@ import { Button } from "./button";
 import { Rows } from "./layout/rows";
 import {
   PlanFeatureNotice,
+  PlanHistoryNotice,
   PlanLimitedAction,
   PlanLimitLine,
   PlanLimitMeter,
@@ -214,6 +215,27 @@ export const MissingFeature: Story = {
       wayOut={changePlanFixture}
     />
   ),
+};
+
+/** At the end of a list of what people did, where the plan stops showing it. */
+export const LimitedHistory: Story = {
+  render: () => (
+    <Rows spacing="2u">
+      <PlanHistoryNotice days={7} wayOut={changePlanFixture} />
+      <PlanHistoryNotice days={7} wayOut={askAdminFixture({ onAsk: fn() })} />
+      <PlanHistoryNotice
+        days={30}
+        wayOut={askAdminFixture({ askedAt: new Date().toISOString() })}
+      />
+      <PlanHistoryNotice days={365} wayOut={null} />
+    </Rows>
+  ),
+  play: async ({ canvas }) => {
+    await expect(
+      canvas.getAllByText("Your plan shows the last 7 days of activity")[0],
+    ).toBeVisible();
+    await expect(canvas.getByRole("link", { name: /Change plan/ })).toBeVisible();
+  },
 };
 
 /** Where there is no line that says who was asked. */

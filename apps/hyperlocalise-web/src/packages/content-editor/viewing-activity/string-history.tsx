@@ -201,6 +201,8 @@ export type StringHistoryProps = {
   onLoadOlder?: () => void;
   isLoadingOlder?: boolean;
   olderFailed?: boolean;
+  /** Why older rows don't show, such as a `PlanHistoryNotice`. */
+  olderNotice?: ReactNode;
   /** Fixes today, for stories and tests. */
   now?: number;
 };
@@ -218,6 +220,7 @@ export function StringHistory({
   onLoadOlder,
   isLoadingOlder = false,
   olderFailed = false,
+  olderNotice,
   now,
   ...row
 }: StringHistoryProps) {
@@ -258,8 +261,8 @@ export function StringHistory({
       </SegmentedControl>
 
       {visible.length === 0 ? (
-        // With older rows to load, "nothing has changed" would be wrong.
-        entries.length === 0 && onLoadOlder ? null : (
+        // With older rows, "nothing has changed" would be wrong.
+        entries.length === 0 && (onLoadOlder || olderNotice) ? null : (
           <Text size="small" tone="subtle">
             <FormattedMessage {...(entries.length === 0 ? messages.empty : messages.filterEmpty)} />
           </Text>
@@ -296,7 +299,9 @@ export function StringHistory({
             <FormattedMessage {...messages.older} />
           </Button>
         </Row>
-      ) : null}
+      ) : (
+        olderNotice
+      )}
 
       <ConfirmDialog
         open={pendingUndo !== null}

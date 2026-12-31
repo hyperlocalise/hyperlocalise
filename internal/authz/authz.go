@@ -41,8 +41,9 @@ var (
 		"provider_credentials:write", "api_keys:read", "api_keys:write", "integrations:read",
 		"integrations:write", "experiments:write", "billing:read", "activity_logs:read",
 	}
-	// Renaming, moving or archiving the workspace changes it for everyone, so managers may not.
-	adminCapabilities = []string{"billing:write", "workspace:manage"}
+	// Renaming, moving or archiving the workspace changes it for everyone, so managers may not. An
+	// export of the activity log takes everyone's activity out of the workspace.
+	adminCapabilities = []string{"billing:write", "workspace:manage", "activity_logs:export"}
 )
 
 var capabilitiesByRole = map[string]map[string]struct{}{

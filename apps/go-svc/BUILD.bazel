@@ -9,6 +9,8 @@ go_library(
     name = "go-svc_lib",
     srcs = [
         "activity-log.go",
+        "activity-log-export.go",
+        "activity-log-history.go",
         "activity-log-publisher.go",
         "activity-log-targets.go",
         "api-key.go",
@@ -463,6 +465,7 @@ go_library(
         "//apps/go-svc/internal/ironsession",
         "//apps/go-svc/internal/usageoutbox",
         "//internal/acceptedwords",
+        "//internal/activityexport",
         "//internal/activitylog",
         "//internal/aipolicy",
         "//internal/aisdk",
@@ -609,6 +612,8 @@ go_integration_test(
     name = "go-svc_test",
     srcs = [
         "access_token_test.go",
+        "activity-log-export_test.go",
+        "activity-log-history_test.go",
         "activity-log-publisher_test.go",
         "activity-log_benchmark_test.go",
         "activity-log_test.go",
@@ -1131,6 +1136,7 @@ go_integration_test(
     deps = [
         "//apps/go-svc/internal/ironsession",
         "//internal/acceptedwords",
+        "//internal/activityexport",
         "//internal/activitylog",
         "//internal/aipolicy",
         "//internal/aisdk",

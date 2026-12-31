@@ -176,8 +176,10 @@ func TestAskForPlanWithoutBillingService(t *testing.T) {
 	api, scope := billingTestAPI(t, "member")
 	api.autumn = planLimitsAutumn(t, "", "")
 	mustPlanMember(t, scope, "Mina", "admin")
-	rec := billingJSONRequest(api, scope.WorkOSUserID, http.MethodPost, scope.OrgPath("/plan-limits/requests"), `{"featureId":"seats"}`)
-	require.Equal(t, http.StatusOK, rec.Code, rec.Body.String())
+	for _, featureID := range []string{"seats", activityLogHistoryFeatureID} {
+		rec := billingJSONRequest(api, scope.WorkOSUserID, http.MethodPost, scope.OrgPath("/plan-limits/requests"), `{"featureId":"`+featureID+`"}`)
+		require.Equal(t, http.StatusOK, rec.Code, rec.Body.String())
+	}
 }
 
 func TestAskForPlanRefusesWhoCanChangeIt(t *testing.T) {

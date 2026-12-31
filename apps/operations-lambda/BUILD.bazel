@@ -13,6 +13,7 @@ go_library(
     importpath = "github.com/hyperlocalise/hyperlocalise/apps/operations-lambda",
     visibility = ["//visibility:private"],
     deps = [
+        "//internal/activityexport",
         "//internal/branchops",
         "//internal/filetranslation/pipeline",
         "//internal/interchangeruns",

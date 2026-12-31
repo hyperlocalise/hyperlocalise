@@ -18,6 +18,8 @@ import { DoneMark } from "@/components/ui/done-mark";
 import { Box } from "@/components/ui/layout/box";
 import { Rows } from "@/components/ui/layout/rows";
 import { LockedNote } from "@/components/ui/locked";
+import { PlanHistoryNotice } from "@/components/ui/plan-limit";
+import { changePlanFixture } from "@/components/ui/plan-limit.fixture";
 import { UndoResultNotice } from "@/packages/strings/undoing-changes/undo-result-notice";
 import type { ActivityLogItem } from "@/packages/workspace/following-activity/activity-log-list";
 
@@ -299,6 +301,25 @@ export const CouldNotLoad: Story = { render: () => <History entries={undefined} 
 /** The rows on screen stay when older ones fail to load. */
 export const OlderCouldNotLoad: Story = {
   render: () => <History onLoadOlder={fn()} olderFailed />,
+};
+
+/** The plan shows a week, and the string has older versions. The oldest one shown isn't "added". */
+export const LimitedByPlan: Story = {
+  render: () => (
+    <History
+      entries={
+        readStringHistory({
+          versions: { items: VERSIONS.slice(0, -2), hasMore: false, olderHidden: true },
+          events: { items: EVENTS, hasMore: false, olderHidden: true },
+        }).entries
+      }
+      olderNotice={<PlanHistoryNotice days={7} wayOut={changePlanFixture} />}
+    />
+  ),
+  play: async ({ canvas }) => {
+    await expect(canvas.getByText("Your plan shows the last 7 days of activity")).toBeVisible();
+    await expect(canvas.getByRole("link", { name: /Change plan/ })).toBeVisible();
+  },
 };
 
 export const Nothing: Story = { render: () => <History entries={[]} /> };

@@ -25,6 +25,13 @@ export const activityLogsPageContentMessages = defineMessages({
     id: "1WDstyLi9d",
     description: "Description beneath the activity logs page title",
   },
+  pageDescriptionWithDays: {
+    defaultMessage:
+      "Review activity and changes across your workspace. Your plan shows the last {days, plural, one {day} other {# days}}.",
+    id: "4y55g9soI3",
+    description:
+      "Description beneath the activity logs page title when the workspace's plan shows only recent activity",
+  },
   listView: {
     defaultMessage: "List",
     id: "W7qIk0Iy6F",
@@ -124,6 +131,11 @@ export const activityLogsPageContentMessages = defineMessages({
     defaultMessage: "Workspace Updated",
     id: "Q3Ax2I3isM",
     description: "Activity log event type label for workspace updates",
+  },
+  activityLogExportedEventType: {
+    defaultMessage: "Activity Log Exported",
+    id: "r5H3/t0de0",
+    description: "Activity log event type label for an admin exporting the activity log to a file",
   },
   workspaceArchivedEventType: {
     defaultMessage: "Workspace Archived",
@@ -864,6 +876,11 @@ export const activityLogsPageContentMessages = defineMessages({
     defaultMessage: "left the workspace",
     id: "ZVIyFNqsnD",
     description: "Action for a member who left the workspace themselves",
+  },
+  activityLogExportedAction: {
+    defaultMessage: "exported the activity log",
+    id: "CX/ywB3AfL",
+    description: "Action for an admin exporting the activity log to a file",
   },
   workspaceUpdatedAction: {
     defaultMessage: "updated workspace settings",

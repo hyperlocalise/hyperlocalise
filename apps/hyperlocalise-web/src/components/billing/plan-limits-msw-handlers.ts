@@ -56,6 +56,7 @@ export const planLimitsFixture: WorkspacePlanLimits = {
     "queries-board": { id: "starter", name: "Starter" },
     automations: { id: "growth", name: "Growth" },
     automation_workflow: { id: "growth", name: "Growth" },
+    activity_log_export: { id: "enterprise", name: "Enterprise" },
   },
   requests: [],
 };

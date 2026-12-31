@@ -65,6 +65,7 @@ func (api *editorCatAPI) listSegmentRevisions(r *http.Request, actor editorCatAc
 		args = append(args, decoded.createdAt, decoded.id)
 	}
 	args = append(args, limit+1)
+	window := api.history.window(r.Context(), actor.OrganizationID)
 	rows, err := api.Pool.Query(r.Context(), `
         select r.id, r.text, r.status::text, r.provenance::text, r.origin::text, r.source_job_id, r.actor_kind, r.actor_user_id,
             u.first_name, u.last_name, u.email, r.operation_id, r.restored_from_revision_id, r.created_at,
@@ -85,6 +86,7 @@ func (api *editorCatAPI) listSegmentRevisions(r *http.Request, actor editorCatAc
 	defer rows.Close()
 	revisions := make([]editorCatRevisionView, 0)
 	createdAts := make([]time.Time, 0)
+	olderHidden := false
 	for rows.Next() {
 		var view editorCatRevisionView
 		var actorKind string
@@ -93,6 +95,10 @@ func (api *editorCatAPI) listSegmentRevisions(r *http.Request, actor editorCatAc
 		if err := rows.Scan(&view.ID, &view.Text, &view.Status, &view.Provenance, &view.Origin, &view.SourceJobID, &actorKind, &actorUserID,
 			&firstName, &lastName, &email, &view.OperationID, &view.RestoredFromRevisionID, &createdAt, &view.IsCurrent); err != nil {
 			return nil, 0, err
+		}
+		// The current version always shows: it is the text the string has now.
+		if olderHidden = window.hides(createdAt) && !view.IsCurrent; olderHidden {
+			break
 		}
 		view.Actor = activityLogActorViewFromRow(actorKind, actorUserID, nil, firstName, lastName, email, nil)
 		view.CreatedAt = formatActivityLogTime(createdAt)
@@ -109,7 +115,9 @@ func (api *editorCatAPI) listSegmentRevisions(r *http.Request, actor editorCatAc
 		encoded := encodeActivityLogCursor(activityLogCursor{createdAt: createdAts[last], id: revisions[last].ID}, fingerprint)
 		nextCursor = &encoded
 	}
-	return map[string]any{"revisions": revisions, "nextCursor": nextCursor}, 200, nil
+	return map[string]any{
+		"revisions": revisions, "nextCursor": nextCursor, "historyDays": window.days, "olderHidden": olderHidden,
+	}, 200, nil
 }
 
 // editorCatRestoreTarget is the state a translation is put back to.

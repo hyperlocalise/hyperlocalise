@@ -13,7 +13,13 @@
  * Version 2.0 or later.
  */
 import type { ComponentType, ReactNode } from "react";
-import { ChatCircleDotsIcon, CheckIcon, InfinityIcon, WarningIcon } from "@phosphor-icons/react";
+import {
+  ChatCircleDotsIcon,
+  CheckIcon,
+  ClockCounterClockwiseIcon,
+  InfinityIcon,
+  WarningIcon,
+} from "@phosphor-icons/react";
 import Link from "next/link";
 import { FormattedMessage, useIntl } from "react-intl";
 
@@ -460,6 +466,39 @@ export function PlanFeatureNotice({
         </span>
       </Line>
       <PlanWayOutButton wayOut={wayOut} variant={variant} size="sm" />
+    </span>
+  );
+}
+
+/**
+ * How far back the plan shows what people did, and what this person can do to see more. It stands at
+ * the end of a list, where the older entries would be. Leave it out while the list has more to load.
+ */
+export function PlanHistoryNotice({
+  days,
+  wayOut,
+}: {
+  days: number;
+  /** Null when no plan shows more. */
+  wayOut: PlanWayOut | null;
+}) {
+  return (
+    <span
+      data-slot="plan-history"
+      className="flex min-w-0 flex-wrap items-center justify-between gap-x-4 gap-y-2 rounded-lg border border-border px-3 py-2.5 text-sm"
+    >
+      <Line icon={<ClockCounterClockwiseIcon weight="bold" className="text-primary" />}>
+        <span className="block font-medium">
+          <FormattedMessage {...messages.historyDays} values={{ days }} />
+        </span>
+        <span className="block">
+          {isPlanAsked(wayOut) ? null : (
+            <FormattedMessage {...(wayOut ? messages.historyOlder : messages.historyKept)} />
+          )}
+          <PlanAskNote wayOut={wayOut} />
+        </span>
+      </Line>
+      <PlanWayOutButton wayOut={wayOut} variant="outline" size="sm" />
     </span>
   );
 }

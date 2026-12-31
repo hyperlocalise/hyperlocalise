@@ -12,6 +12,8 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { PlanHistoryLimit } from "@/components/billing/plan-button";
+import { activityHiddenAfterDays } from "@/lib/activity-log/activity-history-limit";
 import { useInfiniteQuery } from "@tanstack/react-query";
 
 import { HyperlabExperimentActivity as ExperimentActivity } from "@/packages/hyperlab/editing-experiments/experiment-activity";
@@ -62,6 +64,7 @@ export function HyperlabExperimentActivity({
   });
 
   const { error } = activityQuery;
+  const hiddenAfter = activityHiddenAfterDays(activityQuery.data?.pages);
   return (
     <ExperimentActivity
       entries={{
@@ -72,6 +75,11 @@ export function HyperlabExperimentActivity({
       hasMore={activityQuery.hasNextPage}
       isLoadingMore={activityQuery.isFetchingNextPage}
       onLoadMore={() => void activityQuery.fetchNextPage()}
+      olderNotice={
+        hiddenAfter === null ? undefined : (
+          <PlanHistoryLimit organizationSlug={organizationSlug} days={hiddenAfter} />
+        )
+      }
     />
   );
 }

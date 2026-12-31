@@ -28,6 +28,7 @@ var (
 	// them. The value is true for one that is counted, which a plan can also list with none included.
 	planGatedFeatures = map[string]bool{
 		"ai_features": false, guidelinesFeatureID: false, queriesBoardFeatureID: false, "automations": true, automationWorkflowFeatureID: false,
+		activityLogExportFeatureID: false,
 	}
 )
 

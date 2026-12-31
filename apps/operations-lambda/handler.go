@@ -33,6 +33,8 @@ type operationHandler struct {
 	queue  operations.Publisher
 	// sweepRuns looks after the import and export runs that other Lambdas work on.
 	sweepRuns func(ctx context.Context) (interchangeruns.Swept, error)
+	// removeFiles deletes the files of operations that can no longer be downloaded.
+	removeFiles func(ctx context.Context) (int, error)
 	// retryAfter makes a message come back after wait instead of the queue's own wait.
 	retryAfter func(ctx context.Context, receiptHandle string, wait time.Duration) error
 }
@@ -97,11 +99,12 @@ func (h *operationHandler) sweep(ctx context.Context) error {
 		swept, err = h.worker.Sweep(ctx, h.queue)
 		// After the operations: a run may wait for one that has just ended.
 		runs, runsErr := h.sweepRuns(ctx)
-		err = errors.Join(err, runsErr)
+		files, filesErr := h.removeFiles(ctx)
+		err = errors.Join(err, runsErr, filesErr)
 		counts := []any{
 			"restarted", swept.Restarted, "failed", swept.Failed, "expired", swept.Expired,
 			"resent", swept.Resent, "removed", swept.Removed,
-			"runs_resent", runs.Resent, "runs_failed", runs.Failed,
+			"runs_resent", runs.Resent, "runs_failed", runs.Failed, "files_removed", files,
 		}
 		switch {
 		case err != nil:

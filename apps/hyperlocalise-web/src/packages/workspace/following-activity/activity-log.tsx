@@ -21,7 +21,7 @@ import {
 } from "@/components/ui/view-toolbar";
 import { ListToolbar } from "@/components/ui/list-toolbar";
 import { ListEnd } from "@/components/ui/list-end";
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useState, type ReactNode } from "react";
 import { CalendarBlankIcon, ListIcon, RowsIcon, UserIcon } from "@phosphor-icons/react";
 import { FormattedMessage, useIntl } from "react-intl";
 
@@ -37,6 +37,10 @@ import { activityLogsPageContentMessages as messages } from "./activity-logs.mes
 
 /** One load of the log, with everyone who did something in it. */
 export type ActivityLogPage = {
+  /** How many days back the plan shows. Null when it shows everything. */
+  historyDays?: number | null;
+  /** There are older entries that the plan doesn't show. */
+  olderHidden?: boolean;
   activityLogs: ActivityLogItem[];
   actors: {
     credentialId?: string | null;
@@ -68,6 +72,7 @@ export function ActivityLog({
   hasMore,
   isLoadingMore,
   loadMoreFailed,
+  olderNotice,
   onFiltersChange,
   onRetry,
   onLoadMore,
@@ -81,6 +86,8 @@ export function ActivityLog({
   hasMore: boolean;
   isLoadingMore: boolean;
   loadMoreFailed: boolean;
+  /** Why older entries don't show, such as a `PlanHistoryNotice`. Left out when all of them do. */
+  olderNotice?: ReactNode;
   onFiltersChange: (filters: ActivityLogFilters) => void;
   onRetry: () => void;
   onLoadMore: () => void;
@@ -90,6 +97,7 @@ export function ActivityLog({
   const [actorLabels, setActorLabels] = useState<Record<string, string>>({});
   const [view, setView] = useState<ActivityLayout>("list");
   const [now] = useState(() => Date.now());
+  const historyDays = pages[0]?.historyDays ?? null;
 
   const activityLogs = useMemo(() => pages.flatMap((page) => page.activityLogs), [pages]);
 
@@ -169,7 +177,10 @@ export function ActivityLog({
       options: [
         { value: "24h", label: intl.formatMessage(messages.range24h) },
         { value: "7d", label: intl.formatMessage(messages.range7d) },
-        { value: "30d", label: intl.formatMessage(messages.range30d) },
+        // More days than the plan shows would be the same list.
+        ...(historyDays !== null && historyDays < 30
+          ? []
+          : [{ value: "30d", label: intl.formatMessage(messages.range30d) }]),
       ],
     },
   ];
@@ -235,7 +246,7 @@ export function ActivityLog({
         />
       ) : loadFailed ? (
         <LoadError title={<FormattedMessage {...messages.loadErrorTitle} />} onRetry={onRetry} />
-      ) : activityLogs.length === 0 ? (
+      ) : activityLogs.length === 0 && olderNotice ? null : activityLogs.length === 0 ? (
         <Rows spacing="1u">
           <Text size="small" weight="medium" tone="content">
             <FormattedMessage {...messages.emptyTitle} />
@@ -259,7 +270,8 @@ export function ActivityLog({
           <FormattedMessage {...messages.loadErrorTitle} />
         </Text>
       ) : null}
-      {isLoading || loadFailed ? null : (
+      {isLoading || loadFailed ? null : olderNotice}
+      {isLoading || loadFailed || (olderNotice && activityLogs.length === 0) ? null : (
         <ListEnd
           things="activity"
           shown={activityLogs.length}

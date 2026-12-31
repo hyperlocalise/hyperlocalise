@@ -86,6 +86,12 @@ export const contentEditorQaHistoryMessages = defineMessages({
     id: "3ODu+moqV6",
     description: "Heading for QA scans that ran before the oldest translation version on record",
   },
+  olderVersions: {
+    defaultMessage: "Older versions",
+    id: "A5mnlY84G0",
+    description:
+      "Heading for QA scans of older translation versions, whose text the plan doesn't show",
+  },
   emptyText: {
     defaultMessage: "(empty)",
     id: "2YvDMu9eUZ",
