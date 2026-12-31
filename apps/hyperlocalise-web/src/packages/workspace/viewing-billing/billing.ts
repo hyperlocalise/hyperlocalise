@@ -16,6 +16,11 @@ export type AiCredit = {
   granted: number;
   remaining: number;
   unlimited: boolean;
+  /**
+   * The usage over the credit that will be invoiced, zero while there is credit left. Null when AI
+   * work stops once the credit is used up.
+   */
+  overage: number | null;
   /** Share of the allowance used, 0 to 100, or null when there is no fixed allowance. */
   percent: number | null;
   tone: "default" | "warning" | "critical";
@@ -58,4 +63,10 @@ export type BillingPlan = {
   invoices: readonly Invoice[];
 };
 
-export type PlanOffer = { id: string; name: string; description?: string | null };
+export type PlanOffer = {
+  id: string;
+  name: string;
+  description?: string | null;
+  /** It comes with a contract, so people contact us in place of choosing it. */
+  isSalesLed?: boolean;
+};

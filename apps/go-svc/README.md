@@ -1052,8 +1052,8 @@ without it these return `503 workos_server_not_configured`.
 
 Workspace Autumn customer snapshot, checkout, portal, invoices, and
 organization-wide resource usage at `/v1/orgs/{organizationSlug}/billing`.
-Customer ID is the local `organizations.id`. Checkout only attaches `growth` or
-`enterprise`. Topup opens the Stripe portal; it does not sell fake credit packs.
+Customer ID is the local `organizations.id`. Checkout only attaches `starter` or
+`growth`: Enterprise comes with a contract. Topup opens the Stripe portal; it does not sell fake credit packs.
 
 Requires WorkOS session authentication and `DATABASE_URL`. Reads require
 `billing:read` (`admin` or `localization_manager`); other roles receive
@@ -1064,7 +1064,7 @@ Requires WorkOS session authentication and `DATABASE_URL`. Reads require
 |--------|------|-----------|
 | GET | `/billing` | Autumn workspace snapshot (plan, AI credit, payment method) |
 | GET | `/billing/invoices` | Autumn invoices (major currency units, `createdAt` unix ms). Pass `cursor` for the next page; response includes `nextCursor` |
-| POST | `/billing/checkout` | Attach `growth` or `enterprise` and return a checkout URL |
+| POST | `/billing/checkout` | Attach `starter` or `growth` and return a checkout URL |
 | POST | `/billing/portal` | Open the Stripe customer portal |
 | POST | `/billing/topup` | Same as portal — add AI credit in Stripe, not fake credit packs |
 | GET | `/billing/auto-topup` | Whether and how the workspace tops up its AI credit by itself |

@@ -12,7 +12,7 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
-import { useState, type ReactNode } from "react";
+import { useState, type ReactElement, type ReactNode } from "react";
 import { ArrowSquareOutIcon } from "@phosphor-icons/react";
 import { FormattedMessage, useIntl, type IntlShape, type MessageDescriptor } from "react-intl";
 
@@ -87,6 +87,7 @@ export function BillingPageView({
   onSelectPlan,
   onCancelPlan,
   onRestorePlan,
+  renderContactLink,
 }: {
   plan: BillingPlan;
   /** The plans that people can choose from. */
@@ -105,6 +106,8 @@ export function BillingPageView({
   onSelectPlan: (planId: string) => Promise<void>;
   onCancelPlan: () => Promise<void>;
   onRestorePlan: () => Promise<void>;
+  /** The link to contact us about a plan that needs a contract. */
+  renderContactLink: () => ReactElement;
 }) {
   const intl = useIntl();
   const failure = useFailureNotice();
@@ -356,6 +359,10 @@ export function BillingPageView({
                     <Badge variant="secondary">
                       <FormattedMessage {...messages.currentPlan} />
                     </Badge>
+                  ) : canManageBilling && offer.isSalesLed ? (
+                    <Button size="sm" variant="outline" render={renderContactLink()}>
+                      <FormattedMessage {...messages.contactSales} />
+                    </Button>
                   ) : canManageBilling ? (
                     <Button
                       size="sm"
@@ -513,10 +520,17 @@ function BillingAiCreditCard({
                 numeric="tabular"
                 size="inherit"
               >
-                <FormattedMessage
-                  {...messages.usageRemaining}
-                  values={{ remaining: formatBillingUsd(intl, credit.remaining) }}
-                />
+                {credit.overage ? (
+                  <FormattedMessage
+                    {...messages.aiCreditToInvoice}
+                    values={{ amount: formatBillingUsd(intl, credit.overage) }}
+                  />
+                ) : (
+                  <FormattedMessage
+                    {...messages.usageRemaining}
+                    values={{ remaining: formatBillingUsd(intl, credit.remaining) }}
+                  />
+                )}
               </Text>
             )}
             {credit.resetAt ? (
@@ -530,6 +544,11 @@ function BillingAiCreditCard({
               </Text>
             ) : null}
           </Row>
+          {credit.overage !== null ? (
+            <Text size="small" tone="subtle">
+              <FormattedMessage {...messages.aiCreditOverageAllowed} />
+            </Text>
+          ) : null}
         </>
       )}
     </BillingCard>

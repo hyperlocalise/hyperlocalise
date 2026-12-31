@@ -2,7 +2,9 @@
 //
 // - Every workspace starts on Growth, the first time it is named. Autumn refuses a customer it does
 //   not know and starts new ones on the default plan.
-// - `billing.attach` changes the plan at once, without a payment. Tests use it to choose a plan.
+// - `billing.attach` changes the plan at once, without a payment. Tests use it to choose a plan. With
+//   `customize.items` a customer gets AI credit models of its own, in place of all of the mock's.
+// - Enterprise can use more AI credit than it includes, and is invoiced for the rest. Other plans stop.
 // - The limits below are the mock's own, not the real plans'.
 // - A plan without `activity_log_history_days` shows all activity, as Growth does. Pro has a limit too,
 //   but the app doesn't sell it yet, so `plans.list` leaves it out.
@@ -61,6 +63,7 @@ const PLANS = {
   enterprise: {
     name: "Enterprise",
     price: null,
+    overage: "ai_tokens",
     features: {
       ...GROWTH_FEATURES,
       automations: UNLIMITED,
@@ -121,8 +124,10 @@ function startPlan(customer, planId) {
   if (!PLANS[planId]) {
     throw new ApiError(404, "plan_not_found", `Plan ${planId} not found`);
   }
-  Object.assign(customer, { planId, startedAt: Date.now(), canceledAt: null });
+  Object.assign(customer, { planId, startedAt: Date.now(), canceledAt: null, ownModels: null });
 }
+
+const allowsOverage = (customer, featureId) => PLANS[customer.planId].overage === featureId;
 
 const periodEnd = (customer) => customer.startedAt + 30 * DAY_MS;
 
@@ -139,7 +144,7 @@ function balanceOf(customer, featureId) {
     remaining: unlimited ? 0 : Math.max(0, granted - usage),
     usage,
     unlimited,
-    overage_allowed: false,
+    overage_allowed: allowsOverage(customer, featureId),
     max_purchase: null,
     next_reset_at: RESOURCES.has(featureId) ? null : periodEnd(customer),
   };
@@ -156,8 +161,8 @@ function flagOf(customer, featureId) {
     : null;
 }
 
-function planBody(id) {
-  const { name, price, features } = PLANS[id];
+function planBody(id, ownModels = null) {
+  const { name, price, features, overage } = PLANS[id];
   return {
     id,
     name,
@@ -174,7 +179,14 @@ function planBody(id) {
       pooled: false,
       reset:
         typeof granted === "number" && !RESOURCES.has(featureId) ? { interval: "month" } : null,
-      price: null,
+      // Each dollar over the credit is invoiced as a dollar.
+      price:
+        featureId === overage
+          ? { amount: 1, billing_units: 1, interval: "month", billing_method: "usage_based" }
+          : null,
+      ...(ownModels && featureId === AI_CREDIT
+        ? { feature_override: { markups: { model_markups: ownModels } } }
+        : {}),
     })),
     created_at: STARTED_AT,
     env: "sandbox",
@@ -210,7 +222,7 @@ function customerBody(customer) {
     subscriptions: [
       {
         id: `sub_${customer.id}`,
-        plan: planBody(customer.planId),
+        plan: planBody(customer.planId, customer.ownModels),
         plan_id: customer.planId,
         auto_enable: customer.planId === NEW_CUSTOMER_PLAN,
         add_on: false,
@@ -256,21 +268,27 @@ const aiCreditFeature = () => ({
   model_markups: readModels(),
 });
 
-function tokenPrice({ model_id: modelId, input_tokens: input = 0, output_tokens: output = 0 }) {
+function tokenPrice(
+  { model_id: modelId, input_tokens: input = 0, output_tokens: output = 0 },
+  { ownModels },
+) {
   const model = readModels()[modelId];
   if (!model) return ((input + output) * USD_PER_MILLION_TOKENS) / 1_000_000;
   const cost = (input * (model.input_cost ?? 0) + output * (model.output_cost ?? 0)) / 1_000_000;
-  return cost * (1 + (model.markup ?? 0) / 100);
+  // A model that the customer's own list lacks has no markup at all.
+  const { markup = 0 } = ownModels ? (ownModels[modelId] ?? {}) : model;
+  return cost * (1 + markup / 100);
 }
 
-/** With `overage_behavior: "cap"`, a balance gives no more than it has. */
+/** With `overage_behavior: "cap"`, a balance gives no more than it has, unless its plan bills the rest. */
 function trackTokens(body, headers) {
   const customer = customerOf(body);
   const featureId = body.feature_id ?? AI_CREDIT;
-  const price = tokenPrice(body);
+  const price = tokenPrice(body, customer);
   useKey(customer, headers["idempotency-key"]);
   const balance = balanceOf(customer, featureId);
-  const capped = body.overage_behavior === "cap" && !balance?.unlimited;
+  const capped =
+    body.overage_behavior === "cap" && !balance?.unlimited && !balance?.overage_allowed;
   const charged = capped ? Math.min(price, balance?.remaining ?? 0) : price;
   // The web app's Autumn SDK refuses a deduction that lacks any of these fields.
   const deduction = {
@@ -312,7 +330,11 @@ const calls = {
     const balance = balanceOf(customer, body.feature_id);
     const flag = flagOf(customer, body.feature_id);
     return {
-      allowed: Boolean(flag || (balance && (balance.unlimited || balance.remaining >= required))),
+      allowed: Boolean(
+        flag ||
+        (balance &&
+          (balance.unlimited || balance.overage_allowed || balance.remaining >= required)),
+      ),
       customer_id: customer.id,
       required_balance: required,
       balance,
@@ -352,6 +374,8 @@ const calls = {
   "billing.attach": (body) => {
     const customer = customerOf(body);
     startPlan(customer, body.plan_id);
+    const credit = body.customize?.items?.find((item) => item.feature_id === AI_CREDIT);
+    customer.ownModels = credit?.feature_override?.markups?.model_markups ?? null;
     return { customer_id: customer.id, payment_url: null };
   },
   "billing.update": (body) => {

@@ -159,8 +159,13 @@ func (api *billingAPI) serveCheckout(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	planID := strings.ToLower(strings.TrimSpace(body.PlanID))
+	if planID == autumn.PlanEnterprise {
+		// It comes with a contract, and may be invoiced for usage over what it includes.
+		writeBillingError(w, r, "plan", billingFailure(400, "invalid_plan", "Contact us to set up the Enterprise plan"))
+		return
+	}
 	if _, ok := paidAutumnPlans[planID]; !ok {
-		writeBillingError(w, r, "plan", billingFailure(400, "invalid_plan", "Checkout only supports starter, growth or enterprise"))
+		writeBillingError(w, r, "plan", billingFailure(400, "invalid_plan", "Checkout only supports starter or growth"))
 		return
 	}
 	if api.autumn == nil || !api.autumn.HasSecretKey() {
@@ -289,11 +294,13 @@ func billingSnapshotFromCustomer(customer autumn.Customer) workspaceBillingSnaps
 	}
 	if balance, ok := customer.Balances[autumn.FeatureAITokens]; ok {
 		snapshot.AITokens = workspaceAITokenBalance{
-			FeatureID:   autumn.FeatureAITokens,
-			Remaining:   derefFloat(balance.Remaining),
-			Granted:     derefFloat(balance.Granted),
-			Usage:       derefFloat(balance.Usage),
-			Unlimited:   balance.Unlimited,
+			FeatureID: autumn.FeatureAITokens,
+			Remaining: max(0, derefFloat(balance.Remaining)),
+			Granted:   derefFloat(balance.Granted),
+			Usage:     derefFloat(balance.Usage),
+			// Work doesn't stop at zero when usage over the credit is invoiced. Iris tells people that they
+			// have no credit left when this is false and nothing remains.
+			Unlimited:   balance.Unlimited || balance.OverageAllowed,
 			NextResetAt: balance.NextResetAt,
 		}
 	}

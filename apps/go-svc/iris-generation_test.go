@@ -45,6 +45,8 @@ type stubIrisMeter struct {
 	checkErr    error
 	tracks      []autumn.TrackRequest
 	tokenTracks []autumn.TrackTokensRequest
+	// overage makes the credit one that is invoiced for usage over it.
+	overage bool
 	// charged is what each token track reports Autumn charged.
 	charged  float64
 	trackErr error
@@ -63,7 +65,7 @@ func (s *stubIrisMeter) Check(_ context.Context, req autumn.CheckRequest) (autum
 		return autumn.CheckResponse{Allowed: s.features}, nil
 	case autumn.AITokens:
 		remaining := 4.2
-		return autumn.CheckResponse{Allowed: s.tokens, Balance: &autumn.Balance{Remaining: &remaining}}, nil
+		return autumn.CheckResponse{Allowed: s.tokens, Balance: &autumn.Balance{Remaining: &remaining, OverageAllowed: s.overage}}, nil
 	default:
 		return autumn.CheckResponse{Allowed: true}, nil
 	}
@@ -522,6 +524,17 @@ func TestIrisGenerationAutumnGate(t *testing.T) {
 		})
 		require.Equal(t, http.StatusPaymentRequired, rec.Code)
 		require.Contains(t, rec.Body.String(), "ai_credit_exhausted")
+	})
+
+	t.Run("estimates without a limit when usage over the credit is invoiced", func(t *testing.T) {
+		for _, overage := range []bool{false, true} {
+			api.meter = &stubIrisMeter{features: true, tokens: true, overage: overage}
+			rec := irisRequest(api, http.MethodPost, irisTestPath+"/estimate", map[string]any{"model": "flux-2-klein", "prompt": "a cat"})
+			var body irisEstimate
+			require.NoError(t, json.Unmarshal(rec.Body.Bytes(), &body))
+			require.True(t, body.Allowed)
+			require.Equal(t, overage, body.Unlimited)
+		}
 	})
 
 	t.Run("tracks agent_runs and synthetic image credit after a successful job", func(t *testing.T) {

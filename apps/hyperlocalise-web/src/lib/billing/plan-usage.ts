@@ -84,6 +84,8 @@ export type AutumnUsageBalance = {
   remaining?: number | null;
   granted?: number | null;
   unlimited?: boolean | null;
+  /** Usage over what was granted goes on, and is invoiced. */
+  overageAllowed?: boolean | null;
   nextResetAt?: number | null;
 };
 
@@ -271,6 +273,11 @@ export type AiCreditMeter = {
   granted: number;
   remaining: number;
   unlimited: boolean;
+  /**
+   * The usage over the credit that will be invoiced, zero while there is credit left. Null on a plan
+   * whose AI work stops when the credit is used up.
+   */
+  overage: number | null;
   /** Share of the allowance used, 0–100, or null when there is no fixed allowance. */
   percent: number | null;
   tone: AiCreditMeterTone;
@@ -290,8 +297,9 @@ export function resolveAiCreditMeter(
   const granted = balance.granted ?? 0;
   const unlimited = balance.unlimited ?? false;
   const percent = getUsageProgressPercent({ usage, granted, unlimited });
+  const overage = balance.overageAllowed && !unlimited ? Math.max(0, usage - granted) : null;
   const tone: AiCreditMeterTone =
-    percent === null
+    percent === null || overage !== null
       ? "default"
       : percent >= 100
         ? "critical"
@@ -304,6 +312,7 @@ export function resolveAiCreditMeter(
     granted,
     remaining: unlimited ? 0 : Math.max(0, balance.remaining ?? granted - usage),
     unlimited,
+    overage,
     percent,
     tone,
     resetAt: balance.nextResetAt ?? null,

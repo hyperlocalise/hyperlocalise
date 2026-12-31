@@ -285,6 +285,19 @@ export const billingSettingsContentMessages = defineMessages({
     id: "o6mkuN62Fv",
     description: "Usage row showing remaining allowance",
   },
+  aiCreditToInvoice: {
+    defaultMessage: "{amount} over your credit, to be invoiced",
+    id: "r2kSQVlflY",
+    description:
+      "Billing card for AI credit, on a contract that allows more usage than its credit. amount is the money amount used over the credit so far, for the next invoice",
+  },
+  aiCreditOverageAllowed: {
+    defaultMessage:
+      "AI work goes on when your credit is used up. What you use over it is invoiced.",
+    id: "RLr81oaKYQ",
+    description:
+      "Note on the billing card for AI credit, on a contract that allows more usage than its credit",
+  },
   planLimit: {
     defaultMessage: "Plan limit {granted}",
     id: "RfwcN1CxQQ",
@@ -320,6 +333,11 @@ export const billingSettingsContentMessages = defineMessages({
     defaultMessage: "Select",
     id: "i7dxDvInjb",
     description: "Button to select and attach a subscription plan",
+  },
+  contactSales: {
+    defaultMessage: "Contact us",
+    id: "XkRgm/hWYh",
+    description: "Link beside a plan that needs a contract, in place of the button to select it",
   },
   noPlansConfigured: {
     defaultMessage: "No plans are configured in Autumn yet.",

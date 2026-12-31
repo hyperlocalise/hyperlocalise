@@ -92,6 +92,20 @@ func TestBillingSnapshotFromAutumn(t *testing.T) {
 	require.Equal(t, reset, *snapshot.CurrentPeriodEnd)
 }
 
+func TestBillingSnapshotOfPlanWithOverage(t *testing.T) {
+	remaining, granted, usage := -2.5, 20.0, 22.5
+	balance := autumn.Balance{Remaining: &remaining, Granted: &granted, Usage: &usage}
+	for overage, unlimited := range map[bool]bool{true: true, false: false} {
+		balance.OverageAllowed = overage
+		credit := billingSnapshotFromCustomer(autumn.Customer{
+			Balances: map[string]autumn.Balance{autumn.FeatureAITokens: balance},
+		}).AITokens
+		require.Equal(t, unlimited, credit.Unlimited)
+		require.Zero(t, credit.Remaining)
+		require.Equal(t, usage, credit.Usage)
+	}
+}
+
 func TestBillingCheckoutAndPortal(t *testing.T) {
 	api, scope := billingTestAPI(t, "admin")
 	var paths []string
@@ -120,8 +134,11 @@ func TestBillingCheckoutAndPortal(t *testing.T) {
 	require.Equal(t, http.StatusOK, checkout.Code, checkout.Body.String())
 	require.Contains(t, checkout.Body.String(), "https://checkout.example/s")
 
-	invalid := billingJSONRequest(api, scope.WorkOSUserID, http.MethodPost, scope.OrgPath("/billing/checkout"), `{"planId":"pro"}`)
-	require.Equal(t, http.StatusBadRequest, invalid.Code)
+	for _, planID := range []string{"pro", "enterprise", " Enterprise "} {
+		refused := billingJSONRequest(api, scope.WorkOSUserID, http.MethodPost, scope.OrgPath("/billing/checkout"), `{"planId":"`+planID+`"}`)
+		require.Equal(t, http.StatusBadRequest, refused.Code, planID)
+		require.Contains(t, refused.Body.String(), "invalid_plan", planID)
+	}
 
 	portal := billingJSONRequest(api, scope.WorkOSUserID, http.MethodPost, scope.OrgPath("/billing/portal"), `{"returnUrl":"https://iris.example/billing"}`)
 	require.Equal(t, http.StatusOK, portal.Code, portal.Body.String())

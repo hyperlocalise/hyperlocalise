@@ -23,7 +23,7 @@ import {
 
 import { e2eUrl, organizationPath } from "../constants";
 import { getE2ePage, loginAsAdmin, openPage, useE2eBrowser } from "../fixtures/browser";
-import { readSubscription, setWorkspacePlan } from "../helpers/billing";
+import { readSubscription, setWorkspacePlan, spendAllowanceDownTo } from "../helpers/billing";
 import { signInMember } from "../helpers/content-editor-fixture";
 import type { EmulatorIdentity } from "../helpers/emulator-identity";
 import { provisionNativeProjectFixture } from "../helpers/issue-sheet-fixture";
@@ -209,6 +209,33 @@ describe("billing", () => {
       canceledAt: null,
     });
     expect(await createProject(identity, "Second project")).toBe(201);
+  }, 180_000);
+
+  it("invoices Enterprise for AI usage over its credit, and doesn't sell it in the app", async () => {
+    const { page, identity, project } = await provisionWorkspace();
+    const { organizationId } = project;
+
+    await openBilling(page, identity);
+    await planOffer(page, "Enterprise")
+      .getByRole("link", { name: uiText(billingSettingsContentMessages.contactSales) })
+      .waitFor({ state: "visible", timeout: UI_TIMEOUT_MS });
+    const response = await page.request.post(e2eUrl(`${AUTUMN_API_PATH_PREFIX}/attach`), {
+      headers: { [ORGANIZATION_SLUG_HEADER]: identity.organizationSlug },
+      data: { planId: "enterprise" },
+    });
+    expect(response.status()).toBe(400);
+    expect(await response.json()).toMatchObject({ error: "enterprise_needs_contract" });
+    expect(await readSubscription(organizationId)).toMatchObject({ planId: "growth" });
+
+    await setWorkspacePlan(organizationId, "enterprise");
+    // Uses more than the plan's credit.
+    await spendAllowanceDownTo(organizationId, "ai_tokens", -12.5);
+    await openBilling(page, identity);
+    await page
+      .getByTestId("page-billing")
+      .getByText(uiPattern(billingSettingsContentMessages.aiCreditToInvoice))
+      .filter({ hasText: "12.50" })
+      .waitFor({ state: "visible", timeout: UI_TIMEOUT_MS });
   }, 180_000);
 
   it("cancels a plan at the end of its period, and restores it", async () => {

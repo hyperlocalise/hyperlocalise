@@ -38,6 +38,7 @@ const meta = {
         granted: 60,
         remaining: 9.01,
         unlimited: false,
+        overage: null,
         percent: 85,
         tone: "warning",
         resetAt: start + 30 * DAY,
@@ -114,6 +115,7 @@ const meta = {
     onSelectPlan: fn(async () => {}),
     onCancelPlan: fn(async () => {}),
     onRestorePlan: fn(async () => {}),
+    renderContactLink: () => <a href="#contact" />,
   },
 } satisfies Meta<typeof BillingPageView>;
 
@@ -137,6 +139,42 @@ export const PlanNotStarted: Story = {
   play: async ({ canvas, userEvent }) => {
     await userEvent.click(await canvas.findByRole("button", { name: "Select" }));
     await expect(await canvas.findByRole("alert")).toHaveTextContent("The card was declined.");
+  },
+};
+
+/** A contract that allows more usage than its credit. The plan is not one that people can choose. */
+export const OverTheCredit: Story = {
+  args: {
+    plan: {
+      ...meta.args.plan,
+      id: "enterprise",
+      name: "Enterprise",
+      aiCredit: {
+        ...meta.args.plan.aiCredit,
+        usage: 74.25,
+        remaining: 0,
+        overage: 14.25,
+        percent: 100,
+        tone: "default",
+      },
+    },
+    offers: [{ id: "enterprise", name: "Enterprise", description: null, isSalesLed: true }],
+    autoTopup: undefined,
+  },
+  play: async ({ canvas }) => {
+    await expect(await canvas.findByText(/\$14\.25 over your credit/)).toBeVisible();
+    await expect(canvas.queryByText(/remaining/)).toBeNull();
+  },
+};
+
+/** People contact us about a plan that needs a contract. */
+export const PlanWithContract: Story = {
+  args: {
+    offers: [...meta.args.offers, { id: "enterprise", name: "Enterprise", isSalesLed: true }],
+  },
+  play: async ({ canvas }) => {
+    await expect(await canvas.findAllByRole("button", { name: "Select" })).toHaveLength(1);
+    await expect(canvas.getByText("Contact us")).toHaveAttribute("href", "#contact");
   },
 };
 

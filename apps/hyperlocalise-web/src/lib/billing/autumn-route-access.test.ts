@@ -14,6 +14,7 @@ import { describe, expect, it } from "vite-plus/test";
 
 import {
   AUTUMN_BILLING_WRITE_ROUTE_NAMES,
+  checkBillingWrite,
   getAutumnRouteNameFromPath,
 } from "@/lib/billing/autumn-route-access";
 import { isErr } from "@/lib/primitives/result/results";
@@ -40,5 +41,33 @@ describe("autumn route access", () => {
     expect([...AUTUMN_BILLING_WRITE_ROUTE_NAMES].sort()).toEqual(
       ["attach", "multiAttach", "openCustomerPortal", "setupPayment", "updateSubscription"].sort(),
     );
+  });
+
+  it.each([
+    ["attach", { planId: "growth", successUrl: "https://app.test/billing" }],
+    ["updateSubscription", { planId: "enterprise", cancelAction: "uncancel" }],
+    ["openCustomerPortal", { returnUrl: "https://app.test/billing" }],
+    ["openCustomerPortal", null],
+  ])("allows what the Billing page asks for: %s %j", (route, body) => {
+    expect(checkBillingWrite(route, body)).toMatchObject({ ok: true });
+  });
+
+  it.each(["enterprise", "Enterprise", "enterprise_acme"])("doesn't start %s", (planId) => {
+    expect(checkBillingWrite("attach", { planId })).toMatchObject({
+      error: { code: "enterprise_needs_contract" },
+    });
+  });
+
+  it.each([
+    ["attach", { planId: "growth", customize: { items: [] } }],
+    ["attach", { planId: ["growth"] }],
+    ["updateSubscription", { planId: "growth", noBillingChanges: true }],
+    ["multiAttach", { plans: [{ planId: "growth" }] }],
+    ["setupPayment", {}],
+    ["attach", "growth"],
+  ])("refuses anything else: %s %j", (route, body) => {
+    expect(checkBillingWrite(route, body)).toMatchObject({
+      error: { code: "billing_change_not_allowed" },
+    });
   });
 });

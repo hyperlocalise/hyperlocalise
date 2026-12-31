@@ -15,7 +15,7 @@ import { createMiddleware } from "hono/factory";
 import type { ResolvedIdentity } from "autumn-js/backend";
 import { autumnHandler } from "autumn-js/hono";
 
-import { forbiddenResponse } from "@/api/response.schema";
+import { badRequestResponse, forbiddenResponse } from "@/api/response.schema";
 import { hasCapability } from "@/api/auth/policy";
 import { createWorkosAuthMiddleware, type AuthVariables } from "@/api/auth/workos";
 import {
@@ -27,6 +27,7 @@ import {
 import { resolveAutumnCustomerIdentity } from "@/lib/billing/autumn-customer";
 import {
   AUTUMN_BILLING_WRITE_ROUTE_NAMES,
+  checkBillingWrite,
   getAutumnRouteNameFromPath,
 } from "@/lib/billing/autumn-route-access";
 import { isErr } from "@/lib/primitives/result/results";
@@ -56,6 +57,23 @@ const requireBillingWriteForRouteMiddleware = createMiddleware<{ Variables: Auth
           c,
           "billing_write_forbidden",
           "Only workspace admins can change plans or open the billing portal",
+        );
+      }
+      const text = await c.req.text();
+      let body: unknown;
+      try {
+        body = text ? JSON.parse(text) : null;
+      } catch {
+        return badRequestResponse(c, "invalid_billing_payload", "Invalid billing payload");
+      }
+      const allowed = checkBillingWrite(routeName.value, body);
+      if (isErr(allowed)) {
+        return badRequestResponse(
+          c,
+          allowed.error.code,
+          allowed.error.code === "enterprise_needs_contract"
+            ? "Contact us to set up the Enterprise plan"
+            : "This change can't be made here",
         );
       }
     }

@@ -13,6 +13,7 @@
  * Version 2.0 or later.
  */
 import { useMemo } from "react";
+import Link from "next/link";
 import { useQuery } from "@tanstack/react-query";
 import { AutumnClientError, useCustomer, useListPlans } from "autumn-js/react";
 import { FormattedMessage, useIntl, type IntlShape } from "react-intl";
@@ -21,6 +22,7 @@ import { PlanUsageHashScroll } from "@/components/billing/plan-usage-hash-scroll
 import { clientAnalytics } from "@/lib/analytics/client";
 import { PRODUCT_USAGE_ANALYTICS_EVENTS } from "@/lib/analytics/events";
 import { autumnFeatureIds } from "@/lib/billing/autumn-ids";
+import { isSalesLedPlan } from "@/lib/billing/autumn-route-access";
 import {
   availablePlansSectionId,
   getActiveSubscription,
@@ -263,7 +265,7 @@ function ConfiguredBillingSettingsPanel({
         limits: usageRows,
         invoices: customer?.invoices ?? [],
       }}
-      offers={plans ?? []}
+      offers={(plans ?? []).map((offer) => ({ ...offer, isSalesLed: isSalesLedPlan(offer.id) }))}
       canManageBilling={canManageBilling}
       aiCreditByFeature={
         <BillingAiUsageCard organizationSlug={organizationSlug} cycleStart={cycleStart} />
@@ -282,6 +284,7 @@ function ConfiguredBillingSettingsPanel({
       onSelectPlan={selectPlan}
       onCancelPlan={() => updatePlan("cancel_end_of_cycle")}
       onRestorePlan={() => updatePlan("uncancel")}
+      renderContactLink={() => <Link href="/contact" />}
     />
   );
 }

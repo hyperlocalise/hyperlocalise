@@ -78,14 +78,18 @@ import { db } from "@/lib/database/client";
 const app = createApp();
 const fixture = createAuthTestFixture();
 
-async function postAutumnRoute(routeName: string, headers: Record<string, string> = {}) {
+async function postAutumnRoute(
+  routeName: string,
+  headers: Record<string, string> = {},
+  body: unknown = {},
+) {
   return app.request(`http://localhost/api/autumn/${routeName}`, {
     method: "POST",
     headers: {
       "content-type": "application/json",
       ...headers,
     },
-    body: JSON.stringify({}),
+    body: JSON.stringify(body),
   });
 }
 
@@ -139,6 +143,26 @@ describe("autumnRoutes", () => {
     expect(response.status).toBe(200);
     expect(autumnRequestHandlerMock).toHaveBeenCalledTimes(1);
   });
+
+  it("refuses the Enterprise plan and changes that the Billing page doesn't make", async () => {
+    const identity = fixture.createWorkosIdentityWithRole("admin");
+    const { cookie } = await fixture.authHeadersFor(identity);
+    const headers = { cookie, [ORGANIZATION_SLUG_HEADER]: identity.organization.slug ?? "" };
+
+    for (const [body, error] of [
+      [{ planId: "enterprise" }, "enterprise_needs_contract"],
+      [{ planId: "growth", customize: { items: [] } }, "billing_change_not_allowed"],
+    ] as const) {
+      const response = await postAutumnRoute("attach", headers, body);
+      expect(response.status).toBe(400);
+      await expect(response.json()).resolves.toMatchObject({ error });
+    }
+    expect(autumnRequestHandlerMock).not.toHaveBeenCalled();
+
+    const allowed = await postAutumnRoute("attach", headers, { planId: "growth" });
+    expect(allowed.status).toBe(200);
+  });
+
   it("scopes Autumn identity to the active organization from the slug header", async () => {
     const primaryIdentity = fixture.createWorkosIdentity();
     const secondaryIdentity = {

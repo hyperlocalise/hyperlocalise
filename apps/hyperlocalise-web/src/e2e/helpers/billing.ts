@@ -12,19 +12,29 @@
  */
 const AUTUMN_MOCK_URL = process.env.E2E_AUTUMN_MOCK_URL ?? "http://localhost:4020";
 
+/** A model of the AI credit feature, in the form of docker/autumn-mock-e2e/models.json. */
+export type CreditModel = { input_cost: number; output_cost: number; markup: number };
+
 /**
  * Puts a workspace on another plan in the stack's Autumn mock (docker/autumn-mock-e2e/server.mjs).
  * New workspaces are on Growth. public-api remembers for a minute whether a workspace has Queries,
- * so change the plan before the first call with one of its API keys.
+ * so change the plan before the first call with one of its API keys. `ownModels` are the workspace's
+ * own AI credit models, by name. They replace all of the mock's.
  */
 export async function setWorkspacePlan(
   organizationId: string,
   planId: "free" | "pro" | "growth" | "enterprise",
+  { ownModels }: { ownModels?: Record<string, CreditModel> } = {},
 ) {
+  const customize = ownModels && {
+    items: [
+      { feature_id: "ai_tokens", feature_override: { markups: { model_markups: ownModels } } },
+    ],
+  };
   const response = await fetch(`${AUTUMN_MOCK_URL}/v1/billing.attach`, {
     method: "POST",
     headers: { authorization: "Bearer e2e-mock", "content-type": "application/json" },
-    body: JSON.stringify({ customer_id: organizationId, plan_id: planId }),
+    body: JSON.stringify({ customer_id: organizationId, plan_id: planId, customize }),
   });
   if (!response.ok) {
     throw new Error(`The Autumn mock answered ${response.status}: ${await response.text()}`);
