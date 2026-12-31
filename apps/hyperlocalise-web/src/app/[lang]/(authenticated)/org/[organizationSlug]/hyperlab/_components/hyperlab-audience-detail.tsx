@@ -14,7 +14,7 @@
  */
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { observer } from "mobx-react-lite";
-import Link from "next/link";
+import { OrgNavLink } from "@/components/app-shell/org-nav-link";
 import { useLayoutEffect, useState } from "react";
 import { useIntl } from "react-intl";
 
@@ -154,7 +154,7 @@ export const HyperlabAudienceDetail = observer(function HyperlabAudienceDetail({
           void refreshShared();
           leaveTo(paths.list);
         }}
-        listLink={<Link href={paths.list} />}
+        listLink={<OrgNavLink href={paths.list} />}
         renderExperimentLink={hyperlabLinks(organizationSlug).renderExperimentLink}
       />
     </>

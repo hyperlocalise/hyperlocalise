@@ -14,7 +14,7 @@
  */
 import { ForwardIcon } from "@/components/ui/app-icons";
 import { Column } from "@/components/ui/layout/column";
-import Link from "next/link";
+import { OrgNavLink } from "@/components/app-shell/org-nav-link";
 import { ClockIcon } from "@phosphor-icons/react";
 import { FormattedMessage, useIntl } from "react-intl";
 
@@ -144,13 +144,13 @@ export function ProjectOverviewWordProgress({
           <FormattedMessage {...messages.wordProgress} />
         </Title>
         {reportHref && state === "ready" ? (
-          <Link
+          <OrgNavLink
             href={reportHref}
             className="inline-flex items-center gap-1 text-sm font-medium text-primary hover:underline"
           >
             <FormattedMessage {...messages.viewReport} />
             <ForwardIcon className="size-4" />
-          </Link>
+          </OrgNavLink>
         ) : null}
       </Row>
       {state === "ready" ? (
@@ -211,13 +211,13 @@ export function ProjectOverviewWordProgressBar({
           />
         </Title>
         {reportHref ? (
-          <Link
+          <OrgNavLink
             href={reportHref}
             className="inline-flex items-center gap-1 text-sm font-medium text-primary"
           >
             <FormattedMessage {...messages.viewReport} />
             <ForwardIcon className="size-3.5" />
-          </Link>
+          </OrgNavLink>
         ) : null}
       </Row>
       <Meter

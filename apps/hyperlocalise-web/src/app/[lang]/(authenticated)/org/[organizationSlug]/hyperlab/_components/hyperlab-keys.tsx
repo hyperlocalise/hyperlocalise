@@ -13,7 +13,7 @@
  * Version 2.0 or later.
  */
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import Link from "next/link";
+import { OrgNavLink } from "@/components/app-shell/org-nav-link";
 import { FormattedMessage, useIntl } from "react-intl";
 
 import { buildHyperlabPath } from "@/components/app-shell/navigation-config";
@@ -74,7 +74,7 @@ export function ViewHyperlabFlagsLink({ organizationSlug }: { organizationSlug: 
     <Button
       size="sm"
       variant="link"
-      render={<Link href={buildHyperlabPath(organizationSlug, "flags")} />}
+      render={<OrgNavLink href={buildHyperlabPath(organizationSlug, "flags")} />}
     >
       <FormattedMessage {...messages.viewFlags} />
     </Button>

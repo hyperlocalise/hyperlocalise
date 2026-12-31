@@ -18,6 +18,7 @@ import { UserPreferencesProvider } from "@/components/user-preferences/user-pref
 import { AutumnBillingProvider } from "@/lib/billing/autumn-billing-provider";
 import { isAutumnConfigured } from "@/lib/billing/autumn-config";
 
+import { PageAhead } from "./_components/page-ahead";
 import { WorkspaceNavigationPreviews } from "./_components/navigation-previews/workspace-navigation-previews";
 
 type OrganizationLayoutProps = {
@@ -57,6 +58,7 @@ async function OrganizationLayoutContent({
       <WorkspaceNavigationPreviews organizationSlug={organizationSlug}>
         <AppShell autumnConfigured={autumnConfigured} organizationSlug={organizationSlug}>
           {children}
+          <PageAhead />
         </AppShell>
       </WorkspaceNavigationPreviews>
     </UserPreferencesProvider>

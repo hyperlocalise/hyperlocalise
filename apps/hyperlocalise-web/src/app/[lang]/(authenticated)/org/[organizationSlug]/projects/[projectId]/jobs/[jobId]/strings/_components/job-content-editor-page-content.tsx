@@ -17,7 +17,7 @@ import { useEffect, useMemo, useRef } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { FormattedMessage, useIntl } from "react-intl";
 
-import Link from "next/link";
+import { OrgNavLink } from "@/components/app-shell/org-nav-link";
 
 import { Button } from "@/components/ui/button";
 import { Box } from "@/components/ui/layout/box";
@@ -1155,7 +1155,7 @@ function readableJobFileName(name: string | null | undefined) {
 function BackToJobButton({ href }: { href: string }) {
   return (
     <Box paddingTop="2u">
-      <Button variant="outline" size="sm" render={<Link href={href} />}>
+      <Button variant="outline" size="sm" render={<OrgNavLink href={href} />}>
         <FormattedMessage {...jobCatPageContentMessages.backToJob} />
       </Button>
     </Box>

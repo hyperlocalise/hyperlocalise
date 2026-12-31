@@ -13,7 +13,7 @@
  * Version 2.0 or later.
  */
 import { useQuery } from "@tanstack/react-query";
-import Link from "next/link";
+import { OrgNavLink } from "@/components/app-shell/org-nav-link";
 
 import { buildProjectPath } from "@/components/app-shell/navigation-config";
 import type { GoSvcClient } from "@/lib/go-svc/go-svc-client";
@@ -68,12 +68,12 @@ export function ContentEditorGuidelinePanel({
           source: document.source ?? null,
         })),
       }}
-      styleGuideLink={canEditStyleGuide ? <Link href={pathTo("settings")} /> : undefined}
-      guidelinesLink={canOpenGuidelinePages ? <Link href={pathTo("knowledge")} /> : undefined}
+      styleGuideLink={canEditStyleGuide ? <OrgNavLink href={pathTo("settings")} /> : undefined}
+      guidelinesLink={canOpenGuidelinePages ? <OrgNavLink href={pathTo("knowledge")} /> : undefined}
       renderDocumentLink={
         canOpenGuidelinePages
           ? (documentId, link) => (
-              <Link href={pathTo(`knowledge/${encodeURIComponent(documentId)}`)} {...link} />
+              <OrgNavLink href={pathTo(`knowledge/${encodeURIComponent(documentId)}`)} {...link} />
             )
           : undefined
       }

@@ -23,7 +23,7 @@ import {
   ProjectFilesIcon,
   SettingsIcon,
 } from "@/components/ui/app-icons";
-import Link from "next/link";
+import { OrgNavLink } from "@/components/app-shell/org-nav-link";
 import { useMemo, useState, type ReactNode } from "react";
 import {
   CaretDownIcon,
@@ -207,13 +207,13 @@ function BranchSwitcher({
         </ScrollArea>
         <Box paddingTop="0.5u">
           <Box border="top" borderTone="faint" paddingTop="0.5u">
-            <Link
+            <OrgNavLink
               href={buildProjectPath(organizationSlug, projectId, "branches")}
               className="inline-flex w-full items-center gap-1 rounded-xl px-2.5 py-2 text-sm font-medium text-primary hover:bg-accent"
             >
               <FormattedMessage {...messages.manageBranches} />
               <ForwardIcon className="size-3.5" />
-            </Link>
+            </OrgNavLink>
           </Box>
         </Box>
       </PopoverContent>
@@ -391,18 +391,18 @@ export function ProjectOverviewHeader({
       display="flex"
     >
       {mode === "setup" ? (
-        <Button render={<Link href={settingsHref} />} variant="outline">
+        <Button render={<OrgNavLink href={settingsHref} />} variant="outline">
           <SettingsIcon data-icon="inline-start" />
           <FormattedMessage {...messages.projectSettings} />
         </Button>
       ) : (
         <>
           {showOpenEditor && mode === "edit" ? (
-            <Button render={<Link href={editorHref} />} variant="outline">
+            <Button render={<OrgNavLink href={editorHref} />} variant="outline">
               <FormattedMessage {...messages.openEditor} />
             </Button>
           ) : (
-            <Button render={<Link href={filesHref} />} variant="outline">
+            <Button render={<OrgNavLink href={filesHref} />} variant="outline">
               <FormattedMessage {...messages.viewFiles} />
             </Button>
           )}
@@ -464,14 +464,14 @@ export function ProjectOverviewHeader({
                 </DropdownMenuItem>
               ) : null}
               {showOpenEditor && !isTms ? (
-                <DropdownMenuItem render={<Link href={editorHref} />}>
+                <DropdownMenuItem render={<OrgNavLink href={editorHref} />}>
                   <ContentEditorIcon />
                   <FormattedMessage
                     {...(mode === "view-only" ? messages.viewStrings : messages.openEditor)}
                   />
                 </DropdownMenuItem>
               ) : null}
-              <DropdownMenuItem render={<Link href={filesHref} />}>
+              <DropdownMenuItem render={<OrgNavLink href={filesHref} />}>
                 <ProjectFilesIcon />
                 <FormattedMessage {...messages.viewFiles} />
               </DropdownMenuItem>
@@ -486,7 +486,7 @@ export function ProjectOverviewHeader({
                   <FormattedMessage {...messages.switchBranchItem} />
                 </DropdownMenuItem>
               ) : null}
-              <DropdownMenuItem render={<Link href={settingsHref} />}>
+              <DropdownMenuItem render={<OrgNavLink href={settingsHref} />}>
                 <SettingsIcon />
                 <FormattedMessage {...messages.projectSettings} />
               </DropdownMenuItem>

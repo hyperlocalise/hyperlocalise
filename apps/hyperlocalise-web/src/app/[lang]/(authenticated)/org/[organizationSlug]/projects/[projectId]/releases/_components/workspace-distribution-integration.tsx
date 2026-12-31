@@ -12,7 +12,7 @@
  */
 "use client";
 
-import Link from "next/link";
+import { OrgNavLink } from "@/components/app-shell/org-nav-link";
 import { useQuery } from "@tanstack/react-query";
 import { useIntl } from "react-intl";
 
@@ -72,10 +72,10 @@ export function WorkspaceDistributionIntegration({
       isRevoked={distribution.revokedAt !== null}
       branchName={distribution.branchName}
       links={{
-        hyperlabKeys: <Link href={buildHyperlabKeysPath(organizationSlug)} />,
-        hyperlabFlags: <Link href={buildHyperlabPath(organizationSlug, "flags")} />,
+        hyperlabKeys: <OrgNavLink href={buildHyperlabKeysPath(organizationSlug)} />,
+        hyperlabFlags: <OrgNavLink href={buildHyperlabPath(organizationSlug, "flags")} />,
         storage: (
-          <Link
+          <OrgNavLink
             href={storageSettingsPath(organizationSlug, {
               destination: distribution.destinationId ?? undefined,
             })}

@@ -13,7 +13,7 @@
  * Version 2.0 or later.
  */
 import type { ComponentProps } from "react";
-import Link from "next/link";
+import { OrgNavLink } from "@/components/app-shell/org-nav-link";
 
 import {
   IssueGroupedList,
@@ -50,21 +50,21 @@ export function WorkspaceIssueGroupedList<T extends IssueGroupedListItem>({
   return (
     <IssueGroupedList
       {...props}
-      renderIssueLink={({ issue, ...link }) => <Link href={hrefOf(issue)} {...link} />}
+      renderIssueLink={({ issue, ...link }) => <OrgNavLink href={hrefOf(issue)} {...link} />}
       renderMenuLink={({ issue, to }) => {
-        if (to === "query") return <Link href={hrefOf(issue)} />;
+        if (to === "query") return <OrgNavLink href={hrefOf(issue)} />;
         const { sourcePath = null, segmentId = null } = issue;
         const href = buildIssueCatHref(organizationSlug, issue.projectId, {
           ...issue,
           sourcePath,
           segmentId,
         });
-        return href ? <Link href={href} /> : null;
+        return href ? <OrgNavLink href={href} /> : null;
       }}
       renderProjectLink={
         showProject
           ? ({ issue, ...link }) => (
-              <Link
+              <OrgNavLink
                 href={`/org/${organizationSlug}/projects/${encodeURIComponent(issue.projectId)}`}
                 {...link}
               />

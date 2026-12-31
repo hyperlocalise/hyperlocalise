@@ -12,7 +12,7 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
-import Link from "next/link";
+import { OrgNavLink } from "@/components/app-shell/org-nav-link";
 import type { ReactNode } from "react";
 import { WarningCircleIcon } from "@phosphor-icons/react";
 import { FormattedMessage, useIntl } from "react-intl";
@@ -214,7 +214,7 @@ export function FailedJobSheet({
         <Rows spacing="1.5u">
           {retryFailure.notice}
           <Row spacing="1u" align="end" wrap="wrap">
-            <Button render={<Link href={jobHref} />} variant="outline">
+            <Button render={<OrgNavLink href={jobHref} />} variant="outline">
               <FormattedMessage {...messages.viewFullJob} />
             </Button>
             {viewOnly ? null : (
@@ -367,11 +367,11 @@ export function ReviewSheet({
       }
       footer={
         <Row spacing="1u" align="end" wrap="wrap">
-          <Button render={<Link href={jobHref} />} variant="outline">
+          <Button render={<OrgNavLink href={jobHref} />} variant="outline">
             <FormattedMessage {...messages.viewJob} />
           </Button>
           {reviewHref ? (
-            <Button render={<Link href={reviewHref} />}>
+            <Button render={<OrgNavLink href={reviewHref} />}>
               <FormattedMessage {...messages.reviewInEditor} />
             </Button>
           ) : null}
@@ -501,7 +501,7 @@ export function LanguageSheet({
             ) : null}
             {statusJob && mode !== "view-only" ? (
               <Button
-                render={<Link href={`${jobsHref}/${encodeURIComponent(statusJob.id)}`} />}
+                render={<OrgNavLink href={`${jobsHref}/${encodeURIComponent(statusJob.id)}`} />}
                 variant="outline"
               >
                 <FormattedMessage {...messages.reviewPricing} />
@@ -509,7 +509,7 @@ export function LanguageSheet({
             ) : null}
             {stringsHref ? (
               <Button
-                render={<Link href={stringsHref} />}
+                render={<OrgNavLink href={stringsHref} />}
                 variant={action.kind === "translate" ? "outline" : "default"}
               >
                 <FormattedMessage {...messages.openLocaleStrings} values={{ language }} />
@@ -572,7 +572,7 @@ function LanguageFiles({
       renderLink={
         opensFiles
           ? (file, queueFilter) => (
-              <Link
+              <OrgNavLink
                 href={buildFileWorkHref({
                   organizationSlug,
                   projectId,
@@ -588,7 +588,7 @@ function LanguageFiles({
       renderFilesPageLink={(label) => (
         <Button
           render={
-            <Link
+            <OrgNavLink
               href={withBranchParam(
                 `${buildProjectPath(organizationSlug, projectId, "files")}?${new URLSearchParams({ locale: row.locale })}`,
                 linkBranch,
@@ -690,7 +690,7 @@ export function LanguageRowDetails({
         ) : null}
         {statusJob && mode !== "view-only" ? (
           <Button
-            render={<Link href={`${jobsHref}/${encodeURIComponent(statusJob.id)}`} />}
+            render={<OrgNavLink href={`${jobsHref}/${encodeURIComponent(statusJob.id)}`} />}
             size="sm"
             variant="outline"
           >
@@ -698,7 +698,7 @@ export function LanguageRowDetails({
           </Button>
         ) : null}
         {stringsHref ? (
-          <Button render={<Link href={stringsHref} />} size="sm" variant="outline">
+          <Button render={<OrgNavLink href={stringsHref} />} size="sm" variant="outline">
             <FormattedMessage {...messages.openEditor} />
           </Button>
         ) : null}

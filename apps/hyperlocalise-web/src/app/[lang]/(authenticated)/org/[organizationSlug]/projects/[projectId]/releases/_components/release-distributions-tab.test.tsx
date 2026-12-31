@@ -40,6 +40,7 @@ const toastMock = vi.hoisted(() => ({ success: vi.fn(), warning: vi.fn(), error:
 vi.mock("next/navigation", async () => {
   const { useSyncExternalStore } = await import("react");
   return {
+    usePathname: () => null,
     useSearchParams: () =>
       new URLSearchParams(
         useSyncExternalStore(

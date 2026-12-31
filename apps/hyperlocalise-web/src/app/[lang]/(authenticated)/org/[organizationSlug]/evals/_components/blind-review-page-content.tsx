@@ -12,7 +12,7 @@
  * Version 2.0 or later.
  */
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import Link from "next/link";
+import { OrgNavLink } from "@/components/app-shell/org-nav-link";
 import { useState } from "react";
 
 import { withGoSvcErrorReason } from "@/lib/go-svc/go-svc-error";
@@ -86,7 +86,7 @@ export function BlindReviewPageContent({
       onRetry={() => void pairsQuery.refetch()}
       comparedCount={chosen.size}
       onChoose={choose}
-      evalLink={canOpenEval ? <Link href={evalHref} /> : undefined}
+      evalLink={canOpenEval ? <OrgNavLink href={evalHref} /> : undefined}
     />
   );
 }

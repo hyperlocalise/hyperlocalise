@@ -10,10 +10,10 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
-import { hasCapability } from "@/api/auth/policy";
 import { requireAppAuthContext } from "@/lib/workos/app-auth";
 import { generateAuthenticatedPageMetadata } from "@/lib/seo/authenticated-page-metadata";
 
+import { pageAccess } from "../../_components/page-access";
 import { DictionaryDetailPageContent } from "./_components/dictionary-detail-page-content";
 
 export async function generateMetadata({ params }: { params: Promise<{ lang: string }> }) {
@@ -40,7 +40,7 @@ async function DictionaryDetailPageLoader({
     <DictionaryDetailPageContent
       organizationSlug={organizationSlug}
       dictionaryId={dictionaryId}
-      canWriteDictionaries={hasCapability(auth.membership.role, "dictionaries:write")}
+      {...pageAccess.dictionary(auth.membership.role)}
     />
   );
 }

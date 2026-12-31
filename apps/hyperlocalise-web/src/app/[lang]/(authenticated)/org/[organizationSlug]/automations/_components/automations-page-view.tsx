@@ -14,7 +14,6 @@
  */
 import { useKeptFilters } from "@/components/app-shell/store/use-kept-filters";
 import { PlusIcon } from "@phosphor-icons/react";
-import Link from "next/link";
 import { useMemo, useState, type ReactNode } from "react";
 import { FormattedMessage, useIntl } from "react-intl";
 
@@ -210,12 +209,12 @@ export function AutomationsPageView({
       {projectId ? null : (
         <GithubAutoReviewRow
           renderIntegrationsLink={(label) => (
-            <Link
+            <OrgNavLink
               href={`/org/${organizationSlug}/integrations`}
               className="text-foreground underline underline-offset-4"
             >
               {label}
-            </Link>
+            </OrgNavLink>
           )}
           settings={autoReview}
           isLoading={autoReviewLoading}

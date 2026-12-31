@@ -116,6 +116,7 @@ vi.mock("@/lib/harmonia/harmonia-provider", async (load) => ({
 vi.mock("next/navigation", async () => {
   const { useSyncExternalStore } = await import("react");
   return {
+    usePathname: () => null,
     useSearchParams: () =>
       new URLSearchParams(
         useSyncExternalStore(

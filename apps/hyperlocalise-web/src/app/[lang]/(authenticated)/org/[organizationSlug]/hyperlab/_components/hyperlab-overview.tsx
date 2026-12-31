@@ -12,7 +12,7 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
-import Link from "next/link";
+import { OrgNavLink } from "@/components/app-shell/org-nav-link";
 
 import { buildHyperlabKeysPath, buildHyperlabPath } from "@/components/app-shell/navigation-config";
 import { env } from "@/lib/env";
@@ -33,10 +33,10 @@ export function HyperlabOverview({ organizationSlug }: { organizationSlug: strin
       flags={loadedFrom(useHyperlabFlagsQuery(organizationSlug))}
       apiBaseUrl={env.NEXT_PUBLIC_API_BASE_URL || "https://api.hyperlocalise.com"}
       links={{
-        experiments: <Link href={buildHyperlabPath(organizationSlug, "experiments")} />,
-        audiences: <Link href={buildHyperlabPath(organizationSlug, "audiences")} />,
-        flags: <Link href={buildHyperlabPath(organizationSlug, "flags")} />,
-        keys: <Link href={buildHyperlabKeysPath(organizationSlug)} />,
+        experiments: <OrgNavLink href={buildHyperlabPath(organizationSlug, "experiments")} />,
+        audiences: <OrgNavLink href={buildHyperlabPath(organizationSlug, "audiences")} />,
+        flags: <OrgNavLink href={buildHyperlabPath(organizationSlug, "flags")} />,
+        keys: <OrgNavLink href={buildHyperlabKeysPath(organizationSlug)} />,
       }}
     />
   );

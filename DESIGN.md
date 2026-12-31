@@ -917,12 +917,14 @@ These rules are for phones, below 640px. Between 640 and 1024px only side panels
 
 - **A page has one loading state, its own: its real title, buttons and filters, with `Skeleton` only where the data goes. Nothing on it moves when the data arrives.**
   When someone moves to a page inside the app, `loading.tsx` shows the page itself in that state ([`EarlyPage`](<apps/hyperlocalise-web/src/app/[lang]/(authenticated)/org/[organizationSlug]/_components/early-page.tsx>)), not a drawing of some other page. Add a new top-level or project page there, with what each role may do from `pageAccess`. A page that needs more from the server than the role and the plan keeps the general skeleton.
+  The wait starts before the click. [`OrgNavLink`](apps/hyperlocalise-web/src/components/app-shell/org-nav-link.tsx) loads a page, its code and its data once the pointer or the focus rests on a link for 60 ms, and so does a highlighted command in the command menu. Use it for every link to a workspace page. [`PageAhead`](<apps/hyperlocalise-web/src/app/[lang]/(authenticated)/org/[organizationSlug]/_components/page-ahead.tsx>) finds out by itself what data a page asks for, and asks only for what the browser doesn't have. A page that asks for a lot, such as an automation with all its connections, loads only its code early: leave it out of `PAGES`.
   Leave the room that the data will take: a control shows without its count until the count is known, a list shows as many rows as last time ([`useLoadingRows`](apps/hyperlocalise-web/src/lib/primitives/last-visit/use-last-visit.ts)), and a section that only sometimes shows leaves the height it had on the last visit.
   Skeletons stay hidden for the first 200 ms of a page, so a page that is ready soon doesn't flash grey.
   Test: a `LoadsWithoutJumps` story with [`expectToLoadInPlace`](apps/hyperlocalise-web/src/lib/primitives/loads-in-place/loads-in-place.tsx), which fails when something moves by more than 2 px.
   Why: two or three skeletons after each other, each in another shape, feel slower than the wait itself, and people press the wrong thing when a page jumps.
   Example: [`projects-page-view.tsx`](apps/hyperlocalise-web/src/packages/projects/tracking-projects/projects-page-view.tsx).
   <!-- 2026-12-27: "the skeleton doesn't match the layout causing layout shift and we have too many skeleton", then chose "Build all three steps" -->
+  <!-- 2026-12-31: "we want to the web to be more instant with harmonia, it's nearly there, but i feel like we need to do more preload?" -->
 
 - **What loads is shown as grey shapes, never as words: no "Loading members…" on the screen, and no spinner where content will be. This holds for pages, panels, dialogs, menus and single values.** The words go to screen readers, as the `label` of the shape.
 

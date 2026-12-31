@@ -13,7 +13,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import Link from "next/link";
+import { OrgNavLink } from "@/components/app-shell/org-nav-link";
 import { useSearchParams } from "next/navigation";
 import {
   ClockCounterClockwiseIcon,
@@ -116,7 +116,7 @@ export function ReleasesOverviewPageContent({
               <Button
                 size="sm"
                 variant="outline"
-                render={<Link href={buildHyperlabPath(organizationSlug)} />}
+                render={<OrgNavLink href={buildHyperlabPath(organizationSlug)} />}
               >
                 <FormattedMessage {...messages.openInHyperlab} />
               </Button>

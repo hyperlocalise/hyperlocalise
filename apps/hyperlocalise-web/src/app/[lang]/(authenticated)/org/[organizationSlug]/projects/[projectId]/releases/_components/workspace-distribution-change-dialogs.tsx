@@ -13,7 +13,7 @@
 "use client";
 
 import type { ReactNode } from "react";
-import Link from "next/link";
+import { OrgNavLink } from "@/components/app-shell/org-nav-link";
 import { useIntl } from "react-intl";
 
 import { buildHyperlabPath } from "@/components/app-shell/navigation-config";
@@ -70,12 +70,12 @@ function changeError(error: unknown) {
 export function experimentLink(organizationSlug: string) {
   return function ExperimentPageLink({ experimentId, className, children }: ExperimentLink) {
     return (
-      <Link
+      <OrgNavLink
         className={className}
         href={buildHyperlabPath(organizationSlug, `experiments/${experimentId}`)}
       >
         {children}
-      </Link>
+      </OrgNavLink>
     );
   };
 }

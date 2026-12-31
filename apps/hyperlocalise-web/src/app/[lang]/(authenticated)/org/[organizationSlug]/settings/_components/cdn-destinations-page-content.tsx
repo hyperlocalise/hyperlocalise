@@ -13,7 +13,7 @@
  * Version 2.0 or later.
  */
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import Link from "next/link";
+import { OrgNavLink } from "@/components/app-shell/org-nav-link";
 import { useRouter, useSearchParams } from "next/navigation";
 
 import { buildProjectPath } from "@/components/app-shell/navigation-config";
@@ -77,18 +77,22 @@ export function CdnDestinationsPageContent({
         onReload: () => void usageQuery.refetch(),
       }}
       renderIntegrationsLink={(props) => (
-        <Link {...props} ref={undefined} href={`/org/${organizationSlug}/settings/integrations`} />
+        <OrgNavLink
+          {...props}
+          ref={undefined}
+          href={`/org/${organizationSlug}/settings/integrations`}
+        />
       )}
-      renderListLink={(props) => <Link {...props} ref={undefined} href={listPath} />}
+      renderListLink={(props) => <OrgNavLink {...props} ref={undefined} href={listPath} />}
       renderDestinationLink={(destination, props) => (
-        <Link
+        <OrgNavLink
           {...props}
           ref={undefined}
           href={storageSettingsPath(organizationSlug, { destination })}
         />
       )}
       renderDistributionLink={(distribution, props) => (
-        <Link
+        <OrgNavLink
           {...props}
           ref={undefined}
           href={`${buildProjectPath(organizationSlug, distribution.projectId, "releases")}?distribution=${distribution.id}`}

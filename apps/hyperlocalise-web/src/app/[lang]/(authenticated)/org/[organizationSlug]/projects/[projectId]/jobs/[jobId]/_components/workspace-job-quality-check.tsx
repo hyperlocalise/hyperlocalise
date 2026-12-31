@@ -13,7 +13,7 @@
  * Version 2.0 or later.
  */
 import { useQuery, useQueryClient, type QueryKey } from "@tanstack/react-query";
-import Link from "next/link";
+import { OrgNavLink } from "@/components/app-shell/org-nav-link";
 import { FormattedMessage, useIntl } from "react-intl";
 
 import { Box } from "@/components/ui/layout/box";
@@ -92,7 +92,7 @@ export function WorkspaceJobQualityCheck({
             sample.canCheck || sample.status === "done"
               ? qualityCheckHref(organizationSlug, projectId, sample.id)
               : null;
-          return href ? <Link href={href} /> : null;
+          return href ? <OrgNavLink href={href} /> : null;
         }}
         onStart={async (values) => {
           await withGoSvcErrorReason(

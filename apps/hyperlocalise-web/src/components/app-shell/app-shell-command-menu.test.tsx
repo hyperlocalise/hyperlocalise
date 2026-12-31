@@ -29,6 +29,7 @@ import {
   type WorkspaceFeatureFlagState,
 } from "@/lib/flags/workos-flag-entities";
 import { annotateNavigationByWorkspaceFlags } from "@/lib/flags/workspace-flag-navigation";
+import { addPageLoader } from "@/lib/navigation/page-ahead";
 
 import { AppShellCommandMenu } from "./app-shell-command-menu";
 import { buildGlobalNavigationGroups, buildProjectPath } from "./navigation-config";
@@ -228,6 +229,18 @@ describe("AppShellCommandMenu", () => {
     const page = await screen.findByRole("option", { name: "Project templates" });
     expect(page.getAttribute("href")).toBe("/en/org/acme/settings/project-templates");
     expect(screen.queryByRole("option", { name: "Billing" })).toBeNull();
+  });
+
+  it("loads the page of the command that stays highlighted, and not those on the way", async () => {
+    const load = vi.fn();
+    const removeLoader = addPageLoader(load);
+    const user = renderMenu();
+    await user.keyboard("{Control>}k{/Control}");
+    await user.type(screen.getByRole("combobox"), "marketing");
+    await screen.findByRole("option", { name: "Marketing site" });
+    await waitFor(() => expect(load).toHaveBeenCalled());
+    removeLoader();
+    expect(load).toHaveBeenCalledExactlyOnceWith("/en/org/acme/projects/proj_1");
   });
 
   it("lists what this person can create, and links to the open dialog", async () => {

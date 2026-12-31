@@ -14,7 +14,7 @@
  */
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { observer } from "mobx-react-lite";
-import Link from "next/link";
+import { OrgNavLink } from "@/components/app-shell/org-nav-link";
 import { useLayoutEffect, useMemo, useState } from "react";
 import { useIntl } from "react-intl";
 
@@ -196,12 +196,12 @@ export const HyperlabExperimentDetail = observer(function HyperlabExperimentDeta
         renderIssueLink={links.renderIssueLink}
         renderAudienceLink={links.renderAudienceLink}
         renderPackLink={(pack, label) => (
-          <Link
+          <OrgNavLink
             href={`${buildProjectPath(organizationSlug, pack.projectId, "releases")}?distribution=${pack.distributionId}`}
             className="text-sm underline underline-offset-4"
           >
             {label}
-          </Link>
+          </OrgNavLink>
         )}
       />
     </>

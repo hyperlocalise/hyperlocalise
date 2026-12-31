@@ -13,12 +13,11 @@
  * Version 2.0 or later.
  */
 import Link from "next/link";
-import { usePathname, useRouter } from "next/navigation";
+import { usePathname } from "next/navigation";
 import { useRef, type ComponentProps } from "react";
 
 import { localizeOrgHref } from "@/lib/navigation/localize-org-href";
-import { loadPageCode } from "@/lib/navigation/page-code";
-import { isReadOnServer } from "@/lib/navigation/read-on-server";
+import { loadPageAhead } from "@/lib/navigation/page-ahead";
 
 /** How long the pointer or the focus rests on a link before its page is fetched, so that moving across a menu fetches nothing. */
 const FETCH_AHEAD_DELAY_MS = 60;
@@ -30,7 +29,8 @@ type OrgNavLinkProps = Omit<ComponentProps<typeof Link>, "href"> & {
 /**
  * Link to an org page. Use it over `next/link` for `/org/...` hrefs: it adds the current locale,
  * which saves the proxy's locale redirect on each click and prefetch, and it fetches the whole page
- * once someone is about to open it. `next/link` alone fetches only up to the page's `loading.tsx`.
+ * with its data once someone is about to open it. `next/link` alone fetches only up to the page's
+ * `loading.tsx`.
  */
 export function OrgNavLink({
   href,
@@ -42,18 +42,14 @@ export function OrgNavLink({
   ...props
 }: OrgNavLinkProps) {
   const pathname = usePathname();
-  const router = useRouter();
   const localizedHref = localizeOrgHref(href, pathname);
   const timer = useRef<ReturnType<typeof setTimeout>>(undefined);
 
   const cancel = () => clearTimeout(timer.current);
   const fetchAhead = (delay: number) => {
     cancel();
-    if (props.prefetch === false || isReadOnServer(localizedHref)) return;
-    timer.current = setTimeout(() => {
-      router.prefetch(localizedHref, { kind: "full" });
-      loadPageCode(localizedHref);
-    }, delay);
+    if (props.prefetch === false) return;
+    timer.current = setTimeout(() => loadPageAhead(localizedHref), delay);
   };
 
   return (

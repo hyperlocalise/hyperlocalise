@@ -16,7 +16,7 @@ import { GlossariesIcon } from "@/components/ui/app-icons";
 import { PageHeader } from "@/components/ui/page-header";
 import { useQuery } from "@tanstack/react-query";
 import { FormattedMessage, useIntl } from "react-intl";
-import Link from "next/link";
+import { OrgNavLink } from "@/components/app-shell/org-nav-link";
 import { useRouter } from "next/navigation";
 
 import type { GlossaryConceptRecord } from "@/lib/glossary/glossary-api.schema";
@@ -198,7 +198,7 @@ export function ProviderGlossaryDetail({
               }))}
               sourceLocale={sourceLanguage.locale}
               renderConceptLink={(conceptId, props) => (
-                <Link href={conceptHref(conceptId)} {...props} />
+                <OrgNavLink href={conceptHref(conceptId)} {...props} />
               )}
               onOpen={(conceptId) => router.push(conceptHref(conceptId))}
             />

@@ -13,7 +13,7 @@
  * Version 2.0 or later.
  */
 import { useMemo } from "react";
-import Link from "next/link";
+import { OrgNavLink } from "@/components/app-shell/org-nav-link";
 import { useAuth } from "@workos-inc/authkit-nextjs/components";
 
 import { useOptionalAppShellSession } from "@/components/app-shell/store/app-shell-session-context";
@@ -99,7 +99,7 @@ export function WorkspaceIssueCommentThread({
           ? (commentId) => retryAgentReply.mutateAsync(commentId)
           : undefined,
         repositorySettingsLink: (
-          <Link
+          <OrgNavLink
             href={`${organizationPath}/projects/${encodeURIComponent(projectId)}/settings?section=repositories`}
           />
         ),

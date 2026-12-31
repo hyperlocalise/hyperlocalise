@@ -12,7 +12,7 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
-import Link from "next/link";
+import { OrgNavLink } from "@/components/app-shell/org-nav-link";
 import { useIntl, type IntlShape, type MessageDescriptor } from "react-intl";
 
 import { buildProjectPath } from "@/components/app-shell/navigation-config";
@@ -68,7 +68,7 @@ function formatJobKind(kind: string, intl: IntlShape): string {
   return `${words.charAt(0).toUpperCase()}${words.slice(1)}`;
 }
 
-const linkTo = (href: string | null) => (href ? <Link href={href} /> : null);
+const linkTo = (href: string | null) => (href ? <OrgNavLink href={href} /> : null);
 
 /** The task, or the string in its editor. Null when the notification is about no task. */
 function taskHref(organizationSlug: string, notification: InboxIssueNotification) {
@@ -187,7 +187,7 @@ export function InboxNotificationPanel({
     return (
       <SourceChangedPanel
         notification={notification}
-        link={<Link href={task ?? sourceChangedHref(organizationSlug, notification)} />}
+        link={<OrgNavLink href={task ?? sourceChangedHref(organizationSlug, notification)} />}
       />
     );
   }
@@ -214,7 +214,7 @@ export function InboxNotificationPanel({
   return (
     <QaUpdatePanel
       notification={notification}
-      link={<Link href={buildProjectPath(organizationSlug, notification.projectId, "qa")} />}
+      link={<OrgNavLink href={buildProjectPath(organizationSlug, notification.projectId, "qa")} />}
     />
   );
 }

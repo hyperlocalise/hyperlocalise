@@ -12,7 +12,7 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
-import Link from "next/link";
+import { OrgNavLink } from "@/components/app-shell/org-nav-link";
 
 import { buildProjectPath } from "@/components/app-shell/navigation-config";
 import { useContentEditorGuidance } from "@/components/content-editor/guideline/use-content-editor-guidance";
@@ -41,7 +41,7 @@ export function ContentEditorStyleGuidePanel({
       styleGuide={guidance.styleGuide}
       settingsLink={
         canEdit ? (
-          <Link href={buildProjectPath(organizationSlug, projectId, "settings")} />
+          <OrgNavLink href={buildProjectPath(organizationSlug, projectId, "settings")} />
         ) : undefined
       }
     />

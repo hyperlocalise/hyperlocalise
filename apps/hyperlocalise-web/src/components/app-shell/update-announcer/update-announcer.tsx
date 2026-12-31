@@ -14,7 +14,7 @@
  */
 import { useEffect, useId, useRef, useState } from "react";
 import Image from "next/image";
-import Link from "next/link";
+import { OrgNavLink } from "@/components/app-shell/org-nav-link";
 import { XIcon } from "@phosphor-icons/react";
 import { FormattedMessage, useIntl, type MessageDescriptor } from "react-intl";
 
@@ -260,8 +260,8 @@ function AnnouncementCta({
   }
 
   return (
-    <Link className={className} href={href} onClick={onClick}>
+    <OrgNavLink className={className} href={href} onClick={onClick}>
       {label}
-    </Link>
+    </OrgNavLink>
   );
 }

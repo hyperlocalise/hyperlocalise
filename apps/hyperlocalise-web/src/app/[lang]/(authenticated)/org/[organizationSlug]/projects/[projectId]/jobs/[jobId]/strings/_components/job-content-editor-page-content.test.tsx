@@ -62,6 +62,7 @@ vi.mock("@/components/app-shell/store/use-app-shell-breadcrumb", () => ({
   useAppShellBreadcrumbOverride: () => undefined,
 }));
 vi.mock("next/navigation", () => ({
+  usePathname: () => null,
   useRouter: () => ({
     push: routerPushMock,
     replace: routerReplaceMock,

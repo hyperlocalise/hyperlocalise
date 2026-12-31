@@ -13,7 +13,7 @@
  * Version 2.0 or later.
  */
 import { useMemo, useState } from "react";
-import Link from "next/link";
+import { OrgNavLink } from "@/components/app-shell/org-nav-link";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useIntl } from "react-intl";
 import { toast } from "sonner";
@@ -219,10 +219,12 @@ export function MembersPageContent({
     <>
       <MembersPageView
         navigation={<WorkspacePeopleNav organizationSlug={organizationSlug} />}
-        permissionsLink={<Link href={`/org/${organizationSlug}/settings/members/permissions`} />}
+        permissionsLink={
+          <OrgNavLink href={`/org/${organizationSlug}/settings/members/permissions`} />
+        }
         // Reports decides what the viewer may see: someone without finance access sees only their own work.
         contributionsLink={(userId) => (
-          <Link
+          <OrgNavLink
             href={`/org/${organizationSlug}/reports?${new URLSearchParams({ tab: "contributors", person: userId })}`}
           />
         )}

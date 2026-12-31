@@ -26,7 +26,7 @@ import {
   QueuedIcon,
 } from "@/components/ui/app-icons";
 import { IconTile, type IconTileTone } from "@/components/ui/icon-tile";
-import Link from "next/link";
+import { OrgNavLink } from "@/components/app-shell/org-nav-link";
 import { useState, type ComponentType, type ReactNode } from "react";
 import { FormattedMessage, useIntl, type IntlShape } from "react-intl";
 
@@ -128,7 +128,7 @@ function ActivityRow({
 }) {
   return (
     <Box tagName="li">
-      <Link
+      <OrgNavLink
         href={href}
         className={cn(
           "group -mx-2 flex min-w-0 items-center gap-3 rounded-lg px-2 py-2 transition-colors hover:bg-accent-muted focus-visible:bg-accent-muted focus-visible:outline-none",
@@ -166,7 +166,7 @@ function ActivityRow({
             {trailing}
           </Text>
         ) : null}
-      </Link>
+      </OrgNavLink>
     </Box>
   );
 }
@@ -289,13 +289,13 @@ function ActivityList({
           )}
         </Rows>
       ) : null}
-      <Link
+      <OrgNavLink
         href={jobsHref}
         className="inline-flex w-fit items-center gap-1 text-sm font-medium text-primary hover:underline"
       >
         <FormattedMessage {...messages.viewAllJobs} />
         <ForwardIcon className="size-4" />
-      </Link>
+      </OrgNavLink>
     </Rows>
   );
 }

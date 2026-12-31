@@ -13,11 +13,11 @@
  * Version 2.0 or later.
  */
 import { useMemo } from "react";
-import Link from "next/link";
 import { useQuery } from "@tanstack/react-query";
 import { AutumnClientError, useCustomer, useListPlans } from "autumn-js/react";
 import { FormattedMessage, useIntl, type IntlShape } from "react-intl";
 
+import { OrgNavLink } from "@/components/app-shell/org-nav-link";
 import { PlanUsageHashScroll } from "@/components/billing/plan-usage-hash-scroll";
 import { clientAnalytics } from "@/lib/analytics/client";
 import { PRODUCT_USAGE_ANALYTICS_EVENTS } from "@/lib/analytics/events";
@@ -285,7 +285,7 @@ function ConfiguredBillingSettingsPanel({
       onSelectPlan={selectPlan}
       onCancelPlan={() => updatePlan("cancel_end_of_cycle")}
       onRestorePlan={() => updatePlan("uncancel")}
-      renderContactLink={() => <Link href="/contact" />}
+      renderContactLink={() => <OrgNavLink href="/contact" />}
     />
   );
 }

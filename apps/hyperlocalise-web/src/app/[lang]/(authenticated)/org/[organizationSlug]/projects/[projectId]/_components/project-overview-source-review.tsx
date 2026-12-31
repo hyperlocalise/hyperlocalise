@@ -13,7 +13,7 @@
  * Version 2.0 or later.
  */
 import { NotePencilIcon } from "@phosphor-icons/react";
-import Link from "next/link";
+import { OrgNavLink } from "@/components/app-shell/org-nav-link";
 import { FormattedMessage } from "react-intl";
 
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
@@ -39,9 +39,9 @@ export function ProjectOverviewSourceReview({
       <AlertDescription>
         <FormattedMessage {...messages.description} />{" "}
         {href ? (
-          <Link href={href}>
+          <OrgNavLink href={href}>
             <FormattedMessage {...(canReview ? messages.review : messages.view)} />
-          </Link>
+          </OrgNavLink>
         ) : null}
       </AlertDescription>
     </Alert>

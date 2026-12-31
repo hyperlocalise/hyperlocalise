@@ -12,7 +12,7 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
-import Link from "next/link";
+import { OrgNavLink } from "@/components/app-shell/org-nav-link";
 import { useCallback, type ReactNode } from "react";
 import { useIntl } from "react-intl";
 
@@ -167,7 +167,7 @@ export function InboxPageView({
   const itemOpen = itemOpenProp ?? Boolean(selection);
   // Kept between renders, because the list renders again only when its props change.
   const renderItemLink: RenderInboxItemLink = useCallback(
-    (item, props) => <Link {...props} href={itemHref?.(item) ?? ""} />,
+    (item, props) => <OrgNavLink {...props} href={itemHref?.(item) ?? ""} />,
     [itemHref],
   );
   const listIsLoading = conversationsIsLoading || notificationsIsLoading;
@@ -231,7 +231,7 @@ export function InboxPageView({
             >
               {listHref ? (
                 <Box hideAbove="large" border="bottom" paddingX="1.5u" paddingY="0.5u">
-                  <Button variant="ghost" size="sm" render={<Link href={listHref} />}>
+                  <Button variant="ghost" size="sm" render={<OrgNavLink href={listHref} />}>
                     <BackIcon />
                     {intl.formatMessage(inboxListMessages.pageTitle)}
                   </Button>

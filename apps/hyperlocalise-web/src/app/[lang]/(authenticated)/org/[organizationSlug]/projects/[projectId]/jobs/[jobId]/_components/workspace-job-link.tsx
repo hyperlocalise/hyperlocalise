@@ -10,7 +10,7 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
-import Link from "next/link";
+import { OrgNavLink } from "@/components/app-shell/org-nav-link";
 
 import type { JobLinkRenderer } from "@/packages/jobs/following-jobs/job-activity-view";
 
@@ -21,9 +21,9 @@ export function workspaceJobLink(organizationSlug: string, projectId: string): J
   return function renderJobLink({ jobId, children }) {
     const href = buildJobDetailHref(organizationSlug, projectId, jobId);
     return href ? (
-      <Link href={href} className="underline underline-offset-4">
+      <OrgNavLink href={href} className="underline underline-offset-4">
         {children}
-      </Link>
+      </OrgNavLink>
     ) : null;
   };
 }

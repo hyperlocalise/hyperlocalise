@@ -33,8 +33,13 @@ export const pageAccess = {
   dictionaries: (role: Role) => ({
     canWriteDictionaries: hasCapability(role, "dictionaries:write"),
   }),
+  dictionary: (role: Role) => ({
+    canWriteDictionaries: hasCapability(role, "dictionaries:write"),
+  }),
   glossaries: (role: Role) => ({ canManageGlossaries: hasCapability(role, "glossaries:write") }),
+  glossary: (role: Role) => ({ canManageGlossaries: hasCapability(role, "glossaries:write") }),
   memories: (role: Role) => ({ canCreateMemories: hasCapability(role, "memories:write") }),
+  memory: (role: Role) => ({ canManageIntegrations: hasCapability(role, "integrations:write") }),
   projects: (role: Role) => ({
     canEditProjects: isProjectMutationAllowed(role),
     // go-svc lets admins and localization managers manage templates; workspace:update is the web
@@ -46,6 +51,7 @@ export const pageAccess = {
     canSendToIssueTracker: hasCapability(role, "reviews:approve"),
   }),
   queries: (role: Role) => ({ canEditIssues: hasCapability(role, "write_back:translation") }),
+  query: (role: Role) => ({ canDelete: hasCapability(role, "write_back:translation") }),
   projectBranches: (role: Role) => ({ canManage: isProjectMutationAllowed(role) }),
   projectFiles: (role: Role) => ({
     canImportTranslations: hasCapability(role, "translations:import"),
@@ -62,8 +68,22 @@ export const pageAccess = {
     canEditIssues: hasCapability(role, "write_back:translation"),
     canManageColumns: hasCapability(role, "projects:write"),
   }),
+  projectSettings: (role: Role) => ({
+    canManageCatBehavior: isWorkspaceOperatorRole(role),
+    canManageSync: isProjectMutationAllowed(role),
+    canManageQueries: hasCapability(role, "projects:write"),
+  }),
   projectSync: (role: Role) => ({
     canManage: isProjectMutationAllowed(role),
     canManageWorkspace: isWorkspaceOperatorRole(role),
   }),
+  // Every member manages their own keys. go-svc lists other people's only with `api_keys:read`.
+  settingsApiKeys: (role: Role) => ({
+    hyperlab: hasCapability(role, "experiments:read")
+      ? { canWrite: hasCapability(role, "experiments:write") }
+      : null,
+  }),
+  // The custom field routes let `workspace:update` change fields. Everyone else reads them.
+  settingsCustomFields: (role: Role) => ({ canManage: hasCapability(role, "workspace:update") }),
+  settingsTeams: (role: Role) => ({ canManageTeams: hasCapability(role, "teams:write") }),
 };
