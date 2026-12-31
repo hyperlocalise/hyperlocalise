@@ -57,6 +57,7 @@ describe("autumn route access", () => {
 
   it.each([
     ["getOrCreateCustomer", { note: "x" }],
+    ["getOrCreateCustomer", { expand: ["subscriptions.plan"] }],
     ["getOrCreateCustomer", JSON.parse('{"__proto__":{"note":"x"}}')],
     ["listPlans", { note: "x" }],
     ["attach", { planId: "growth", note: "x" }],

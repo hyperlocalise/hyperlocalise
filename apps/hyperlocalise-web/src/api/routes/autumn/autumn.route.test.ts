@@ -160,6 +160,29 @@ describe("autumnRoutes", () => {
     expect(autumnRequestHandlerMock).toHaveBeenCalledTimes(1);
   });
 
+  it("trims what the web app has no use for from the answer", async () => {
+    const identity = fixture.createWorkosIdentityWithRole("admin");
+    const { cookie } = await fixture.authHeadersFor(identity);
+    const unused = { defaultMarkup: 1, modelMarkups: { m: {} }, providerMarkups: null };
+    autumnRequestHandlerMock.mockResolvedValueOnce(
+      Response.json({
+        balances: { ai_tokens: { remaining: 2, feature: { id: "ai_tokens", ...unused } } },
+        list: [{ items: [{ featureId: "ai_tokens", featureOverride: { markups: unused } }] }],
+      }),
+    );
+
+    const response = await postAutumnRoute("getOrCreateCustomer", {
+      cookie,
+      [ORGANIZATION_SLUG_HEADER]: identity.organization.slug ?? "",
+    });
+
+    expect(response.status).toBe(200);
+    expect(await response.json()).toEqual({
+      balances: { ai_tokens: { remaining: 2, feature: { id: "ai_tokens" } } },
+      list: [{ items: [{ featureId: "ai_tokens" }] }],
+    });
+  });
+
   it("scopes Autumn identity to the active organization from the slug header", async () => {
     const primaryIdentity = fixture.createWorkosIdentity();
     const secondaryIdentity = {

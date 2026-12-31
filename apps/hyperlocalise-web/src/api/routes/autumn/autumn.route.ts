@@ -29,6 +29,7 @@ import {
   AUTUMN_BILLING_WRITE_ROUTE_NAMES,
   checkAutumnRequest,
   getAutumnRouteNameFromPath,
+  trimAutumnAnswer,
 } from "@/lib/billing/autumn-route-access";
 import { isErr } from "@/lib/primitives/result/results";
 
@@ -84,6 +85,16 @@ const requireKnownRequestMiddleware = createMiddleware<{ Variables: AuthVariable
   },
 );
 
+/** The browser gets only what the web app uses. */
+const trimAnswerMiddleware = createMiddleware(async (c, next) => {
+  await next();
+  const text = await c.res.text();
+  const { status, headers } = c.res;
+  c.res = undefined;
+  c.res = new Response(text ? trimAutumnAnswer(text) : null, { status, headers });
+  c.res.headers.delete("content-length");
+});
+
 type AutumnVariables = AuthVariables & {
   autumnCustomerIdentity: ResolvedIdentity;
 };
@@ -113,6 +124,7 @@ export function createAutumnRoutes() {
     .use("*", requireBillingWriteForRouteMiddleware)
     .use("*", requireKnownRequestMiddleware)
     .use("*", requireBillableWorkspaceMiddleware)
+    .use("*", trimAnswerMiddleware)
     .use(
       "*",
       autumnHandler({

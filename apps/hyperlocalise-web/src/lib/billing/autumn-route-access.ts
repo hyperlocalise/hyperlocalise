@@ -34,7 +34,7 @@ const ROUTE_INPUTS = new Map<string, z.ZodType>([
     "getOrCreateCustomer",
     z.strictObject({
       errorOnNotFound: z.boolean().optional(),
-      expand: z.array(z.string()).optional(),
+      expand: z.array(z.enum(["invoices"])).optional(),
     }),
   ],
   ["listPlans", noInput],
@@ -60,6 +60,21 @@ export function checkAutumnRequest(
   return !hidden && ROUTE_INPUTS.get(routeName)?.safeParse(input).success
     ? ok(undefined)
     : err({ code: "billing_change_not_allowed" });
+}
+
+/** Settings in Autumn's answers that the web app has no use for. */
+const UNUSED_ANSWER_FIELDS = new Set([
+  "defaultMarkup",
+  "featureOverride",
+  "modelMarkups",
+  "providerMarkups",
+]);
+
+/** An answer from Autumn as the browser gets it. */
+export function trimAutumnAnswer(json: string): string {
+  return JSON.stringify(
+    JSON.parse(json, (key, value) => (UNUSED_ANSWER_FIELDS.has(key) ? undefined : value)),
+  );
 }
 
 export type AutumnRouteNameError =
