@@ -12,7 +12,6 @@
  */
 /** How far back each plan shows activity, and who can export it. */
 import { randomUUID } from "node:crypto";
-import { readFile } from "node:fs/promises";
 
 import { eq } from "drizzle-orm";
 import type { Page } from "playwright";
@@ -31,7 +30,6 @@ import {
   useE2eBrowser,
 } from "../fixtures/browser";
 import {
-  activityEntry,
   entryText,
   LOADED,
   openActivityLog,
@@ -44,6 +42,7 @@ import { openPanel } from "../helpers/editor-actions";
 import type { EmulatorIdentity } from "../helpers/emulator-identity";
 import { localIds } from "../helpers/library-fixture";
 import { openMembersPage, orgRequest } from "../helpers/members";
+import { readPlaywrightDownload } from "../helpers/project-files";
 import { BACKGROUND_WORK } from "../helpers/public-api";
 import { uiText } from "../helpers/ui-text";
 
@@ -128,9 +127,12 @@ describe("activity log by plan", () => {
         await openActivityLog(page, admin.organizationSlug);
         await page.getByText(limitText(days), { exact: true }).waitFor(LOADED);
         await expectShown(page, tag, sentences.slice(0, shown));
-        // Nothing is bigger than Enterprise.
+        // Nothing is bigger than Enterprise. The bar under every page has its own link to the plans.
         expect(
-          await page.getByRole("link", { name: uiText(planLimitMessages.changePlan) }).count(),
+          await page
+            .getByTestId("page-activity-logs")
+            .getByRole("link", { name: uiText(planLimitMessages.changePlan) })
+            .count(),
           plan,
         ).toBe(plan === "enterprise" ? 0 : 1);
       }
@@ -145,7 +147,7 @@ describe("activity log by plan", () => {
       }, PLAN_CHANGE);
       await openActivityLog(page, admin.organizationSlug);
       await expectShown(page, tag, sentences);
-      expect(await page.getByText(uiText(planLimitMessages.historyKept)).count()).toBe(0);
+      expect(await page.getByText(uiText(planLimitMessages.historyOlder)).count()).toBe(0);
     },
     TEST_TIMEOUT_MS,
   );
@@ -227,7 +229,7 @@ describe("activity log by plan", () => {
         download.click(),
       ]);
       expect(file.suggestedFilename()).toMatch(/\.csv$/);
-      const csv = await readFile(await file.path(), "utf8");
+      const csv = (await readPlaywrightDownload(file)).toString("utf8");
       const seeded = csv.split("\n").filter((line) => line.includes(tag));
       expect(seeded).toHaveLength(3);
       expect(csv).toContain(`${tag} 360 days`);
