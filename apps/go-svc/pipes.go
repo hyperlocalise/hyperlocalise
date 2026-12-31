@@ -41,6 +41,7 @@ var pipesProviderSlugs = []string{
 	"iterable",
 	"jira",
 	"linear",
+	lokalisePipesSlug,
 	"loops",
 	"mailchimp",
 	"notion",
@@ -48,6 +49,7 @@ var pipesProviderSlugs = []string{
 	"sanity",
 	"sendgrid",
 	"similarweb",
+	smartlingPipesSlug,
 	"storyblok",
 	"webflow",
 }
@@ -108,9 +110,19 @@ func (a pipesActor) canWrite() bool {
 
 // canConnect reports whether the person may connect, check and disconnect their own account with
 // provider. Issues in Linear and Jira are created as the person who sends the finding or query, so
-// everyone who may send them needs an account of their own there.
+// everyone who may send them needs an account of their own there. Everyone who works on jobs opens
+// the workspace's TMS as themselves.
 func (a pipesActor) canConnect(provider string) bool {
-	return a.canWrite() || ((provider == linearPipesSlug || provider == jiraPipesSlug) && authz.HasCapability(a.role, "reviews:approve"))
+	switch {
+	case a.canWrite():
+		return true
+	case provider == linearPipesSlug || provider == jiraPipesSlug:
+		return authz.HasCapability(a.role, "reviews:approve")
+	case isTMSPipesSlug(provider):
+		return authz.HasCapability(a.role, "jobs:read")
+	default:
+		return false
+	}
 }
 
 type pipesError struct {
@@ -429,11 +441,19 @@ func (api *pipesAPI) putAPIKey(r *http.Request, actor pipesActor) (any, int, err
 	if err := readPipesJSON(r, &body); err != nil {
 		return nil, 0, err
 	}
+	if provider == smartlingPipesSlug {
+		if err := api.checkSmartlingKey(r.Context(), actor, body.Secret); err != nil {
+			return nil, 0, err
+		}
+	}
 	status, err := api.upsertAPIKey(r.Context(), actor, provider, body.Secret)
 	if err != nil {
 		return nil, 0, err
 	}
-	api.publishIntegrationActivity(r.Context(), actor, "integration_connected", provider)
+	// A TMS is connected when an admin turns it on for the workspace, not by each member's account.
+	if !isTMSPipesSlug(provider) {
+		api.publishIntegrationActivity(r.Context(), actor, "integration_connected", provider)
+	}
 	return map[string]any{"pipe": status}, http.StatusOK, nil
 }
 
@@ -455,7 +475,9 @@ func (api *pipesAPI) deletePipe(r *http.Request, actor pipesActor) (any, int, er
 	if err := api.clearProviderSettings(r.Context(), actor, provider); err != nil {
 		return nil, 0, err
 	}
-	api.publishIntegrationActivity(r.Context(), actor, "integration_disconnected", provider)
+	if !isTMSPipesSlug(provider) {
+		api.publishIntegrationActivity(r.Context(), actor, "integration_disconnected", provider)
+	}
 	return nil, http.StatusNoContent, nil
 }
 

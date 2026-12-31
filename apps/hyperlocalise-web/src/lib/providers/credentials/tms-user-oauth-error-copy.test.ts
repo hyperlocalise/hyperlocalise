@@ -18,7 +18,6 @@ describe("tms-user-oauth-error-copy", () => {
   it("recognizes known TMS user OAuth error codes", () => {
     expect(isTmsUserOAuthErrorCode("crowdin_user_oauth_invalid")).toBe(true);
     expect(isTmsUserOAuthErrorCode("crowdin_user_oauth_enterprise_mismatch")).toBe(true);
-    expect(isTmsUserOAuthErrorCode("invalid_lokalise_oauth_state")).toBe(true);
     expect(isTmsUserOAuthErrorCode("github_oauth_failed")).toBe(false);
   });
 

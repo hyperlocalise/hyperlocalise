@@ -11,78 +11,59 @@
  * Version 2.0 or later.
  */
 
+import { requireExternalTms } from "@/lib/flags/external-tms-access";
 import { crowdinAuth } from "@/lib/providers/adapters/crowdin/crowdin-auth";
 import {
   getPhraseUserConnection,
   resolvePhraseUserConnectionSecretMaterial,
 } from "@/lib/providers/adapters/phrase/phrase-auth";
-import { lokaliseAuth } from "@/lib/providers/adapters/lokalise/lokalise-auth";
+import { isPipesTmsCredential } from "@/lib/providers/contracts/pipes-tms-provider";
 import {
-  crowdinUsesPerUserAuth,
+  API_TOKEN_AUTH_MODE,
+  decryptPhraseApiToken,
   OAUTH_AUTH_MODE,
-  resolveExternalTmsSecretMaterial,
   type ExternalTmsCredential,
 } from "@/lib/providers/credentials/organization-external-tms-provider-credentials";
+import { loadTmsMemberSecret } from "@/lib/providers/credentials/tms-member-accounts";
 
+/**
+ * The secret a member opens the workspace's TMS with. Each member has an account of their own, except
+ * with a Phrase Strings API token, which the workspace shares.
+ */
 export async function resolveExternalTmsSecretMaterialForActor(input: {
   credential: ExternalTmsCredential;
   organizationId: string;
   actorUserId?: string | null;
 }) {
-  if (
-    !(
-      input.credential.providerKind === "crowdin" &&
-      crowdinUsesPerUserAuth(input.credential.authMode)
-    ) &&
-    !(
-      input.credential.providerKind === "phrase" && input.credential.authMode === OAUTH_AUTH_MODE
-    ) &&
-    !(input.credential.providerKind === "lokalise" && input.credential.authMode === OAUTH_AUTH_MODE)
-  ) {
-    return resolveExternalTmsSecretMaterial({ credential: input.credential });
+  const { credential, organizationId, actorUserId } = input;
+  if (isPipesTmsCredential(credential)) {
+    return loadTmsMemberSecret({ credential, actorUserId });
   }
 
-  if (!input.actorUserId) {
-    throw new Error(`${input.credential.providerKind}_user_connection_required`);
-  }
-
-  if (input.credential.providerKind === "phrase") {
-    const connection = await getPhraseUserConnection({
-      organizationId: input.organizationId,
-      userId: input.actorUserId,
-    });
+  await requireExternalTms(organizationId);
+  if (credential.providerKind === "phrase") {
+    if (credential.authMode !== OAUTH_AUTH_MODE) return decryptPhraseApiToken(credential);
+    const connection = actorUserId
+      ? await getPhraseUserConnection({ organizationId, userId: actorUserId })
+      : null;
     if (!connection) {
       throw new Error("phrase_user_connection_required");
     }
-
-    return resolvePhraseUserConnectionSecretMaterial({
-      connection,
-      baseUrl: input.credential.baseUrl,
-    });
+    return resolvePhraseUserConnectionSecretMaterial({ connection, baseUrl: credential.baseUrl });
   }
 
-  if (input.credential.providerKind === "lokalise") {
-    const connection = await lokaliseAuth.getUserConnection({
-      organizationId: input.organizationId,
-      userId: input.actorUserId,
-    });
-    if (!connection) {
-      throw new Error("lokalise_user_connection_required");
-    }
-
-    return lokaliseAuth.resolveUserConnectionSecretMaterial({ connection });
+  if (credential.authMode === API_TOKEN_AUTH_MODE) {
+    throw new Error("crowdin_legacy_api_token_deprecated");
   }
-
-  const connection = await crowdinAuth.getUserConnection({
-    organizationId: input.organizationId,
-    userId: input.actorUserId,
-  });
+  const connection = actorUserId
+    ? await crowdinAuth.getUserConnection({ organizationId, userId: actorUserId })
+    : null;
   if (!connection) {
     throw new Error("crowdin_user_connection_required");
   }
 
   return crowdinAuth.resolveUserConnectionSecretMaterial({
     connection,
-    authMode: input.credential.authMode ?? OAUTH_AUTH_MODE,
+    authMode: credential.authMode ?? OAUTH_AUTH_MODE,
   });
 }

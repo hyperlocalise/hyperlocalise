@@ -69,9 +69,4 @@ export const crowdinUserPatConnectDialogMessages = defineMessages({
     description:
       "Title of the notice in the dialog when Crowdin personal access token connection fails",
   },
-  connected: {
-    defaultMessage: "{provider} connected",
-    id: "df83PL1R8p",
-    description: "Toast success after connecting a Crowdin account with a personal access token",
-  },
 });

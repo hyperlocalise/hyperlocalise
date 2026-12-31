@@ -18,9 +18,12 @@ import { translationSystemsListMessages } from "@/packages/integrations/connecti
 import { tmsProviderCredentialPanelMessages as panelMessages } from "@/packages/integrations/connecting-translation-systems/tms-provider-credential-panel.messages";
 import { tmsUserConnectButtonMessages } from "@/components/app-shell/tms-user-connect-button.messages";
 import { db, schema } from "@/lib/database/client";
+import type { PipesTmsProviderKind } from "@/lib/providers/contracts/pipes-tms-provider";
 
 import { waitForDone } from "./done-mark";
-import { closeServiceSettings, serviceRow } from "./pipes-fixture";
+import { createEmulatorWorkosClient } from "./emulator-client";
+import type { EmulatorIdentity } from "./emulator-identity";
+import { allowInSignInWindow, closeServiceSettings, serviceRow } from "./pipes-fixture";
 import { uiPattern, uiText } from "./ui-text";
 
 const UI_WAIT = { timeout: 30_000 };
@@ -49,18 +52,36 @@ export async function saveTmsOAuthApp(
   await closeServiceSettings(page, name);
 }
 
-/** Enters the secret of a TMS without OAuth on the Integrations page, which must be open, and saves. */
-export async function saveTmsSecret(page: Page, name: string, secret: string) {
+/** Saves which TMS the workspace uses on the Integrations page, which must be open, and closes its settings. */
+export async function saveTms(page: Page, name: string) {
   const { settings, connect } = tmsRow(page, name);
-  const secretField = settings.getByLabel(uiText(panelMessages.apiTokenSecretLabel), {
-    exact: true,
-  });
-  if (!(await secretField.isVisible())) await connect.click(UI_WAIT);
+  await connect.click(UI_WAIT);
   await settings.getByLabel(uiText(panelMessages.displayNameLabel), { exact: true }).fill(name);
-  await secretField.fill(secret);
   await settings
-    .getByRole("button", { name: uiText(panelMessages.saveProviderGeneric), exact: true })
+    .getByRole("button", { name: uiText(panelMessages.saveProvider, { providerName: name }) })
     .click();
+  await closeServiceSettings(page, name);
+}
+
+/**
+ * Signs in to a TMS whose accounts WorkOS keeps, with the button in the page's header. Returns the
+ * token the app calls the TMS with for this person: the emulator keeps it until they connect again.
+ */
+export async function signInToTms(
+  page: Page,
+  identity: EmulatorIdentity,
+  tms: { name: string; pipe: PipesTmsProviderKind },
+) {
+  const button = linkTmsAccountButton(page, tms.name);
+  await allowInSignInWindow(page, button);
+  await button.waitFor({ state: "detached", ...UI_WAIT });
+  const access = await createEmulatorWorkosClient().pipes.getAccessToken({
+    provider: tms.pipe,
+    userId: identity.workosUserId,
+    organizationId: identity.workosOrganizationId,
+  });
+  if (!access.active) throw new Error(`${tms.name} is not connected: ${access.error}`);
+  return access.accessToken.accessToken;
 }
 
 /** The button in the page's header that links a person's own account in the TMS. */
@@ -79,7 +100,7 @@ export async function linkTmsAccount(
   tms: {
     name: string;
     /** As in the app's callback address. */
-    kind: "crowdin" | "lokalise" | "phrase";
+    kind: "crowdin" | "phrase";
     authorizeUrl: string;
     mockUrl: string;
     /** The mock's account to sign in as. */

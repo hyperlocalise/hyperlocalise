@@ -1,0 +1,55 @@
+---
+title: "Lokalise and Smartling (Pipes)"
+description: "Configure WorkOS Pipes so members can connect their own Lokalise and Smartling accounts."
+---
+
+The end-user guide is [TMS integrations](/platform/tms#give-each-member-access). This page is for Hyperlocalise operators enabling these connections on a deployment.
+
+Each member's account is kept in WorkOS Pipes. The workspace itself only stores which TMS it uses and an optional base URL. Crowdin and Phrase are not part of this: each workspace registers its own OAuth app there, or uses personal access tokens for Crowdin. See [the ADR](https://github.com/hyperlocalise/hyperlocalise/blob/main/docs/adr/2026-12-31-tms-workos-pipes-design.md).
+
+## Providers
+
+Set these up in the WorkOS Dashboard under **Pipes**, in staging and in production. The slugs must match exactly.
+
+| Slug | Kind | Used for |
+| --- | --- | --- |
+| `lokalise` | OAuth, from the WorkOS catalog | Lokalise |
+| `smartling` | Custom provider with an API key | Smartling |
+
+### Lokalise
+
+Lokalise has no page to register an OAuth app. Its [guide](https://lokalise.com/blog/lokalise-oauth-2-acting-on-users-behalf/) says to ask their support team.
+
+1. Open **Lokalise** in Pipes and copy the redirect URI WorkOS shows.
+2. Ask Lokalise support to register an OAuth 2 app for Hyperlocalise. Send the title, description, logo, website, redirect URI and the scopes below. Ask them to confirm that people from any Lokalise team can sign in with it.
+3. Enter the client ID and secret they send in WorkOS, and the same scopes. Without the file, task and background process ones, workflow steps fail with `lokalise_forbidden`:
+
+```text
+read_projects read_keys write_keys read_translations write_translations read_tasks write_tasks read_files write_files read_background_processes read_comments write_comments read_contributors read_glossary write_glossary read_translation_memory
+```
+
+<Warning>
+  Before you deploy, sign in with an account of a Lokalise team other than ours. Lokalise's guides
+  don't say whether one app can sign in people of other teams.
+</Warning>
+
+### Smartling
+
+Create the custom provider `smartling` with an API key. go-svc checks a key with Smartling before it saves it. The saved key is JSON with `userIdentifier`, `userSecret` and an optional `accountUid`, so nobody should enter one in the WorkOS Dashboard by hand.
+
+## Deploy order
+
+Migration `0391_tms_accounts_in_pipes` drops the old Lokalise account tables and deletes the saved Lokalise and Smartling secrets. It can't be undone.
+
+1. Set up both providers.
+2. Deploy go-svc, so that members can connect.
+3. Deploy the web app and run the migration.
+
+Everyone then has to connect again. TMS projects and workflow steps of these two systems stop until they do.
+
+## Smoke check
+
+1. As an administrator, choose the TMS under **Integrations** and save it.
+2. Select **Connect** at the top of the page and connect an account.
+3. Open **Projects** and check that the TMS's projects show.
+4. As a second member without an account, open the same page. It asks them to connect.

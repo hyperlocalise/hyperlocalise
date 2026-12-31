@@ -12,6 +12,14 @@
  */
 vi.mock("@/lib/flags/external-tms-access", () => import("@/lib/flags/external-tms-access.fixture"));
 
+const { loadPipesAccessToken } = vi.hoisted(() => ({ loadPipesAccessToken: vi.fn() }));
+
+vi.mock("@/lib/pipes/accounts", () => ({
+  getPipesAccountStatus: vi.fn(),
+  loadPipesAccessToken,
+  loadPipesApiKey: vi.fn(),
+}));
+
 import "dotenv/config";
 import { canUseExternalTms } from "@/lib/flags/external-tms-access";
 
@@ -22,7 +30,8 @@ import { app } from "@/api/app";
 import { createAuthTestFixture } from "@/api/test-auth.fixture";
 import { env } from "@/lib/env";
 import { GO_SVC_SERVICE_TOKEN_HEADER } from "@/lib/go-svc/go-svc-service-token";
-import { upsertOrganizationExternalTmsProviderCredential } from "@/lib/providers/credentials/organization-external-tms-provider-credentials";
+import { ok } from "@/lib/primitives/result/results";
+import { upsertPipesTmsProviderCredential } from "@/lib/providers/credentials/organization-external-tms-provider-credentials";
 
 const fixture = createAuthTestFixture();
 
@@ -92,17 +101,17 @@ describe("internal TMS access-token route", () => {
     });
   });
 
-  it("mints a Phrase API token for go-svc", async () => {
+  it("mints a member's Lokalise token for go-svc", async () => {
     const identity = fixture.createWorkosIdentityWithRole("admin");
     await fixture.authHeadersFor(identity);
     const auth = globalThis.__testApiAuthContext!;
-    await upsertOrganizationExternalTmsProviderCredential({
+    loadPipesAccessToken.mockResolvedValue(ok("member-token"));
+    await upsertPipesTmsProviderCredential({
       organizationId: auth.organization.localOrganizationId,
       userId: auth.user.localUserId,
       role: "admin",
-      providerKind: "phrase",
-      displayName: "Phrase",
-      secretMaterial: "phrase-api-token",
+      providerKind: "lokalise",
+      displayName: "Lokalise",
     });
 
     const response = await app.request("/api/internal/tms/access-token", {
@@ -110,7 +119,8 @@ describe("internal TMS access-token route", () => {
       headers: serviceHeaders(),
       body: JSON.stringify({
         organizationId: auth.organization.localOrganizationId,
-        providerKind: "phrase",
+        providerKind: "lokalise",
+        actorUserId: auth.user.localUserId,
       }),
     });
 
@@ -128,12 +138,12 @@ describe("internal TMS access-token route", () => {
       headers: serviceHeaders(),
       body: JSON.stringify({
         organizationId: auth.organization.localOrganizationId,
-        providerKind: "phrase",
+        providerKind: "lokalise",
       }),
     });
     expect(denied.status).toBe(404);
     expect(body.tmsAccessToken.headerName).toBe("Authorization");
-    expect(body.tmsAccessToken.headerValue).toBe("token phrase-api-token");
-    expect(body.tmsAccessToken.probeUrl).toBe("https://api.phrase.com/v2/user");
+    expect(body.tmsAccessToken.headerValue).toBe("Bearer member-token");
+    expect(body.tmsAccessToken.probeUrl).toBe("https://api.lokalise.com/api2/projects?limit=1");
   });
 });

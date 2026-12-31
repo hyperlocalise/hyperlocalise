@@ -18,11 +18,10 @@ import { getTmsProviderBranding } from "@/lib/providers/shared/tms-provider-bran
 
 import type { EmulatorIdentity } from "./emulator-identity";
 import { openIntegrations } from "./pipes-fixture";
-import { linkTmsAccount, linkTmsAccountButton, saveTmsOAuthApp } from "./tms-connection-fixture";
+import { saveTms, signInToTms } from "./tms-connection-fixture";
 
 /** The test controls of docker/lokalise-mock-e2e/server.mjs, published on the host. */
 const LOKALISE_MOCK_CONTROL_URL = process.env.E2E_LOKALISE_MOCK_URL ?? "http://localhost:4210";
-const UI_WAIT = { timeout: 30_000 };
 
 export const LOKALISE = getTmsProviderBranding("lokalise").name;
 export const LOKALISE_TARGET_LOCALE = "fr";
@@ -52,17 +51,15 @@ type LokaliseProject = {
   keys: LokaliseKey[];
 };
 
-/** A person in Lokalise, with one OAuth app and the projects they can open. */
+/** A person in Lokalise, with the projects they can open. */
 export type LokaliseAccount = {
   id: string;
-  clientId: string;
-  clientSecret: string;
   user: { id: number; email: string; name: string };
   projects: LokaliseProject[];
   /** The person's own API token, which `hl lokalise` uses. */
   apiToken?: string;
-  /** How long an access token lasts. An hour when left out. */
-  accessTokenSeconds?: number;
+  /** What the app calls Lokalise with for this person. The WorkOS emulator makes it up. */
+  accessToken?: string;
 };
 
 type LokaliseRequest = {
@@ -117,8 +114,6 @@ export function buildLokaliseAccount() {
   };
   const account: LokaliseAccount = {
     id: `e2e-${randomUUID()}`,
-    clientId: `lokalise-app-${suffix}`,
-    clientSecret: `lokalise-secret-${randomUUID()}`,
     user: { id: base, email: `lokalise-${suffix}@example.test`, name: "Lena Lokalise" },
     projects: [project],
   };
@@ -207,26 +202,23 @@ export async function readLokaliseWrites(account: LokaliseAccount) {
   return requests.filter(({ method }) => method !== "GET");
 }
 
-/** Links the signed-in person's Lokalise account with the button in the page's header. */
-export async function linkLokaliseAccount(page: Page, account: LokaliseAccount) {
-  await linkTmsAccount(page, {
-    name: LOKALISE,
-    kind: "lokalise",
-    authorizeUrl: "https://app.lokalise.com/oauth2/auth",
-    mockUrl: LOKALISE_MOCK_CONTROL_URL,
-    accountId: account.id,
-  });
+/** Connects the signed-in person's own Lokalise account with the button in the page's header. */
+export async function linkLokaliseAccount(
+  page: Page,
+  identity: EmulatorIdentity,
+  account: LokaliseAccount,
+) {
+  const accessToken = await signInToTms(page, identity, { name: LOKALISE, pipe: "lokalise" });
+  await loadLokaliseAccount({ ...account, accessToken });
 }
 
-/** Connects Lokalise on the Integrations page: the workspace's OAuth app, then the person's account. */
+/** Connects Lokalise on the Integrations page: for the workspace, then the person's own account. */
 export async function connectLokalise(
   page: Page,
   identity: EmulatorIdentity,
   account: LokaliseAccount,
 ) {
-  await loadLokaliseAccount(account);
   await openIntegrations(page, identity);
-  await saveTmsOAuthApp(page, LOKALISE, { displayName: LOKALISE, ...account });
-  await linkLokaliseAccount(page, account);
-  await linkTmsAccountButton(page, LOKALISE).waitFor({ state: "detached", ...UI_WAIT });
+  await saveTms(page, LOKALISE);
+  await linkLokaliseAccount(page, identity, account);
 }

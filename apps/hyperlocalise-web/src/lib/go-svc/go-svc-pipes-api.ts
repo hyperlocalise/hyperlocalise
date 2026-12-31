@@ -50,6 +50,20 @@ export class GoSvcPipesApi {
     );
   }
 
+  /** Saves the person's own API key. go-svc checks it with the provider first where it can. */
+  saveApiKey(
+    organizationSlug: string,
+    provider: PipesProviderSlug,
+    secret: string,
+    options: GoSvcRequestOptions = {},
+  ) {
+    return this.request.json<{ pipe: PipesStatus }>(orgPath(organizationSlug, "pipes", provider), {
+      method: "PUT",
+      body: { secret },
+      ...options,
+    });
+  }
+
   disconnect(
     organizationSlug: string,
     provider: PipesProviderSlug,

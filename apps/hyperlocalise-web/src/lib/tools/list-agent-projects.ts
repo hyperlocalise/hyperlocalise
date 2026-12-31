@@ -32,33 +32,21 @@ export type AgentProjectSummary = {
   externalProjectId?: string | null;
 };
 
-const TMS_USER_CONNECTION_ERROR_MESSAGES: Record<string, string> = {
+const TMS_USER_CONNECTION_ERROR_MESSAGES: Partial<Record<string, string>> = {
   crowdin_user_connection_required: "Connect your Crowdin account before listing Crowdin projects.",
   crowdin_user_connection_auth_mode_mismatch:
     "Reconnect your Crowdin account after the workspace authentication mode changed.",
+  crowdin_auth_invalid: "Your Crowdin connection is invalid. Reconnect Crowdin and try again.",
+  crowdin_user_auth_invalid: "Your Crowdin connection is invalid. Reconnect Crowdin and try again.",
   phrase_user_connection_required: "Connect your Phrase account before listing Phrase projects.",
   lokalise_user_connection_required:
     "Connect your Lokalise account before listing Lokalise projects.",
+  smartling_user_connection_required:
+    "Connect your Smartling account before listing Smartling projects.",
 };
 
 function mapTmsProviderLiveError(error: TmsProviderLiveError) {
-  if (error.code === "crowdin_user_connection_required") {
-    return TMS_USER_CONNECTION_ERROR_MESSAGES.crowdin_user_connection_required;
-  }
-  if (error.code === "crowdin_user_connection_auth_mode_mismatch") {
-    return TMS_USER_CONNECTION_ERROR_MESSAGES.crowdin_user_connection_auth_mode_mismatch;
-  }
-  if (error.code === "phrase_user_connection_required") {
-    return TMS_USER_CONNECTION_ERROR_MESSAGES.phrase_user_connection_required;
-  }
-  if (error.code === "lokalise_user_connection_required") {
-    return TMS_USER_CONNECTION_ERROR_MESSAGES.lokalise_user_connection_required;
-  }
-  if (error.code === "crowdin_auth_invalid" || error.code === "crowdin_user_auth_invalid") {
-    return "Your Crowdin connection is invalid. Reconnect Crowdin and try again.";
-  }
-
-  return error.message;
+  return TMS_USER_CONNECTION_ERROR_MESSAGES[error.code] ?? error.message;
 }
 
 export async function listAgentProjects(

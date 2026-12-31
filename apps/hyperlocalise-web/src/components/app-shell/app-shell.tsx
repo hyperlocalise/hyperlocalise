@@ -28,7 +28,7 @@ import {
 import { HarmoniaProvider } from "@/lib/harmonia/harmonia-provider";
 import { getTmsProviderConnection } from "@/lib/providers/jobs/tms-provider-live";
 import {
-  getTmsUserConnectCtaState,
+  getStoredTmsUserConnectCta,
   type TmsUserConnectCta,
 } from "@/lib/providers/credentials/tms-user-connection";
 import { requireAppAuthContext } from "@/lib/workos/app-auth";
@@ -100,9 +100,9 @@ export async function AppShell({
   }
 
   const workspaceFeatureFlags = await evaluateWorkspaceFeatureFlags(auth);
-  const tmsUserConnectCtaPromise: Promise<TmsUserConnectCta> =
+  const tmsUserConnectCtaPromise: Promise<TmsUserConnectCta | undefined> =
     workspaceFeatureFlags.externalTms && hasCapability(auth.membership.role, "jobs:read")
-      ? getTmsUserConnectCtaState({
+      ? getStoredTmsUserConnectCta({
           organizationId: auth.activeOrganization.localOrganizationId,
           userId: auth.user.localUserId,
         })

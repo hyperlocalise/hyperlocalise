@@ -612,8 +612,8 @@ func TestPipesGoogleDriveWriteRequiresCapability(t *testing.T) {
 func TestPipesProviderSlugsMatchWebProviders(t *testing.T) {
 	webProviders := []string{
 		"ahrefs", "atlassian", "bitbucket", "braze", "customer-io", "gitlab", "google-drive",
-		"google-search-console", "hubspot", "intercom", "iterable", "jira", "linear", "loops", "mailchimp",
-		"notion", "resend", "sanity", "sendgrid", "similarweb", "storyblok", "webflow",
+		"google-search-console", "hubspot", "intercom", "iterable", "jira", "linear", "lokalise", "loops", "mailchimp",
+		"notion", "resend", "sanity", "sendgrid", "similarweb", "smartling", "storyblok", "webflow",
 	}
 	for _, provider := range webProviders {
 		require.Truef(t, isPipesProviderSlug(provider), "provider %q is missing from pipesProviderSlugs", provider)

@@ -60,30 +60,18 @@ function oauthRedirectUri(organizationSlug: string, kind: ExternalTmsProviderKin
 async function saveCredential(
   organizationSlug: string,
   providerKind: ExternalTmsProviderKind,
-  region: string | null,
   { method, ...input }: TranslationSystemInput,
 ) {
   const param = { organizationSlug };
-  if (method === "pat") {
-    return credentialsApi.crowdin["pat-setup"].$post({ param, json: input });
+  if (providerKind === "phrase") {
+    return credentialsApi.phrase["oauth-app"].$post({ param, json: input });
   }
-  if ("secret" in input) {
-    const { secret, ...json } = input;
-    return credentialsApi.$put({
-      param,
-      json: { providerKind, secretMaterial: secret, ...json, ...(region ? { region } : {}) },
-    });
+  if (providerKind !== "crowdin") {
+    return credentialsApi.$put({ param, json: { providerKind, ...input } });
   }
-  switch (providerKind) {
-    case "crowdin":
-      return credentialsApi.crowdin["oauth-app"].$post({ param, json: input });
-    case "phrase":
-      return credentialsApi.phrase["oauth-app"].$post({ param, json: input });
-    case "lokalise":
-      return credentialsApi.lokalise["oauth-app"].$post({ param, json: input });
-    case "smartling":
-      throw new Error("Smartling connects with an API token");
-  }
+  return method === "pat"
+    ? credentialsApi.crowdin["pat-setup"].$post({ param, json: input })
+    : credentialsApi.crowdin["oauth-app"].$post({ param, json: input });
 }
 
 export function WorkspaceTranslationSystemsList({
@@ -181,20 +169,15 @@ export function WorkspaceTranslationSystemsList({
       isLoading={credentialsQuery.isLoading || savedKindsQuery.isLoading}
       projectsLink={<Link href={`/org/${organizationSlug}/projects`} />}
       onSave={async (kind, input) => {
-        const region = credentials?.find((item) => item.providerKind === kind)?.region ?? null;
-        const response = await saveCredential(organizationSlug, kind, region, input);
+        const response = await saveCredential(organizationSlug, kind, input);
         if (!response.ok) {
           throw new Error((await readApiFailure(response)).message ?? "");
         }
         // Every member signs in to these with an account of their own.
-        await refresh(
-          input.method === "api_token"
-            ? []
-            : [
-                [`${kind}-user-connection`, organizationSlug],
-                tmsUserConnectCtaQueryKey(organizationSlug),
-              ],
-        );
+        await refresh([
+          [`${kind}-user-connection`, organizationSlug],
+          tmsUserConnectCtaQueryKey(organizationSlug),
+        ]);
       }}
       onDisconnect={async (providerKind) => {
         const response = await credentialsApi[":providerKind"].$delete({
@@ -203,7 +186,7 @@ export function WorkspaceTranslationSystemsList({
         if (!response.ok) {
           throw new Error((await readApiFailure(response)).error ?? "");
         }
-        await refresh();
+        await refresh([tmsUserConnectCtaQueryKey(organizationSlug)]);
       }}
     />
   );

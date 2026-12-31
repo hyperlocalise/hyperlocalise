@@ -76,6 +76,7 @@ type AppShellClientProps = {
     name: string;
     slug?: string | null;
   }>;
+  /** Left out when the browser has to ask. */
   tmsUserConnectCta?: TmsUserConnectCta;
   showApiKeysLink?: boolean;
   showBillingLink?: boolean;
@@ -107,7 +108,7 @@ export function AppShellClient({
   workspaceFeatureFlags,
   activeOrganization,
   organizations,
-  tmsUserConnectCta = { showConnectCta: false },
+  tmsUserConnectCta,
   showApiKeysLink = false,
   showBillingLink = false,
   showMembersLink = false,
@@ -147,7 +148,7 @@ export function AppShellClient({
     enabled: workspaceFeatureFlags.externalTms && Boolean(organizationSlug),
     initialData: tmsUserConnectCta,
   });
-  const resolvedTmsUserConnectCta = tmsUserConnectQuery.data ?? tmsUserConnectCta;
+  const resolvedTmsUserConnectCta = tmsUserConnectQuery.data;
   const currentUser = useMemo(
     () => ({
       id: user.id,
@@ -224,7 +225,7 @@ export function AppShellClient({
                 <AppShellHeaderActions />
                 <CommandMenuTrigger shortcut={commandMenuShortcut} />
                 {workspaceFeatureFlags.externalTms &&
-                resolvedTmsUserConnectCta.showConnectCta &&
+                resolvedTmsUserConnectCta?.showConnectCta &&
                 organizationSlug ? (
                   <Box hideBelow="small">
                     <TmsUserConnectButton
@@ -232,6 +233,7 @@ export function AppShellClient({
                       providerKind={resolvedTmsUserConnectCta.providerKind}
                       providerDisplayName={resolvedTmsUserConnectCta.providerDisplayName}
                       connectMethod={resolvedTmsUserConnectCta.connectMethod}
+                      pipesProvider={resolvedTmsUserConnectCta.pipesProvider}
                     />
                   </Box>
                 ) : null}

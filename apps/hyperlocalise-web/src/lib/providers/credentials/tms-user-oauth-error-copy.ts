@@ -99,40 +99,6 @@ export const tmsUserOAuthErrorCopyByCode = {
     title: "Phrase account link expired",
     description: "This Phrase connection link expired. Start Connect Phrase again.",
   },
-  lokalise_user_oauth_exchange_failed: {
-    title: "Lokalise account link failed",
-    description:
-      "Lokalise could not exchange the authorization code. Check the OAuth callback URL in your Lokalise app settings.",
-  },
-  lokalise_user_oauth_invalid: {
-    title: "Lokalise account link failed",
-    description: "Lokalise rejected the connection. Try connecting again.",
-  },
-  lokalise_user_lookup_failed: {
-    title: "Lokalise account link failed",
-    description: "Lokalise connected, but Hyperlocalise could not load your profile.",
-  },
-  lokalise_user_no_projects: {
-    title: "Lokalise account link failed",
-    description:
-      "Lokalise authorized your account, but you need access to at least one project before linking.",
-  },
-  lokalise_integration_not_connected: {
-    title: "Lokalise integration is not connected",
-    description: "Connect the Lokalise integration in Integrations before linking your account.",
-  },
-  lokalise_user_already_linked: {
-    title: "Lokalise account already linked",
-    description: "This Lokalise account is already linked to another member in this workspace.",
-  },
-  missing_lokalise_user_oauth_code: {
-    title: "Lokalise account link was cancelled",
-    description: "Lokalise did not return an authorization code. Start the connection again.",
-  },
-  invalid_lokalise_oauth_state: {
-    title: "Lokalise account link expired",
-    description: "This Lokalise connection link expired. Start Connect Lokalise again.",
-  },
 } satisfies Record<string, TmsUserOAuthErrorCopy>;
 
 export type TmsUserOAuthErrorCode = keyof typeof tmsUserOAuthErrorCopyByCode;

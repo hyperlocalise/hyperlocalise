@@ -400,7 +400,7 @@ services:
       test: ["CMD", "wget", "-qO", "/dev/null", "http://127.0.0.1:4050/health"]
       <<: *health-timing
 
-  # Stands in for Lokalise's sign-in and API v2, behind mock-gateway. docker/lokalise-mock-e2e/server.mjs
+  # Stands in for Lokalise's API v2, behind mock-gateway. docker/lokalise-mock-e2e/server.mjs
   # keeps each account's projects in memory. Tests load them, make Lokalise fail or take the app's
   # access away, and read the requests it received on the published control port.
   lokalise-mock:
@@ -951,7 +951,6 @@ services:
           - api-free.deepl.com
           - translation.googleapis.com
           - api.lokalise.com
-          - app.lokalise.com
           - api.smartling.com
           - cloud.memsource.com
           - api.phrase.com

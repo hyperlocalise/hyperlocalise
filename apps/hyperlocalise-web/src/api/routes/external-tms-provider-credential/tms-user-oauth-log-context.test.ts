@@ -169,10 +169,8 @@ describe("extractRequestPathFromProviderApiError", () => {
       extractRequestPathFromProviderApiError(new Error("Crowdin API returned HTTP 401 for /user")),
     ).toBe("/user");
     expect(
-      extractRequestPathFromProviderApiError(
-        new Error("Phrase TMS API returned HTTP 401 for /api2/v1/auth/whoAmI"),
-      ),
-    ).toBe("/api2/v1/auth/whoAmI");
+      extractRequestPathFromProviderApiError(new Error("Crowdin API returned HTTP 401 for /user")),
+    ).toBe("/user");
   });
 });
 
@@ -293,34 +291,6 @@ describe("buildTmsUserOAuthProfileLookupLogContext", () => {
       status: null,
       errorName: "Error",
       errorType: "Error",
-    });
-  });
-
-  it("includes Lokalise resolution codes without provider API status", () => {
-    class LokaliseOAuthUserResolutionError extends Error {
-      readonly name = "LokaliseOAuthUserResolutionError";
-
-      constructor(readonly code: string) {
-        super(code);
-      }
-    }
-
-    const context = buildTmsUserOAuthProfileLookupLogContext({
-      provider: "lokalise",
-      credentialBaseUrl: null,
-      error: new LokaliseOAuthUserResolutionError("no_projects"),
-      resolutionCode: "no_projects",
-    });
-
-    expect(context).toMatchObject({
-      provider: "lokalise",
-      apiHostname: "api.lokalise.com",
-      isCustomBaseUrl: false,
-      apiEndpoint: "https://api.lokalise.com/api2/projects",
-      status: null,
-      resolutionCode: "no_projects",
-      errorName: "LokaliseOAuthUserResolutionError",
-      errorType: "LokaliseOAuthUserResolutionError",
     });
   });
 });

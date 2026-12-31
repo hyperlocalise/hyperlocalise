@@ -211,7 +211,7 @@ Job types accept common aliases such as `post-edit`, `MTPE`, and `review` for tr
 
 ## Work with Smartling, Phrase and Lokalise
 
-Three steps hand work to a connected TMS and bring it back. Pick the **TMS** on each step and enter the **TMS project ID**, which is in the project's address or settings there. The TMS must be connected in **Integrations**. The steps act as the person who last saved the workflow, so for Phrase and Lokalise that person must have linked their own account.
+Three steps hand work to a connected TMS and bring it back. Pick the **TMS** on each step and enter the **TMS project ID**, which is in the project's address or settings there. The TMS must be connected in **Integrations**. The steps act as the person who last saved the workflow, so that person must have [connected their own account](/platform/tms#give-each-member-access) in the TMS.
 
 | Step | Use it to |
 | --- | --- |
@@ -230,11 +230,6 @@ Language codes do not have to be the same on both sides: `fr_fr` in Phrase and `
 | Lokalise | One task for the strings of the uploaded file. **Lokalise user IDs** says who gets it. | **Completed** or **Closed** |
 
 **TMS job** is tried once, because a second try could open the same job twice. When a step fails, its message holds the TMS's own reason.
-
-<Note>
-  Lokalise accounts linked before these steps existed did not give access to files and tasks. If a step
-  fails with `lokalise_forbidden`, disconnect Lokalise in **Integrations** and connect it again.
-</Note>
 
 For Crowdin, use **Crowdin pre-translate**, **Crowdin task** and **Crowdin progress**.
 

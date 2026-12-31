@@ -13,9 +13,12 @@
 import { describe, expect, it, vi } from "vite-plus/test";
 
 import { ApiResponseError } from "@/lib/api-error";
+import { GoSvcClientError } from "@/lib/go-svc/go-svc-request";
+import { err, ok } from "@/lib/primitives/result/results";
 
 import {
   formatTmsUserConnectProviderLabel,
+  getStoredTmsUserConnectCta,
   getTmsUserConnectCtaState,
   isTmsUserConnectionRequiredError,
   tmsUserConnectionRequiredMessage,
@@ -42,8 +45,13 @@ vi.mock("@/lib/providers/adapters/phrase/phrase-auth", () => ({
   getPhraseUserConnection: vi.fn(),
 }));
 
-import { getActiveOrganizationExternalTmsProviderCredentialRow } from "@/lib/providers/credentials/organization-external-tms-provider-credentials";
+vi.mock("@/lib/providers/credentials/tms-member-accounts", () => ({
+  getTmsMemberAccountStatus: vi.fn(),
+}));
+
 import { getPhraseUserConnection } from "@/lib/providers/adapters/phrase/phrase-auth";
+import { getActiveOrganizationExternalTmsProviderCredentialRow } from "@/lib/providers/credentials/organization-external-tms-provider-credentials";
+import { getTmsMemberAccountStatus } from "@/lib/providers/credentials/tms-member-accounts";
 
 describe("getTmsUserConnectCtaState", () => {
   it("returns no CTA when there is no active integration", async () => {
@@ -52,21 +60,6 @@ describe("getTmsUserConnectCtaState", () => {
     await expect(
       getTmsUserConnectCtaState({ organizationId: "org-1", userId: "user-1" }),
     ).resolves.toEqual({ showConnectCta: false });
-  });
-
-  it("returns no CTA when active integration is not Crowdin OAuth", async () => {
-    vi.mocked(getActiveOrganizationExternalTmsProviderCredentialRow).mockResolvedValue({
-      providerKind: "phrase",
-      authMode: "api_token",
-      displayName: "Phrase",
-    } as never);
-
-    await expect(
-      getTmsUserConnectCtaState({ organizationId: "org-1", userId: "user-1" }),
-    ).resolves.toEqual({ showConnectCta: false });
-
-    expect(getCrowdinUserConnectionMock).not.toHaveBeenCalled();
-    expect(getPhraseUserConnection).not.toHaveBeenCalled();
   });
 
   it("returns connect CTA for Crowdin OAuth without a user link", async () => {
@@ -148,6 +141,52 @@ describe("getTmsUserConnectCtaState", () => {
       getTmsUserConnectCtaState({ organizationId: "org-1", userId: "user-1" }),
     ).resolves.toEqual({ showConnectCta: false });
   });
+
+  describe("accounts in WorkOS Pipes", () => {
+    const lokaliseAccount = {
+      providerKind: "lokalise",
+      providerDisplayName: "My Lokalise",
+      connectMethod: "oauth",
+      pipesProvider: "lokalise",
+    };
+
+    it.each([
+      ["no account", { connected: false, needsReauthorization: false }, true],
+      ["an ended sign-in", { connected: true, needsReauthorization: true }, true],
+      ["an account", { connected: true, needsReauthorization: false }, false],
+    ])("with %s", async (_name, status, asksToConnect) => {
+      vi.mocked(getActiveOrganizationExternalTmsProviderCredentialRow).mockResolvedValue({
+        providerKind: "lokalise",
+        displayName: "My Lokalise",
+        baseUrl: null,
+      } as never);
+      vi.mocked(getTmsMemberAccountStatus).mockResolvedValue(ok({ ...status, apiKeyLast4: null }));
+
+      await expect(
+        getTmsUserConnectCtaState({ organizationId: "org-1", userId: "user-1" }),
+      ).resolves.toEqual(
+        asksToConnect
+          ? { showConnectCta: true, ...lokaliseAccount }
+          : { showConnectCta: false, account: lokaliseAccount },
+      );
+    });
+
+    it("does not ask to connect when WorkOS does not answer", async () => {
+      vi.mocked(getActiveOrganizationExternalTmsProviderCredentialRow).mockResolvedValue({
+        providerKind: "smartling",
+        displayName: "",
+        baseUrl: null,
+      } as never);
+      vi.mocked(getTmsMemberAccountStatus).mockResolvedValue(
+        err({ code: "pipes_unavailable", message: "Down" }),
+      );
+      const member = { organizationId: "org-1", userId: "user-1" };
+
+      await expect(getTmsUserConnectCtaState(member)).resolves.toEqual({ showConnectCta: false });
+      // A page does not wait for WorkOS at all.
+      await expect(getStoredTmsUserConnectCta(member)).resolves.toBeUndefined();
+    });
+  });
 });
 
 describe("tms user connection helpers", () => {
@@ -173,6 +212,12 @@ describe("tms user connection helpers", () => {
       status: 401,
     });
     expect(isTmsUserConnectionRequiredError(phraseError)).toBe(true);
+    const refusedKey = new GoSvcClientError({
+      code: "smartling_auth_invalid",
+      message: "Refused",
+      status: 401,
+    });
+    expect(isTmsUserConnectionRequiredError(refusedKey)).toBe(true);
     expect(isTmsUserConnectionRequiredError(new Error("other"))).toBe(false);
   });
 });

@@ -20,7 +20,6 @@ import {
 } from "@/lib/providers/adapters/crowdin/crowdin-api";
 import { crowdinAuth } from "@/lib/providers/adapters/crowdin/crowdin-auth";
 import { resolveLokaliseBaseUrl } from "@/lib/providers/adapters/lokalise/lokalise-api";
-import { lokaliseAuth } from "@/lib/providers/adapters/lokalise/lokalise-auth";
 import {
   phraseStringsAuthorizationHeader,
   resolvePhraseBaseUrl,
@@ -38,9 +37,8 @@ import {
 } from "@/lib/providers/adapters/smartling/smartling-api";
 import type { ExternalTmsProviderKind } from "@/lib/providers/contracts/external-tms-provider-kind";
 import {
-  API_TOKEN_AUTH_MODE,
-  crowdinUsesPerUserAuth,
   OAUTH_AUTH_MODE,
+  PAT_AUTH_MODE,
   type ExternalTmsCredential,
 } from "@/lib/providers/credentials/organization-external-tms-provider-credentials";
 import { resolveExternalTmsSecretMaterialForActor } from "@/lib/providers/shared/tms-provider-content";
@@ -90,28 +88,27 @@ export async function mintExternalTmsAccessToken(input: {
   }
 
   try {
-    if (input.providerKind === "smartling") {
-      return await mintSmartlingAccessToken({
-        credential,
-        fetchFn: input.fetchFn,
-      });
-    }
-
     const secretMaterial = await resolveExternalTmsSecretMaterialForActor({
       credential,
       organizationId: input.organizationId,
       actorUserId: input.actorUserId,
     });
-    const expiresAt = await readActorOAuthExpiresAt({
-      credential,
-      organizationId: input.organizationId,
-      actorUserId: input.actorUserId,
-    });
+    if (credential.providerKind === "smartling") {
+      return await mintSmartlingAccessToken({
+        credential,
+        secretMaterial,
+        fetchFn: input.fetchFn,
+      });
+    }
 
     return formatAccessToken({
       credential,
       secretMaterial,
-      expiresAt,
+      expiresAt: await readActorOAuthExpiresAt({
+        credential,
+        organizationId: input.organizationId,
+        actorUserId: input.actorUserId,
+      }),
     });
   } catch (error) {
     throw mapMintError(error);
@@ -151,12 +148,10 @@ async function loadCredential(input: {
 
 async function mintSmartlingAccessToken(input: {
   credential: ExternalTmsCredential;
+  secretMaterial: string;
   fetchFn?: typeof fetch;
 }): Promise<ExternalTmsAccessToken> {
-  const secretMaterial = await resolveExternalTmsSecretMaterialForActor({
-    credential: input.credential,
-    organizationId: input.credential.organizationId,
-  });
+  const { secretMaterial } = input;
   const baseUrl = resolveSmartlingApiRoot(input.credential.baseUrl);
   const client = new SmartlingApiClient({
     credentials: secretMaterial,
@@ -169,7 +164,7 @@ async function mintSmartlingAccessToken(input: {
     return {
       providerKind: "smartling",
       credentialId: input.credential.id,
-      authMode: input.credential.authMode ?? API_TOKEN_AUTH_MODE,
+      authMode: input.credential.authMode ?? PAT_AUTH_MODE,
       baseUrl,
       headerName: "Authorization",
       headerValue: bearerAuthorization(tokens.accessToken),
@@ -184,12 +179,12 @@ async function mintSmartlingAccessToken(input: {
         // One code of ours for every refusal, so go-svc can tell it from "no TMS connected".
         throw new ExternalTmsAccessTokenError(
           "smartling_auth_invalid",
-          "Smartling refused the saved credentials. Update them in Integrations, then try again.",
+          "Smartling refused your key. Connect Smartling again, then try again.",
         );
       }
       throw new ExternalTmsAccessTokenError(
         error.code ?? "smartling_auth_failed",
-        "Smartling could not check the saved credentials.",
+        "Smartling could not check your key.",
         502,
       );
     }
@@ -197,46 +192,23 @@ async function mintSmartlingAccessToken(input: {
   }
 }
 
+/** Only Crowdin's and Phrase's tokens are ours to refresh. WorkOS keeps the others fresh. */
 async function readActorOAuthExpiresAt(input: {
   credential: ExternalTmsCredential;
   organizationId: string;
   actorUserId?: string | null;
 }): Promise<string | null> {
-  if (!input.actorUserId) {
-    return input.credential.oauthExpiresAt?.toISOString() ?? null;
-  }
-
-  if (input.credential.providerKind === "phrase" && input.credential.authMode === OAUTH_AUTH_MODE) {
-    const connection = await getPhraseUserConnection({
-      organizationId: input.organizationId,
-      userId: input.actorUserId,
-    });
+  const { credential, organizationId, actorUserId: userId } = input;
+  if (!userId) return null;
+  if (credential.providerKind === "crowdin") {
+    const connection = await crowdinAuth.getUserConnection({ organizationId, userId });
     return connection?.oauthExpiresAt?.toISOString() ?? null;
   }
-
-  if (
-    input.credential.providerKind === "lokalise" &&
-    input.credential.authMode === OAUTH_AUTH_MODE
-  ) {
-    const connection = await lokaliseAuth.getUserConnection({
-      organizationId: input.organizationId,
-      userId: input.actorUserId,
-    });
+  if (credential.providerKind === "phrase" && credential.authMode === OAUTH_AUTH_MODE) {
+    const connection = await getPhraseUserConnection({ organizationId, userId });
     return connection?.oauthExpiresAt?.toISOString() ?? null;
   }
-
-  if (
-    input.credential.providerKind === "crowdin" &&
-    crowdinUsesPerUserAuth(input.credential.authMode)
-  ) {
-    const connection = await crowdinAuth.getUserConnection({
-      organizationId: input.organizationId,
-      userId: input.actorUserId,
-    });
-    return connection?.oauthExpiresAt?.toISOString() ?? null;
-  }
-
-  return input.credential.oauthExpiresAt?.toISOString() ?? null;
+  return null;
 }
 
 function formatAccessToken(input: {
@@ -244,7 +216,7 @@ function formatAccessToken(input: {
   secretMaterial: string;
   expiresAt: string | null;
 }): ExternalTmsAccessToken {
-  const authMode = input.credential.authMode ?? API_TOKEN_AUTH_MODE;
+  const authMode = input.credential.authMode ?? OAUTH_AUTH_MODE;
 
   if (input.credential.providerKind === "crowdin") {
     const baseUrl = normalizeCrowdinApiBaseUrl(input.credential.baseUrl);
@@ -300,17 +272,14 @@ function formatAccessToken(input: {
 
   if (input.credential.providerKind === "lokalise") {
     const baseUrl = resolveLokaliseBaseUrl(input.credential.baseUrl);
-    const oauth = authMode === OAUTH_AUTH_MODE;
-    const trimmed = input.secretMaterial.trim();
-    const usesBearer = oauth || /^bearer\s+/i.test(trimmed);
     return {
       providerKind: "lokalise",
       credentialId: input.credential.id,
       authMode,
       baseUrl,
-      headerName: usesBearer ? "Authorization" : "X-Api-Token",
-      headerValue: usesBearer ? bearerAuthorization(trimmed) : trimmed,
-      expiresAt: oauth ? input.expiresAt : null,
+      headerName: "Authorization",
+      headerValue: bearerAuthorization(input.secretMaterial),
+      expiresAt: null,
       probeUrl: `${baseUrl}/projects?limit=1`,
     };
   }
@@ -336,9 +305,7 @@ function mapMintError(error: unknown) {
 
   const code = error instanceof Error ? error.message : "tms_access_token_failed";
   if (
-    code === "crowdin_user_connection_required" ||
-    code === "phrase_user_connection_required" ||
-    code === "lokalise_user_connection_required" ||
+    code.endsWith("_user_connection_required") ||
     code === "crowdin_user_connection_auth_mode_mismatch" ||
     code === "crowdin_legacy_api_token_deprecated"
   ) {
@@ -346,6 +313,15 @@ function mapMintError(error: unknown) {
       code,
       "Connect a user TMS account before minting an access token.",
     );
+  }
+
+  // go-svc knows a refused account by the end of the code.
+  if (code.endsWith("_user_auth_invalid")) {
+    return new ExternalTmsAccessTokenError(code, "Connect your TMS account again.");
+  }
+
+  if (code === "tms_accounts_unavailable") {
+    return new ExternalTmsAccessTokenError(code, "TMS accounts are not available right now.", 502);
   }
 
   if (code === "provider_base_url_invalid") {

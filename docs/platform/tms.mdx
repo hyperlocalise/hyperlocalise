@@ -23,7 +23,7 @@ settings still apply.
 | Crowdin | Supported | Supported | Actions depend on project access and provider permissions | [Crowdin CLI](/cli/commands/crowdin) |
 | Lokalise | Supported | Supported | Source files are sent only by [workflow steps](/platform/visual-workflows#work-with-smartling-phrase-and-lokalise) | [Lokalise CLI](/cli/commands/lokalise) |
 | Phrase (Phrase TMS) | Not supported: projects and jobs do not open in Hyperlocalise | Not supported | Term bases and translation memories can be [copied](#copy-glossaries-and-memories-into-platform). Jobs are created and collected only by [workflow steps](/platform/visual-workflows#work-with-smartling-phrase-and-lokalise) | [Phrase Strings CLI](/cli/commands/phrase) |
-| Smartling | Supported | Not supported by the current connector | Jobs are created only by [workflow steps](/platform/visual-workflows#work-with-smartling-phrase-and-lokalise); user-scoped authentication is unsupported | [Smartling CLI](/cli/commands/smartling) |
+| Smartling | Supported | Not supported by the current connector | Jobs are created only by [workflow steps](/platform/visual-workflows#work-with-smartling-phrase-and-lokalise) | [Smartling CLI](/cli/commands/smartling) |
 
 This is a workspace overview, not a guarantee of every provider API operation.
 For example, a file API may be available even when the connector does not expose
@@ -58,6 +58,25 @@ Connecting a provider does not automatically migrate projects or start translati
 If a project or action is missing, check [connection troubleshooting](/platform/help/connections)
 and [workspace roles](/platform/workspace/roles). Credentials that can list projects
 may not have permission to change translations.
+
+## Give each member access
+
+An administrator first chooses the TMS under **Integrations** and saves it. After that, every member who works with it connects an account of their own, with the **Connect** button at the top of the page. What a member sees and can change is what their own account may do in the TMS.
+
+| Provider | How a member connects |
+| --- | --- |
+| Lokalise | Select **Connect Lokalise** and sign in to Lokalise in the window that opens. |
+| Phrase | Select **Connect Phrase** and sign in to Phrase TMS. The administrator first saves the client ID and secret of an OAuth app registered in Phrase. |
+| Smartling | Select **Connect Smartling** and enter a **User identifier** and **User secret** from an API token you created in Smartling. Add the **Account UID** if the workspace has no Smartling projects yet: Smartling needs it to list them. |
+| Crowdin | Sign in to Crowdin, or enter a personal access token, depending on what the administrator chose. |
+
+There is no shared account for Lokalise, Phrase and Smartling. Workflow steps and imports use the account of the person they act for, and fail if that person has none.
+
+<Note>
+  Lokalise and Smartling connections made before January 2027 no longer work. Each member has to connect
+  again. Projects keep their links, and workflow steps work again once the person who last saved the
+  workflow has connected.
+</Note>
 
 ## Copy glossaries and memories into Platform
 

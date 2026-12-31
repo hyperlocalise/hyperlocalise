@@ -40,17 +40,17 @@ export function TmsUserConnectionErrorPanel({
   const failure = useFailureNotice();
   const enabled = useExternalTmsEnabled();
   const query = useTmsUserConnectCta(organizationSlug, { enabled });
-  const resolved = enabled ? query.data : undefined;
+  const cta = enabled ? query.data : undefined;
+  // The TMS can refuse an account that is still connected, such as a key that was revoked.
+  const account = cta?.showConnectCta ? cta : cta?.account;
 
-  const heading =
-    resolved?.showConnectCta === true
-      ? intl.formatMessage(tmsUserConnectionPromptMessages.connectionRequired, {
-          provider:
-            resolved.providerDisplayName ??
-            formatTmsUserConnectProviderLabel(resolved.providerKind),
-          resource,
-        })
-      : intl.formatMessage(tmsUserConnectionPromptMessages.loadFailed);
+  const heading = account
+    ? intl.formatMessage(tmsUserConnectionPromptMessages.connectionRequired, {
+        provider:
+          account.providerDisplayName ?? formatTmsUserConnectProviderLabel(account.providerKind),
+        resource,
+      })
+    : intl.formatMessage(tmsUserConnectionPromptMessages.loadFailed);
 
   return (
     <div className={className}>
@@ -62,14 +62,15 @@ export function TmsUserConnectionErrorPanel({
           {error.message}
         </Box>
       ) : null}
-      {resolved?.showConnectCta ? (
+      {account ? (
         <Box paddingTop="2u">
           <Rows spacing="1u">
             <TmsUserConnectButton
               organizationSlug={organizationSlug}
-              providerKind={resolved.providerKind}
-              providerDisplayName={resolved.providerDisplayName}
-              connectMethod={resolved.connectMethod}
+              providerKind={account.providerKind}
+              providerDisplayName={account.providerDisplayName}
+              connectMethod={account.connectMethod}
+              pipesProvider={account.pipesProvider}
               failure={failure}
             />
             {failure.notice}

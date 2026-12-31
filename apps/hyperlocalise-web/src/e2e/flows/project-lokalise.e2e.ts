@@ -21,7 +21,6 @@ import { commentsMessages } from "../../packages/content-editor/commenting-on-st
 import { contentEditorConflictNoticeMessages } from "@/packages/content-editor/working-together/conflict-notice.messages";
 import { projectFileCatMapperMessages } from "@/components/content-editor/project-file/project-file-content-editor-mapper.messages";
 import { db, schema } from "@/lib/database/client";
-import { getTmsUserOAuthErrorCopy } from "@/lib/providers/credentials/tms-user-oauth-error-copy";
 
 import { organizationProjectsPath } from "../constants";
 import {
@@ -47,7 +46,6 @@ import {
   buildLokaliseAccount,
   connectLokalise,
   linkLokaliseAccount,
-  loadLokaliseAccount,
   LOKALISE,
   LOKALISE_TARGET_LOCALE,
   readLokaliseFrench,
@@ -57,13 +55,7 @@ import {
 } from "../helpers/lokalise-fixture";
 import { openIntegrations } from "../helpers/pipes-fixture";
 import { fileRow, openFilesPage } from "../helpers/project-files";
-import {
-  disconnectTms,
-  linkTmsAccountButton,
-  saveTmsOAuthApp,
-  seedOwnProject,
-  tmsRow,
-} from "../helpers/tms-connection-fixture";
+import { disconnectTms, seedOwnProject, tmsRow } from "../helpers/tms-connection-fixture";
 import { uiText } from "../helpers/ui-text";
 import { expectFailure } from "../helpers/failure-notice";
 
@@ -124,7 +116,6 @@ describe("Lokalise projects (HL-2024)", () => {
     async () => {
       const { page, owner, lokalise, project, organizationId, userId } =
         await openConnectedWorkspace();
-      const { account } = lokalise;
       const ownProject = await seedOwnProject({ organizationId, userId }, lokalise.suffix);
       const [saved] = await db
         .select()
@@ -133,7 +124,7 @@ describe("Lokalise projects (HL-2024)", () => {
           eq(schema.organizationExternalTmsProviderCredentials.organizationId, organizationId),
         );
       expect(saved).toMatchObject({ providerKind: "lokalise", authMode: "oauth" });
-      expect(JSON.stringify(saved)).not.toContain(account.clientSecret);
+      expect(saved!.ciphertext).toBe("");
 
       await openPage(page, organizationProjectsPath(owner.organizationSlug), "page-projects");
       await shows(page.getByText(lokalise.project.name, { exact: true }));
@@ -142,7 +133,6 @@ describe("Lokalise projects (HL-2024)", () => {
 
       await openIntegrations(page, owner);
       await tmsRow(page, LOKALISE).manage.waitFor({ state: "visible", ...UI_WAIT });
-      expect(await page.content()).not.toContain(account.clientSecret);
       await disconnectTms(page, LOKALISE);
       await openPage(page, organizationProjectsPath(owner.organizationSlug), "page-projects");
       await shows(page.getByText(ownProject, { exact: true }));
@@ -274,49 +264,15 @@ describe("Lokalise projects (HL-2024)", () => {
 
   // @journey connect.lokalise.refused
   it(
-    "says why it could not link an account with a wrong client secret, and keeps nothing of it",
+    "says when Lokalise refuses the app",
     async () => {
-      const { page, owner, lokalise, organizationId } = await openWorkspace();
-      const { account } = lokalise;
-      await loadLokaliseAccount(account);
-      await openIntegrations(page, owner);
-      await saveTmsOAuthApp(page, LOKALISE, {
-        displayName: LOKALISE,
-        clientId: account.clientId,
-        clientSecret: "not-the-secret",
-      });
-      await linkLokaliseAccount(page, account);
-      const { title, description } = getTmsUserOAuthErrorCopy(
-        "lokalise_user_oauth_exchange_failed",
-      )!;
-      await shows(page.getByText(title, { exact: true }));
-      await shows(page.getByText(description, { exact: true }));
-      await shows(linkTmsAccountButton(page, LOKALISE));
-      const links = await db
-        .select({ id: schema.lokaliseUserConnections.id })
-        .from(schema.lokaliseUserConnections)
-        .where(eq(schema.lokaliseUserConnections.organizationId, organizationId));
-      expect(links).toEqual([]);
-    },
-    TEST_TIMEOUT_MS,
-  );
-
-  // @journey connect.lokalise.refused
-  it(
-    "gets a new access token when the old one ran out, and says when Lokalise refuses the app",
-    async () => {
-      const { page, lokalise, openEditor } = await openConnectedWorkspace(({ account }) => {
-        account.accessTokenSeconds = 1;
-      });
+      const { page, lokalise, openEditor } = await openConnectedWorkspace();
       const { account, keys } = lokalise;
       await openEditor();
       const row = editorRow(page, "Empty cart");
       await typeTranslation(page, row, "Panier vide");
       expect((await saveToLokalise(page, row)).status()).toBe(200);
       expect((await readLokaliseFrench(account, keys.untranslated))?.text).toBe("Panier vide");
-      expect(await readLokaliseWrites(account)).toContainEqual(
-        expect.objectContaining({ path: "/oauth2/token", body: { grant_type: "refresh_token" } }),
-      );
 
       await setLokaliseMode(account, "revoked");
       await typeTranslation(page, row, "Le panier est vide");
@@ -358,15 +314,14 @@ describe("Lokalise projects (HL-2024)", () => {
     async () => {
       const { page, owner, lokalise, openEditor } = await openConnectedWorkspace();
       const { account, keys } = lokalise;
-      await signInMember(page, owner, "translator");
+      const { identity: translator } = await signInMember(page, owner, "translator");
       const translatorAccount = {
         ...account,
         id: `${account.id}-translator`,
         user: { ...account.user, id: account.user.id + 1, email: `t-${account.user.email}` },
       };
-      await loadLokaliseAccount(translatorAccount);
       await openPage(page, organizationProjectsPath(owner.organizationSlug), "page-projects");
-      await linkLokaliseAccount(page, translatorAccount);
+      await linkLokaliseAccount(page, translator, translatorAccount);
       await openEditor();
       const row = editorRow(page, "Empty cart");
       await typeTranslation(page, row, "Panier vide");

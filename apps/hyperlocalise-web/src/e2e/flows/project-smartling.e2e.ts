@@ -32,6 +32,7 @@ import {
 import { readTermStates } from "../helpers/glossary-interchange-fixture";
 import { localIds, seedGlossary, seedMemory } from "../helpers/library-fixture";
 import { openIntegrations } from "../helpers/pipes-fixture";
+import { smartlingKeyDialogMessages as keyMessages } from "@/components/app-shell/smartling-key-dialog.messages";
 import { fileRow, openFilesPage } from "../helpers/project-files";
 import {
   buildSmartlingAccount,
@@ -40,11 +41,12 @@ import {
   readSmartlingRequests,
   setSmartlingMode,
   SMARTLING,
-  smartlingSecret,
+  submitSmartlingKey,
 } from "../helpers/smartling-fixture";
 import {
   disconnectTms,
-  saveTmsSecret,
+  linkTmsAccountButton,
+  saveTms,
   seedOwnProject,
   tmsRow,
 } from "../helpers/tms-connection-fixture";
@@ -124,33 +126,30 @@ describe("Smartling (HL-2024)", () => {
 
   // @journey connect.smartling.refused
   it(
-    "says why it did not save credentials Smartling refuses or cannot check",
+    "says why it did not save a key Smartling refuses or cannot check",
     async () => {
-      const { page, owner, smartling, organizationId } = await openWorkspace();
+      const { page, owner, smartling } = await openWorkspace();
       const { account } = smartling;
       await loadSmartlingAccount(account);
       await openIntegrations(page, owner);
 
+      await saveTms(page, SMARTLING);
+
+      const refused = { ...account, userSecret: "not-the-secret" };
       const attempts = [
-        { secret: "only-a-token", mode: "normal", reason: /userIdentifier:userSecret/ },
-        {
-          secret: smartlingSecret({ ...account, userSecret: "not-the-secret" }),
-          mode: "normal",
-          reason: /did not accept/,
-        },
-        { secret: smartlingSecret(account), mode: "fail", reason: /could not check/ },
+        { key: refused, mode: "normal", reason: keyMessages.refused },
+        { key: account, mode: "fail", reason: keyMessages.tryLater },
       ] as const;
-      for (const { secret, mode, reason } of attempts) {
+      for (const { key, mode, reason } of attempts) {
         await setSmartlingMode(account, mode);
-        await saveTmsSecret(page, SMARTLING, secret);
-        await shows(page.getByText(reason));
-        expect(await readCredentials(organizationId)).toEqual([]);
+        const dialog = await submitSmartlingKey(page, key);
+        await shows(dialog.getByText(uiText(reason)));
       }
 
       await setSmartlingMode(account, "normal");
-      await saveTmsSecret(page, SMARTLING, smartlingSecret(account));
-      await tmsRow(page, SMARTLING).manage.waitFor({ state: "visible", ...UI_WAIT });
-      expect(await readCredentials(organizationId)).toHaveLength(1);
+      const dialog = await submitSmartlingKey(page, account);
+      await dialog.waitFor({ state: "hidden", ...UI_WAIT });
+      await linkTmsAccountButton(page, SMARTLING).waitFor({ state: "detached", ...UI_WAIT });
     },
     TEST_TIMEOUT_MS,
   );
@@ -167,7 +166,7 @@ describe("Smartling (HL-2024)", () => {
       await shows(page.getByText(/Could not reach Smartling/));
       await setSmartlingMode(account, "revoked");
       await openPage(page, organizationProjectsPath(owner.organizationSlug), "page-projects");
-      await shows(page.getByText(/Smartling refused the saved credentials/));
+      await shows(page.getByText(/Smartling refused your key/));
       expect(await page.getByText(uiText(projectsTableMessages.emptyTmsTitle)).count()).toBe(0);
       expect(await page.getByText(project.name).count()).toBe(0);
       await setSmartlingMode(account, "normal");
