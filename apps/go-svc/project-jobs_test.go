@@ -703,29 +703,32 @@ func TestOrgJobsListAssigneeCandidates(t *testing.T) {
 	require.Equal(t, []string{viaCrowdin}, decodeProjectJobIDs(t, f.get(t, "/jobs?relationship=assigned")))
 }
 
-func mustCrowdinUserIdentity(t *testing.T, scope *testenv.Scope, username, email, fullName string) {
+func mustPhraseUserConnection(t *testing.T, scope *testenv.Scope, username, email, fullName string) {
 	t.Helper()
-	mustCrowdinUserConnection(t, scope, username)
-	_, err := scope.Pool.Exec(t.Context(), `update crowdin_user_connections set email=$3, full_name=$4 where organization_id=$1 and user_id=$2`,
-		scope.OrganizationID, scope.UserID, email, fullName)
+	credentialID := mustProviderCredential(t, scope, "phrase")
+	_, err := scope.Pool.Exec(t.Context(), `
+        insert into phrase_user_connections (organization_id, user_id, provider_credential_id, phrase_user_uid, username,
+            email, full_name, encryption_algorithm, ciphertext, iv, auth_tag)
+        values ($1, $2, $3, 'phrase-uid', $4, $5, $6, 'test', 'c', 'i', 't')`,
+		scope.OrganizationID, scope.UserID, credentialID, username, email, fullName)
 	require.NoError(t, err)
 }
 
-func TestOrgJobsListAssigneeIdentities(t *testing.T) {
+func TestOrgJobsListPhraseAssigneeCandidates(t *testing.T) {
 	f := newProjectJobsFixture(t, "translator")
 	now := time.Now()
-	_, viaUsername := mustProviderMirrorJob(t, f.scope, "synced", `["CROWDINUSER"]`, now)
-	_, viaEmail := mustProviderMirrorJob(t, f.scope, "synced", `["other@x.test", "Translator@CROWDIN.test"]`, now.Add(-time.Minute))
+	_, viaUsername := mustProviderMirrorJob(t, f.scope, "synced", `["PHRASEUSER"]`, now)
+	_, viaEmail := mustProviderMirrorJob(t, f.scope, "synced", `["other@x.test", "Translator@PHRASE.test"]`, now.Add(-time.Minute))
 	_, viaFullName := mustProviderMirrorJob(t, f.scope, "synced", `["ana lopez"]`, now.Add(-2*time.Minute))
-	_, unmatched := mustProviderMirrorJob(t, f.scope, "synced", `["crowdin", "translator@crowdin.test.evil"]`, now.Add(-3*time.Minute))
-	_, removed := mustProviderMirrorJob(t, f.scope, "removed", `["crowdinuser"]`, now.Add(-4*time.Minute))
+	_, unmatched := mustProviderMirrorJob(t, f.scope, "synced", `["phrase", "translator@phrase.test.evil"]`, now.Add(-3*time.Minute))
+	_, removed := mustProviderMirrorJob(t, f.scope, "removed", `["phraseuser"]`, now.Add(-4*time.Minute))
 	theirsTeam := f.scope.MustTeam(t, "theirs", "Theirs", "")
 	theirsProject := f.scope.MustProject(t, uniqueProjectID("ptheirs"), "Theirs")
 	_, err := f.scope.Pool.Exec(t.Context(), `update projects set team_id=$2 where id=$1`, theirsProject, theirsTeam)
 	require.NoError(t, err)
 	ownedOutsideTeams := mustProjectJob(t, f.scope, projectJobSeed{projectID: theirsProject, ownerUserID: &f.scope.UserID, updatedAt: now.Add(-5 * time.Minute)})
 	other := testenv.Seed(t, testenv.Options{Role: "admin"})
-	_, otherOrgMatch := mustProviderMirrorJob(t, other, "synced", `["crowdinuser"]`, now)
+	_, otherOrgMatch := mustProviderMirrorJob(t, other, "synced", `["phraseuser"]`, now)
 	require.NotEmpty(t, unmatched)
 	require.NotEmpty(t, removed)
 	require.NotEmpty(t, otherOrgMatch)
@@ -733,7 +736,7 @@ func TestOrgJobsListAssigneeIdentities(t *testing.T) {
 	list := func(query string) []string { return decodeProjectJobIDs(t, f.get(t, "/jobs"+query)) }
 	require.Equal(t, []string{ownedOutsideTeams}, list("?relationship=assigned"))
 
-	mustCrowdinUserIdentity(t, f.scope, " CrowdinUser ", " translator@crowdin.TEST ", "Ana Lopez")
+	mustPhraseUserConnection(t, f.scope, " PhraseUser ", " translator@phrase.TEST ", "Ana Lopez")
 	require.Equal(t, []string{viaUsername, viaEmail, viaFullName, ownedOutsideTeams}, list("?relationship=assigned"))
 	require.Equal(t, []string{viaUsername, viaEmail}, list("?relationship=assigned&limit=2"))
 
@@ -743,6 +746,10 @@ func TestOrgJobsListAssigneeIdentities(t *testing.T) {
 		requireProjectJobsError(t, f.get(t, "/jobs/"+url.PathEscape(jobID)), http.StatusNotFound, "job_not_found", "Job not found")
 	}
 	requireProjectJobsError(t, f.get(t, f.projectPath(theirsProject, "?relationship=assigned")), http.StatusNotFound, "project_not_found", "Project not found")
+
+	mustCrowdinUserConnection(t, f.scope, "CrowdinUser")
+	_, viaCrowdin := mustProviderMirrorJob(t, f.scope, "synced", `["crowdinuser"]`, now.Add(time.Minute))
+	require.Equal(t, []string{viaCrowdin, viaUsername, viaEmail, viaFullName, ownedOutsideTeams}, list("?relationship=assigned"))
 }
 
 func TestOrgJobsListFiltersAndVisibility(t *testing.T) {

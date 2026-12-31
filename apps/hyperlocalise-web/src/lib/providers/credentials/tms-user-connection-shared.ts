@@ -12,7 +12,7 @@
  */
 import { ApiResponseError } from "@/lib/api-error";
 import { GoSvcClientError } from "@/lib/go-svc/go-svc-request";
-import type { TmsPipesProvider } from "@/lib/providers/contracts/pipes-tms-provider";
+import type { PipesTmsProviderKind } from "@/lib/providers/contracts/pipes-tms-provider";
 
 /** Providers that every member opens with an account of their own. */
 export type TmsUserConnectProviderKind = "crowdin" | "phrase" | "lokalise" | "smartling";
@@ -23,8 +23,8 @@ export type TmsUserAccount = {
   providerDisplayName: string;
   /** `pat`: they paste a token or key. */
   connectMethod: "oauth" | "pat";
-  /** Where the account is kept, unless that is with us (Crowdin). */
-  pipesProvider?: TmsPipesProvider;
+  /** Where the account is kept, unless that is with us (Crowdin and Phrase). */
+  pipesProvider?: PipesTmsProviderKind;
 };
 
 export type TmsUserConnectCta =

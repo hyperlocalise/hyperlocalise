@@ -21,6 +21,11 @@ import {
 import { crowdinAuth } from "@/lib/providers/adapters/crowdin/crowdin-auth";
 import { resolveLokaliseBaseUrl } from "@/lib/providers/adapters/lokalise/lokalise-api";
 import {
+  phraseStringsAuthorizationHeader,
+  resolvePhraseBaseUrl,
+} from "@/lib/providers/adapters/phrase/phrase-api";
+import { getPhraseUserConnection } from "@/lib/providers/adapters/phrase/phrase-auth";
+import {
   phraseTmsAuthorizationHeader,
   resolvePhraseTmsBaseUrl,
 } from "@/lib/providers/adapters/phrase/phrase-tms-api";
@@ -187,18 +192,23 @@ async function mintSmartlingAccessToken(input: {
   }
 }
 
-/** WorkOS keeps the tokens of the other TMSs fresh, so only Crowdin's end time is known here. */
+/** Only Crowdin's and Phrase's tokens are ours to refresh. WorkOS keeps the others fresh. */
 async function readActorOAuthExpiresAt(input: {
   credential: ExternalTmsCredential;
   organizationId: string;
   actorUserId?: string | null;
 }): Promise<string | null> {
-  if (input.credential.providerKind !== "crowdin" || !input.actorUserId) return null;
-  const connection = await crowdinAuth.getUserConnection({
-    organizationId: input.organizationId,
-    userId: input.actorUserId,
-  });
-  return connection?.oauthExpiresAt?.toISOString() ?? null;
+  const { credential, organizationId, actorUserId: userId } = input;
+  if (!userId) return null;
+  if (credential.providerKind === "crowdin") {
+    const connection = await crowdinAuth.getUserConnection({ organizationId, userId });
+    return connection?.oauthExpiresAt?.toISOString() ?? null;
+  }
+  if (credential.providerKind === "phrase" && credential.authMode === OAUTH_AUTH_MODE) {
+    const connection = await getPhraseUserConnection({ organizationId, userId });
+    return connection?.oauthExpiresAt?.toISOString() ?? null;
+  }
+  return null;
 }
 
 function formatAccessToken(input: {
@@ -230,16 +240,33 @@ function formatAccessToken(input: {
   }
 
   if (input.credential.providerKind === "phrase") {
-    const baseUrl = resolvePhraseTmsBaseUrl({ baseUrl: input.credential.baseUrl });
+    if (authMode === OAUTH_AUTH_MODE) {
+      const baseUrl = resolvePhraseTmsBaseUrl({ baseUrl: input.credential.baseUrl });
+      return {
+        providerKind: "phrase",
+        credentialId: input.credential.id,
+        authMode,
+        baseUrl,
+        headerName: "Authorization",
+        headerValue: phraseTmsAuthorizationHeader(input.secretMaterial),
+        expiresAt: input.expiresAt,
+        probeUrl: `${baseUrl}/api2/v1/auth/whoAmI`,
+      };
+    }
+
+    const baseUrl = resolvePhraseBaseUrl({
+      region: input.credential.region,
+      baseUrl: input.credential.baseUrl,
+    });
     return {
       providerKind: "phrase",
       credentialId: input.credential.id,
       authMode,
       baseUrl,
       headerName: "Authorization",
-      headerValue: phraseTmsAuthorizationHeader(input.secretMaterial),
+      headerValue: phraseStringsAuthorizationHeader(input.secretMaterial),
       expiresAt: null,
-      probeUrl: `${baseUrl}/api2/v1/auth/whoAmI`,
+      probeUrl: `${baseUrl}/user`,
     };
   }
 

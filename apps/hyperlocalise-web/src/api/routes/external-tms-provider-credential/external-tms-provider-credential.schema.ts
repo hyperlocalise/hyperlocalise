@@ -15,7 +15,7 @@ import { z } from "zod";
 export const externalTmsProviderKindSchema = z.enum(["crowdin", "smartling", "phrase", "lokalise"]);
 
 export const upsertExternalTmsProviderCredentialBodySchema = z.object({
-  providerKind: externalTmsProviderKindSchema.exclude(["crowdin"]),
+  providerKind: externalTmsProviderKindSchema.exclude(["crowdin", "phrase"]),
   displayName: z.string().trim().min(1).max(256),
   baseUrl: z.string().trim().url().max(2048).optional(),
 });
@@ -50,6 +50,10 @@ export const crowdinUserPatBodySchema = z.object({
   personalAccessToken: z.string().trim().min(1).max(4096),
 });
 
+export const phraseOAuthStartBodySchema = crowdinOAuthStartBodySchema;
+
 export const crowdinUserOAuthStartBodySchema = z.object({
   returnTo: z.string().trim().max(2048).optional(),
 });
+
+export const phraseUserOAuthStartBodySchema = crowdinUserOAuthStartBodySchema;

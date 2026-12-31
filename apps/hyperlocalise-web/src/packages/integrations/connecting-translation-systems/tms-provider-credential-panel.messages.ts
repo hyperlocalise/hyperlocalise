@@ -41,6 +41,12 @@ export const tmsProviderCredentialPanelMessages = defineMessages({
     id: "E5p3SqvCuO",
     description: "Intro text for Crowdin OAuth scope requirements",
   },
+  phraseOAuthScopesDescription: {
+    defaultMessage:
+      "Phrase TMS OAuth uses the scope below when Hyperlocalise requests an authorization code and exchanges it for a user bearer token.",
+    id: "SQRLgyMjtO",
+    description: "Intro text for Phrase OAuth scope requirements",
+  },
   oauthClientIdLabel: {
     defaultMessage: "OAuth client ID",
     id: "uBs3qiwQrd",
@@ -89,8 +95,8 @@ export const tmsProviderCredentialPanelMessages = defineMessages({
   },
   baseUrlGuidancePhrase: {
     defaultMessage:
-      "Leave blank for the EU data center. For the US data center, enter https://us.cloud.memsource.com/web.",
-    id: "nXlZuAJlKn",
+      "Leave blank for Phrase Cloud. For a custom Phrase TMS host, enter the full web API base URL, for example https://cloud.memsource.com/web.",
+    id: "NuOuhehPIz",
     description: "Guidance for the Phrase API base URL field",
   },
   baseUrlGuidanceLokalise: {
@@ -111,8 +117,8 @@ export const tmsProviderCredentialPanelMessages = defineMessages({
     description: "Example placeholder for the Crowdin API base URL field",
   },
   baseUrlPlaceholderPhrase: {
-    defaultMessage: "https://us.cloud.memsource.com/web",
-    id: "N8ksIw5xGM",
+    defaultMessage: "https://cloud.memsource.com/web",
+    id: "9hphmwIx1l",
     description: "Example placeholder for the Phrase API base URL field",
   },
   baseUrlPlaceholderLokalise: {

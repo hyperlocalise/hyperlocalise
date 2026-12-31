@@ -32,8 +32,6 @@ export const PIPES_PROVIDER_SLUGS = [
   "loops",
   "mailchimp",
   "notion",
-  "phrase",
-  "phrase-us",
   "resend",
   "sanity",
   "sendgrid",
@@ -69,8 +67,6 @@ export const PIPES_PROVIDER_CATEGORIES = {
   jira: "collaboration",
   linear: "collaboration",
   lokalise: "tms",
-  phrase: "tms",
-  "phrase-us": "tms",
   smartling: "tms",
 } as const satisfies Record<PipesProviderSlug, IntegrationCategory>;
 

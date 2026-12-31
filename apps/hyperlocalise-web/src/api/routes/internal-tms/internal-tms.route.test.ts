@@ -101,7 +101,7 @@ describe("internal TMS access-token route", () => {
     });
   });
 
-  it("mints a member's Phrase token for go-svc", async () => {
+  it("mints a member's Lokalise token for go-svc", async () => {
     const identity = fixture.createWorkosIdentityWithRole("admin");
     await fixture.authHeadersFor(identity);
     const auth = globalThis.__testApiAuthContext!;
@@ -110,8 +110,8 @@ describe("internal TMS access-token route", () => {
       organizationId: auth.organization.localOrganizationId,
       userId: auth.user.localUserId,
       role: "admin",
-      providerKind: "phrase",
-      displayName: "Phrase",
+      providerKind: "lokalise",
+      displayName: "Lokalise",
     });
 
     const response = await app.request("/api/internal/tms/access-token", {
@@ -119,7 +119,7 @@ describe("internal TMS access-token route", () => {
       headers: serviceHeaders(),
       body: JSON.stringify({
         organizationId: auth.organization.localOrganizationId,
-        providerKind: "phrase",
+        providerKind: "lokalise",
         actorUserId: auth.user.localUserId,
       }),
     });
@@ -138,14 +138,12 @@ describe("internal TMS access-token route", () => {
       headers: serviceHeaders(),
       body: JSON.stringify({
         organizationId: auth.organization.localOrganizationId,
-        providerKind: "phrase",
+        providerKind: "lokalise",
       }),
     });
     expect(denied.status).toBe(404);
     expect(body.tmsAccessToken.headerName).toBe("Authorization");
     expect(body.tmsAccessToken.headerValue).toBe("Bearer member-token");
-    expect(body.tmsAccessToken.probeUrl).toBe(
-      "https://cloud.memsource.com/web/api2/v1/auth/whoAmI",
-    );
+    expect(body.tmsAccessToken.probeUrl).toBe("https://api.lokalise.com/api2/projects?limit=1");
   });
 });

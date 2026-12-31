@@ -27,17 +27,21 @@ import "dotenv/config";
 
 import { afterEach, beforeAll, describe, expect, it, vi } from "vite-plus/test";
 
-import { eq } from "drizzle-orm";
-
 import { db, schema } from "@/lib/database/client";
 import { createAuthTestFixture } from "@/api/test-auth.fixture";
 import { err, isErr, ok } from "@/lib/primitives/result/results";
 import { crowdinAuth } from "@/lib/providers/adapters/crowdin/crowdin-auth";
+import { upsertPhraseUserConnection } from "@/lib/providers/adapters/phrase/phrase-auth";
 import {
   upsertCrowdinOAuthProviderCredential,
   upsertCrowdinPatProviderCredential,
+  upsertPhraseOAuthProviderCredential,
   upsertPipesTmsProviderCredential,
 } from "@/lib/providers/credentials/organization-external-tms-provider-credentials";
+import {
+  encryptProviderCredential,
+  unwrapProviderCredentialCrypto,
+} from "@/lib/security/provider-credential-crypto";
 
 import {
   ExternalTmsAccessTokenError,
@@ -54,7 +58,7 @@ async function adminAuth() {
 
 function savePipesTms(
   auth: Awaited<ReturnType<typeof adminAuth>>,
-  providerKind: "lokalise" | "phrase" | "smartling",
+  providerKind: "lokalise" | "smartling",
 ) {
   return upsertPipesTmsProviderCredential({
     organizationId: auth.organization.localOrganizationId,
@@ -91,56 +95,20 @@ describe("mintExternalTmsAccessToken", () => {
     });
   });
 
-  it.each([
-    {
-      providerKind: "phrase",
-      baseUrl: undefined,
-      pipe: "phrase",
-      minted: {
-        baseUrl: "https://cloud.memsource.com/web",
-        probeUrl: "https://cloud.memsource.com/web/api2/v1/auth/whoAmI",
-      },
-    },
-    {
-      providerKind: "phrase",
-      baseUrl: "https://us.cloud.memsource.com/web",
-      pipe: "phrase-us",
-      minted: { baseUrl: "https://us.cloud.memsource.com/web" },
-    },
-    {
-      providerKind: "lokalise",
-      baseUrl: undefined,
-      pipe: "lokalise",
-      minted: {
-        baseUrl: "https://api.lokalise.com/api2",
-        probeUrl: "https://api.lokalise.com/api2/projects?limit=1",
-      },
-    },
-  ] as const)("gives the member's $pipe token", async ({ providerKind, baseUrl, pipe, minted }) => {
+  it("gives the member's Lokalise token", async () => {
     const auth = await adminAuth();
-    await savePipesTms(auth, providerKind);
-    // Saving it would look the host up in DNS.
-    if (baseUrl) {
-      await db
-        .update(schema.organizationExternalTmsProviderCredentials)
-        .set({ baseUrl })
-        .where(
-          eq(
-            schema.organizationExternalTmsProviderCredentials.organizationId,
-            auth.organization.localOrganizationId,
-          ),
-        );
-    }
+    await savePipesTms(auth, "lokalise");
     loadPipesAccessToken.mockResolvedValue(ok("member-token"));
 
     await expect(
       mintExternalTmsAccessToken({
         organizationId: auth.organization.localOrganizationId,
-        providerKind,
+        providerKind: "lokalise",
         actorUserId: auth.user.localUserId,
       }),
     ).resolves.toMatchObject({
-      ...minted,
+      baseUrl: "https://api.lokalise.com/api2",
+      probeUrl: "https://api.lokalise.com/api2/projects?limit=1",
       authMode: "oauth",
       headerName: "Authorization",
       headerValue: "Bearer member-token",
@@ -148,11 +116,76 @@ describe("mintExternalTmsAccessToken", () => {
     });
     expect(loadPipesAccessToken).toHaveBeenCalledWith(
       expect.objectContaining({
-        provider: pipe,
+        provider: "lokalise",
         localOrganizationId: auth.organization.localOrganizationId,
         workosUserId: auth.user.workosUserId,
       }),
     );
+  });
+
+  it("gives the Phrase TMS token we keep for the member", async () => {
+    const auth = await adminAuth();
+    const organizationId = auth.organization.localOrganizationId;
+    const userId = auth.user.localUserId;
+    const oauthClient = { clientId: "client-id", clientSecret: "client-secret" };
+    const credential = await upsertPhraseOAuthProviderCredential({
+      organizationId,
+      userId,
+      role: "admin",
+      displayName: "Phrase",
+      oauthClient,
+    });
+    const expiresAt = new Date(Date.now() + 60 * 60 * 1000).toISOString();
+    await upsertPhraseUserConnection({
+      organizationId,
+      userId,
+      providerCredentialId: credential.id,
+      tokenBundle: {
+        ...oauthClient,
+        accessToken: "phrase-token",
+        refreshToken: "refresh-token",
+        tokenType: "Bearer",
+        expiresAt,
+      },
+      phraseUser: { uid: "phrase-user-uid", username: "phrase-user" },
+    });
+
+    await expect(
+      mintExternalTmsAccessToken({ organizationId, providerKind: "phrase", actorUserId: userId }),
+    ).resolves.toMatchObject({
+      baseUrl: "https://cloud.memsource.com/web",
+      probeUrl: "https://cloud.memsource.com/web/api2/v1/auth/whoAmI",
+      headerValue: "Bearer phrase-token",
+      expiresAt,
+    });
+    expect(loadPipesAccessToken).not.toHaveBeenCalled();
+  });
+
+  it("still gives a Phrase Strings API token saved before Phrase took OAuth only", async () => {
+    const auth = await adminAuth();
+    const encrypted = unwrapProviderCredentialCrypto(encryptProviderCredential("phrase-api-token"));
+    await db.insert(schema.organizationExternalTmsProviderCredentials).values({
+      organizationId: auth.organization.localOrganizationId,
+      providerKind: "phrase",
+      displayName: "Phrase",
+      authMode: "api_token",
+      encryptionAlgorithm: encrypted.algorithm,
+      ciphertext: encrypted.ciphertext,
+      iv: encrypted.iv,
+      authTag: encrypted.authTag,
+      keyVersion: encrypted.keyVersion,
+      maskedSecretSuffix: "oken",
+    });
+
+    await expect(
+      mintExternalTmsAccessToken({
+        organizationId: auth.organization.localOrganizationId,
+        providerKind: "phrase",
+      }),
+    ).resolves.toMatchObject({
+      headerValue: "token phrase-api-token",
+      probeUrl: "https://api.phrase.com/v2/user",
+    });
   });
 
   it.each([

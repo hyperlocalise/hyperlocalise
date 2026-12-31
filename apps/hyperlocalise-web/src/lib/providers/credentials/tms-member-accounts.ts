@@ -20,7 +20,6 @@ import { err, isErr, type Result } from "@/lib/primitives/result/results";
 import {
   isAllowedPipesTmsBaseUrl,
   type PipesTmsProviderKind,
-  tmsPipesProvider,
 } from "@/lib/providers/contracts/pipes-tms-provider";
 import type { ExternalTmsCredential } from "@/lib/providers/credentials/organization-external-tms-provider-credentials";
 
@@ -43,8 +42,8 @@ async function workosUserIdOf(userId: string | null | undefined) {
 }
 
 /**
- * The secret a member opens the workspace's TMS with: `Bearer <token>` for Lokalise and Phrase, and
- * their key for Smartling. Never log it or send it to the browser.
+ * The secret a member opens the workspace's TMS with: `Bearer <token>` for Lokalise, and their key
+ * for Smartling. Never log it or send it to the browser.
  *
  * Throws an error whose message is `{provider}_user_connection_required` when the member has no
  * account, `{provider}_user_auth_invalid` when they must sign in again,
@@ -62,7 +61,7 @@ export async function loadTmsMemberSecret(input: MemberAccountInput): Promise<st
   if (!workosUserId) throw new Error(`${providerKind}_user_connection_required`);
 
   const account = {
-    provider: tmsPipesProvider({ providerKind, baseUrl }),
+    provider: providerKind,
     localOrganizationId: organizationId,
     workosUserId,
   };
@@ -92,7 +91,7 @@ export async function getTmsMemberAccountStatus(
     return err({ code: "pipes_unavailable", message: "This person has no account." });
   }
   return getPipesAccountStatus({
-    provider: tmsPipesProvider(input.credential),
+    provider: input.credential.providerKind,
     localOrganizationId: input.credential.organizationId,
     workosUserId,
   });

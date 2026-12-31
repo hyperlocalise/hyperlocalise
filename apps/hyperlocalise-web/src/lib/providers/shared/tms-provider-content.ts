@@ -13,15 +13,23 @@
 
 import { requireExternalTms } from "@/lib/flags/external-tms-access";
 import { crowdinAuth } from "@/lib/providers/adapters/crowdin/crowdin-auth";
+import {
+  getPhraseUserConnection,
+  resolvePhraseUserConnectionSecretMaterial,
+} from "@/lib/providers/adapters/phrase/phrase-auth";
 import { isPipesTmsCredential } from "@/lib/providers/contracts/pipes-tms-provider";
 import {
   API_TOKEN_AUTH_MODE,
+  decryptPhraseApiToken,
   OAUTH_AUTH_MODE,
   type ExternalTmsCredential,
 } from "@/lib/providers/credentials/organization-external-tms-provider-credentials";
 import { loadTmsMemberSecret } from "@/lib/providers/credentials/tms-member-accounts";
 
-/** The secret a member opens the workspace's TMS with. Each member has an account of their own. */
+/**
+ * The secret a member opens the workspace's TMS with. Each member has an account of their own, except
+ * with a Phrase Strings API token, which the workspace shares.
+ */
 export async function resolveExternalTmsSecretMaterialForActor(input: {
   credential: ExternalTmsCredential;
   organizationId: string;
@@ -33,6 +41,17 @@ export async function resolveExternalTmsSecretMaterialForActor(input: {
   }
 
   await requireExternalTms(organizationId);
+  if (credential.providerKind === "phrase") {
+    if (credential.authMode !== OAUTH_AUTH_MODE) return decryptPhraseApiToken(credential);
+    const connection = actorUserId
+      ? await getPhraseUserConnection({ organizationId, userId: actorUserId })
+      : null;
+    if (!connection) {
+      throw new Error("phrase_user_connection_required");
+    }
+    return resolvePhraseUserConnectionSecretMaterial({ connection, baseUrl: credential.baseUrl });
+  }
+
   if (credential.authMode === API_TOKEN_AUTH_MODE) {
     throw new Error("crowdin_legacy_api_token_deprecated");
   }

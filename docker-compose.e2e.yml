@@ -429,7 +429,7 @@ services:
       test: ["CMD", "wget", "-qO", "/dev/null", "http://127.0.0.1:4180/health"]
       <<: *health-timing
 
-  # Stands in for Phrase TMS's API, and for Phrase Strings, behind mock-gateway.
+  # Stands in for Phrase TMS's sign-in and API, and for Phrase Strings, behind mock-gateway.
   # docker/phrase-mock-e2e/server.mjs keeps each account's term bases and translation memories in memory.
   # Tests load them, make Phrase fail or take the app's access away, and read the requests it received
   # on the published control port.

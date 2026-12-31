@@ -28,8 +28,10 @@ import {
   decryptCrowdinOAuthTokenBundle,
   deleteOrganizationExternalTmsProviderCredential,
   mapCrowdinOAuthTokenResponse,
+  mapPhraseOAuthTokenResponse,
   upsertCrowdinOAuthProviderCredential,
   upsertCrowdinPatProviderCredential,
+  upsertPhraseOAuthProviderCredential,
   upsertPipesTmsProviderCredential,
 } from "@/lib/providers/credentials/organization-external-tms-provider-credentials";
 import { resolveExternalTmsSecretMaterialForActor } from "@/lib/providers/shared/tms-provider-content";
@@ -60,6 +62,13 @@ describe("organization external TMS provider credentials", () => {
         expectedTokenType: "bearer",
         errorCode: "crowdin_oauth_token_response_invalid",
       },
+      {
+        provider: "Phrase",
+        map: mapPhraseOAuthTokenResponse,
+        tokenTypeInput: "Bearer",
+        expectedTokenType: "Bearer",
+        errorCode: "phrase_oauth_token_response_invalid",
+      },
     ];
 
     it.each(mappers)(
@@ -86,6 +95,25 @@ describe("organization external TMS provider credentials", () => {
           tokenType: expectedTokenType,
           expiresAt: "2026-01-01T01:00:00.000Z",
         });
+      },
+    );
+
+    it.each(mappers.filter((mapper) => mapper.provider !== "Crowdin"))(
+      "keeps the previous $provider refresh token when refresh responses omit one",
+      ({ map }) => {
+        vi.useFakeTimers();
+        vi.setSystemTime(new Date("2026-01-01T00:00:00.000Z"));
+
+        const tokenBundle = map(
+          {
+            access_token: "access-token",
+            token_type: "Bearer",
+            expires_in: 3600,
+          },
+          { ...oauthClient, refreshToken: "old-refresh-token" },
+        );
+
+        expect(tokenBundle.refreshToken).toBe("old-refresh-token");
       },
     );
 
@@ -136,6 +164,21 @@ describe("organization external TMS provider credentials", () => {
       expect(updated.iv).toBe(credential.iv);
       expect(updated.authTag).toBe(credential.authTag);
       expect(updated.keyVersion).toBe(credential.keyVersion);
+    });
+
+    it("requires OAuth client material when creating a new Phrase integration", async () => {
+      const identity = fixture.createWorkosIdentityWithRole("admin");
+      await fixture.authHeadersFor(identity);
+      const authContext = globalThis.__testApiAuthContext!;
+
+      await expect(
+        upsertPhraseOAuthProviderCredential({
+          organizationId: authContext.organization.localOrganizationId,
+          userId: authContext.user.localUserId,
+          role: "admin",
+          displayName: "Phrase",
+        }),
+      ).rejects.toThrow("phrase_oauth_client_required");
     });
 
     it("replaces encrypted OAuth material when switching Crowdin to PAT mode", async () => {
@@ -303,10 +346,7 @@ describe("organization external TMS provider credentials", () => {
   });
 
   describe("systems whose accounts are in WorkOS Pipes", () => {
-    async function save(input: {
-      providerKind: "lokalise" | "phrase" | "smartling";
-      baseUrl?: string;
-    }) {
+    async function save(input: { providerKind: "lokalise" | "smartling"; baseUrl?: string }) {
       const auth = globalThis.__testApiAuthContext!;
       return upsertPipesTmsProviderCredential({
         organizationId: auth.organization.localOrganizationId,
@@ -319,8 +359,8 @@ describe("organization external TMS provider credentials", () => {
 
     it("saves which system the workspace uses, and no secret", async () => {
       await fixture.authHeadersFor(fixture.createWorkosIdentityWithRole("admin"));
-      const phrase = await save({ providerKind: "phrase" });
-      expect(phrase).toMatchObject({ authMode: "oauth", ciphertext: "", iv: "", authTag: "" });
+      const lokalise = await save({ providerKind: "lokalise" });
+      expect(lokalise).toMatchObject({ authMode: "oauth", ciphertext: "", iv: "", authTag: "" });
 
       const smartling = await save({ providerKind: "smartling" });
       expect(smartling).toMatchObject({ authMode: "pat", ciphertext: "" });
@@ -410,6 +450,28 @@ describe("organization external TMS provider credentials", () => {
         .where(eq(schema.organizationExternalTmsProviderCredentials.id, credential.id))
         .limit(1);
       expect(updatedCredential!.oauthExpiresAt).toBeNull();
+    });
+
+    it("requires a user connection for Phrase OAuth access tokens", async () => {
+      await fixture.authHeadersFor(fixture.createWorkosIdentityWithRole("admin"));
+      const auth = globalThis.__testApiAuthContext!;
+      const credential = await upsertPhraseOAuthProviderCredential({
+        organizationId: auth.organization.localOrganizationId,
+        userId: auth.user.localUserId,
+        role: "admin",
+        displayName: "Phrase",
+        oauthClient: { clientId: "client-id", clientSecret: "client-secret" },
+      });
+
+      for (const actorUserId of [undefined, auth.user.localUserId]) {
+        await expect(
+          resolveExternalTmsSecretMaterialForActor({
+            credential,
+            organizationId: credential.organizationId,
+            actorUserId,
+          }),
+        ).rejects.toThrow("phrase_user_connection_required");
+      }
     });
 
     it("rejects legacy Crowdin api_token credentials", async () => {

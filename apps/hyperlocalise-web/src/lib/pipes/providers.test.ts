@@ -48,11 +48,6 @@ describe("pipes providers", () => {
     expect(pipesProvidersForCategory("guidelines")).toEqual(["google-drive", "notion"]);
     expect(pipesProvidersForCategory("collaboration")).toEqual(["atlassian", "jira", "linear"]);
     expect(pipesProvidersForCategory("source-control")).toEqual(["bitbucket", "gitlab"]);
-    expect(pipesProvidersForCategory("tms")).toEqual([
-      "lokalise",
-      "phrase",
-      "phrase-us",
-      "smartling",
-    ]);
+    expect(pipesProvidersForCategory("tms")).toEqual(["lokalise", "smartling"]);
   });
 });

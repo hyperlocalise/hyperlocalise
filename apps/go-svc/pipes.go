@@ -45,8 +45,6 @@ var pipesProviderSlugs = []string{
 	"loops",
 	"mailchimp",
 	"notion",
-	phrasePipesSlug,
-	phraseUSPipesSlug,
 	"resend",
 	"sanity",
 	"sendgrid",

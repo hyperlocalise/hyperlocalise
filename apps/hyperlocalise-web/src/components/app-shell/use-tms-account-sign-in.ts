@@ -19,16 +19,21 @@ import { useIntl } from "react-intl";
 import { apiClient } from "@/lib/api-client-instance";
 import { useGoSvcClient } from "@/lib/go-svc/use-go-svc-client";
 import { openPipesSignInWindow, waitForSignInWindowToClose } from "@/lib/pipes/sign-in-window";
-import type { TmsPipesProvider } from "@/lib/providers/contracts/pipes-tms-provider";
+import type { PipesTmsProviderKind } from "@/lib/providers/contracts/pipes-tms-provider";
+import type { TmsUserConnectProviderKind } from "@/lib/providers/credentials/tms-user-connection-shared";
 
 import { tmsUserConnectButtonMessages as messages } from "./tms-user-connect-button.messages";
 
-/** Starts a person's sign-in to Crowdin and returns the page to send them to. */
-async function startCrowdinSignIn(organizationSlug: string, fallbackMessage: string) {
+/** Starts a person's sign-in to Crowdin or Phrase and returns the page to send them to. */
+async function startOwnAppSignIn(
+  organizationSlug: string,
+  providerKind: TmsUserConnectProviderKind,
+  fallbackMessage: string,
+) {
   const returnTo = `${window.location.pathname}${window.location.search}`;
-  const response = await apiClient.api.orgs[":organizationSlug"][
-    "external-tms-provider-credential"
-  ].crowdin.user.oauth.start.$post({ param: { organizationSlug }, json: { returnTo } });
+  const routes = apiClient.api.orgs[":organizationSlug"]["external-tms-provider-credential"];
+  const { start } = (providerKind === "phrase" ? routes.phrase : routes.crowdin).user.oauth;
+  const response = await start.$post({ param: { organizationSlug }, json: { returnTo } });
   if (!response.ok) {
     const body = (await response.json().catch(() => null)) as {
       error?: string;
@@ -40,11 +45,12 @@ async function startCrowdinSignIn(organizationSlug: string, fallbackMessage: str
 }
 
 /**
- * Signs the person in to the workspace's TMS with an account of their own: Lokalise and Phrase in a
- * window of its own, Crowdin on this page.
+ * Signs the person in to the workspace's TMS with an account of their own: Lokalise in a window of
+ * its own, Crowdin and Phrase on this page.
  */
 export function useTmsAccountSignIn({
   organizationSlug,
+  providerKind,
   pipesProvider,
   fallbackMessage,
   onStart,
@@ -52,8 +58,9 @@ export function useTmsAccountSignIn({
   onFinished,
 }: {
   organizationSlug: string;
-  /** Where the account is kept. Left out for Crowdin. */
-  pipesProvider?: TmsPipesProvider;
+  providerKind: TmsUserConnectProviderKind;
+  /** Where the account is kept. Left out for Crowdin and Phrase. */
+  pipesProvider?: PipesTmsProviderKind;
   fallbackMessage: string;
   onStart?: () => void;
   onFail: (error: unknown) => void;
@@ -65,7 +72,7 @@ export function useTmsAccountSignIn({
   const { client } = useGoSvcClient();
   const [isPending, setIsPending] = useState(false);
 
-  async function signInWithWindow(provider: TmsPipesProvider, signInWindow: Window | null) {
+  async function signInWithWindow(provider: PipesTmsProviderKind, signInWindow: Window | null) {
     if (!signInWindow) throw new Error(intl.formatMessage(messages.windowBlocked));
     try {
       const { url } = await client.pipes.authorizeUrl(organizationSlug, provider);
@@ -92,7 +99,7 @@ export function useTmsAccountSignIn({
       return;
     }
     // Stays pending: the page is about to be left.
-    startCrowdinSignIn(organizationSlug, fallbackMessage).then(
+    startOwnAppSignIn(organizationSlug, providerKind, fallbackMessage).then(
       (url) => window.location.assign(url),
       (error: unknown) => {
         setIsPending(false);

@@ -21,7 +21,7 @@ import type { FailureNoticeState } from "@/components/ui/failure-notice";
 import { SmartlingKeyDialog } from "@/components/app-shell/smartling-key-dialog";
 import { CrowdinUserPatConnectDialog } from "@/components/app-shell/crowdin-user-pat-connect-dialog";
 import { Button } from "@/components/ui/button";
-import type { TmsPipesProvider } from "@/lib/providers/contracts/pipes-tms-provider";
+import type { PipesTmsProviderKind } from "@/lib/providers/contracts/pipes-tms-provider";
 import {
   formatTmsUserConnectProviderLabel,
   type TmsUserConnectProviderKind,
@@ -42,8 +42,8 @@ export function TmsUserConnectButton({
   providerKind: TmsUserConnectProviderKind;
   providerDisplayName?: string;
   connectMethod?: "oauth" | "pat";
-  /** Where the account is kept. Left out for Crowdin. */
-  pipesProvider?: TmsPipesProvider;
+  /** Where the account is kept. Left out for Crowdin and Phrase. */
+  pipesProvider?: PipesTmsProviderKind;
   /**
    * Where the page has room under the button, its `useFailureNotice`. The app bar has none, so there
    * a toast says that the sign-in did not start.
@@ -58,6 +58,7 @@ export function TmsUserConnectButton({
   });
   const { signIn, isPending } = useTmsAccountSignIn({
     organizationSlug,
+    providerKind,
     pipesProvider,
     fallbackMessage: startFailed,
     onStart: () => failure?.clear(),

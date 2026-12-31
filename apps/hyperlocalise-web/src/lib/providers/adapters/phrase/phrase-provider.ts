@@ -49,6 +49,13 @@ import {
 } from "./phrase-api";
 import {} from "./phrase-tms-api";
 
+export {
+  PHRASE_OAUTH_SCOPE_GUIDE,
+  PHRASE_OAUTH_SCOPES,
+  getPhraseOAuthScopeString,
+  type PhraseOAuthScopeGuideEntry,
+} from "@/lib/providers/adapters/phrase/phrase-oauth-scopes";
+
 /**
  * Phrase TMS provider adapter.
  *

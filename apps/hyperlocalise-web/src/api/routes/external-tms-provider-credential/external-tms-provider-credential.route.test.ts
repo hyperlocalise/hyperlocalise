@@ -22,6 +22,7 @@ import { afterEach, beforeAll, describe, expect, it, vi } from "vite-plus/test";
 import { app } from "@/api/app";
 import type { AppType } from "@/api/typed-app";
 import { db, schema } from "@/lib/database/client";
+import { getPhraseOAuthScopeString } from "@/lib/providers/adapters/phrase/phrase-oauth-scopes";
 import { createProviderCredentialTestFixture } from "../provider-credential/provider-credential.fixture";
 
 const { enqueueActivityLogEventMock, resolveApiAuthContextFromSessionMock } = vi.hoisted(() => ({
@@ -541,9 +542,187 @@ describe("externalTmsProviderCredentialRoutes", () => {
     });
   });
 
+  it("saves Phrase OAuth app credentials", async () => {
+    const identity = fixture.createWorkosIdentityWithRole("admin");
+    const headers = await fixture.authHeadersFor(identity);
+    const organizationSlug = identity.organization.slug ?? "missing-slug";
+    const auth = globalThis.__testApiAuthContext!;
+
+    const response = await client.api.orgs[":organizationSlug"][
+      "external-tms-provider-credential"
+    ].phrase["oauth-app"].$post(
+      {
+        param: { organizationSlug },
+        json: {
+          displayName: "Phrase",
+          oauthClientId: "phrase-client-id",
+          oauthClientSecret: "phrase-client-secret",
+        },
+      },
+      { headers },
+    );
+
+    expect(response.status).toBe(200);
+    const body = (await response.json()) as {
+      externalTmsProviderCredential: { id: string };
+      shouldConnectPhraseUser: boolean;
+      authorizationUrl?: string;
+      redirectUri?: string;
+    };
+    expect(body.shouldConnectPhraseUser).toBe(true);
+    expect(body.authorizationUrl).toBeUndefined();
+    expect(body.redirectUri).toBeUndefined();
+    expect(enqueueActivityLogEventMock).toHaveBeenCalledWith(
+      expect.objectContaining({
+        eventType: "integration_connected",
+        payload: { connectionId: body.externalTmsProviderCredential.id, integrationKind: "phrase" },
+        targetId: body.externalTmsProviderCredential.id,
+      }),
+    );
+
+    const oauthStates = await db
+      .select()
+      .from(schema.phraseUserOAuthStates)
+      .where(
+        and(
+          eq(schema.phraseUserOAuthStates.organizationId, auth.organization.localOrganizationId),
+          eq(schema.phraseUserOAuthStates.userId, auth.user.localUserId),
+        ),
+      );
+    expect(oauthStates).toHaveLength(0);
+  });
+
+  it("consumes Phrase OAuth callback state and links the signed-in user", async () => {
+    const identity = fixture.createWorkosIdentityWithRole("admin");
+    const headers = await fixture.authHeadersFor(identity);
+    const organizationSlug = identity.organization.slug ?? "missing-slug";
+    const auth = globalThis.__testApiAuthContext!;
+
+    const startResponse = await client.api.orgs[":organizationSlug"][
+      "external-tms-provider-credential"
+    ].phrase["oauth-app"].$post(
+      {
+        param: { organizationSlug },
+        json: {
+          displayName: "Phrase",
+          oauthClientId: "phrase-client-id",
+          oauthClientSecret: "phrase-client-secret",
+        },
+      },
+      { headers },
+    );
+    expect(startResponse.status).toBe(200);
+
+    const userStartResponse = await client.api.orgs[":organizationSlug"][
+      "external-tms-provider-credential"
+    ].phrase.user.oauth.start.$post(
+      {
+        param: { organizationSlug },
+        json: { returnTo: `/org/${organizationSlug}/integrations` },
+      },
+      { headers },
+    );
+    expect(userStartResponse.status).toBe(200);
+    const userStartBody = (await userStartResponse.json()) as {
+      authorizationUrl: string;
+      redirectUri: string;
+    };
+    expect(new URL(userStartBody.redirectUri).pathname).toBe(
+      `/api/orgs/${organizationSlug}/external-tms-provider-credential/phrase/oauth/callback`,
+    );
+
+    const authorizationUrl = new URL(userStartBody.authorizationUrl);
+    expect(authorizationUrl.origin).toBe("https://cloud.memsource.com");
+    expect(authorizationUrl.pathname).toBe("/web/oauth/authorize");
+    expect(authorizationUrl.searchParams.get("client_id")).toBe("phrase-client-id");
+    expect(authorizationUrl.searchParams.get("redirect_uri")).toBe(userStartBody.redirectUri);
+    expect(authorizationUrl.searchParams.get("response_type")).toBe("code");
+    expect(authorizationUrl.searchParams.get("scope")).toBe(getPhraseOAuthScopeString());
+    expect(authorizationUrl.searchParams.get("code_challenge_method")).toBe("S256");
+    const state = authorizationUrl.searchParams.get("state") ?? "";
+
+    let tokenExchangeInit: RequestInit | undefined;
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
+        const url =
+          typeof input === "string" ? input : input instanceof URL ? input.href : input.url;
+        if (url === "https://cloud.memsource.com/web/oauth/token") {
+          tokenExchangeInit = init;
+          return new Response(
+            JSON.stringify({
+              access_token: "phrase-access-token",
+              refresh_token: "phrase-refresh-token",
+              token_type: "Bearer",
+              expires_in: 3600,
+            }),
+            { status: 200 },
+          );
+        }
+        if (url === "https://cloud.memsource.com/web/api2/v1/auth/whoAmI") {
+          return new Response(
+            JSON.stringify({
+              user: {
+                uid: "phrase-user-uid",
+                userName: "phrase-user",
+                email: "phrase-user@example.com",
+                firstName: "Phrase",
+                lastName: "User",
+              },
+            }),
+            { status: 200 },
+          );
+        }
+        return new Response(JSON.stringify({ error: "unexpected_url", url }), { status: 500 });
+      }),
+    );
+
+    const callbackResponse = await app.request(
+      `/api/orgs/${organizationSlug}/external-tms-provider-credential/phrase/oauth/callback?state=${encodeURIComponent(state)}&code=phrase-code`,
+      { headers },
+    );
+
+    expect(callbackResponse.status).toBe(302);
+    expect(callbackResponse.headers.get("location")).toBe(`/org/${organizationSlug}/integrations`);
+    expect(tokenExchangeInit).toMatchObject({
+      method: "POST",
+      headers: { "Content-Type": "application/x-www-form-urlencoded" },
+    });
+    expect(tokenExchangeInit?.body).toBeInstanceOf(URLSearchParams);
+    const tokenExchangeBody = tokenExchangeInit?.body as URLSearchParams;
+    expect(tokenExchangeBody.get("grant_type")).toBe("authorization_code");
+    expect(tokenExchangeBody.get("client_id")).toBe("phrase-client-id");
+    expect(tokenExchangeBody.get("client_secret")).toBe("phrase-client-secret");
+    expect(tokenExchangeBody.get("code")).toBe("phrase-code");
+
+    const [connection] = await db
+      .select()
+      .from(schema.phraseUserConnections)
+      .where(
+        and(
+          eq(schema.phraseUserConnections.organizationId, auth.organization.localOrganizationId),
+          eq(schema.phraseUserConnections.userId, auth.user.localUserId),
+        ),
+      )
+      .limit(1);
+    expect(connection).toMatchObject({
+      phraseUserUid: "phrase-user-uid",
+      username: "phrase-user",
+      email: "phrase-user@example.com",
+      fullName: "Phrase User",
+    });
+
+    const [oauthState] = await db
+      .select()
+      .from(schema.phraseUserOAuthStates)
+      .where(eq(schema.phraseUserOAuthStates.nonce, state))
+      .limit(1);
+    expect(oauthState?.consumedAt).toBeInstanceOf(Date);
+  });
+
   describe("saving a system whose members connect their own accounts", () => {
     async function save(json: {
-      providerKind: "lokalise" | "phrase" | "smartling";
+      providerKind: "lokalise" | "smartling";
       displayName: string;
       baseUrl?: string;
     }) {
@@ -558,7 +737,7 @@ describe("externalTmsProviderCredentialRoutes", () => {
       return { status: response.status, body: (await response.json()) as Record<string, unknown> };
     }
 
-    it.each(["lokalise", "phrase", "smartling"] as const)("saves %s", async (providerKind) => {
+    it.each(["lokalise", "smartling"] as const)("saves %s", async (providerKind) => {
       const { status, body } = await save({ providerKind, displayName: "Our TMS" });
       expect(status).toBe(200);
       expect(body).toMatchObject({

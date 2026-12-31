@@ -57,7 +57,7 @@ const (
 func TestPipesMembersConnectTheirOwnTMSAccount(t *testing.T) {
 	scope := testenv.Seed(t, testenv.Options{Role: "member"})
 	accounts := &stubPipesAccounts{
-		accounts:     map[string]*workos.ConnectedAccount{"phrase": {State: workos.ConnectedAccountStateConnected}},
+		accounts:     map[string]*workos.ConnectedAccount{"lokalise": {State: workos.ConnectedAccountStateConnected}},
 		methods:      map[string][]workos.ConnectedAccountAuthMethod{"hubspot": {workos.ConnectedAccountAuthMethodOAuth}},
 		authorizeURL: "https://workos.test/authorize",
 	}
@@ -65,13 +65,11 @@ func TestPipesMembersConnectTheirOwnTMSAccount(t *testing.T) {
 	log := &recordingActivityLogPublisher{}
 	h.pipes.activityLog = log
 
-	for _, provider := range []string{"lokalise", "phrase", "phrase-us"} {
-		rec := pipesRequest(t, h, scope, http.MethodGet, scope.OrgPath("/pipes/"+provider+"/authorize-url"), "")
-		require.Equal(t, http.StatusOK, rec.Code, rec.Body.String())
-	}
-	rec := pipesRequest(t, h, scope, http.MethodDelete, scope.OrgPath("/pipes/phrase"), "")
+	rec := pipesRequest(t, h, scope, http.MethodGet, scope.OrgPath("/pipes/lokalise/authorize-url"), "")
+	require.Equal(t, http.StatusOK, rec.Code, rec.Body.String())
+	rec = pipesRequest(t, h, scope, http.MethodDelete, scope.OrgPath("/pipes/lokalise"), "")
 	require.Equal(t, http.StatusNoContent, rec.Code, rec.Body.String())
-	require.Equal(t, []string{"phrase"}, accounts.deleted)
+	require.Equal(t, []string{"lokalise"}, accounts.deleted)
 	// The workspace's TMS is still connected, so its activity log says nothing.
 	require.Empty(t, log.recorded())
 

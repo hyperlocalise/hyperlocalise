@@ -16,10 +16,14 @@ import {
   isCrowdinEnterpriseApiBaseUrl,
   resolveCrowdinApiBaseUrl,
 } from "@/lib/providers/adapters/crowdin/crowdin-api";
+import {
+  PHRASE_TMS_DEFAULT_BASE_URL,
+  resolvePhraseTmsBaseUrl,
+} from "@/lib/providers/adapters/phrase/phrase-tms-api";
 
 const PROVIDER_API_PATH_PATTERN = / returned HTTP \d+ for (.+)$/;
 
-export type TmsUserOAuthProvider = "crowdin";
+export type TmsUserOAuthProvider = "crowdin" | "phrase";
 
 type ProviderOAuthProfileLookupConfig = {
   defaultBaseUrl: string;
@@ -38,6 +42,13 @@ const PROVIDER_OAUTH_PROFILE_LOOKUP_CONFIG: Record<
     resolveBaseUrl: (baseUrl) => resolveCrowdinApiBaseUrl(baseUrl),
     resolveProfileLookupEndpoint: (baseUrl) =>
       crowdinAuthenticatedUserUrl(baseUrl) ?? `${CROWDIN_DEFAULT_API_BASE_URL}/user`,
+  },
+  phrase: {
+    defaultBaseUrl: PHRASE_TMS_DEFAULT_BASE_URL,
+    defaultRequestPath: "/api2/v1/auth/whoAmI",
+    resolveBaseUrl: (baseUrl) => resolvePhraseTmsBaseUrl({ baseUrl }),
+    resolveProfileLookupEndpoint: (baseUrl) =>
+      `${resolvePhraseTmsBaseUrl({ baseUrl })}/api2/v1/auth/whoAmI`,
   },
 };
 

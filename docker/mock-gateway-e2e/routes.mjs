@@ -28,7 +28,7 @@ export const ROUTES = {
   "translation.googleapis.com": "http://deepl-google-mock:4281",
   "api.lokalise.com": "http://lokalise-mock:4211",
   "api.smartling.com": "http://smartling-mock:4181",
-  // Phrase TMS.
+  // Phrase TMS, with its OAuth server.
   "cloud.memsource.com": "http://phrase-mock:4201",
   // Phrase Strings, which only the hl command line calls.
   "api.phrase.com": "http://phrase-mock:4202",

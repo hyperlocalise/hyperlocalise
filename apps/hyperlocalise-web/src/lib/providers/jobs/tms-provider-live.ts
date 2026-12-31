@@ -73,7 +73,10 @@ const PROVIDER_CONNECTION_SECRET_ERROR_CODES = new Set([
   "crowdin_oauth_token_invalid",
   "crowdin_user_connection_required",
   "crowdin_user_connection_auth_mode_mismatch",
-  "phrase_user_auth_invalid",
+  "phrase_oauth_refresh_failed",
+  "phrase_oauth_token_invalid",
+  "phrase_oauth_token_response_invalid",
+  "phrase_user_connection_not_found",
   "phrase_user_connection_required",
   "lokalise_user_auth_invalid",
   "lokalise_user_connection_required",
@@ -295,6 +298,18 @@ async function buildActiveTmsProviderContext(
       }
       if (error.message === "provider_base_url_invalid") {
         throw new TmsProviderLiveError(error.message, "The TMS base URL is invalid.");
+      }
+      if (error.message === "phrase_user_connection_required") {
+        throw new TmsProviderLiveError(
+          "phrase_user_connection_required",
+          "Connect your Phrase account before using Phrase.",
+        );
+      }
+      if (error.message.startsWith("phrase_")) {
+        throw new TmsProviderLiveError(
+          "phrase_user_auth_invalid",
+          "Your Phrase connection is invalid. Reconnect Phrase and try again.",
+        );
       }
       if (isPipesTmsProviderKind(providerKind)) {
         const label = formatTmsUserConnectProviderLabel(providerKind);

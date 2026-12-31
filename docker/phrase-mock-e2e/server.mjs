@@ -1,5 +1,6 @@
 // Stands in for Phrase TMS (https://developers.phrase.com/en/api/tms), formerly Memsource, with the
-// calls behind a person's connected account:
+// calls behind an OAuth connection:
+// - The sign-in: the page where a person agrees, and the tokens for the code it hands out.
 // - The jobs of the account's projects: a file is uploaded and read, with a job for each language,
 //   and the translated file of a job is written in the background and downloaded once.
 // - The account's term bases, exported as TBX, and its translation memories, exported as TMX. A
@@ -12,22 +13,23 @@
 //   to port 4201. The app accepts no other host for Phrase TMS. Phrase Strings is at the real
 //   https://api.phrase.com, which leads to port 4202.
 // - Tests use the control API on plain HTTP port 4200 (browsers and fetch refuse 4190). An account is
-//   a person in Phrase with an access token, an API token, or both; `id` is any name a test chooses:
-//     PUT    /accounts/{id}           load { user, projects, termBases, memories, accessToken },
-//                                     back to "normal". For `hl`, load { apiToken, stringsProjects }
+//   a person in Phrase with one OAuth app, an API token, or both; `id` is any name a test chooses:
+//     PUT    /accounts/{id}           load { clientId, clientSecret, user, projects, termBases,
+//                                     memories, accessTokenSeconds }, back to "normal". For `hl`,
+//                                     load { apiToken, stringsProjects }
 //     PUT    /accounts/{id}/texts     { projectId, branch, locale, texts }: people translate keys of
 //                                     a Phrase Strings project
 //     PUT    /accounts/{id}/mode      { "mode": "normal" | "fail" | "revoked" }
 //     PUT    /accounts/{id}/jobs/{jobId}  { status, file }: people finish or cancel a job. `file` is
 //                                     the translated file, as text
-//     GET    /accounts/{id}/requests  every API request of the account, oldest first
+//     GET    /accounts/{id}/requests  every API and token request of the account, oldest first
 //     DELETE /accounts/{id}           forget the account
 //   "fail": every API call answers 503, as in an outage. "revoked": the person took the app's access
 //   away in Phrase, so its tokens are refused.
-// - People sign in through WorkOS Pipes, so `accessToken` is the token the WorkOS emulator made up for
-//   the person. An unknown token gets 401.
+// - The browser is outside the stack, so tests send the sign-in page to
+//   http://localhost:4200/web/oauth/authorize with `account` added. It agrees at once.
 // - A call that is not listed here gets 404 and is logged and recorded.
-import { randomUUID } from "node:crypto";
+import { createHash, randomUUID } from "node:crypto";
 import { createServer } from "node:http";
 
 import { findLocale, handleStrings, inBranch, setTexts, stringsProject } from "./strings.mjs";
@@ -35,15 +37,19 @@ import { findLocale, handleStrings, inBranch, setTexts, stringsProject } from ".
 const API_PORT = 4201;
 const STRINGS_PORT = 4202;
 const CONTROL_PORT = 4200;
+const OAUTH_PREFIX = "/web/oauth";
 const API_PREFIX = "/web/api2";
 const MODES = new Set(["normal", "fail", "revoked"]);
 
-/** id -> { id, user, projects, termBases, memories, accessToken, apiToken, ... } */
+/** id -> { id, clientId, clientSecret, user, projects, termBases, memories, apiToken, ... } */
 const accounts = new Map();
 
 function accountWithToken(apiToken) {
   return [...accounts.values()].find((item) => apiToken && item.apiToken === apiToken);
 }
+
+/** Codes and tokens the OAuth server handed out -> { accountId, kind, redirectUri, challenge }. */
+const grants = new Map();
 
 /** Exports of translation memories -> { memory, targetLangs, pollsLeft }. */
 const memoryExports = new Map();
@@ -76,6 +82,74 @@ function readText(req) {
 async function readJson(req) {
   const text = await readText(req);
   return text ? JSON.parse(text) : {};
+}
+
+// ---- OAuth --------------------------------------------------------------------------------------
+
+function grant(account, kind, extra = {}) {
+  const value = `phrase-${kind}-${randomUUID()}`;
+  grants.set(value, { accountId: account.id, kind, ...extra });
+  return value;
+}
+
+/** The page where a person agrees. It sends them back with a code, or with why it can't. */
+function authorize(url, res) {
+  const query = url.searchParams;
+  const account = accounts.get(query.get("account"));
+  const redirectUri = query.get("redirect_uri");
+  if (!account || !redirectUri || query.get("response_type") !== "code") {
+    return send(res, 400, { error: "invalid_request" });
+  }
+  const back = new URL(redirectUri);
+  back.searchParams.set("state", query.get("state") ?? "");
+  if (query.get("client_id") !== account.clientId) {
+    back.searchParams.set("error", "unauthorized_client");
+  } else {
+    const challenge = query.get("code_challenge");
+    back.searchParams.set("code", grant(account, "code", { redirectUri, challenge }));
+  }
+  res.writeHead(302, { location: back.toString() });
+  return res.end();
+}
+
+async function handleToken(req, res) {
+  const form = new URLSearchParams(await readText(req));
+  const refresh = form.get("grant_type") === "refresh_token";
+  const value = form.get(refresh ? "refresh_token" : "code");
+  const used = grants.get(value);
+  const account = used && accounts.get(used.accountId);
+  if (!account || used.kind !== (refresh ? "refresh" : "code")) {
+    return send(res, 400, { error: "invalid_grant" });
+  }
+  account.requests.push({
+    method: req.method,
+    path: "/oauth/token",
+    query: {},
+    body: { grant_type: form.get("grant_type") },
+  });
+  if (
+    form.get("client_id") !== account.clientId ||
+    form.get("client_secret") !== account.clientSecret
+  ) {
+    return send(res, 401, { error: "invalid_client" });
+  }
+  if (account.mode === "revoked") return send(res, 400, { error: "invalid_grant" });
+  if (!refresh) {
+    // A code works once, only for the address and the browser session it was made for.
+    grants.delete(value);
+    const challenge = createHash("sha256")
+      .update(form.get("code_verifier") ?? "")
+      .digest("base64url");
+    if (form.get("redirect_uri") !== used.redirectUri || challenge !== used.challenge) {
+      return send(res, 400, { error: "invalid_grant" });
+    }
+  }
+  return send(res, 200, {
+    access_token: grant(account, "access"),
+    refresh_token: grant(account, "refresh"),
+    token_type: "Bearer",
+    expires_in: account.accessTokenSeconds,
+  });
 }
 
 // ---- Phrase data --------------------------------------------------------------------------------
@@ -260,12 +334,16 @@ function routeProject(account, project, call, query, body, req, res) {
 
 async function handleApi(req, res) {
   const url = new URL(req.url, "http://phrase-mock");
+  if (req.method === "POST" && url.pathname === `${OAUTH_PREFIX}/token`) {
+    return handleToken(req, res);
+  }
   // An app has an access token, and a person their own API token.
   const [scheme, value] = (req.headers.authorization ?? "").split(" ");
+  const token = grants.get(value);
   const account =
     scheme === "ApiToken"
       ? accountWithToken(value)
-      : [...accounts.values()].find((item) => value && item.accessToken === value);
+      : token?.kind === "access" && accounts.get(token.accountId);
   if (!account || account.mode === "revoked") {
     return phraseError(res, 401, "AuthUnauthorized", "The access token is not valid");
   }
@@ -367,6 +445,9 @@ async function handleApi(req, res) {
 async function handleControl(req, res) {
   const url = new URL(req.url, "http://localhost");
   if (req.method === "GET" && url.pathname === "/health") return send(res, 200, { ok: true });
+  if (req.method === "GET" && url.pathname === `${OAUTH_PREFIX}/authorize`) {
+    return authorize(url, res);
+  }
 
   const [collection, id, action = "", jobId] = url.pathname
     .split("/")
@@ -375,19 +456,21 @@ async function handleControl(req, res) {
   if (collection !== "accounts" || !id) return send(res, 404, { error: "not_found" });
   const call = `${req.method} ${action}`;
   if (call === "PUT ") {
-    const { user, ...data } = await readJson(req);
-    const { accessToken, apiToken, stringsProjects = [] } = data;
-    if (!apiToken && !user) {
+    const { clientId, clientSecret, user, ...data } = await readJson(req);
+    const { apiToken, stringsProjects = [] } = data;
+    if (!apiToken && (!clientId || !clientSecret || !user)) {
       return send(res, 400, { error: "invalid_account" });
     }
-    const { projects = [], termBases = [], memories = [] } = data;
+    const { projects = [], termBases = [], memories = [], accessTokenSeconds = 3600 } = data;
     accounts.set(id, {
       id,
+      clientId,
+      clientSecret,
       user,
       projects: projects.map((project) => ({ ...project, jobs: project.jobs ?? [] })),
       termBases,
       memories,
-      accessToken,
+      accessTokenSeconds,
       apiToken,
       stringsProjects: stringsProjects.map(stringsProject),
       glossaries: [],

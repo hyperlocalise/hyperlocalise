@@ -24,6 +24,7 @@ import { useExternalTmsEnabled } from "@/components/app-shell/store/app-shell-st
 import { createApiClient } from "@/lib/api-client";
 import { resolveTmsIntegrationConfigs } from "@/lib/integrations/workspace-integrations";
 import { CROWDIN_OAUTH_SCOPE_GUIDE } from "@/lib/providers/adapters/crowdin/crowdin-oauth-scopes";
+import { PHRASE_OAUTH_SCOPE_GUIDE } from "@/lib/providers/adapters/phrase/phrase-oauth-scopes";
 import type { ExternalTmsProviderKind } from "@/lib/providers/contracts/external-tms-provider-kind";
 import { SUPPORT_EMAIL } from "@/lib/support-contact";
 import type { TranslationSystemInput } from "@/packages/integrations/connecting-translation-systems/tms-provider-credential-panel";
@@ -41,6 +42,7 @@ const credentialsApi =
 
 const OAUTH_SCOPES: Partial<Record<ExternalTmsProviderKind, TranslationSystemScopes>> = {
   crowdin: CROWDIN_OAUTH_SCOPE_GUIDE,
+  phrase: PHRASE_OAUTH_SCOPE_GUIDE,
 };
 
 type TranslationSystemScopes = Extract<
@@ -61,6 +63,9 @@ async function saveCredential(
   { method, ...input }: TranslationSystemInput,
 ) {
   const param = { organizationSlug };
+  if (providerKind === "phrase") {
+    return credentialsApi.phrase["oauth-app"].$post({ param, json: input });
+  }
   if (providerKind !== "crowdin") {
     return credentialsApi.$put({ param, json: { providerKind, ...input } });
   }

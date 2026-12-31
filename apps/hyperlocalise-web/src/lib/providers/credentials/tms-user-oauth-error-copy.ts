@@ -68,6 +68,37 @@ export const tmsUserOAuthErrorCopyByCode = {
     title: "Crowdin account link expired",
     description: "This Crowdin connection link expired. Start Connect Crowdin again.",
   },
+  phrase_user_oauth_exchange_failed: {
+    title: "Phrase account link failed",
+    description:
+      "Phrase did not return an access token. Check that the OAuth app callback URL, client ID, and client secret match the Phrase OAuth App configuration.",
+  },
+  phrase_user_oauth_invalid: {
+    title: "Phrase account link failed",
+    description:
+      "Phrase rejected the access token returned during authorization. Try connecting again.",
+  },
+  phrase_user_lookup_failed: {
+    title: "Phrase account link failed",
+    description: "Hyperlocalise received a token but could not load the authorized Phrase user.",
+  },
+  phrase_integration_not_connected: {
+    title: "Phrase integration is not connected",
+    description: "Save the Phrase OAuth app credentials before linking a user account.",
+  },
+  phrase_user_already_linked: {
+    title: "Phrase account already linked",
+    description:
+      "That Phrase user is already linked to another Hyperlocalise user in this workspace.",
+  },
+  missing_phrase_user_oauth_code: {
+    title: "Phrase account link was cancelled",
+    description: "Phrase did not return an authorization code. Start the connection again.",
+  },
+  invalid_phrase_oauth_state: {
+    title: "Phrase account link expired",
+    description: "This Phrase connection link expired. Start Connect Phrase again.",
+  },
 } satisfies Record<string, TmsUserOAuthErrorCopy>;
 
 export type TmsUserOAuthErrorCode = keyof typeof tmsUserOAuthErrorCopyByCode;

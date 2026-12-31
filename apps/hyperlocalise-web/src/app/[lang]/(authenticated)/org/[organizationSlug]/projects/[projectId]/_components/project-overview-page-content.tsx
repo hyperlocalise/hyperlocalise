@@ -994,6 +994,7 @@ export function ProjectOverviewPageContent({
           organizationSlug={organizationSlug}
           projectId={projectId}
           project={project}
+          providerKind={tmsCta.providerKind}
           pipesProvider={tmsCta.pipesProvider}
           providerLabel={tmsCta.providerDisplayName}
           connectMethod={tmsCta.connectMethod}

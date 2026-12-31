@@ -52,6 +52,13 @@ export interface PhraseTmsApiClientOptions {
   fetchFn?: typeof fetch;
 }
 
+export interface PhraseTmsAuthenticatedUser {
+  uid: string;
+  username: string;
+  email: string | null;
+  fullName: string | null;
+}
+
 export interface PhraseTmsProject {
   uid: string;
   name: string;
@@ -103,6 +110,28 @@ export class PhraseTmsApiClient {
 
   get resolvedBaseUrl() {
     return this.baseUrl;
+  }
+
+  async getAuthenticatedUser(): Promise<PhraseTmsAuthenticatedUser> {
+    const response = await this.get<PhraseTmsWhoAmIApiRecord>("/api2/v1/auth/whoAmI");
+    const user = response.user;
+    const uid = user?.uid ?? user?.id;
+    if (!uid) {
+      throw new PhraseTmsApiError("Phrase TMS whoAmI response did not include a user uid", 500, {
+        user,
+      });
+    }
+
+    const firstName = user?.firstName?.trim() ?? "";
+    const lastName = user?.lastName?.trim() ?? "";
+    const fullName = [firstName, lastName].filter(Boolean).join(" ") || null;
+
+    return {
+      uid,
+      username: user?.userName ?? user?.email ?? uid,
+      email: user?.email ?? null,
+      fullName,
+    };
   }
 
   async getProject(projectUid: string): Promise<PhraseTmsProject> {
@@ -298,6 +327,17 @@ export function phraseTmsAuthorizationHeader(token: string): string {
   }
   return `ApiToken ${trimmed}`;
 }
+
+type PhraseTmsWhoAmIApiRecord = {
+  user?: {
+    id?: string | null;
+    uid?: string | null;
+    userName?: string | null;
+    email?: string | null;
+    firstName?: string | null;
+    lastName?: string | null;
+  } | null;
+};
 
 type PhraseTmsProjectApiRecord = {
   uid?: string | null;

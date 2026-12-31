@@ -96,18 +96,23 @@ describe("tryLoadActiveTmsProviderContext", () => {
     vi.clearAllMocks();
   });
 
-  it("tells a member to reconnect an account that ended", async () => {
-    getActiveOrganizationExternalTmsProviderCredentialRowMock.mockResolvedValue(
-      phraseOAuthCredential,
-    );
-    resolveExternalTmsSecretMaterialMock.mockRejectedValue(new Error("phrase_user_auth_invalid"));
+  it.each([
+    ["phrase", "Phrase", "phrase_oauth_token_response_invalid"],
+    ["phrase", "Phrase", "phrase_user_connection_not_found"],
+    ["lokalise", "Lokalise", "lokalise_user_auth_invalid"],
+  ] as const)("tells a member to reconnect: %s, %s, %s", async (providerKind, name, errorCode) => {
+    getActiveOrganizationExternalTmsProviderCredentialRowMock.mockResolvedValue({
+      ...phraseOAuthCredential,
+      providerKind,
+    });
+    resolveExternalTmsSecretMaterialMock.mockRejectedValue(new Error(errorCode));
 
     const promise = tryLoadActiveTmsProviderContext("org-1", { actorUserId: "user-1" });
 
     await expect(promise).rejects.toBeInstanceOf(TmsProviderLiveError);
     await expect(promise).rejects.toMatchObject({
-      code: "phrase_user_auth_invalid",
-      message: "Your Phrase connection is invalid. Reconnect Phrase and try again.",
+      code: `${providerKind}_user_auth_invalid`,
+      message: `Your ${name} connection is invalid. Reconnect ${name} and try again.`,
     });
   });
 });

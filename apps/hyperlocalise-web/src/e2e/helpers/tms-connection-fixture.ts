@@ -18,7 +18,7 @@ import { translationSystemsListMessages } from "@/packages/integrations/connecti
 import { tmsProviderCredentialPanelMessages as panelMessages } from "@/packages/integrations/connecting-translation-systems/tms-provider-credential-panel.messages";
 import { tmsUserConnectButtonMessages } from "@/components/app-shell/tms-user-connect-button.messages";
 import { db, schema } from "@/lib/database/client";
-import type { TmsPipesProvider } from "@/lib/providers/contracts/pipes-tms-provider";
+import type { PipesTmsProviderKind } from "@/lib/providers/contracts/pipes-tms-provider";
 
 import { waitForDone } from "./done-mark";
 import { createEmulatorWorkosClient } from "./emulator-client";
@@ -70,7 +70,7 @@ export async function saveTms(page: Page, name: string) {
 export async function signInToTms(
   page: Page,
   identity: EmulatorIdentity,
-  tms: { name: string; pipe: TmsPipesProvider },
+  tms: { name: string; pipe: PipesTmsProviderKind },
 ) {
   const button = linkTmsAccountButton(page, tms.name);
   await allowInSignInWindow(page, button);
@@ -100,7 +100,7 @@ export async function linkTmsAccount(
   tms: {
     name: string;
     /** As in the app's callback address. */
-    kind: "crowdin";
+    kind: "crowdin" | "phrase";
     authorizeUrl: string;
     mockUrl: string;
     /** The mock's account to sign in as. */

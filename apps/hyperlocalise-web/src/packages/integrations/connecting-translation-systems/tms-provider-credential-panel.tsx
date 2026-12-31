@@ -61,8 +61,8 @@ export type TranslationSystemCredential = {
 };
 
 /**
- * What people saved. Crowdin takes an OAuth app or personal tokens; the other systems save nothing
- * but which one it is, because every member connects an account of their own. Client ID and secret come
+ * What people saved. Crowdin takes an OAuth app or personal tokens, and Phrase an OAuth app. The
+ * other systems save nothing but which one it is, because every member connects an account of their own. Client ID and secret come
  * together, or not at all to keep the saved ones.
  */
 export type TranslationSystemInput = { displayName: string; baseUrl?: string } & (
@@ -101,6 +101,7 @@ function getTmsBaseUrlPlaceholder(intl: IntlShape, providerKind: TranslationSyst
 }
 
 function CrowdinOAuthSetupFields({
+  providerKind,
   providerName,
   oauthScopes,
   crowdinRedirectUri,
@@ -113,6 +114,7 @@ function CrowdinOAuthSetupFields({
   onOauthClientSecretChange,
   allowExistingCredentials,
 }: {
+  providerKind: TranslationSystemKind;
   providerName: string;
   oauthScopes: readonly OAuthScope[];
   crowdinRedirectUri: string;
@@ -170,7 +172,9 @@ function CrowdinOAuthSetupFields({
           </Text>
           <Text lineHeight="loose" size="small" tone="subtle">
             <FormattedMessage
-              {...tmsProviderCredentialPanelMessages.crowdinOAuthScopesDescription}
+              {...(providerKind === "crowdin"
+                ? tmsProviderCredentialPanelMessages.crowdinOAuthScopesDescription
+                : tmsProviderCredentialPanelMessages.phraseOAuthScopesDescription)}
             />
           </Text>
         </Rows>
@@ -278,11 +282,12 @@ export function TmsProviderCredentialPanel({
   const baseUrlFieldId = `${fieldId}-base-url`;
   const crowdinAuthModeFieldId = `${fieldId}-auth-mode`;
   const isCrowdin = providerKind === "crowdin";
-  const isCrowdinOAuthMode = isCrowdin && crowdinAuthMode === OAUTH_AUTH_MODE;
+  const usesOAuthApp =
+    providerKind === "phrase" || (isCrowdin && crowdinAuthMode === OAUTH_AUTH_MODE);
   const isCrowdinPatMode = isCrowdin && crowdinAuthMode === PAT_AUTH_MODE;
   const [advancedSettingsOpen, setAdvancedSettingsOpen] = useState(false);
 
-  const isOAuthConnected = isCrowdinOAuthMode && credential?.authMode === OAUTH_AUTH_MODE;
+  const isOAuthConnected = usesOAuthApp && credential?.authMode === OAUTH_AUTH_MODE;
   const isPatConnected =
     isCrowdin && credential?.authMode === PAT_AUTH_MODE && crowdinAuthMode === PAT_AUTH_MODE;
   const [oauthReconnectOpen, setOauthReconnectOpen] = useState(false);
@@ -292,8 +297,7 @@ export function TmsProviderCredentialPanel({
 
   const hasOAuthApp = isOAuthConnected || Boolean(oauthClientId.trim() && oauthClientSecret.trim());
   const canSubmit =
-    Boolean(displayName.trim()) &&
-    (!isCrowdinOAuthMode || (hasOAuthApp && !hasPartialOAuthCredentials));
+    Boolean(displayName.trim()) && (!usesOAuthApp || (hasOAuthApp && !hasPartialOAuthCredentials));
 
   const save = useAction({
     onStart: failure.clear,
@@ -317,7 +321,7 @@ export function TmsProviderCredentialPanel({
     };
     if (isCrowdinPatMode) {
       save.start({ method: "pat", ...common });
-    } else if (isCrowdinOAuthMode) {
+    } else if (usesOAuthApp) {
       const hasNewApp = oauthClientId.trim() && oauthClientSecret.trim();
       save.start({
         method: "oauth",
@@ -340,7 +344,7 @@ export function TmsProviderCredentialPanel({
           submit();
         }}
       >
-        {isCrowdinOAuthMode && isOAuthConnected ? (
+        {usesOAuthApp && isOAuthConnected ? (
           <Rows spacing="0.5u">
             <Text weight="medium" tone="content" size="small">
               <FormattedMessage
@@ -411,7 +415,7 @@ export function TmsProviderCredentialPanel({
           </Field>
         ) : null}
 
-        {isCrowdinOAuthMode && !isOAuthConnected ? (
+        {usesOAuthApp && !isOAuthConnected ? (
           <Text lineHeight="loose" size="small" tone="subtle">
             <FormattedMessage
               {...tmsProviderCredentialPanelMessages.connectOAuthIntro}
@@ -422,7 +426,7 @@ export function TmsProviderCredentialPanel({
           <Text lineHeight="loose" size="small" tone="subtle">
             <FormattedMessage {...tmsProviderCredentialPanelMessages.crowdinPatIntro} />
           </Text>
-        ) : !isCrowdinOAuthMode ? (
+        ) : !usesOAuthApp ? (
           <Text lineHeight="loose" size="small" tone="subtle">
             <FormattedMessage
               {...(providerKind === "smartling"
@@ -462,7 +466,7 @@ export function TmsProviderCredentialPanel({
           </Field>
         ) : null}
 
-        {isCrowdinOAuthMode && isOAuthConnected ? (
+        {usesOAuthApp && isOAuthConnected ? (
           <Collapsible open={oauthReconnectOpen} onOpenChange={setOauthReconnectOpen}>
             <CollapsibleTrigger
               render={
@@ -479,6 +483,7 @@ export function TmsProviderCredentialPanel({
             />
             <CollapsibleContent paddingTop="1.5u" spacing="3u">
               <CrowdinOAuthSetupFields
+                providerKind={providerKind}
                 providerName={providerName}
                 oauthScopes={oauthScopes}
                 crowdinRedirectUri={oauthRedirectUri}
@@ -495,8 +500,9 @@ export function TmsProviderCredentialPanel({
           </Collapsible>
         ) : null}
 
-        {isCrowdinOAuthMode && showOAuthSetupFields && !isOAuthConnected ? (
+        {usesOAuthApp && showOAuthSetupFields && !isOAuthConnected ? (
           <CrowdinOAuthSetupFields
+            providerKind={providerKind}
             providerName={providerName}
             oauthScopes={oauthScopes}
             crowdinRedirectUri={oauthRedirectUri}
@@ -564,7 +570,7 @@ export function TmsProviderCredentialPanel({
             disabled={!canSubmit}
           >
             <FloppyDiskIcon data-icon="inline-start" />
-            {!isCrowdinOAuthMode
+            {!usesOAuthApp
               ? (isCrowdin ? isPatConnected : credential)
                 ? intl.formatMessage(tmsProviderCredentialPanelMessages.saveProviderSettings, {
                     providerName,

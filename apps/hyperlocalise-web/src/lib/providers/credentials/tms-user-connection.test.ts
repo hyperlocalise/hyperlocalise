@@ -41,10 +41,15 @@ vi.mock("@/lib/providers/adapters/crowdin/crowdin-auth", () => ({
   },
 }));
 
+vi.mock("@/lib/providers/adapters/phrase/phrase-auth", () => ({
+  getPhraseUserConnection: vi.fn(),
+}));
+
 vi.mock("@/lib/providers/credentials/tms-member-accounts", () => ({
   getTmsMemberAccountStatus: vi.fn(),
 }));
 
+import { getPhraseUserConnection } from "@/lib/providers/adapters/phrase/phrase-auth";
 import { getActiveOrganizationExternalTmsProviderCredentialRow } from "@/lib/providers/credentials/organization-external-tms-provider-credentials";
 import { getTmsMemberAccountStatus } from "@/lib/providers/credentials/tms-member-accounts";
 
@@ -106,12 +111,43 @@ describe("getTmsUserConnectCtaState", () => {
     ).resolves.toEqual({ showConnectCta: false });
   });
 
-  describe("accounts in WorkOS Pipes", () => {
-    const phraseAccount = {
+  it("returns connect CTA for Phrase OAuth without a user link", async () => {
+    vi.mocked(getActiveOrganizationExternalTmsProviderCredentialRow).mockResolvedValue({
+      providerKind: "phrase",
+      authMode: "oauth",
+      displayName: "My Phrase",
+    } as never);
+    vi.mocked(getPhraseUserConnection).mockResolvedValue(null);
+
+    await expect(
+      getTmsUserConnectCtaState({ organizationId: "org-1", userId: "user-1" }),
+    ).resolves.toEqual({
+      showConnectCta: true,
       providerKind: "phrase",
       providerDisplayName: "My Phrase",
       connectMethod: "oauth",
-      pipesProvider: "phrase-us",
+    });
+  });
+
+  it("returns no CTA when Phrase user is already linked", async () => {
+    vi.mocked(getActiveOrganizationExternalTmsProviderCredentialRow).mockResolvedValue({
+      providerKind: "phrase",
+      authMode: "oauth",
+      displayName: "Phrase",
+    } as never);
+    vi.mocked(getPhraseUserConnection).mockResolvedValue({ id: "conn-1" } as never);
+
+    await expect(
+      getTmsUserConnectCtaState({ organizationId: "org-1", userId: "user-1" }),
+    ).resolves.toEqual({ showConnectCta: false });
+  });
+
+  describe("accounts in WorkOS Pipes", () => {
+    const lokaliseAccount = {
+      providerKind: "lokalise",
+      providerDisplayName: "My Lokalise",
+      connectMethod: "oauth",
+      pipesProvider: "lokalise",
     };
 
     it.each([
@@ -120,9 +156,9 @@ describe("getTmsUserConnectCtaState", () => {
       ["an account", { connected: true, needsReauthorization: false }, false],
     ])("with %s", async (_name, status, asksToConnect) => {
       vi.mocked(getActiveOrganizationExternalTmsProviderCredentialRow).mockResolvedValue({
-        providerKind: "phrase",
-        displayName: "My Phrase",
-        baseUrl: "https://us.cloud.memsource.com/web",
+        providerKind: "lokalise",
+        displayName: "My Lokalise",
+        baseUrl: null,
       } as never);
       vi.mocked(getTmsMemberAccountStatus).mockResolvedValue(ok({ ...status, apiKeyLast4: null }));
 
@@ -130,8 +166,8 @@ describe("getTmsUserConnectCtaState", () => {
         getTmsUserConnectCtaState({ organizationId: "org-1", userId: "user-1" }),
       ).resolves.toEqual(
         asksToConnect
-          ? { showConnectCta: true, ...phraseAccount }
-          : { showConnectCta: false, account: phraseAccount },
+          ? { showConnectCta: true, ...lokaliseAccount }
+          : { showConnectCta: false, account: lokaliseAccount },
       );
     });
 

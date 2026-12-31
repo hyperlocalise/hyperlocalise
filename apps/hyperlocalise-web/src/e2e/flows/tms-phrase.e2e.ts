@@ -18,6 +18,7 @@ import type { Locator } from "playwright";
 import { describe, expect, it } from "vite-plus/test";
 
 import { db, schema } from "@/lib/database/client";
+import { getTmsUserOAuthErrorCopy } from "@/lib/providers/credentials/tms-user-oauth-error-copy";
 
 import {
   getE2ePage,
@@ -30,11 +31,19 @@ import { localIds, seedGlossary, seedMemory } from "../helpers/library-fixture";
 import {
   buildPhraseAccount,
   connectPhrase,
+  linkPhraseAccount,
+  loadPhraseAccount,
   PHRASE,
+  readPhraseRequests,
   setPhraseMode,
 } from "../helpers/phrase-fixture";
 import { openIntegrations } from "../helpers/pipes-fixture";
-import { disconnectTms, tmsRow } from "../helpers/tms-connection-fixture";
+import {
+  disconnectTms,
+  linkTmsAccountButton,
+  saveTmsOAuthApp,
+  tmsRow,
+} from "../helpers/tms-connection-fixture";
 import { importTmsGlossary } from "../helpers/tms-glossary-fixture";
 import { copyTmsMemory, listTmsMemories } from "../helpers/tms-memory-fixture";
 import { openMemoryPage, readMemoryContent } from "../helpers/translation-memory-fixture";
@@ -45,11 +54,14 @@ const UI_WAIT = { timeout: 45_000 };
 /** Phrase's language codes, and the locales a copy has for them. */
 const LOCALES: Record<string, string> = { en_us: "en-US", fr_fr: "fr-FR", de_de: "de-DE" };
 
-async function openWorkspace() {
+type Phrase = ReturnType<typeof buildPhraseAccount>;
+
+async function openWorkspace(change?: (phrase: Phrase) => void) {
   const page = getE2ePage();
   const owner = await provisionWorkspaceIdentity();
   await loginAsIdentity(page, owner);
   const phrase = buildPhraseAccount();
+  change?.(phrase);
   return { page, owner, phrase, ...(await localIds(owner)) };
 }
 
@@ -57,12 +69,19 @@ async function shows(locator: Locator) {
   await locator.first().waitFor({ state: "visible", ...UI_WAIT });
 }
 
+async function readLinks(organizationId: string) {
+  return db
+    .select()
+    .from(schema.phraseUserConnections)
+    .where(eq(schema.phraseUserConnections.organizationId, organizationId));
+}
+
 describe("Phrase TMS (HL-2024)", () => {
   useE2eBrowser();
 
   // @journey connect.phrase
   it(
-    "connects Phrase, keeps no secret of it, and disconnects it",
+    "connects Phrase, keeps its secrets encrypted, and disconnects it",
     async () => {
       const { page, owner, phrase, organizationId } = await openWorkspace();
       const { account } = phrase;
@@ -76,12 +95,42 @@ describe("Phrase TMS (HL-2024)", () => {
           );
       const apps = await readApps();
       expect(apps).toMatchObject([{ providerKind: "phrase", authMode: "oauth" }]);
-      expect(apps[0]!.ciphertext).toBe("");
+      const links = await readLinks(organizationId);
+      expect(links).toMatchObject([{ email: account.user.email }]);
+      const stored = JSON.stringify([apps, links]);
+      expect(stored).not.toContain(account.clientSecret);
+      expect(stored).not.toContain("phrase-access-");
+      expect(stored).not.toContain("phrase-refresh-");
 
       await openIntegrations(page, owner);
       await tmsRow(page, PHRASE).manage.waitFor({ state: "visible", ...UI_WAIT });
+      expect(await page.content()).not.toContain(account.clientSecret);
       await disconnectTms(page, PHRASE);
       expect(await readApps()).toEqual([]);
+      expect(await readLinks(organizationId)).toEqual([]);
+    },
+    TEST_TIMEOUT_MS,
+  );
+
+  // @journey connect.phrase.refused
+  it(
+    "says why it could not link an account with a wrong client secret, and keeps nothing of it",
+    async () => {
+      const { page, owner, phrase, organizationId } = await openWorkspace();
+      const { account } = phrase;
+      await loadPhraseAccount(account);
+      await openIntegrations(page, owner);
+      await saveTmsOAuthApp(page, PHRASE, {
+        displayName: PHRASE,
+        clientId: account.clientId,
+        clientSecret: "not-the-secret",
+      });
+      await linkPhraseAccount(page, account);
+      const { title, description } = getTmsUserOAuthErrorCopy("phrase_user_oauth_exchange_failed")!;
+      await shows(page.getByText(title, { exact: true }));
+      await shows(page.getByText(description, { exact: true }));
+      await shows(linkTmsAccountButton(page, PHRASE));
+      expect(await readLinks(organizationId)).toEqual([]);
     },
     TEST_TIMEOUT_MS,
   );
@@ -125,11 +174,13 @@ describe("Phrase TMS (HL-2024)", () => {
   );
 
   // @journey tm.import.system
-  // @journey connect.phrase.refused
   it(
-    "copies a Phrase translation memory, and says why it could not",
+    "copies a Phrase translation memory with a new access token, and says why it could not",
     async () => {
-      const { page, owner, phrase, organizationId } = await openWorkspace();
+      // Every call needs a new token, because the last one has already run out.
+      const { page, owner, phrase, organizationId } = await openWorkspace(({ account }) => {
+        account.accessTokenSeconds = 1;
+      });
       const { account, memory } = phrase;
       const native = await seedMemory(organizationId);
       await connectPhrase(page, owner, account);
@@ -173,6 +224,9 @@ describe("Phrase TMS (HL-2024)", () => {
             ),
           )
           .sort(),
+      );
+      expect(await readPhraseRequests(account)).toContainEqual(
+        expect.objectContaining({ path: "/oauth/token", body: { grant_type: "refresh_token" } }),
       );
     },
     TEST_TIMEOUT_MS,

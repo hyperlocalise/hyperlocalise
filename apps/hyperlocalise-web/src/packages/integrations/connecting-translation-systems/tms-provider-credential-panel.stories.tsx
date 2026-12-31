@@ -71,17 +71,36 @@ export const PersonalTokens: Story = {
   args: { credential: { ...credential, authMode: "pat" } },
 };
 
-/** Every member signs in with an account of their own, so there is no secret to save. */
-export const MemberAccounts: Story = {
+/** Phrase signs people in with an OAuth app that the workspace registered. */
+export const PhraseOAuthApp: Story = {
   args: { providerKind: "phrase", providerName: "Phrase", oauthScopes: undefined },
   play: async ({ args }) => {
     const save = screen.getByRole("button", { name: "Save Phrase" });
-    await expect(save).toBeDisabled();
     await userEvent.type(screen.getByLabelText("Display name"), "Phrase");
+    await userEvent.type(screen.getByLabelText("OAuth client ID"), "client-id");
+    await expect(save).toBeDisabled();
+    await userEvent.type(screen.getByLabelText("OAuth client secret"), "client-secret");
+    await userEvent.click(save);
+    await expect(args.onSave).toHaveBeenCalledWith({
+      method: "oauth",
+      displayName: "Phrase",
+      oauthClientId: "client-id",
+      oauthClientSecret: "client-secret",
+    });
+  },
+};
+
+/** Every member signs in with an account of their own, so there is no secret to save. */
+export const MemberAccounts: Story = {
+  args: { providerKind: "lokalise", providerName: "Lokalise", oauthScopes: undefined },
+  play: async ({ args }) => {
+    const save = screen.getByRole("button", { name: "Save Lokalise" });
+    await expect(save).toBeDisabled();
+    await userEvent.type(screen.getByLabelText("Display name"), "Lokalise");
     await userEvent.click(save);
     await expect(args.onSave).toHaveBeenCalledWith({
       method: "member_accounts",
-      displayName: "Phrase",
+      displayName: "Lokalise",
     });
   },
 };

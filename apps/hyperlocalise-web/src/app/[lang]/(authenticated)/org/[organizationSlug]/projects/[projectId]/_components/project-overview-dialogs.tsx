@@ -41,7 +41,8 @@ import { useBulkRun } from "@/hooks/use-bulk-run";
 import { readApiResponseError } from "@/lib/api-error";
 import { apiClient } from "@/lib/api-client-instance";
 import { formatLocaleDisplayName } from "@/lib/i18n/locale-display-names.messages";
-import type { TmsPipesProvider } from "@/lib/providers/contracts/pipes-tms-provider";
+import type { PipesTmsProviderKind } from "@/lib/providers/contracts/pipes-tms-provider";
+import type { TmsUserConnectProviderKind } from "@/lib/providers/credentials/tms-user-connection-shared";
 import { inferSupportedTranslationFileFormat } from "@/lib/translation/file-formats";
 import type {
   ProjectSourceChanges,
@@ -436,6 +437,7 @@ export function ReconnectTmsDialog({
   organizationSlug,
   projectId,
   project,
+  providerKind,
   pipesProvider,
   providerLabel,
   connectMethod,
@@ -445,8 +447,9 @@ export function ReconnectTmsDialog({
   organizationSlug: string;
   projectId: string;
   project: Pick<ProjectListRow, "name">;
-  /** Where the account is kept. Left out for Crowdin. */
-  pipesProvider?: TmsPipesProvider;
+  providerKind: TmsUserConnectProviderKind;
+  /** Where the account is kept. Left out for Crowdin and Phrase. */
+  pipesProvider?: PipesTmsProviderKind;
   providerLabel: string;
   connectMethod: "oauth" | "pat";
 }) {
@@ -455,6 +458,7 @@ export function ReconnectTmsDialog({
   const failure = useFailureNotice();
   const connect = useTmsAccountSignIn({
     organizationSlug,
+    providerKind,
     pipesProvider,
     fallbackMessage: intl.formatMessage(messages.reconnectFailed),
     onStart: failure.clear,

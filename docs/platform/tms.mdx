@@ -31,7 +31,7 @@ a Content Editor. POEditor, LILT AI, Weblate, Tolgee, Transifex and Pontoon have
 [CLI entry-sync adapters](/cli/storage/overview); that does not establish Platform
 project connections for them.
 
-A Phrase account signs in to Phrase TMS. Phrase Strings projects cannot be connected
+A Phrase connection signs in to Phrase TMS. Phrase Strings projects cannot be connected
 in Platform. Use the Phrase Strings CLI for them.
 
 ## Native vs connected projects
@@ -66,16 +66,16 @@ An administrator first chooses the TMS under **Integrations** and saves it. Afte
 | Provider | How a member connects |
 | --- | --- |
 | Lokalise | Select **Connect Lokalise** and sign in to Lokalise in the window that opens. |
-| Phrase | Select **Connect Phrase** and sign in to Phrase TMS in the window that opens. For the US data center, the administrator sets the **Base URL** to `https://us.cloud.memsource.com/web` first. |
+| Phrase | Select **Connect Phrase** and sign in to Phrase TMS. The administrator first saves the client ID and secret of an OAuth app registered in Phrase. |
 | Smartling | Select **Connect Smartling** and enter a **User identifier** and **User secret** from an API token you created in Smartling. Add the **Account UID** if the workspace has no Smartling projects yet: Smartling needs it to list them. |
 | Crowdin | Sign in to Crowdin, or enter a personal access token, depending on what the administrator chose. |
 
 There is no shared account for Lokalise, Phrase and Smartling. Workflow steps and imports use the account of the person they act for, and fail if that person has none.
 
 <Note>
-  Lokalise, Phrase and Smartling connections made before January 2027 no longer work. Each member has
-  to connect again. Projects keep their links, and workflow steps work again once the person who last
-  saved the workflow has connected.
+  Lokalise and Smartling connections made before January 2027 no longer work. Each member has to connect
+  again. Projects keep their links, and workflow steps work again once the person who last saved the
+  workflow has connected.
 </Note>
 
 ## Copy glossaries and memories into Platform

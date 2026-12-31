@@ -16,21 +16,12 @@ import (
 // Every member connects an account of their own with these. Which TMS the workspace uses is a row
 // in organization_external_tms_provider_credentials, which the web app writes; it holds no secret.
 const (
-	lokalisePipesSlug = "lokalise"
-	phrasePipesSlug   = "phrase"
-	// Phrase signs people in at a different address in its US data center, and a Pipes provider
-	// has one address.
-	phraseUSPipesSlug  = "phrase-us"
+	lokalisePipesSlug  = "lokalise"
 	smartlingPipesSlug = "smartling"
 )
 
 func isTMSPipesSlug(provider string) bool {
-	switch provider {
-	case lokalisePipesSlug, phrasePipesSlug, phraseUSPipesSlug, smartlingPipesSlug:
-		return true
-	default:
-		return false
-	}
+	return provider == lokalisePipesSlug || provider == smartlingPipesSlug
 }
 
 // smartlingKey is what a member saves as their Smartling API key. The web app reads it back in

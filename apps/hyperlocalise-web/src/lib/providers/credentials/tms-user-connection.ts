@@ -13,13 +13,12 @@
 import { crowdinAuth } from "@/lib/providers/adapters/crowdin/crowdin-auth";
 import { createLogger } from "@/lib/log";
 import { isErr } from "@/lib/primitives/result/results";
-import {
-  isPipesTmsCredential,
-  tmsPipesProvider,
-} from "@/lib/providers/contracts/pipes-tms-provider";
+import { getPhraseUserConnection } from "@/lib/providers/adapters/phrase/phrase-auth";
+import { isPipesTmsCredential } from "@/lib/providers/contracts/pipes-tms-provider";
 import {
   crowdinUsesPerUserAuth,
   getActiveOrganizationExternalTmsProviderCredentialRow,
+  OAUTH_AUTH_MODE,
   PAT_AUTH_MODE,
   type ExternalTmsCredential,
 } from "@/lib/providers/credentials/organization-external-tms-provider-credentials";
@@ -49,17 +48,24 @@ function displayNameOf(credential: ExternalTmsCredential) {
   );
 }
 
-async function resolveCrowdinCta(
+/** Crowdin and Phrase, whose accounts we keep ourselves. */
+async function resolveOwnAppCta(
   { organizationId, userId }: Member,
   credential: ExternalTmsCredential,
 ): Promise<TmsUserConnectCta> {
-  if (!crowdinUsesPerUserAuth(credential.authMode)) return { showConnectCta: false };
-  if (await crowdinAuth.getUserConnection({ organizationId, userId })) {
-    return { showConnectCta: false };
-  }
+  const isPhrase = credential.providerKind === "phrase";
+  const needsAccount = isPhrase
+    ? credential.authMode === OAUTH_AUTH_MODE
+    : crowdinUsesPerUserAuth(credential.authMode);
+  if (!needsAccount) return { showConnectCta: false };
+
+  const connection = isPhrase
+    ? await getPhraseUserConnection({ organizationId, userId })
+    : await crowdinAuth.getUserConnection({ organizationId, userId });
+  if (connection) return { showConnectCta: false };
   return {
     showConnectCta: true,
-    providerKind: "crowdin",
+    providerKind: credential.providerKind,
     providerDisplayName: displayNameOf(credential),
     connectMethod: credential.authMode === PAT_AUTH_MODE ? "pat" : "oauth",
   };
@@ -76,7 +82,7 @@ export async function getStoredTmsUserConnectCta(
     member.organizationId,
   );
   if (!credential) return { showConnectCta: false };
-  return isPipesTmsCredential(credential) ? undefined : resolveCrowdinCta(member, credential);
+  return isPipesTmsCredential(credential) ? undefined : resolveOwnAppCta(member, credential);
 }
 
 /** Whether the signed-in user should connect an account of their own to the workspace's TMS. */
@@ -85,13 +91,13 @@ export async function getTmsUserConnectCtaState(member: Member): Promise<TmsUser
     member.organizationId,
   );
   if (!credential) return { showConnectCta: false };
-  if (!isPipesTmsCredential(credential)) return resolveCrowdinCta(member, credential);
+  if (!isPipesTmsCredential(credential)) return resolveOwnAppCta(member, credential);
 
   const account = {
     providerKind: credential.providerKind,
     providerDisplayName: displayNameOf(credential),
     connectMethod: credential.providerKind === "smartling" ? "pat" : "oauth",
-    pipesProvider: tmsPipesProvider(credential),
+    pipesProvider: credential.providerKind,
   } as const;
   const status = await getTmsMemberAccountStatus({ credential, actorUserId: member.userId });
   if (isErr(status)) {

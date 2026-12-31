@@ -197,6 +197,29 @@ describe("buildTmsUserOAuthTokenExchangeFailedLogContext", () => {
       oauthErrorDescription: "The authorization code has expired",
     });
   });
+
+  it("builds Phrase token exchange diagnostics for redirect_uri_mismatch", () => {
+    const context = buildTmsUserOAuthTokenExchangeFailedLogContext({
+      provider: "phrase",
+      credentialBaseUrl: null,
+      status: 400,
+      redirectUri: "https://app.example.com/api/auth/phrase/callback",
+      responseBody: {
+        error: "redirect_uri_mismatch",
+        error_description: "The redirect URI included in the request does not match",
+      },
+    });
+
+    expect(context).toMatchObject({
+      provider: "phrase",
+      status: 400,
+      redirectOrigin: "https://app.example.com",
+      apiHostname: "cloud.memsource.com",
+      isCustomBaseUrl: false,
+      oauthError: "redirect_uri_mismatch",
+      oauthErrorDescription: "The redirect URI included in the request does not match",
+    });
+  });
 });
 
 describe("buildTmsUserOAuthTokenExchangeErroredLogContext", () => {

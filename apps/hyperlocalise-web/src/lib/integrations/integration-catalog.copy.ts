@@ -353,8 +353,8 @@ export const integrationCatalogCopy = {
     overview: [
       defineMessage({
         defaultMessage:
-          "Each member signs in with their own Phrase TMS account to copy its term bases and translation memories into Hyperlocalise.",
-        id: "PZXFR0VSDa",
+          "Connect Phrase TMS with OAuth to copy its term bases and translation memories into Hyperlocalise.",
+        id: "vrOekd+MdE",
         description: "Phrase integration marketing overview paragraph",
       }),
       defineMessage({

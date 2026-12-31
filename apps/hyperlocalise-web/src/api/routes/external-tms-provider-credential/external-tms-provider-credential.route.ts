@@ -46,9 +46,12 @@ import {
   getActiveOrganizationExternalTmsProviderCredential,
   listOrganizationExternalTmsProviderCredentialDetails,
   listSavedExternalTmsProviderKinds,
+  getPhraseOAuthClientFromCredential,
   mapCrowdinOAuthTokenResponse,
+  mapPhraseOAuthTokenResponse,
   upsertCrowdinOAuthProviderCredential,
   upsertCrowdinPatProviderCredential,
+  upsertPhraseOAuthProviderCredential,
   summarizeExternalCredential,
   upsertPipesTmsProviderCredential,
 } from "@/lib/providers/credentials/organization-external-tms-provider-credentials";
@@ -63,6 +66,16 @@ import {
   type CrowdinAuthenticatedUser,
 } from "@/lib/providers/adapters/crowdin/crowdin-api";
 import { crowdinAuth } from "@/lib/providers/adapters/crowdin/crowdin-auth";
+import {
+  getPhraseUserConnectionSummary,
+  upsertPhraseUserConnection,
+} from "@/lib/providers/adapters/phrase/phrase-auth";
+import { getPhraseOAuthScopeString } from "@/lib/providers/adapters/phrase/phrase-oauth-scopes";
+import {
+  PhraseTmsApiClient,
+  PhraseTmsApiError,
+  resolvePhraseTmsBaseUrl,
+} from "@/lib/providers/adapters/phrase/phrase-tms-api";
 import { getTmsUserConnectCtaState } from "@/lib/providers/credentials/tms-user-connection";
 import { createLogger } from "@/lib/log";
 
@@ -72,6 +85,8 @@ import {
   crowdinUserOAuthStartBodySchema,
   crowdinUserPatBodySchema,
   externalTmsProviderKindSchema,
+  phraseOAuthStartBodySchema,
+  phraseUserOAuthStartBodySchema,
   upsertExternalTmsProviderCredentialBodySchema,
 } from "./external-tms-provider-credential.schema";
 import { normalizeUserOAuthReturnTo } from "./normalize-user-oauth-return-to";
@@ -84,6 +99,7 @@ import {
 } from "./tms-user-oauth-log-context";
 
 const CROWDIN_USER_OAUTH_STATE_TTL_MS = 60 * 60 * 1000;
+const PHRASE_USER_OAUTH_STATE_TTL_MS = 60 * 60 * 1000;
 const logger = createLogger("tms-user-oauth");
 
 type IntegrationUpsertResult<T> = {
@@ -189,6 +205,18 @@ const validateCrowdinUserPatBody = validator("json", (value, c) => {
   return parsed.data;
 });
 
+const validatePhraseOAuthStartBody = validator("json", (value, c) => {
+  const parsed = phraseOAuthStartBodySchema.safeParse(value);
+  if (!parsed.success) return c.json({ error: "invalid_phrase_oauth_start_payload" }, 400);
+  return parsed.data;
+});
+
+const validatePhraseUserOAuthStartBody = validator("json", (value, c) => {
+  const parsed = phraseUserOAuthStartBodySchema.safeParse(value);
+  if (!parsed.success) return c.json({ error: "invalid_phrase_user_oauth_start_payload" }, 400);
+  return parsed.data;
+});
+
 type ExternalTmsProviderCredentialRouteContext = Context<{ Variables: AuthVariables }>;
 
 function getCrowdinOAuthRequestOrigin(c: ExternalTmsProviderCredentialRouteContext) {
@@ -206,6 +234,13 @@ function getCrowdinOAuthRedirectUri(
   return `${getCrowdinOAuthRequestOrigin(c)}/api/orgs/${encodeURIComponent(organizationSlug)}/external-tms-provider-credential/crowdin/oauth/callback`;
 }
 
+function getPhraseOAuthRedirectUri(
+  c: ExternalTmsProviderCredentialRouteContext,
+  organizationSlug: string,
+) {
+  return `${getCrowdinOAuthRequestOrigin(c)}/api/orgs/${encodeURIComponent(organizationSlug)}/external-tms-provider-credential/phrase/oauth/callback`;
+}
+
 function getOAuthClientFromPayload(payload: {
   oauthClientId?: string;
   oauthClientSecret?: string;
@@ -220,9 +255,9 @@ function getOAuthClientFromPayload(payload: {
   };
 }
 
-function oauthClientRequiredErrorResponse() {
+function oauthClientRequiredErrorResponse(providerKind: "crowdin" | "phrase") {
   return {
-    error: "crowdin_oauth_client_required",
+    error: `${providerKind}_oauth_client_required`,
     message: "OAuth client ID and client secret are required when connecting for the first time.",
   };
 }
@@ -287,6 +322,40 @@ async function findActiveCrowdinUserOAuthState(
       userId: c.var.auth.user.localUserId,
     },
     "crowdin user oauth state lookup completed",
+  );
+
+  return state ?? null;
+}
+
+async function findActivePhraseUserOAuthState(
+  c: ExternalTmsProviderCredentialRouteContext,
+  stateParam: string,
+  now: Date,
+) {
+  const [state] = await db
+    .select()
+    .from(schema.phraseUserOAuthStates)
+    .where(
+      and(
+        eq(schema.phraseUserOAuthStates.nonce, stateParam),
+        eq(
+          schema.phraseUserOAuthStates.organizationId,
+          c.var.auth.organization.localOrganizationId,
+        ),
+        eq(schema.phraseUserOAuthStates.userId, c.var.auth.user.localUserId),
+        gt(schema.phraseUserOAuthStates.expiresAt, now),
+        isNull(schema.phraseUserOAuthStates.consumedAt),
+      ),
+    )
+    .limit(1);
+
+  logger.info(
+    {
+      found: Boolean(state),
+      organizationId: c.var.auth.organization.localOrganizationId,
+      userId: c.var.auth.user.localUserId,
+    },
+    "phrase user oauth state lookup completed",
   );
 
   return state ?? null;
@@ -660,6 +729,235 @@ async function handleCrowdinUserOAuthCallback(
   });
 }
 
+async function completePhraseUserOAuthLink(
+  c: ExternalTmsProviderCredentialRouteContext,
+  input: {
+    code: string;
+    codeVerifier: string;
+    client: { clientId: string; clientSecret: string };
+    credential: typeof schema.organizationExternalTmsProviderCredentials.$inferSelect;
+    redirectUri: string;
+    organizationSlug: string;
+    returnTo: string | null | undefined;
+    consumeState: () => Promise<void>;
+  },
+) {
+  if (!hasCapability(c.var.auth.membership.role, "jobs:read")) {
+    logger.warn(
+      {
+        organizationId: c.var.auth.organization.localOrganizationId,
+        userId: c.var.auth.user.localUserId,
+        role: c.var.auth.membership.role,
+      },
+      "phrase user oauth callback rejected: missing jobs read capability",
+    );
+    return redirectToUserOAuthReturnTo(c, {
+      returnTo: input.returnTo,
+      organizationSlug: input.organizationSlug,
+      error: "forbidden",
+    });
+  }
+
+  let tokenBundle: ReturnType<typeof mapPhraseOAuthTokenResponse>;
+  try {
+    const body = new URLSearchParams({
+      grant_type: "authorization_code",
+      client_id: input.client.clientId,
+      client_secret: input.client.clientSecret,
+      redirect_uri: input.redirectUri,
+      code: input.code,
+      code_verifier: input.codeVerifier,
+    });
+    const response = await fetch(
+      `${resolvePhraseTmsBaseUrl({ baseUrl: input.credential.baseUrl })}/oauth/token`,
+      {
+        method: "POST",
+        headers: { "Content-Type": "application/x-www-form-urlencoded" },
+        body,
+        redirect: "error",
+      },
+    );
+    if (!response.ok) {
+      logger.warn(
+        {
+          organizationId: c.var.auth.organization.localOrganizationId,
+          userId: c.var.auth.user.localUserId,
+          providerCredentialId: input.credential.id,
+          ...buildTmsUserOAuthTokenExchangeFailedLogContext({
+            provider: "phrase",
+            credentialBaseUrl: input.credential.baseUrl,
+            status: response.status,
+            redirectUri: input.redirectUri,
+            responseBody: await readOAuthTokenErrorResponseBody(response),
+          }),
+        },
+        "phrase user oauth token exchange failed",
+      );
+      return redirectToUserOAuthReturnTo(c, {
+        returnTo: input.returnTo,
+        organizationSlug: input.organizationSlug,
+        error: "phrase_user_oauth_exchange_failed",
+      });
+    }
+    tokenBundle = mapPhraseOAuthTokenResponse(await response.json(), input.client);
+  } catch (error) {
+    logger.warn(
+      {
+        organizationId: c.var.auth.organization.localOrganizationId,
+        userId: c.var.auth.user.localUserId,
+        providerCredentialId: input.credential.id,
+        ...buildTmsUserOAuthTokenExchangeErroredLogContext({
+          provider: "phrase",
+          credentialBaseUrl: input.credential.baseUrl,
+          redirectUri: input.redirectUri,
+          error,
+        }),
+      },
+      "phrase user oauth token exchange errored",
+    );
+    return redirectToUserOAuthReturnTo(c, {
+      returnTo: input.returnTo,
+      organizationSlug: input.organizationSlug,
+      error: "phrase_user_oauth_exchange_failed",
+    });
+  }
+
+  let phraseUser: Awaited<ReturnType<PhraseTmsApiClient["getAuthenticatedUser"]>>;
+  try {
+    phraseUser = await new PhraseTmsApiClient({
+      token: `${tokenBundle.tokenType} ${tokenBundle.accessToken}`,
+      baseUrl: input.credential.baseUrl ?? undefined,
+    }).getAuthenticatedUser();
+  } catch (error) {
+    logger.warn(
+      {
+        organizationId: c.var.auth.organization.localOrganizationId,
+        userId: c.var.auth.user.localUserId,
+        providerCredentialId: input.credential.id,
+        ...buildTmsUserOAuthProfileLookupLogContext({
+          provider: "phrase",
+          credentialBaseUrl: input.credential.baseUrl,
+          error,
+        }),
+      },
+      "phrase user oauth profile lookup failed",
+    );
+    if (error instanceof PhraseTmsApiError && error.status === 401) {
+      return redirectToUserOAuthReturnTo(c, {
+        returnTo: input.returnTo,
+        organizationSlug: input.organizationSlug,
+        error: "phrase_user_oauth_invalid",
+      });
+    }
+    return redirectToUserOAuthReturnTo(c, {
+      returnTo: input.returnTo,
+      organizationSlug: input.organizationSlug,
+      error: "phrase_user_lookup_failed",
+    });
+  }
+
+  const upsertResult = await upsertPhraseUserConnection({
+    organizationId: c.var.auth.organization.localOrganizationId,
+    userId: c.var.auth.user.localUserId,
+    providerCredentialId: input.credential.id,
+    tokenBundle,
+    phraseUser,
+  });
+  if (isErr(upsertResult)) {
+    logger.warn(
+      {
+        organizationId: c.var.auth.organization.localOrganizationId,
+        userId: c.var.auth.user.localUserId,
+        providerCredentialId: input.credential.id,
+        phraseUserUid: phraseUser.uid,
+        code: upsertResult.error.code,
+      },
+      "phrase user oauth connection upsert rejected",
+    );
+    return c.redirect(
+      appendRelativeRedirectParam(
+        normalizeUserOAuthReturnTo(input.returnTo, input.organizationSlug),
+        "error",
+        "phrase_user_already_linked",
+      ),
+    );
+  }
+
+  await input.consumeState();
+
+  logger.info(
+    {
+      organizationId: c.var.auth.organization.localOrganizationId,
+      userId: c.var.auth.user.localUserId,
+      providerCredentialId: input.credential.id,
+      phraseUserUid: phraseUser.uid,
+      connectionId: upsertResult.value.id,
+    },
+    "phrase user oauth connection linked",
+  );
+
+  return c.redirect(normalizeUserOAuthReturnTo(input.returnTo, input.organizationSlug));
+}
+
+async function handlePhraseUserOAuthCallback(
+  c: ExternalTmsProviderCredentialRouteContext,
+  state: NonNullable<Awaited<ReturnType<typeof findActivePhraseUserOAuthState>>>,
+  code: string,
+  organizationSlug: string,
+  redirectUri: string,
+) {
+  const [credential] = await db
+    .select()
+    .from(schema.organizationExternalTmsProviderCredentials)
+    .where(
+      and(
+        eq(schema.organizationExternalTmsProviderCredentials.id, state.providerCredentialId),
+        eq(
+          schema.organizationExternalTmsProviderCredentials.organizationId,
+          c.var.auth.organization.localOrganizationId,
+        ),
+        eq(schema.organizationExternalTmsProviderCredentials.providerKind, "phrase"),
+      ),
+    )
+    .limit(1);
+  if (!credential || credential.authMode !== OAUTH_AUTH_MODE) {
+    logger.warn(
+      {
+        organizationId: c.var.auth.organization.localOrganizationId,
+        userId: c.var.auth.user.localUserId,
+        stateId: state.id,
+        providerCredentialId: state.providerCredentialId,
+        credentialFound: Boolean(credential),
+        authMode: credential?.authMode ?? null,
+      },
+      "phrase user oauth callback rejected: credential unavailable",
+    );
+    return redirectToUserOAuthReturnTo(c, {
+      returnTo: state.returnTo,
+      organizationSlug,
+      error: "phrase_integration_not_connected",
+    });
+  }
+
+  const client = getPhraseOAuthClientFromCredential(credential);
+
+  return completePhraseUserOAuthLink(c, {
+    code,
+    codeVerifier: state.codeVerifier,
+    client,
+    credential,
+    redirectUri,
+    organizationSlug,
+    returnTo: state.returnTo,
+    consumeState: async () => {
+      await db
+        .update(schema.phraseUserOAuthStates)
+        .set({ consumedAt: new Date(), updatedAt: new Date() })
+        .where(eq(schema.phraseUserOAuthStates.id, state.id));
+    },
+  });
+}
+
 async function createCrowdinUserOAuthAuthorization(input: {
   c: ExternalTmsProviderCredentialRouteContext;
   credential: typeof schema.organizationExternalTmsProviderCredentials.$inferSelect;
@@ -688,6 +986,43 @@ async function createCrowdinUserOAuthAuthorization(input: {
   authorizationUrl.searchParams.set("redirect_uri", redirectUri);
   authorizationUrl.searchParams.set("response_type", "code");
   authorizationUrl.searchParams.set("scope", getCrowdinOAuthScopeString());
+  authorizationUrl.searchParams.set("state", nonce);
+  authorizationUrl.searchParams.set("code_challenge", createCodeChallenge(codeVerifier));
+  authorizationUrl.searchParams.set("code_challenge_method", "S256");
+
+  return { authorizationUrl: authorizationUrl.toString(), redirectUri };
+}
+
+async function createPhraseUserOAuthAuthorization(input: {
+  c: ExternalTmsProviderCredentialRouteContext;
+  credential: typeof schema.organizationExternalTmsProviderCredentials.$inferSelect;
+  organizationSlug: string;
+  returnTo: string | null | undefined;
+}) {
+  const client = getPhraseOAuthClientFromCredential(input.credential);
+  const nonce = randomBytes(24).toString("hex");
+  const codeVerifier = base64Url(randomBytes(48));
+  const now = new Date();
+  const returnTo = normalizeUserOAuthReturnTo(input.returnTo, input.organizationSlug);
+
+  await db.insert(schema.phraseUserOAuthStates).values({
+    nonce,
+    codeVerifier,
+    organizationId: input.c.var.auth.organization.localOrganizationId,
+    userId: input.c.var.auth.user.localUserId,
+    providerCredentialId: input.credential.id,
+    returnTo,
+    expiresAt: new Date(now.getTime() + PHRASE_USER_OAUTH_STATE_TTL_MS),
+  });
+
+  const authorizationUrl = new URL(
+    `${resolvePhraseTmsBaseUrl({ baseUrl: input.credential.baseUrl })}/oauth/authorize`,
+  );
+  const redirectUri = getPhraseOAuthRedirectUri(input.c, input.organizationSlug);
+  authorizationUrl.searchParams.set("client_id", client.clientId);
+  authorizationUrl.searchParams.set("redirect_uri", redirectUri);
+  authorizationUrl.searchParams.set("response_type", "code");
+  authorizationUrl.searchParams.set("scope", getPhraseOAuthScopeString());
   authorizationUrl.searchParams.set("state", nonce);
   authorizationUrl.searchParams.set("code_challenge", createCodeChallenge(codeVerifier));
   authorizationUrl.searchParams.set("code_challenge_method", "S256");
@@ -778,7 +1113,7 @@ export function createExternalTmsProviderCredentialRoutes() {
           );
         } catch (error) {
           if (error instanceof Error && error.message === "crowdin_oauth_client_required") {
-            return c.json(oauthClientRequiredErrorResponse(), 400);
+            return c.json(oauthClientRequiredErrorResponse("crowdin"), 400);
           }
           if (error instanceof Error && error.message === "provider_base_url_invalid") {
             return c.json(
@@ -837,6 +1172,68 @@ export function createExternalTmsProviderCredentialRoutes() {
             200,
           );
         } catch (error) {
+          if (error instanceof Error && error.message === "provider_base_url_invalid") {
+            return c.json(
+              {
+                error: "provider_base_url_invalid",
+                message: "Provider base URL is invalid.",
+              },
+              400,
+            );
+          }
+          throw error;
+        }
+      })
+      .post("/phrase/oauth-app", validatePhraseOAuthStartBody, async (c) => {
+        try {
+          if (!hasCapability(c.var.auth.membership.role, "provider_credentials:write")) {
+            return c.json({ error: "forbidden" }, 403);
+          }
+          const payload = c.req.valid("json");
+          const organizationId = c.var.auth.organization.localOrganizationId;
+          const oauthClient = getOAuthClientFromPayload(payload);
+          const credentialResult = await withNewIntegrationLimit(
+            {
+              organizationId,
+              providerKind: "phrase",
+            },
+            (database) =>
+              upsertPhraseOAuthProviderCredential({
+                organizationId,
+                userId: c.var.auth.user.localUserId,
+                role: c.var.auth.membership.role,
+                displayName: payload.displayName,
+                oauthClient,
+                baseUrl: payload.baseUrl ?? null,
+                db: database,
+              }),
+          );
+          if (!credentialResult.ok) {
+            const limitResponse = integrationLimitErrorResponse(credentialResult.error);
+            return c.json(limitResponse.body, limitResponse.status);
+          }
+
+          const { created, value: providerCredential } = credentialResult.value;
+
+          await enqueueIntegrationConnectedIfCreated({
+            actorUserId: c.var.auth.user.localUserId,
+            connectionId: providerCredential.id,
+            created,
+            integrationKind: "phrase",
+            organizationId,
+          });
+
+          return c.json(
+            {
+              externalTmsProviderCredential: providerCredential,
+              shouldConnectPhraseUser: Boolean(oauthClient),
+            },
+            200,
+          );
+        } catch (error) {
+          if (error instanceof Error && error.message === "phrase_oauth_client_required") {
+            return c.json(oauthClientRequiredErrorResponse("phrase"), 400);
+          }
           if (error instanceof Error && error.message === "provider_base_url_invalid") {
             return c.json(
               {
@@ -945,6 +1342,102 @@ export function createExternalTmsProviderCredentialRoutes() {
           getCrowdinOAuthRedirectUri(c, organizationSlug),
         );
       })
+      .get("/phrase/oauth/callback", async (c) => {
+        const stateParam = c.req.query("state");
+        if (!stateParam) {
+          logger.warn("phrase user oauth callback missing state");
+          return c.redirect("/dashboard?error=missing_phrase_oauth_state");
+        }
+
+        const organizationSlug = c.var.auth.organization.slug;
+        if (!organizationSlug) {
+          logger.warn(
+            {
+              organizationId: c.var.auth.organization.localOrganizationId,
+              userId: c.var.auth.user.localUserId,
+            },
+            "phrase user oauth callback missing organization slug",
+          );
+          return c.redirect("/dashboard?error=organization_slug_missing");
+        }
+
+        logger.info(
+          {
+            organizationId: c.var.auth.organization.localOrganizationId,
+            userId: c.var.auth.user.localUserId,
+            hasCode: Boolean(c.req.query("code")),
+            hasError: Boolean(c.req.query("error")),
+          },
+          "phrase user oauth callback received",
+        );
+
+        const now = new Date();
+        const userState = await findActivePhraseUserOAuthState(c, stateParam, now);
+
+        const errorParam = c.req.query("error");
+        if (errorParam) {
+          logger.warn(
+            {
+              organizationId: c.var.auth.organization.localOrganizationId,
+              userId: c.var.auth.user.localUserId,
+              stateFound: Boolean(userState),
+              error: errorParam,
+            },
+            "phrase user oauth callback returned provider error",
+          );
+          if (userState) {
+            return c.redirect(
+              appendRelativeRedirectParam(
+                normalizeUserOAuthReturnTo(userState.returnTo, organizationSlug),
+                "error",
+                errorParam,
+              ),
+            );
+          }
+          return c.redirect(`/dashboard?error=${encodeURIComponent(errorParam)}`);
+        }
+
+        const code = c.req.query("code");
+        if (!code) {
+          logger.warn(
+            {
+              organizationId: c.var.auth.organization.localOrganizationId,
+              userId: c.var.auth.user.localUserId,
+              stateFound: Boolean(userState),
+            },
+            "phrase user oauth callback missing code",
+          );
+          if (userState) {
+            return c.redirect(
+              appendRelativeRedirectParam(
+                normalizeUserOAuthReturnTo(userState.returnTo, organizationSlug),
+                "error",
+                "missing_phrase_user_oauth_code",
+              ),
+            );
+          }
+          return c.redirect("/dashboard?error=missing_phrase_oauth_code");
+        }
+
+        if (!userState) {
+          logger.warn(
+            {
+              organizationId: c.var.auth.organization.localOrganizationId,
+              userId: c.var.auth.user.localUserId,
+            },
+            "phrase user oauth callback rejected: invalid state",
+          );
+          return c.redirect("/dashboard?error=invalid_phrase_oauth_state");
+        }
+
+        return handlePhraseUserOAuthCallback(
+          c,
+          userState,
+          code,
+          organizationSlug,
+          getPhraseOAuthRedirectUri(c, organizationSlug),
+        );
+      })
       .get("/user-connect-cta", async (c) => {
         if (!hasCapability(c.var.auth.membership.role, "jobs:read")) {
           return c.json({ error: "forbidden" }, 403);
@@ -1000,6 +1493,44 @@ export function createExternalTmsProviderCredentialRoutes() {
             hasCrowdinIntegration,
             crowdinUserConnection: connection,
             shouldConnectCrowdinUser: hasCrowdinIntegration && !connection,
+          },
+          200,
+        );
+      })
+      .get("/phrase/user-connection", async (c) => {
+        if (!hasCapability(c.var.auth.membership.role, "jobs:read")) {
+          return c.json({ error: "forbidden" }, 403);
+        }
+
+        const credential = await getActiveOrganizationExternalTmsProviderCredentialRow(
+          c.var.auth.organization.localOrganizationId,
+        );
+        const hasPhraseIntegration =
+          credential?.providerKind === "phrase" && credential.authMode === OAUTH_AUTH_MODE;
+        const connection = hasPhraseIntegration
+          ? await getPhraseUserConnectionSummary({
+              organizationId: c.var.auth.organization.localOrganizationId,
+              userId: c.var.auth.user.localUserId,
+            })
+          : null;
+
+        logger.info(
+          {
+            organizationId: c.var.auth.organization.localOrganizationId,
+            userId: c.var.auth.user.localUserId,
+            providerCredentialId: credential?.id ?? null,
+            hasPhraseIntegration,
+            connectionId: connection?.id ?? null,
+            shouldConnectPhraseUser: hasPhraseIntegration && !connection,
+          },
+          "phrase user connection route resolved",
+        );
+
+        return c.json(
+          {
+            hasPhraseIntegration,
+            phraseUserConnection: connection,
+            shouldConnectPhraseUser: hasPhraseIntegration && !connection,
           },
           200,
         );
@@ -1139,8 +1670,50 @@ export function createExternalTmsProviderCredentialRoutes() {
           credential,
         });
       })
-      // Crowdin has routes of its own above. Members connect their accounts through go-svc's
-      // `/pipes/{provider}`.
+      .post("/phrase/user/oauth/start", validatePhraseUserOAuthStartBody, async (c) => {
+        if (!hasCapability(c.var.auth.membership.role, "jobs:read")) {
+          return c.json({ error: "forbidden" }, 403);
+        }
+
+        const organizationSlug = c.var.auth.organization.slug;
+        if (!organizationSlug) {
+          return c.json({ error: "organization_slug_missing" }, 400);
+        }
+
+        const credential = await getActiveOrganizationExternalTmsProviderCredentialRow(
+          c.var.auth.organization.localOrganizationId,
+        );
+        if (credential?.providerKind !== "phrase" || credential.authMode !== OAUTH_AUTH_MODE) {
+          return c.json(
+            {
+              error: "phrase_integration_not_connected",
+              message: "Phrase must be connected before users can link their accounts.",
+            },
+            404,
+          );
+        }
+
+        const payload = c.req.valid("json");
+        logger.info(
+          {
+            organizationId: c.var.auth.organization.localOrganizationId,
+            userId: c.var.auth.user.localUserId,
+            providerCredentialId: credential.id,
+          },
+          "phrase user oauth start requested",
+        );
+        return c.json(
+          await createPhraseUserOAuthAuthorization({
+            c,
+            credential,
+            organizationSlug,
+            returnTo: payload.returnTo,
+          }),
+          200,
+        );
+      })
+      // Lokalise and Smartling. Crowdin and Phrase have routes of their own above. Members connect
+      // their accounts through go-svc's `/pipes/{provider}`.
       .put("/", validateUpsertBody, async (c) => {
         try {
           const payload = c.req.valid("json");

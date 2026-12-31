@@ -173,6 +173,7 @@ export const Reconnect: Story = {
       organizationSlug="acme"
       projectId="project_1"
       project={{ name: "Acme mobile app" }}
+      providerKind="crowdin"
       providerLabel="Crowdin"
       connectMethod="oauth"
     />
