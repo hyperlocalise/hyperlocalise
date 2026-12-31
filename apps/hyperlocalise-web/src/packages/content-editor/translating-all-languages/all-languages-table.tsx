@@ -12,6 +12,7 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { LoadingRows } from "@/components/ui/loading-shapes";
 import { contentLang } from "@/lib/i18n/content-language";
 import { useNearEndPagination } from "@/packages/content-editor/browsing-strings/near-end-pagination";
 import { useCallback, useEffect, useId, useMemo, useRef, useState, type ReactNode } from "react";
@@ -42,6 +43,7 @@ import {
   DropdownMenuContent,
   DropdownMenuGroup,
   DropdownMenuCheckboxItem,
+  createDropdownMenuController,
 } from "@/components/ui/dropdown-menu";
 import { cn } from "@/lib/primitives/cn";
 import type { ContentEditorSegment } from "@/packages/strings/describing-strings/string-types";
@@ -53,6 +55,11 @@ import {
   ContentEditorSegmentCheckbox,
   type ContentEditorSegmentCheckHandler,
 } from "@/packages/content-editor/changing-strings/string-checkbox";
+import {
+  ContentEditorRowContextMenu,
+  ContentEditorRowMenuArea,
+  useContentEditorRowMenuSelection,
+} from "@/packages/content-editor/editing-side-by-side/row-context-menu";
 import { multilingualMessages as messages } from "./all-languages.messages";
 import { type CellHighlight } from "./showing-cells/cell-status";
 import { ContentEditorKeyPluralSourceForms } from "@/packages/content-editor/translating-plurals/key-plural-forms";
@@ -145,6 +152,7 @@ export const ContentEditorMultilingualTable = observer(function ContentEditorMul
   segments,
   selectedSegmentId,
   isLoading = false,
+  empty,
   hasMore = false,
   isLoadingMore = false,
   onLoadMore,
@@ -155,6 +163,8 @@ export const ContentEditorMultilingualTable = observer(function ContentEditorMul
   textSize = 100,
   onToggleSegmentChecked,
   onSelectCell,
+  onAddToIssueSheet,
+  onOpenInLanguage,
   notice,
   renderCell,
   renderPluralCell,
@@ -163,6 +173,8 @@ export const ContentEditorMultilingualTable = observer(function ContentEditorMul
   segments: ContentEditorSegment[];
   selectedSegmentId: string;
   isLoading?: boolean;
+  /** Stands in for the strings when there are none, or when a search or filters hide them. */
+  empty?: ReactNode;
   hasMore?: boolean;
   isLoadingMore?: boolean;
   onLoadMore?: () => void;
@@ -180,6 +192,10 @@ export const ContentEditorMultilingualTable = observer(function ContentEditorMul
     locale: string,
     cell: ContentEditorMultilingualOpenCell,
   ) => void;
+  /** Asks about a string, from the menu of its row. */
+  onAddToIssueSheet?: (segmentId: string) => void;
+  /** Leaves this table for the string in one language, from the menu of its row. */
+  onOpenInLanguage?: (segment: ContentEditorSegment, locale: string) => void;
   /** Shown above the table, such as that new strings came in. */
   notice?: ReactNode;
   /** One string in one language, which the app loads. See `ContentEditorMultilingualCell`. */
@@ -193,6 +209,10 @@ export const ContentEditorMultilingualTable = observer(function ContentEditorMul
   const scrollRef = useRef<HTMLDivElement>(null);
   const [localDrafts] = useState(() => new MultilingualDrafts());
   const drafts = providedDrafts ?? localDrafts;
+  const menuSelection = useContentEditorRowMenuSelection();
+  const [rowMenu] = useState(() => createDropdownMenuController<string>());
+  /** The language under the pointer when the menu opened. Null on the key and the source. */
+  const [menuLocale, setMenuLocale] = useState<string | null>(null);
   const [activeCell, setActiveCell] = useState<{ id: string; locale: string } | null>(null);
   // Forms of an Android <plurals> (a key per form) share one row, as in Side by side (HL-1410).
   const items = useMemo(() => groupSideBySidePluralForms(segments), [segments]);
@@ -375,7 +395,7 @@ export const ContentEditorMultilingualTable = observer(function ContentEditorMul
                     />
                   }
                 >
-                  <Icon className="size-4" aria-hidden />
+                  <Icon aria-hidden />
                 </TooltipTrigger>
                 <TooltipContent>{intl.formatMessage(message)}</TooltipContent>
               </Tooltip>
@@ -490,12 +510,18 @@ export const ContentEditorMultilingualTable = observer(function ContentEditorMul
             // The middle track takes the tallest visible text. The two equal tracks centre
             // it, so single-line rows stay centred and wrapped translations start together.
             const lines = row.size >= TWO_LINE_MIN_HEIGHT + extraTextHeight(2, textSize) ? 2 : 1;
-            return (
+            const tableRow = (
               <div
                 role="row"
                 aria-rowindex={row.index + 2}
                 key={row.key}
+                onContextMenuCapture={(event) => {
+                  const cell = (event.target as Element).closest<HTMLElement>("[data-locale]");
+                  setMenuLocale(cell?.dataset.locale ?? null);
+                }}
                 className={cn(
+                  // Over the cells, whose own backgrounds would hide an outline of the row.
+                  "after:pointer-events-none after:absolute after:inset-0 after:z-20 after:-outline-offset-2 after:outline-primary/50 [[data-open]>&]:after:outline-2",
                   "group/row absolute start-0 grid grid-cols-1 grid-rows-[1fr_auto_1fr] border-b border-border-faint transition-colors",
                   isSelected ? "bg-accent" : "hover:bg-accent-muted",
                 )}
@@ -562,6 +588,7 @@ export const ContentEditorMultilingualTable = observer(function ContentEditorMul
                     role="cell"
                     aria-colindex={column.index + 2}
                     key={column.key}
+                    data-locale={column.index === 0 ? undefined : columns[column.index]}
                     className={cn(
                       "relative col-start-1 row-span-full grid grid-cols-1 grid-rows-subgrid transition-colors",
                       column.index === 0 && "border-e",
@@ -593,8 +620,12 @@ export const ContentEditorMultilingualTable = observer(function ContentEditorMul
                           <MessageText
                             text={segment.sourceText}
                             placeholderPatterns={segment.placeholderPatterns}
-                            renderText={(text) => (
-                              <HiddenCharacterMarks text={text} locale={segment.sourceLocale} />
+                            renderText={(text, _key, matches) => (
+                              <HiddenCharacterMarks
+                                text={text}
+                                locale={segment.sourceLocale}
+                                matches={matches}
+                              />
                             )}
                           />
                         </TooltipTrigger>
@@ -653,13 +684,47 @@ export const ContentEditorMultilingualTable = observer(function ContentEditorMul
                 ))}
               </div>
             );
+            return menuSelection ? (
+              <ContentEditorRowMenuArea
+                key={row.key}
+                controller={rowMenu}
+                segmentId={segment.id}
+                onOpen={menuSelection.checkForRowMenu}
+                outline={false}
+              >
+                {tableRow}
+              </ContentEditorRowMenuArea>
+            ) : (
+              tableRow
+            );
           })}
         </div>
-        {items.length === 0 ? (
-          <Box tagName="p" role="status" padding="3u" textSize="small" textTone="subtle">
-            {intl.formatMessage(isLoading ? messages.loading : messages.empty)}
-          </Box>
+        {menuSelection ? (
+          <ContentEditorRowContextMenu
+            controller={rowMenu}
+            selection={menuSelection}
+            row={{
+              findSegment: (segmentId) => segments.find(({ id }) => id === segmentId),
+              pluralFormsOf: (segmentId) =>
+                items.find(({ segment }) => segment.id === segmentId)?.pluralForms,
+              focus: (segmentId) => {
+                const locale = menuLocale ?? visibleLocales[0];
+                if (locale) setActiveCell({ id: segmentId, locale });
+              },
+              isOpen: (segmentId) => segmentId === activeCell?.id,
+              addToIssueSheet: onAddToIssueSheet,
+              cell: {
+                locale: menuLocale,
+                openIn: onOpenInLanguage,
+              },
+            }}
+          />
         ) : null}
+        {items.length > 0 ? null : isLoading ? (
+          <LoadingRows label={intl.formatMessage(messages.loading)} rows={6} density="two-lines" />
+        ) : (
+          empty
+        )}
       </div>
       <Box
         display="flex"

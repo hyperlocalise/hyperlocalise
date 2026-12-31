@@ -30,8 +30,12 @@ func TestValidQaPolicyDefaultsUnreachablePlural(t *testing.T) {
 		checks[key] = qaCheckSetting{Enabled: true, Severity: "warning"}
 	}
 	delete(checks, "unreachable_plural_case")
+	delete(checks, "stray_text")
+	delete(checks, "tag_spaces")
 	require.True(t, validQaPolicy(checks))
 	require.Equal(t, qaCheckSetting{Enabled: true, Severity: "warning"}, checks["unreachable_plural_case"])
+	require.Equal(t, qaCheckSetting{Enabled: true, Severity: "warning"}, checks["stray_text"])
+	require.Equal(t, qaCheckSetting{Enabled: true, Severity: "warning"}, checks["tag_spaces"])
 
 	checks["unreachable_plural_case"] = qaCheckSetting{Enabled: true, Severity: "error"}
 	require.True(t, validQaPolicy(checks))
@@ -55,6 +59,7 @@ func TestProjectQaReportSettingsFillMissingUnreachablePlural(t *testing.T) {
 	require.Equal(t, qaCheckSetting{Enabled: false, Severity: "warning"}, response.Settings.Checks["guideline"])
 	require.Equal(t, qaCheckSetting{Enabled: false, Severity: "warning"}, response.Settings.Checks["quality_estimate"])
 	require.Equal(t, qaCheckSetting{Enabled: false, Severity: "warning"}, response.Settings.Checks["grammar"])
+	require.Equal(t, qaCheckSetting{Enabled: false, Severity: "warning"}, response.Settings.Checks["unedited_match"])
 	require.Equal(t, qaCheckSetting{Enabled: true, Severity: "warning"}, response.Settings.Checks["whitespace_mismatch"])
 	require.Equal(t, qaCheckSetting{Enabled: true, Severity: "error"}, response.Settings.Checks["not_localized"])
 }
@@ -504,16 +509,27 @@ func TestProjectLatestFindings(t *testing.T) {
 	}
 }
 
-func TestPatchProjectQaSettingsKeepsGrammarForOlderApps(t *testing.T) {
+func TestPatchProjectQaSettingsKeepsNewerChecksForOlderApps(t *testing.T) {
+	off := qaCheckSetting{Enabled: false, Severity: "warning"}
+	for checkType, byDefault := range map[string]qaCheckSetting{
+		"grammar": off, "unedited_match": off, "stray_text": {Enabled: true, Severity: "warning"},
+		"tag_spaces": {Enabled: true, Severity: "warning"},
+	} {
+		t.Run(checkType, func(t *testing.T) { testKeepsCheckForOlderApps(t, checkType, byDefault) })
+	}
+}
+
+func testKeepsCheckForOlderApps(t *testing.T, checkType string, byDefault qaCheckSetting) {
+	t.Helper()
 	api, scope := qaReportTestAPI(t, "admin")
-	patch := func(grammar *qaCheckSetting) qaCheckSetting {
+	patch := func(setting *qaCheckSetting) qaCheckSetting {
 		checks := map[string]qaCheckSetting{}
 		for check := range qaPolicyCheckTypes {
 			checks[check] = qaCheckSetting{Enabled: true, Severity: "warning"}
 		}
-		delete(checks, "grammar")
-		if grammar != nil {
-			checks["grammar"] = *grammar
+		delete(checks, checkType)
+		if setting != nil {
+			checks[checkType] = *setting
 		}
 		body, err := json.Marshal(map[string]any{"checks": checks})
 		require.NoError(t, err)
@@ -521,10 +537,10 @@ func TestPatchProjectQaSettingsKeepsGrammarForOlderApps(t *testing.T) {
 		require.Equal(t, http.StatusOK, rec.Code, rec.Body.String())
 		var policy []byte
 		require.NoError(t, scope.Pool.QueryRow(t.Context(), `select qa_check_policy from projects where id=$1`, scope.ProjectID).Scan(&policy))
-		return qaChecksFromPolicy(policy)["grammar"]
+		return qaChecksFromPolicy(policy)[checkType]
 	}
 
-	require.Equal(t, qaCheckSetting{Enabled: false, Severity: "warning"}, patch(nil), "off until someone turns it on")
+	require.Equal(t, byDefault, patch(nil), "the default until someone changes it")
 	on := qaCheckSetting{Enabled: true, Severity: "error"}
 	require.Equal(t, on, patch(&on))
 	require.Equal(t, on, patch(nil), "an app that does not know the check must not switch it off")

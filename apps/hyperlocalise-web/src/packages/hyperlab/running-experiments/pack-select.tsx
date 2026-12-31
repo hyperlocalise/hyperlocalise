@@ -12,17 +12,13 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { ProhibitIcon } from "@phosphor-icons/react";
+import type { ReactNode } from "react";
 import { FormattedMessage, useIntl } from "react-intl";
 
-import { Field, FieldDescription, FieldLabel } from "@/components/ui/field";
-import {
-  Select,
-  SelectContent,
-  SelectGroup,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select";
+import { ReleasesIcon } from "@/components/ui/app-icons";
+import { Box } from "@/components/ui/layout/box";
+import { OptionRow, OptionSelect } from "@/components/ui/option-row";
 
 import type { HyperlabOtaDistribution, HyperlabVariantOta } from "./experiment";
 import { packSelectMessages as messages } from "./pack-select.messages";
@@ -31,62 +27,59 @@ const NO_PACK = "none";
 
 /** Which string distribution a version delivers. `current` keeps a revoked one in the list. */
 export function HyperlabPackSelect({
-  id,
   distributions,
   current,
   value,
+  help,
+  unsaved,
   onChange,
-  disabled,
+  children,
 }: {
-  id: string;
   distributions: readonly HyperlabOtaDistribution[];
   current?: HyperlabVariantOta | null;
   value: string;
+  help?: ReactNode;
+  /** Changed on a page that isn't saved yet. */
+  unsaved?: boolean;
   onChange: (distributionId: string) => void;
-  disabled?: boolean;
+  /** After the value, such as a link to the distribution. */
+  children?: ReactNode;
 }) {
   const intl = useIntl();
-  const items = [
-    { value: NO_PACK, label: intl.formatMessage(messages.variantOtaNone) },
+  const label = intl.formatMessage(messages.variantOtaTitle);
+  const none = intl.formatMessage(messages.variantOtaNone);
+  const options = [
+    { value: NO_PACK, label: none, icon: <ProhibitIcon /> },
     ...distributions.map((distribution) => ({
       value: distribution.id,
       label: `${distribution.name} · ${distribution.projectName} · ${distribution.branch}`,
+      icon: <ReleasesIcon />,
     })),
   ];
-  if (current && !items.some((item) => item.value === current.distributionId)) {
-    items.push({ value: current.distributionId, label: `${current.name} · ${current.branch}` });
+  if (current && !options.some((option) => option.value === current.distributionId)) {
+    options.push({
+      value: current.distributionId,
+      label: `${current.name} · ${current.branch}`,
+      icon: <ReleasesIcon />,
+    });
   }
 
+  if (options.length === 1) {
+    return (
+      <OptionRow label={label} help={<FormattedMessage {...messages.variantOtaEmpty} />}>
+        <Box paddingStart="1u">{none}</Box>
+      </OptionRow>
+    );
+  }
   return (
-    <Field>
-      <FieldLabel htmlFor={id}>
-        <FormattedMessage {...messages.variantOtaTitle} />
-      </FieldLabel>
-      {items.length === 1 ? (
-        <FieldDescription>
-          <FormattedMessage {...messages.variantOtaEmpty} />
-        </FieldDescription>
-      ) : (
-        <Select
-          value={value || NO_PACK}
-          items={items}
-          onValueChange={(next) => onChange(!next || next === NO_PACK ? "" : next)}
-          disabled={disabled}
-        >
-          <SelectTrigger id={id} width="xl">
-            <SelectValue />
-          </SelectTrigger>
-          <SelectContent>
-            <SelectGroup>
-              {items.map((item) => (
-                <SelectItem key={item.value} value={item.value} label={item.label}>
-                  {item.label}
-                </SelectItem>
-              ))}
-            </SelectGroup>
-          </SelectContent>
-        </Select>
-      )}
-    </Field>
+    <OptionRow label={label} help={help} unsaved={unsaved}>
+      <OptionSelect
+        label={label}
+        value={value || NO_PACK}
+        options={options}
+        onValueChange={(next) => onChange(next === NO_PACK ? "" : next)}
+      />
+      {children}
+    </OptionRow>
   );
 }

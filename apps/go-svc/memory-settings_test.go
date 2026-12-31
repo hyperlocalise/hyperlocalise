@@ -27,7 +27,7 @@ func TestMemorySettingsStartAsBeforeAndKeepWhatIsLeftOut(t *testing.T) {
 	api, scope := memoryTestAPI(t, "admin")
 	memoryID := scope.MustMemory(t, "", "Product")
 	entryID := mustMemoryEntry(t, scope, memoryID, "en", "fr", "Save", "Enregistrer")
-	want := memorySettings{SuggestionMinScore: 50, AutoAddFromProjects: true, LocaleFallbacks: []memoryLocaleFallback{}}
+	want := memorySettings{SuggestionMinScore: 50, AutoAddFromProjects: true, ProvenanceVisibility: "workspace", LocaleFallbacks: []memoryLocaleFallback{}}
 	got, _ := memorySettingsCall(t, api, scope, "GET", memoryID, "", 200)
 	require.Equal(t, want, got)
 
@@ -35,8 +35,8 @@ func TestMemorySettingsStartAsBeforeAndKeepWhatIsLeftOut(t *testing.T) {
 	want.SuggestionMinScore = 75
 	want.LocaleFallbacks = []memoryLocaleFallback{{Locales: []string{"fr-CA"}, FallbackLocale: "fr-FR", Enabled: true}}
 	require.Equal(t, want, got)
-	memorySettingsCall(t, api, scope, "PATCH", memoryID, `{"draftPenalty":5,"autoAddFromProjects":false}`, 200)
-	want.DraftPenalty, want.AutoAddFromProjects = 5, false
+	memorySettingsCall(t, api, scope, "PATCH", memoryID, `{"draftPenalty":5,"autoAddFromProjects":false,"provenanceVisibility":"managers"}`, 200)
+	want.DraftPenalty, want.AutoAddFromProjects, want.ProvenanceVisibility = 5, false, "managers"
 	got, _ = memorySettingsCall(t, api, scope, "GET", memoryID, "", 200)
 	require.Equal(t, want, got)
 
@@ -52,11 +52,12 @@ func TestMemorySettingsRefuseBadValues(t *testing.T) {
 		return `{"locales":[` + locales + `],"fallbackLocale":"` + fallback + `","enabled":true}`
 	}
 	for body, code := range map[string]string{
-		`{}`:                         "invalid_memory_payload",
-		`{"suggestionMinScore":49}`:  "invalid_suggestion_min_score",
-		`{"suggestionMinScore":101}`: "invalid_suggestion_min_score",
-		`{"draftPenalty":51}`:        "invalid_draft_penalty",
-		`{"draftPenalty":-1}`:        "invalid_draft_penalty",
+		`{}`:                                "invalid_memory_payload",
+		`{"suggestionMinScore":49}`:         "invalid_suggestion_min_score",
+		`{"suggestionMinScore":101}`:        "invalid_suggestion_min_score",
+		`{"draftPenalty":51}`:               "invalid_draft_penalty",
+		`{"draftPenalty":-1}`:               "invalid_draft_penalty",
+		`{"provenanceVisibility":"nobody"}`: "invalid_provenance_visibility",
 		`{"localeFallbacks":[` + rule(`"fr-CA"`, "nope nope") + `]}`:                              "invalid_locale_fallback",
 		`{"localeFallbacks":[` + rule(``, "fr-FR") + `]}`:                                         "invalid_locale_fallback",
 		`{"localeFallbacks":[` + rule(`"fr-FR"`, "fr_fr") + `]}`:                                  "invalid_locale_fallback",

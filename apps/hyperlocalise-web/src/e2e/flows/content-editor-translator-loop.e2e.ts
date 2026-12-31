@@ -80,7 +80,7 @@ import {
 import type { NativeProjectFixture } from "../helpers/issue-sheet-fixture";
 import { attachMemory, seedMemory, seedMemoryEntries } from "../helpers/library-fixture";
 import { chooseFileAction, fileRow, openFilesPage } from "../helpers/project-files";
-import { uiText } from "../helpers/ui-text";
+import { languageNameText, uiText } from "../helpers/ui-text";
 
 const TEST_TIMEOUT_MS = 240_000;
 const UI_TIMEOUT_MS = 30_000;
@@ -372,7 +372,7 @@ describe("a translator's everyday loop in the content editor", () => {
         await page.getByText(FRENCH).first().waitFor({ state: "visible", timeout: UI_TIMEOUT_MS });
 
         await openFilesPage(page, project, file.sourcePath);
-        await fileRow(page, file.sourcePath).dblclick();
+        await fileRow(page, file.sourcePath).click();
         await page.waitForURL(isEditorFor, { timeout: UI_TIMEOUT_MS });
         await focusedRow(page)
           .filter({ hasText: ADD })
@@ -427,6 +427,101 @@ describe("a translator's everyday loop in the content editor", () => {
         );
         expect(await editorRow(page, ADD).count()).toBe(0);
         await counter(1, 2).waitFor({ state: "visible", timeout: UI_TIMEOUT_MS });
+      },
+      TEST_TIMEOUT_MS,
+    );
+
+    // @journey editor.open.projects
+    it(
+      "keeps two projects open in two browser tabs, each with its own file, language and typed text",
+      async () => {
+        const { page, project, file, identity } = await asAdmin(QUEUE);
+        const second = await provisionEditorFixture(
+          identity,
+          [{ key: "account.title", sourceText: "Your account" }],
+          { targetLocales: [FRENCH, GERMAN] },
+        );
+        await openContentEditor(page, project, file.sourcePath);
+        await typeTranslation(page, editorRow(page, ADD), ADD_IN_FRENCH);
+
+        const tab = await page.context().newPage();
+        await tab.goto(
+          contentEditorUrl(second.project, second.file.sourcePath, undefined, GERMAN),
+          { waitUntil: "domcontentloaded", timeout: 60_000 },
+        );
+        await saveDraft(tab, editorRow(tab, "Your account"), "Ihr Konto");
+        await vi.waitFor(async () => {
+          expect(await readTranslations(second.project.projectId, GERMAN)).toMatchObject({
+            "account.title": { text: "Ihr Konto" },
+          });
+        }, SAVED);
+
+        // The first tab still has its project, its language and the text that was not saved.
+        await page.bringToFront();
+        expect(urlParam(page, "sourcePath")).toBe(file.sourcePath);
+        expect(urlParam(page, "locale")).toBe(FRENCH);
+        await focusedRow(page).filter({ hasText: ADD_IN_FRENCH }).waitFor({ state: "visible" });
+        expect(await readTranslations(project.projectId)).toEqual(SEEDED_TRANSLATIONS);
+        await saveDraft(page, editorRow(page, ADD), ADD_IN_FRENCH);
+        await vi.waitFor(async () => {
+          expect(await readTranslations(project.projectId)).toMatchObject({
+            "queue.add": { text: ADD_IN_FRENCH },
+          });
+        }, SAVED);
+        expect(await readTranslations(second.project.projectId)).toEqual({});
+
+        // A reload opens the same project again in each of them.
+        await tab.reload({ waitUntil: "domcontentloaded" });
+        await editorRow(tab, "Your account")
+          .filter({ hasText: "Ihr Konto" })
+          .waitFor({ state: "visible", timeout: UI_TIMEOUT_MS });
+        await page.reload({ waitUntil: "domcontentloaded" });
+        await editorRow(page, ADD)
+          .filter({ hasText: ADD_IN_FRENCH })
+          .waitFor({ state: "visible", timeout: UI_TIMEOUT_MS });
+        await tab.close();
+      },
+      TEST_TIMEOUT_MS,
+    );
+
+    // @journey editor.open.progress
+    it(
+      "says in the list of languages how much of the project each one has done",
+      async () => {
+        // One word each, so that strings and words give the same percentages.
+        const { page, project, file } = await asAdmin(
+          [
+            { key: "add", sourceText: "Add", text: "Ajouter", status: "approved" },
+            { key: "remove", sourceText: "Remove", text: "Retirer" },
+            { key: "pay", sourceText: "Pay" },
+          ],
+          { targetLocales: [FRENCH, GERMAN] },
+        );
+        // Another file counts too: the percentages are the project's.
+        await seedSourceFile(project, "locales/account.json", [
+          { key: "close", sourceText: "Close", text: "Fermer" },
+        ]);
+        await openContentEditor(page, project, file.sourcePath);
+        await editorRow(page, "Pay").waitFor({ state: "visible", timeout: UI_TIMEOUT_MS });
+
+        await page.getByLabel(uiText(languagePickerMessages.targetLocaleAriaLabel)).click();
+        await page
+          .getByText(uiText(languagePickerMessages.progressLabel), { exact: true })
+          .waitFor({ state: "visible", timeout: UI_TIMEOUT_MS });
+        const option = (locale: string) =>
+          page.getByRole("option").filter({ hasText: languageNameText(locale) });
+        for (const [locale, translated, approved] of [
+          [FRENCH, "75%", "25%"],
+          [GERMAN, "0%", "0%"],
+        ] as const) {
+          await option(locale)
+            .getByText(uiText(languagePickerMessages.progress, { translated, approved }), {
+              exact: true,
+            })
+            .waitFor({ state: "attached", timeout: UI_TIMEOUT_MS });
+        }
+        await option(GERMAN).click();
+        await expectUrlParam(page, "locale", GERMAN);
       },
       TEST_TIMEOUT_MS,
     );

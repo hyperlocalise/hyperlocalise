@@ -50,6 +50,14 @@ export type JobOutcome = {
   code?: string;
   outputFiles?: Array<{ fileId: string; locale: string; filename: string }>;
   failedLocales?: string[];
+  /** The files of failed languages in which only a few strings are missing. */
+  incompleteFiles?: Array<{
+    fileId: string;
+    locale: string;
+    filename: string;
+    failedCount: number;
+    totalCount: number;
+  }>;
   followUpJobId?: string;
 };
 
@@ -139,7 +147,8 @@ export async function addProjectMemory(
 
 /** A new workspace's admin, signed in to the browser, and an API key with every scope. */
 export type JobWorkspace = { identity: EmulatorIdentity; secret: string };
-export type ProjectSourceFile = JobWorkspace & JobSourceFile & { project: NativeProjectFixture };
+export type ProjectSourceFile = JobWorkspace &
+  JobSourceFile & { project: NativeProjectFixture; sourcePath: string };
 
 export async function signInToNewWorkspace(): Promise<JobWorkspace> {
   const page = getE2ePage();
@@ -176,6 +185,37 @@ export async function addSourceFile(
   const { organizationId, projectId } = project;
   const sourcePath = `locales/${randomUUID().slice(0, 8)}/${filename}`;
   const file = await uploadSourceFile(workspace.secret, projectId, sourcePath, content, filename);
+  await waitForStrings(projectId, input.strings);
+  return {
+    ...workspace,
+    project,
+    organizationId,
+    projectId,
+    sourcePath,
+    fileId: file.id,
+    fileFormat,
+    sourceLocale,
+    targetLocales,
+  };
+}
+
+/** Uploads a newer version of a JSON source file, and returns the file as the next job needs it. */
+export async function updateSourceFile(
+  file: ProjectSourceFile,
+  strings: Record<string, string>,
+): Promise<ProjectSourceFile> {
+  const { id } = await uploadSourceFile(
+    file.secret,
+    file.projectId,
+    file.sourcePath,
+    JSON.stringify(strings),
+  );
+  await waitForStrings(file.projectId, strings);
+  return { ...file, fileId: id };
+}
+
+/** Waits until a project has exactly these strings, source text by key. */
+async function waitForStrings(projectId: string, strings: Record<string, string>) {
   // Read from the database, because public-api lists strings a page at a time.
   await vi.waitFor(async () => {
     const keys = await db
@@ -186,19 +226,9 @@ export async function addSourceFile(
       .from(schema.projectTranslationKeys)
       .where(eq(schema.projectTranslationKeys.projectId, projectId));
     expect(Object.fromEntries(keys.map(({ key, sourceText }) => [key, sourceText]))).toEqual(
-      input.strings,
+      strings,
     );
   }, BACKGROUND_WORK);
-  return {
-    ...workspace,
-    project,
-    organizationId,
-    projectId,
-    fileId: file.id,
-    fileFormat,
-    sourceLocale,
-    targetLocales,
-  };
 }
 
 /** The IDs of a project's strings, by key. */

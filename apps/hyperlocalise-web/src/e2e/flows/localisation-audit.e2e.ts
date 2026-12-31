@@ -48,6 +48,7 @@ import { uiText } from "../helpers/ui-text";
 const TEST_TIMEOUT_MS = 300_000;
 /** Reading a site and scoring it. */
 const AUDITED = { timeout: 120_000, interval: 1_000 };
+const LISTED = { timeout: 30_000, interval: 1_000 };
 const LOADED = { state: "visible", timeout: 30_000 } as const;
 /** Longer than the audit waits for a page. */
 const TOO_SLOW_MS = 25_000;
@@ -214,16 +215,19 @@ describe("localisation audit", () => {
       for (const [title] of mistakes) {
         expect(await page.content()).toContain(title);
       }
-      const answer = await page.request.get(e2eUrl(`/api/localisation-audit/${audit.domainSlug}`));
-      expect(await answer.text()).not.toContain(email);
       expect(await page.content()).not.toContain(email);
 
-      // The list of sites has the report's score.
-      await openPage(page, "/en/localisation-audit", "page-localisation-audit");
-      const listed = page.locator(`#leaderboard a[href="${reportPath(domain)}"]`);
-      expect(
-        await listed.getByRole("meter", { includeHidden: true }).getAttribute("aria-valuenow"),
-      ).toBe(String(audit.score));
+      // The list of sites has the report's score once the lists that go-svc and the web app keep
+      // run out. e2e.env sets that to a second each.
+      const listed = page.locator(`#leaderboard a[href="${reportPath(domain)}"] [role="meter"]`);
+      await expect
+        .poll(async () => {
+          await openPage(page, "/en/localisation-audit", "page-localisation-audit");
+          return listed.evaluateAll((meters) =>
+            meters.map((meter) => meter.getAttribute("aria-valuenow")),
+          );
+        }, LISTED)
+        .toEqual([String(audit.score)]);
 
       // A second look on the same day opens the same report.
       await askForAudit(page, `http://${domain}/fr/`);
@@ -386,10 +390,7 @@ describe("localisation audit", () => {
       expect(await startAudit(page, `https://${domain}`)).toBe(201);
       await waitForStatus(domain, "succeeded");
       const audit = (await readAudit(domain))!;
-      await page.goto(e2eUrl(reportPath(domain)));
-      await page.getByText(result.fixFirstHeading).first().waitFor(LOADED);
-      expect(await page.getByText(result.scoreLegacyMethodology).count()).toBe(0);
-
+      // Changed before the first visit, because a visited report is kept until the next run.
       const twoDaysAgo = new Date(Date.now() - 2 * LOCALISATION_AUDIT_RERUN_MS);
       await db
         .update(localisationAudits)
@@ -400,7 +401,7 @@ describe("localisation audit", () => {
           lastAttemptAt: twoDaysAgo,
         })
         .where(eq(localisationAudits.id, audit.id));
-      await page.reload();
+      await page.goto(e2eUrl(reportPath(domain)));
       await page.getByText(result.scoreLegacyMethodology).waitFor(LOADED);
 
       // The site has lost its French page since then.

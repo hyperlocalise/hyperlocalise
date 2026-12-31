@@ -12,7 +12,7 @@
  */
 // @vitest-environment happy-dom
 
-import { screen, waitFor, within } from "@testing-library/react";
+import { act, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { useState, type ComponentProps, type ReactNode } from "react";
 import { ContentEditorSourceReviewContext } from "@/packages/strings/describing-strings/source-review";
@@ -22,6 +22,7 @@ import { createContentEditorWorkspaceState } from "@/components/content-editor/s
 import { renderWithContentEditorProviders } from "@/components/content-editor/shared/content-editor-test-utils";
 import { ContentEditorWorkspaceContext } from "@/components/content-editor/workspace/content-editor-workspace-context";
 import { createCatWorkspace } from "@/components/content-editor/workspace/content-editor-workspace-orchestrator";
+import { AiSuggestionStore } from "@/packages/content-editor/suggesting-translations/suggestion-store";
 
 import { ContentEditorWorkspaceSideBySideRow } from "./content-editor-workspace-side-by-side-row";
 
@@ -378,7 +379,6 @@ describe("ContentEditorSideBySideRow", () => {
   it.each([
     { isPostingComment: true },
     { isLookingUpContext: true },
-    { isAiSuggestionLoading: true },
     { isFormatChecksLoading: true },
   ])("allows saving while advisory work runs %j", (pending) => {
     renderRow(pending);
@@ -577,51 +577,52 @@ describe("ContentEditorSideBySideRow", () => {
       onGenerateAiRecommendation,
     });
 
-    expect(screen.getByRole("button", { name: /Generate AI suggestion/i })).toBeInTheDocument();
-    expect(screen.queryByText(intelligence.aiSuggestion!)).not.toBeInTheDocument();
-
-    await user.click(screen.getByRole("button", { name: /Generate AI suggestion/i }));
+    expect(screen.queryByRole("group", { name: "AI suggestion" })).not.toBeInTheDocument();
+    await user.click(screen.getByRole("button", { name: "Show AI suggestion" }));
     expect(onGenerateAiRecommendation).not.toHaveBeenCalled();
-    expect(screen.getByText(intelligence.aiSuggestion!)).toBeInTheDocument();
+    const card = screen.getByRole("group", { name: "AI suggestion" });
+    expect(card.textContent).toContain(intelligence.aiReasoning);
 
-    await user.click(screen.getByRole("button", { name: /^Use$/i }));
+    await user.click(within(card).getByRole("button", { name: /^Replace mine/ }));
     expect(onUseAiSuggestion).toHaveBeenCalledTimes(1);
   });
 
-  it("shows a suggestion refused for used-up AI credit once, without Regenerate", async () => {
-    const user = userEvent.setup();
-    const state = createContentEditorWorkspaceState({ selectedSegmentId: "seg-02" });
-    const refusal =
-      "Your workspace has used all of its AI credit. Change your plan on the Billing page, or wait for your AI credit to renew.";
-    const failure = {
-      id: "ai-recommendation-failed-seg-02",
-      label: "AI recommendation",
-      status: "fail" as const,
-      message: refusal,
-      category: "qa" as const,
-    };
-    const props = {
-      canUseAiRecommendation: true,
-      intelligence: { ...state.intelligence!, aiSuggestion: undefined },
-      onUseAiSuggestion: vi.fn(),
-      onGenerateAiRecommendation: vi.fn(),
-      aiRecommendationError: refusal,
-    };
+  it.each(["compact", "comfortable"] as const)(
+    "says why there is no suggestion, and offers to try again (%s)",
+    async (density) => {
+      const user = userEvent.setup();
+      const state = createContentEditorWorkspaceState({ selectedSegmentId: "seg-02" });
+      const aiSuggestions = new AiSuggestionStore();
+      const onGenerateAiRecommendation = vi.fn();
+      renderRow({
+        density,
+        aiSuggestions,
+        canUseAiRecommendation: true,
+        intelligence: { ...state.intelligence!, aiSuggestion: undefined },
+        onUseAiSuggestion: vi.fn(),
+        onGenerateAiRecommendation,
+      });
 
-    const refused = renderRow({
-      ...props,
-      aiRecommendationCreditExhausted: true,
-      formatChecks: [{ ...failure, aiCreditExhausted: true }],
-    });
-    await user.click(screen.getByRole("button", { name: /Generate AI suggestion/i }));
-    expect(screen.getAllByText(/used all of its AI credit/)).toHaveLength(1);
-    expect(screen.queryByRole("button", { name: /Regenerate/i })).not.toBeInTheDocument();
-    refused.unmount();
+      await user.click(screen.getByRole("button", { name: "Generate AI suggestion" }));
+      expect(onGenerateAiRecommendation).toHaveBeenCalledTimes(1);
+      act(() => aiSuggestions.start("seg-02", "lookingUp"));
+      const card = screen.getByRole("group", { name: "AI suggestion" });
+      expect(within(card).getByRole("status")).toHaveTextContent("Checking TM and glossary");
 
-    renderRow({ ...props, aiRecommendationError: "Model unavailable", formatChecks: [failure] });
-    await user.click(screen.getByRole("button", { name: /Generate AI suggestion/i }));
-    expect(screen.getByRole("button", { name: /Regenerate/i })).toBeInTheDocument();
-  });
+      act(() => {
+        aiSuggestions.fail("seg-02", { message: "Model unavailable." });
+        aiSuggestions.finish("seg-02");
+      });
+      expect(card).toHaveTextContent("Couldn't get an AI suggestion");
+      expect(card).toHaveTextContent("Your translation is unchanged. Model unavailable.");
+      await user.click(within(card).getByRole("button", { name: "Try again" }));
+      expect(onGenerateAiRecommendation).toHaveBeenCalledTimes(2);
+
+      // Trying again can't help without credit.
+      act(() => aiSuggestions.fail("seg-02", { message: "No credit.", creditExhausted: true }));
+      expect(within(card).queryByRole("button", { name: "Try again" })).not.toBeInTheDocument();
+    },
+  );
 
   it("hides the AI suggestion action when not focused", () => {
     const state = createContentEditorWorkspaceState({ selectedSegmentId: "seg-02" });
@@ -635,9 +636,7 @@ describe("ContentEditorSideBySideRow", () => {
     });
 
     expect(screen.getByRole("button", { name: /Copy source/i })).toBeInTheDocument();
-    expect(
-      screen.queryByRole("button", { name: /Generate AI suggestion/i }),
-    ).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: /AI suggestion/i })).not.toBeInTheDocument();
   });
 
   it("shows character count for focused text rows", () => {
@@ -650,9 +649,31 @@ describe("ContentEditorSideBySideRow", () => {
 
     renderRow({ segment });
 
-    expect(screen.getByText("5 / 80 characters")).toBeInTheDocument();
-    expect(screen.getByText("Within limit")).toBeInTheDocument();
-    expect(screen.getByRole("meter")).toHaveAttribute("aria-valuenow", "5");
+    expect(screen.getByText("75 left")).toBeInTheDocument();
+    expect(screen.getByText("5 / 80")).toBeInTheDocument();
+    expect(screen.getByRole("group", { name: "5 of 80 characters used" })).toBeInTheDocument();
+  });
+
+  it("says at once on a closed row how far it is over its limit, and marks the letters", () => {
+    const state = createContentEditorWorkspaceState({ selectedSegmentId: "seg-02" });
+    const segment = {
+      ...state.segments!.find((item) => item.id === "seg-02")!,
+      sourceText: "Try it",
+      maxLength: 5,
+      targetText: "Probieren 👋",
+    };
+
+    const { container } = renderRow({
+      segment,
+      isFocused: false,
+      density: "compact",
+      formatChecks: [],
+    });
+
+    expect(
+      screen.getByRole("button", { name: /6 characters over the limit of 5\./ }),
+    ).toHaveTextContent("6 over");
+    expect(container.querySelector("[data-over-limit]")).toHaveTextContent("eren 👋");
   });
 
   it("keeps the character count line on an empty translation and Generate AI next to Query", () => {
@@ -674,7 +695,7 @@ describe("ContentEditorSideBySideRow", () => {
 
     // The line stays at zero, so the first keystroke does not push the row down.
     expect(screen.getByText(/0 characters/i)).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: /Generate AI suggestion/i })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Show AI suggestion" })).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "String actions" })).toBeInTheDocument();
   });
 
@@ -1420,12 +1441,12 @@ describe("ContentEditorSideBySideRow in Compact density", () => {
     const user = userEvent.setup();
     const { container } = renderRow({ density: "compact" });
 
-    // No action line or floating toolbar under the editor; the character count stays, on
-    // one line and in words, without the limit status.
+    // No action line or floating toolbar under the editor; what is left of the limit
+    // and the character count stay, on one line.
     expect(container.querySelector('[data-slot="target-toolbar"]')).toBeNull();
     expect(container.querySelector('[data-slot="row-toolbar"]')).toBeNull();
-    const meter = container.querySelector<HTMLElement>("[data-state][aria-live='polite']");
-    expect(meter?.textContent).toMatch(/^\d+( \/ \d+)? characters$/);
+    const meter = container.querySelector<HTMLElement>("[role='group'][data-state]");
+    expect(meter?.textContent).toMatch(/^\d+ left\d+ \/ \d+$/);
     const actions = container.querySelector<HTMLElement>('[data-slot="cell-actions"]');
     expect(actions).not.toBeNull();
     expect(within(actions!).getByRole("button", { name: /Approve/i })).toBeInTheDocument();
@@ -1487,41 +1508,55 @@ describe("ContentEditorSideBySideRow in Compact density", () => {
     expect(screen.getByRole("button", { name: /1/ })).toHaveAttribute("data-status", "warn");
   });
 
-  it("generates the AI suggestion from the string's menu", async () => {
+  it("asks for a suggestion and uses it with one key", async () => {
     const user = userEvent.setup();
+    const onUseAiSuggestion = vi.fn();
     const onGenerateAiRecommendation = vi.fn();
     const state = createContentEditorWorkspaceState({ selectedSegmentId: "seg-02" });
-    const { container } = renderRow({
-      density: "compact",
+    const props = {
+      density: "compact" as const,
       canUseAiRecommendation: true,
-      intelligence: { ...state.intelligence!, aiSuggestion: undefined },
-      onUseAiSuggestion: vi.fn(),
+      onUseAiSuggestion,
       onGenerateAiRecommendation,
+    };
+    const asked = renderRow({
+      ...props,
+      intelligence: { ...state.intelligence!, aiSuggestion: undefined },
     });
+    await user.keyboard("{Alt>}0{/Alt}");
+    expect(onGenerateAiRecommendation).toHaveBeenCalledTimes(1);
+    asked.unmount();
 
-    expect(screen.queryByRole("button", { name: /Generate AI suggestion/i })).toBeNull();
-    const actions = container.querySelector<HTMLElement>('[data-slot="cell-actions"]')!;
-    await user.click(within(actions).getByRole("button", { name: "String actions" }));
-    await user.click(await screen.findByRole("menuitem", { name: /Generate AI suggestion/i }));
+    const { props: row } = renderRow({ ...props, intelligence: state.intelligence! });
+    await user.keyboard("{Alt>}0{/Alt}");
+    expect(screen.getByRole("group", { name: "AI suggestion" })).toBeInTheDocument();
+    expect(onUseAiSuggestion).not.toHaveBeenCalled();
+    await user.keyboard("{Alt>}0{/Alt}");
+    expect(onUseAiSuggestion).toHaveBeenCalledTimes(1);
+    expect(screen.queryByRole("group", { name: "AI suggestion" })).not.toBeInTheDocument();
+
+    expect(screen.getByText("AI suggestion used")).toBeInTheDocument();
+    await user.click(screen.getByRole("button", { name: "Undo" }));
+    expect(row.onTargetChange).toHaveBeenCalledWith(row.segment.targetText);
     expect(onGenerateAiRecommendation).toHaveBeenCalledTimes(1);
   });
 
-  it("uses the AI suggestion from the string's menu", async () => {
+  it("closes the suggestion with Escape and keeps it", async () => {
     const user = userEvent.setup();
-    const onUseAiSuggestion = vi.fn();
     const state = createContentEditorWorkspaceState({ selectedSegmentId: "seg-02" });
-    const { container } = renderRow({
+    renderRow({
       density: "compact",
       canUseAiRecommendation: true,
       intelligence: state.intelligence!,
-      onUseAiSuggestion,
+      onUseAiSuggestion: vi.fn(),
       onGenerateAiRecommendation: vi.fn(),
     });
 
-    const actions = container.querySelector<HTMLElement>('[data-slot="cell-actions"]')!;
-    await user.click(within(actions).getByRole("button", { name: "String actions" }));
-    await user.click(await screen.findByRole("menuitem", { name: /Use AI suggestion/i }));
-    expect(onUseAiSuggestion).toHaveBeenCalledTimes(1);
+    await user.click(screen.getByRole("button", { name: "Show AI suggestion" }));
+    screen.getByRole("textbox", { name: "Target translation" }).focus();
+    await user.keyboard("{Escape}");
+    expect(screen.queryByRole("group", { name: "AI suggestion" })).not.toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Show AI suggestion" })).toBeInTheDocument();
   });
 
   it("opens the QA panel from the row's QA mark", async () => {
@@ -1597,5 +1632,25 @@ describe("ContentEditorSideBySideRow in Compact density", () => {
     const { container } = renderRow({ showTmMatch: false, tmMatchPercent: 100 });
 
     expect(container.querySelector('[data-slot="tm-match"]')).toBeNull();
+  });
+
+  it("opens how a string was translated from the AI mark under the match %", async () => {
+    const user = userEvent.setup();
+    const onShowHowTranslated = vi.fn();
+    const { container } = renderRow({
+      showTmMatch: true,
+      tmMatchPercent: 92,
+      aiMark: "check",
+      onShowHowTranslated,
+    });
+
+    const cell = container.querySelector<HTMLElement>('[data-slot="tm-match"]')!;
+    await user.click(
+      within(cell).getByRole("button", {
+        name: "AI, something to check. Show how it was translated",
+      }),
+    );
+
+    expect(onShowHowTranslated).toHaveBeenCalledOnce();
   });
 });

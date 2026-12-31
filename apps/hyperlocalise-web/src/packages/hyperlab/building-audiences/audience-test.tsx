@@ -17,10 +17,9 @@ import { FormattedMessage, useIntl } from "react-intl";
 
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
-import { Field, FieldLabel } from "@/components/ui/field";
-import { Input } from "@/components/ui/input";
 import { Box } from "@/components/ui/layout/box";
 import { Rows } from "@/components/ui/layout/rows";
+import { OptionInput, OptionRow } from "@/components/ui/option-row";
 import { Text, Title, TypographyP } from "@/components/ui/typography";
 import type { ExperimentCriterionNode } from "./audience-criterion";
 
@@ -87,28 +86,28 @@ export function HyperlabAudienceTest({ group }: { group: HyperlabRuleGroup }) {
         </TypographyP>
       </Rows>
       <form
-        className="flex flex-wrap items-end gap-3"
+        className="flex flex-col items-start gap-3"
         onSubmit={(event) => {
           event.preventDefault();
           runTest();
         }}
       >
-        {names.map((name) => (
-          <Field key={name} width="sm">
-            <FieldLabel htmlFor={`hyperlab-sample-${name}`} breakBehavior="anywhere">
-              {HYPERLAB_ATTRIBUTE_PRESETS.find((preset) => preset.name === name)?.label ?? name}
-            </FieldLabel>
-            <Input
-              id={`hyperlab-sample-${name}`}
-              value={values[name] ?? ""}
-              autoComplete="off"
-              onChange={(event) =>
-                setValues((current) => ({ ...current, [name]: event.target.value }))
-              }
-            />
-          </Field>
-        ))}
-        <Button type="submit" variant="outline">
+        <Box width="full">
+          {names.map((name) => {
+            const label =
+              HYPERLAB_ATTRIBUTE_PRESETS.find((preset) => preset.name === name)?.label ?? name;
+            return (
+              <OptionRow key={name} label={label}>
+                <OptionInput
+                  label={label}
+                  value={values[name] ?? ""}
+                  onValueChange={(value) => setValues((current) => ({ ...current, [name]: value }))}
+                />
+              </OptionRow>
+            );
+          })}
+        </Box>
+        <Button type="submit" variant="outline" size="sm">
           <FormattedMessage {...messages.testRun} />
         </Button>
       </form>

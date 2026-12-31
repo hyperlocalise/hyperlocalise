@@ -49,7 +49,7 @@ function GuidelinePreview() {
                 className="empty-state-pop ms-auto flex items-center gap-1 rounded-full bg-accent px-1.5 py-0.5"
                 style={delay}
               >
-                <CheckIcon weight="bold" className="size-3 text-foreground" />
+                <CheckIcon weight="bold" className="size-3.5 text-foreground" />
                 <span className="h-1 w-6 rounded-full bg-foreground/50" />
               </span>
             ) : null}

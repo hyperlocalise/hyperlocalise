@@ -70,8 +70,8 @@ export function BlindReview({
   comparedCount: number;
   /** Goes on to the next pair at once, and rejects when the choice wasn't saved. */
   onChoose: (pair: BlindPair, choice: BlindChoice) => Promise<void>;
-  /** A link without content to the eval. */
-  evalLink: ReactElement;
+  /** A link without content to the eval. Left out for people who can't open it. */
+  evalLink?: ReactElement;
 }) {
   const intl = useIntl();
   const failure = useFailureNotice();
@@ -104,7 +104,6 @@ export function BlindReview({
     <PageShell layout="column" spacing="3u" data-testid="page-blind-review">
       <PageHeader
         titleVisibility="visible"
-        back={{ label: <FormattedMessage {...messages.back} />, link: evalLink }}
         title={intl.formatMessage(messages.title)}
         description={intl.formatMessage(messages.description)}
       />
@@ -123,6 +122,11 @@ export function BlindReview({
             >
               <MessageText text={pair.sourceText} />
             </Text>
+            {pair.key ? (
+              <Text size="xsmall" tone="subtle" font="mono" breakBehavior="anywhere">
+                {pair.key}
+              </Text>
+            ) : null}
           </Rows>
           <Grid columns={{ base: 1, medium: 2 }} spacing="2u">
             {(["first", "second"] as const).map((position) => (
@@ -175,14 +179,16 @@ export function BlindReview({
               <FormattedMessage {...messages.doneTitle} />
             </EmptyTitle>
             <EmptyDescription>
-              <FormattedMessage {...messages.doneDescription} />
+              <FormattedMessage {...(evalLink ? messages.doneDescription : messages.thanks)} />
             </EmptyDescription>
           </EmptyHeader>
-          <EmptyContent>
-            <Button render={evalLink}>
-              <FormattedMessage {...messages.openEval} />
-            </Button>
-          </EmptyContent>
+          {evalLink ? (
+            <EmptyContent>
+              <Button render={evalLink}>
+                <FormattedMessage {...messages.openEval} />
+              </Button>
+            </EmptyContent>
+          ) : null}
         </Empty>
       )}
     </PageShell>

@@ -88,6 +88,17 @@ func jobChangeCount(t *testing.T, scope *testenv.Scope, jobID, changeType string
 	return count
 }
 
+// jobDetailChanges lists the field changes in a job's Activity, oldest first.
+func jobDetailChanges(t *testing.T, scope *testenv.Scope, jobID string) []map[string]any {
+	t.Helper()
+	rows, err := scope.Pool.Query(t.Context(), `
+        select payload from job_events where job_id = $1 and type = $2 order by created_at, id`, jobID, jobDetailsChangedEvent)
+	require.NoError(t, err)
+	changes, err := pgx.CollectRows(rows, pgx.RowTo[map[string]any])
+	require.NoError(t, err)
+	return changes
+}
+
 // giveTaskTo gives a task to the people and teams named, to be claimed or given out by mode,
 // with nobody owning it.
 func giveTaskTo(t *testing.T, scope *testenv.Scope, jobID, mode string, entries ...taskAudienceEntry) {
@@ -135,6 +146,14 @@ func TestOrgJobHandOut(t *testing.T) {
 
 		require.Equal(t, http.StatusOK, f.handOut(f.task, nil).Code)
 		require.Nil(t, jobOwner(t, f.scope, f.task))
+
+		team := map[string]any{"kind": "audience", "teamIds": []any{f.teamID}}
+		teammate, self := map[string]any{"kind": "user", "userId": f.teammate}, map[string]any{"kind": "user", "userId": me}
+		require.Equal(t, []map[string]any{
+			{"field": "assignee", "from": team, "to": teammate},
+			{"field": "assignee", "from": teammate, "to": self},
+			{"field": "assignee", "from": self, "to": team},
+		}, jobDetailChanges(t, f.scope, f.task))
 	})
 
 	t.Run("changes nothing when handed to where it already is", func(t *testing.T) {
@@ -271,6 +290,13 @@ func TestOrgJobClaimAndRelease(t *testing.T) {
 		require.Nil(t, jobOwner(t, f.scope, f.task))
 		require.Equal(t, 2, jobChangeCount(t, f.scope, f.task, "job.assignee_changed"))
 		require.Empty(t, calls.all(), "a claim task is not given out again")
+
+		waiting := map[string]any{"kind": "audience", "userIds": []any{me, f.other}}
+		mine := map[string]any{"kind": "user", "userId": me}
+		require.Equal(t, []map[string]any{
+			{"field": "assignee", "from": waiting, "to": mine},
+			{"field": "assignee", "from": mine, "to": waiting},
+		}, jobDetailChanges(t, f.scope, f.task))
 	})
 
 	t.Run("says when someone else claimed it first", func(t *testing.T) {

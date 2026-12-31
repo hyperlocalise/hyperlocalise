@@ -306,10 +306,12 @@ describe("localisation manager in the editor", () => {
       await openContentEditor(page, project, file.sourcePath);
       const dialog = await taskDialog(page, strings.slice(0, 3));
       const create = button(dialog, "Create job");
-      expect(await create.isDisabled()).toBe(true);
+      await create.click();
+      await dialog.getByText("Enter a title.", { exact: true }).waitFor();
       await dialog.getByLabel("Title", { exact: true }).fill("Review checkout");
       await setProperties(dialog, "Target languages", locales, []);
-      expect(await create.isDisabled()).toBe(true);
+      await create.click();
+      await dialog.getByText("Choose at least one target language.", { exact: true }).waitFor();
       await setProperties(dialog, "Target languages", locales, locales.slice(0, 2));
       const date = "2035-05-17";
       await setTaskDueDate(dialog, date);

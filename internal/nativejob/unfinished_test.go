@@ -36,3 +36,22 @@ func TestUnfinishedLocales(t *testing.T) {
 		})
 	}
 }
+
+func TestIncompleteFiles(t *testing.T) {
+	file := IncompleteFile{FileID: "f", Locale: "de-DE", Filename: "a.json", FailedCount: 1, TotalCount: 20}
+	valid := `{"fileId":"f","locale":"de-DE","filename":"a.json","failedCount":1,"totalCount":20}`
+	for name, tc := range map[string]struct {
+		payload string
+		want    []IncompleteFile
+	}{
+		"one file":    {`{"incompleteFiles":[` + valid + `]}`, []IncompleteFile{file}},
+		"bad entries": {`{"incompleteFiles":[null,3,{"fileId":" ","locale":"fr","filename":"b"},` + valid + `]}`, []IncompleteFile{file}},
+		"wrong type":  {`{"incompleteFiles":"f"}`, []IncompleteFile{}},
+		"none":        {`{"outputFiles":[]}`, []IncompleteFile{}},
+		"no outcome":  {``, []IncompleteFile{}},
+	} {
+		t.Run(name, func(t *testing.T) {
+			require.Equal(t, tc.want, IncompleteFiles([]byte(tc.payload)))
+		})
+	}
+}

@@ -33,6 +33,7 @@ import {
 } from "@/components/ui/selection-result";
 import { Skeleton } from "@/components/ui/skeleton";
 import { TypographyP } from "@/components/ui/typography";
+import { useViewOnly } from "@/components/ui/view-only-fields";
 import { useAction } from "@/hooks/use-action";
 import { useBulkRun } from "@/hooks/use-bulk-run";
 
@@ -54,12 +55,14 @@ type FolderChange = {
   unselect: GoogleDriveTreeToggleChange[];
 };
 
-/** Chooses which folders and files of Google Drive the workspace may use. */
+/**
+ * Chooses which folders and files of Google Drive the workspace may use. Inside `ViewOnlyFields` it
+ * lists the connected ones only, because there is nothing to choose.
+ */
 export function GoogleDriveFolderManagement({
   folders,
   isLoading,
   isError,
-  disabled,
   renderTree,
   onAddFolder,
   onFoldersAdded,
@@ -69,7 +72,6 @@ export function GoogleDriveFolderManagement({
   folders: readonly GoogleDriveFolder[];
   isLoading: boolean;
   isError: boolean;
-  disabled?: boolean;
   /** A `GoogleDriveFolderTree` to choose from. */
   renderTree: (tree: {
     disabled: boolean;
@@ -86,6 +88,7 @@ export function GoogleDriveFolderManagement({
   onRemoveFolder: (id: string) => Promise<void>;
 }) {
   const intl = useIntl();
+  const viewOnly = useViewOnly();
   const failure = useFailureNotice();
   const [showTranslations, setShowTranslations] = useState(false);
   const [selectedFolderIds, setSelectedFolderIds] = useState<Set<string>>(new Set());
@@ -177,6 +180,70 @@ export function GoogleDriveFolderManagement({
       failure.show(intl.formatMessage(googleDriveFolderManagementMessages.removeFailed), error),
   });
 
+  const connected = (
+    <Rows spacing="2u">
+      <TypographyP size="small" weight="medium">
+        <FormattedMessage {...googleDriveFolderManagementMessages.connectedFoldersTitle} />
+      </TypographyP>
+      {isLoading ? (
+        <Skeleton shape="control" height={40} />
+      ) : isError ? (
+        <TypographyP size="small" tone="critical">
+          <FormattedMessage {...googleDriveFolderManagementMessages.browseFailed} />
+        </TypographyP>
+      ) : folders.length === 0 ? (
+        <TypographyP size="small" tone="subtle">
+          <FormattedMessage
+            {...(viewOnly
+              ? googleDriveFolderManagementMessages.noFolders
+              : googleDriveFolderManagementMessages.emptyFolders)}
+          />
+        </TypographyP>
+      ) : (
+        <ScrollArea maxHeight="medium">
+          <Rows spacing="1u">
+            {folders.map((folder) => (
+              <Box
+                key={folder.id}
+                display="flex"
+                alignY="center"
+                alignX="spaceBetween"
+                spacing="1u"
+                borderRadius="medium"
+                border="standard"
+                padding="1u"
+              >
+                <Box minWidth="0">
+                  <TypographyP size="small">{folder.pathLabel}</TypographyP>
+                  <TypographyP size="small" tone="subtle">
+                    <FormattedMessage
+                      {...(folder.driveId
+                        ? googleDriveFolderManagementMessages.sharedDrive
+                        : googleDriveFolderManagementMessages.myDrive)}
+                    />
+                  </TypographyP>
+                </Box>
+                {viewOnly ? null : (
+                  <Button
+                    type="button"
+                    variant="ghost"
+                    size="sm"
+                    disabled={isAdding || removeFolder.isPending}
+                    onClick={() => removeFolder.start(folder.id)}
+                  >
+                    <FormattedMessage {...googleDriveFolderManagementMessages.removeFolder} />
+                  </Button>
+                )}
+              </Box>
+            ))}
+          </Rows>
+        </ScrollArea>
+      )}
+      {failure.notice}
+    </Rows>
+  );
+  if (viewOnly) return connected;
+
   return (
     <Columns spacing="2u" alignY="stretch" collapseBelow="medium">
       <Column width="1/2">
@@ -185,7 +252,7 @@ export function GoogleDriveFolderManagement({
             <FormattedMessage {...googleDriveFolderManagementMessages.browseFoldersTitle} />
           </TypographyP>
           {renderTree({
-            disabled: Boolean(disabled) || isAdding,
+            disabled: isAdding,
             showTranslations,
             selectedDriveIds: selectedFolderIds,
             lockedDriveIds: connectedFolderIds,
@@ -206,7 +273,7 @@ export function GoogleDriveFolderManagement({
             variant="secondary"
             size="sm"
             pending={isAdding}
-            disabled={disabled || selectedFolders.length === 0}
+            disabled={selectedFolders.length === 0}
             onClick={() => void addFolders(selectedFolders)}
           >
             <FormattedMessage {...googleDriveFolderManagementMessages.addFolders} />
@@ -224,62 +291,7 @@ export function GoogleDriveFolderManagement({
           ) : null}
         </Rows>
       </Column>
-      <Column width="1/2">
-        <Rows spacing="2u">
-          <TypographyP size="small" weight="medium">
-            <FormattedMessage {...googleDriveFolderManagementMessages.connectedFoldersTitle} />
-          </TypographyP>
-          {isLoading ? (
-            <Skeleton shape="control" height={40} />
-          ) : isError ? (
-            <TypographyP size="small" tone="critical">
-              <FormattedMessage {...googleDriveFolderManagementMessages.browseFailed} />
-            </TypographyP>
-          ) : folders.length === 0 ? (
-            <TypographyP size="small" tone="subtle">
-              <FormattedMessage {...googleDriveFolderManagementMessages.emptyFolders} />
-            </TypographyP>
-          ) : (
-            <ScrollArea maxHeight="medium">
-              <Rows spacing="1u">
-                {folders.map((folder) => (
-                  <Box
-                    key={folder.id}
-                    display="flex"
-                    alignY="center"
-                    alignX="spaceBetween"
-                    spacing="1u"
-                    borderRadius="medium"
-                    border="standard"
-                    padding="1u"
-                  >
-                    <Box minWidth="0">
-                      <TypographyP size="small">{folder.pathLabel}</TypographyP>
-                      <TypographyP size="small" tone="subtle">
-                        <FormattedMessage
-                          {...(folder.driveId
-                            ? googleDriveFolderManagementMessages.sharedDrive
-                            : googleDriveFolderManagementMessages.myDrive)}
-                        />
-                      </TypographyP>
-                    </Box>
-                    <Button
-                      type="button"
-                      variant="ghost"
-                      size="sm"
-                      disabled={disabled || isAdding || removeFolder.isPending}
-                      onClick={() => removeFolder.start(folder.id)}
-                    >
-                      <FormattedMessage {...googleDriveFolderManagementMessages.removeFolder} />
-                    </Button>
-                  </Box>
-                ))}
-              </Rows>
-            </ScrollArea>
-          )}
-          {failure.notice}
-        </Rows>
-      </Column>
+      <Column width="1/2">{connected}</Column>
     </Columns>
   );
 }

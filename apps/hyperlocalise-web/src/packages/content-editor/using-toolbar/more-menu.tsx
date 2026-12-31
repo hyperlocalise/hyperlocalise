@@ -14,6 +14,7 @@
  */
 import {
   ClockCounterClockwiseIcon,
+  CopyIcon,
   DotsThreeIcon,
   DownloadSimpleIcon,
   KeyboardIcon,
@@ -45,6 +46,8 @@ export function ContentEditorMoreMenu({
   onFindReplace,
   onExport,
   isExporting = false,
+  onCopyTranslation,
+  isCopyingTranslation = false,
   onImport,
   isImporting = false,
   onShowActivity,
@@ -52,6 +55,8 @@ export function ContentEditorMoreMenu({
   onFindReplace?: () => void;
   onExport?: () => void;
   isExporting?: boolean;
+  onCopyTranslation?: () => void;
+  isCopyingTranslation?: boolean;
   onImport?: () => void;
   isImporting?: boolean;
   onShowActivity?: () => void;
@@ -82,12 +87,12 @@ export function ContentEditorMoreMenu({
         <TooltipContent side="bottom">{intl.formatMessage(messages.triggerAria)}</TooltipContent>
       </Tooltip>
       <DropdownMenuContent align="end" width="sm">
-        {onFindReplace || onExport || onImport || onShowActivity ? (
+        {onFindReplace || onExport || onCopyTranslation || onImport || onShowActivity ? (
           <>
             <DropdownMenuGroup>
               {onFindReplace ? (
                 <DropdownMenuItem onClick={onFindReplace}>
-                  <MagnifyingGlassIcon className="size-4" aria-hidden />
+                  <MagnifyingGlassIcon aria-hidden />
                   <FormattedMessage {...messages.findReplace} />
                   <DropdownMenuShortcut>
                     {getCatShortcutLabel(isMac, "findReplace")}
@@ -96,19 +101,25 @@ export function ContentEditorMoreMenu({
               ) : null}
               {onExport ? (
                 <DropdownMenuItem disabled={isExporting} onClick={onExport}>
-                  <DownloadSimpleIcon className="size-4" aria-hidden />
+                  <DownloadSimpleIcon aria-hidden />
                   <FormattedMessage {...messages.downloadFilteredView} />
+                </DropdownMenuItem>
+              ) : null}
+              {onCopyTranslation ? (
+                <DropdownMenuItem disabled={isCopyingTranslation} onClick={onCopyTranslation}>
+                  <CopyIcon aria-hidden />
+                  <FormattedMessage {...messages.copyTranslation} />
                 </DropdownMenuItem>
               ) : null}
               {onImport ? (
                 <DropdownMenuItem disabled={isImporting} onClick={onImport}>
-                  <UploadSimpleIcon className="size-4" aria-hidden />
+                  <UploadSimpleIcon aria-hidden />
                   <FormattedMessage {...messages.importBilingualFile} />
                 </DropdownMenuItem>
               ) : null}
               {onShowActivity ? (
                 <DropdownMenuItem onClick={onShowActivity}>
-                  <ClockCounterClockwiseIcon className="size-4" aria-hidden />
+                  <ClockCounterClockwiseIcon aria-hidden />
                   <FormattedMessage {...messages.fileActivity} />
                 </DropdownMenuItem>
               ) : null}
@@ -118,7 +129,7 @@ export function ContentEditorMoreMenu({
         ) : null}
         <DropdownMenuGroup>
           <DropdownMenuItem onClick={() => shortcutStore.setHelpOpen(true)}>
-            <KeyboardIcon className="size-4" aria-hidden />
+            <KeyboardIcon aria-hidden />
             <FormattedMessage {...messages.keyboardShortcuts} />
             <DropdownMenuShortcut>
               {getCatShortcutLabel(isMac, "openShortcuts")}

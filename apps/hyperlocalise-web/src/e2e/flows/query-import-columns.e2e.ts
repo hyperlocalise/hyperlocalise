@@ -18,6 +18,7 @@ import type { MessageDescriptor } from "react-intl";
 import { describe, expect, it } from "vite-plus/test";
 
 import { doneMarkMessages } from "@/components/ui/done-mark.messages";
+import { sortableListMessages } from "@/components/ui/sortable-list.messages";
 import { issueAssigneePickerMessages } from "@/packages/queries/tracking-queries/issue-assignee-picker.messages";
 import { issueSheetCreateIssueDialogMessages as createMessages } from "@/packages/queries/creating-queries/create-issue-dialog.messages";
 import { issueSheetImportDialogMessages as importMessages } from "@/packages/queries/creating-queries/import-issues-dialog.messages";
@@ -500,10 +501,15 @@ describe("query import, columns and templates", () => {
 
       const reordering = await openSettings(page, project, "issue-columns");
       const moved = await saveQuery(page, () =>
-        button(columnRow(reordering, "Contact"), columnMessages.moveUp).click(),
+        columnRow(reordering, "Contact")
+          .getByRole("button", {
+            name: uiText(sortableListMessages.upNamed, { name: "Contact" }),
+            exact: true,
+          })
+          .click(),
       );
       expect(moved.ok()).toBe(true);
-      await waitForDone(page, doneMarkMessages.saved);
+      await waitForDone(page, doneMarkMessages.moved);
 
       const columns = await readColumns(project.projectId);
       expect(columns.map(({ key }) => key)).toEqual([
@@ -559,11 +565,9 @@ describe("query import, columns and templates", () => {
         }),
         uiText(template),
       );
+      await waitForDone(page, doneMarkMessages.saved);
       await templateAssignee(settings, template).click();
-      await assigneeOption(page, translator).click();
-      const saved = await saveQuery(page, () =>
-        button(settings, templateMessages.saveButton).click(),
-      );
+      const saved = await saveQuery(page, () => assigneeOption(page, translator).click());
       expect(saved.status()).toBe(200);
       await waitForDone(page, doneMarkMessages.saved);
 
@@ -625,9 +629,12 @@ describe("query import, columns and templates", () => {
         await switchTo(page, person);
         for (const section of ["issue-columns", "issue-templates"] as const) {
           const settings = await openSettings(page, project, section);
-          for (const message of [columnMessages.addColumn, templateMessages.saveButton]) {
-            expect(await button(settings, message).count(), uiText(message)).toBe(0);
-          }
+          expect(await button(settings, columnMessages.addColumn).count()).toBe(0);
+          expect(
+            await settings
+              .getByRole("combobox", { name: uiText(templateMessages.defaultTemplateLabel) })
+              .count(),
+          ).toBe(0);
         }
         for (const [method, path, body] of changes) {
           const answer = await requestAs(person, method, queriesApi(project, path), body);

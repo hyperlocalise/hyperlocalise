@@ -142,6 +142,19 @@ export function machineTranslationModelId(choice: MachineTranslationChoice): str
   return `${choice.provider}/${choice.id}`;
 }
 
+/** The engine behind such a name, or undefined for any other model. */
+export function machineTranslationChoiceFor(modelId: string): MachineTranslationChoice | undefined {
+  return [
+    ...managedMachineTranslationEngines.map((engine) => ({
+      ...engine,
+      source: "managed" as const,
+    })),
+    ...ownKeyMachineTranslationEngines.map(({ provider }) =>
+      ownKeyMachineTranslationChoice(provider),
+    ),
+  ].find((choice) => machineTranslationModelId(choice) === modelId);
+}
+
 export const defaultChoice: LlmModelChoice = { ...managedModels[0], source: "managed" };
 /** Models for single languages, by the language they were saved for. */
 export type LanguageModels = Record<string, ModelChoice>;

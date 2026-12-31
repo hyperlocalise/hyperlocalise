@@ -14,6 +14,7 @@ import { useState, type ReactNode } from "react";
 import { FormattedMessage, useIntl } from "react-intl";
 
 import { Button } from "@/components/ui/button";
+import { LoadingValue } from "@/components/ui/loading-shapes";
 import {
   StatusPanel,
   StatusPanelBar,
@@ -183,7 +184,12 @@ function LoadedRow({
       status={status}
       statusLabel={intl.formatMessage(STATUS_LABEL[status])}
       label={label}
-      detail={loaded ?? (status === "working" ? <FormattedMessage {...messages.loading} /> : null)}
+      detail={
+        loaded ??
+        (status === "working" ? (
+          <LoadingValue label={<FormattedMessage {...messages.loading} />} />
+        ) : null)
+      }
     />
   );
 }

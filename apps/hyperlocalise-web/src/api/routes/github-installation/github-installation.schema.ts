@@ -12,6 +12,7 @@
  */
 import { z } from "zod";
 
+import { syncCommitMessageSchema } from "@/lib/agents/content-sync/content-sync-types";
 import { optionalProjectIdSchema } from "@/lib/projects/identity/project-id";
 import { githubRepositoryAutomationSettingsSchema } from "@/lib/agents/github/github-repository-automation-settings";
 
@@ -40,6 +41,7 @@ const githubRepositoryAutomationSettingsPartialSchema = z.object({
         .object({
           enabled: z.boolean().optional(),
           projectId: optionalProjectIdSchema,
+          commitMessage: syncCommitMessageSchema.optional(),
         })
         .optional(),
       validation: z

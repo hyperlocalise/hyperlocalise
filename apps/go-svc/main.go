@@ -10,7 +10,6 @@ import (
 	"strings"
 	"syscall"
 	"time"
-
 	// Date filters count days in the reader's time zone, which needs the zone database even
 	// where the image has none.
 	_ "time/tzdata"
@@ -76,6 +75,12 @@ func fatal(step string, err error) {
 }
 
 func main() {
+	// The Lambda that runs Iris generation jobs is this same program: iris-generation-lambda.go.
+	if os.Getenv("AWS_LAMBDA_RUNTIME_API") != "" {
+		runIrisGenerationLambda()
+		return
+	}
+
 	servicelog.Setup(otelServiceName)
 
 	shutdownTelemetry, err := initTelemetry(context.Background())
@@ -156,13 +161,18 @@ func main() {
 	h.sessionOrganizations = &sessionOrganizationsAPI{}
 	h.sessionAccount = &sessionAccountAPI{}
 	h.sessionOnboarding = &sessionOnboardingAPI{analytics: newGAProductUsageTrackerFromEnv()}
-	irisProvider := newIrisGenerationProvider()
-	h.irisGeneration = &irisGenerationAPI{provider: irisProvider, voices: irisVoiceLibraryFrom(irisProvider), text: newIrisTextModel()}
-	if gateway := newIrisGatewayProvider(); gateway != nil {
-		h.irisGeneration.gatewayCosts = gateway
-		h.irisGeneration.dictation = gateway
+	h.irisGeneration = newIrisGenerationAPI(irisProviderKeysFromEnv())
+	irisQueue, irisQueueErr := newIrisGenerationQueue(context.Background())
+	if irisQueueErr != nil {
+		slog.Warn("configure Iris generation queue failed; jobs run in this process", "error", irisQueueErr)
+	} else if irisQueue == nil {
+		slog.Warn("iris_generation_queue_disabled", "reason", "missing_queue_url", "environment_variable", irisGenerationQueueURLEnv)
+	} else {
+		h.irisGeneration.queue = irisQueue
 	}
 	h.apiKeys = &apiKeyAPI{activityLog: activityLogPublisher}
+	h.connectedAgents = &connectedAgentAPI{}
+	h.userSessions = &userSessionAPI{}
 	h.settings = &settingsAPI{activityLog: activityLogPublisher, webhookSecrets: newWebhookSecretMinterFromEnv()}
 	h.issueSheets = &issueSheetAPI{activityLog: activityLogPublisher}
 	h.notifications = &notificationsAPI{}
@@ -219,6 +229,9 @@ func main() {
 		if identity := newLiveMemberWorkos(key, publicauth.WorkOSAPIBaseURL()); identity != nil {
 			h.workspaceSettings.workos = identity
 		}
+		if sessions := newLiveMemberWorkos(key, publicauth.WorkOSAPIBaseURL()); sessions != nil {
+			h.userSessions.workos = sessions
+		}
 	}
 	h.workspace = &workspaceAPI{membership: membershipLookup, activityLog: activityLogPublisher}
 	if h.irisGeneration != nil {
@@ -230,6 +243,7 @@ func main() {
 		h.contentEditor.autumn = autumnClientChecker{client: h.autumn}
 	}
 	h.reports = newReportingAPI()
+	h.localisationAudits = newLocalisationAuditReadsAPI()
 	h.pipes = &pipesAPI{activityLog: activityLogPublisher, autumn: h.autumn, analytics: newGAProductUsageTrackerFromEnv()}
 	h.gitlabEgress = &gitlabEgressAPI{}
 	logGitLabGitAvailability()
@@ -284,6 +298,8 @@ func main() {
 			h.irisGeneration.pool = traced
 		}
 		h.apiKeys.pool = traced
+		h.connectedAgents.pool = traced
+		h.userSessions.pool = traced
 		h.settings.pool = traced
 		h.activityLogs.pool = traced
 		h.billing.pool = traced
@@ -293,6 +309,7 @@ func main() {
 		h.automations.pool = traced
 		h.overview.pool = traced
 		h.reports.Pool = traced
+		h.localisationAudits.pool = traced
 		publicAuth.pool = traced
 		h.workspace.pool = traced
 		h.pipes.pool = traced
@@ -339,9 +356,6 @@ func main() {
 	h.sampleWorkspace.objects = h.objects
 	if h.irisGeneration != nil {
 		h.irisGeneration.objects = h.objects
-		if h.objects != nil {
-			h.irisGeneration.StartRecovery(context.Background())
-		}
 	}
 	guidelineIngestPublisher, guidelineIngestErr := newGuidelineIngestPublisher(context.Background())
 	if guidelineIngestErr != nil {
@@ -360,6 +374,15 @@ func main() {
 	defer closeGuidelines()
 	h.guidelines = guidelineSearch
 	h.guidelineCheck = &guidelineCheckAPI{knowledge: h.knowledgeMemories}
+	if workosClient != nil && servicePool != nil {
+		flag := newWorkosUsageBillingFlag(dbtrace.Wrap(servicePool), workosClient)
+		h.billing.usageBilling = flag
+		h.guidelineCheck.usageBilling = flag
+		h.guidelineDocuments.usageBilling = flag
+		if h.irisGeneration != nil {
+			h.irisGeneration.usageBilling = flag
+		}
+	}
 	if h.autumn != nil {
 		h.guidelineCheck.meter = h.autumn
 		if h.irisGeneration != nil {
@@ -393,6 +416,7 @@ func main() {
 		h.researchCache = valkeyClient
 		h.dictionaries.wordsCache = valkeyClient
 		h.glossaries.readCache = valkeyClient
+		h.localisationAudits.cache = valkeyClient
 		defer valkeyClient.Close()
 	}
 	if checkClassifier != nil && checkRetriever != nil {
@@ -413,6 +437,7 @@ func main() {
 	h.workspaceSettings.membership = membershipLookup
 	h.sampleWorkspace.membership = membershipLookup
 	h.apiKeys.membership = membershipLookup
+	h.connectedAgents.membership = membershipLookup
 	h.settings.membership = membershipLookup
 	h.issueSheets.membership = membershipLookup
 	h.notifications.membership = membershipLookup
@@ -446,11 +471,16 @@ func main() {
 		routes = syncWakeMiddleware(valkeyClient, mux)
 	}
 
-	outboxCtx, stopOutbox := context.WithCancel(context.Background())
-	defer stopOutbox()
+	// Loops that must take on nothing new once a shutdown begins.
+	loopCtx, stopLoops := context.WithCancel(context.Background())
+	defer stopLoops()
+	// With a queue, the schedule of the Lambda looks after the jobs.
+	if h.irisGeneration != nil && h.objects != nil && h.irisGeneration.queue == nil {
+		go h.irisGeneration.RunRecovery(loopCtx)
+	}
 	waitForOutbox := func(context.Context) {}
 	if meterClient != nil && servicePool != nil {
-		waitForOutbox = startUsageOutbox(outboxCtx, dbtrace.Wrap(servicePool), meterClient)
+		waitForOutbox = startUsageOutbox(loopCtx, dbtrace.Wrap(servicePool), meterClient)
 	}
 
 	addr := ":" + port
@@ -478,7 +508,7 @@ func main() {
 		}
 	case <-ctx.Done():
 		slog.Info("received shutdown signal: no longer accepting new requests")
-		stopOutbox()
+		stopLoops()
 
 		shutdownCtx, cancel := context.WithTimeout(context.Background(), serverShutdownTimeout)
 		defer cancel()

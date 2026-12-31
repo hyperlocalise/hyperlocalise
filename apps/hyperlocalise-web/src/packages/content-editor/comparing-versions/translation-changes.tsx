@@ -10,6 +10,7 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { LoadingText } from "@/components/ui/loading-shapes";
 import { contentLang } from "@/lib/i18n/content-language";
 import { XIcon } from "@phosphor-icons/react";
 import { FormattedMessage, useIntl, type MessageDescriptor } from "react-intl";
@@ -123,7 +124,7 @@ export function TranslationChanges({
                 />
               }
             >
-              <XIcon className="size-3" aria-hidden />
+              <XIcon aria-hidden />
             </TooltipTrigger>
             <TooltipContent>{closeLabel}</TooltipContent>
           </Tooltip>
@@ -134,7 +135,7 @@ export function TranslationChanges({
               {...messages.comparedWith}
               values={{
                 name: compared.actor.displayName,
-                time: <RelativeTime value={compared.createdAt} />,
+                time: <RelativeTime inSentence value={compared.createdAt} />,
               }}
             />
           </Text>
@@ -148,9 +149,11 @@ export function TranslationChanges({
               </Button>
             </Row>
           ) : (
-            <Text size="xsmall" tone="subtle" role="status">
-              <FormattedMessage {...messages.loadingChanges} />
-            </Text>
+            <LoadingText
+              label={<FormattedMessage {...messages.loadingChanges} />}
+              lines={1}
+              size="xsmall"
+            />
           )
         ) : compared === null || compared.text === targetText ? (
           <Text size="xsmall" tone="subtle">

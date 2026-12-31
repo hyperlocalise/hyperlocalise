@@ -86,8 +86,7 @@ export async function linkRepository(
     .fill(repository.fullName, { timeout: UI_TIMEOUT_MS });
   await page.getByRole("option").filter({ hasText: repository.fullName }).click();
   await page.keyboard.press("Escape");
-  await page.getByRole("button", { name: uiText(panelMessages.save), exact: true }).click();
-  await waitForDone(page, doneMarkMessages.saved);
+  await waitForDone(page, doneMarkMessages.added);
   expect(
     await db
       .select({ repository: schema.projectRepositories.repositoryFullName })

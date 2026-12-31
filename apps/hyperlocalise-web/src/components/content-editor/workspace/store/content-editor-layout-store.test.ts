@@ -525,4 +525,27 @@ describe("ContentEditorLayoutPersistenceController", () => {
     layout.undo();
     expect(layout.pendingModel?.maximizedTabsetId).toBeUndefined();
   });
+
+  it("makes room for the wide view of a picture, and never saves that", () => {
+    const layout = new ContentEditorLayoutStore({ readSavedLayout: () => null });
+    layout.openFamily("strings");
+    layout.setWideForPicture(true);
+    layout.handleModelChanged(layout.pendingModel!, userChange("set-model"));
+    expect(layout.model?.maximizedTabsetId).toBe("center");
+    expect(layout.savedModel?.maximizedTabsetId).toBeUndefined();
+
+    layout.setWideForPicture(false);
+    expect(layout.pendingModel?.maximizedTabsetId).toBeUndefined();
+  });
+
+  it("leaves a centre that someone maximized as it is after the wide view", () => {
+    const layout = new ContentEditorLayoutStore({ readSavedLayout: () => null });
+    layout.openFamily("strings");
+    layout.toggleCenterMaximized();
+    layout.handleModelChanged(layout.pendingModel!, userChange("set-model"));
+    layout.setWideForPicture(true);
+    layout.setWideForPicture(false);
+    expect(layout.pendingModel).toBeNull();
+    expect(layout.model?.maximizedTabsetId).toBe("center");
+  });
 });

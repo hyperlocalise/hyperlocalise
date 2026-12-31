@@ -218,7 +218,7 @@ func (api *editorCatAPI) scoreTmFuzzyMatches(ctx context.Context, memories edito
 		sources[i] = segment.source
 		lengths[i] = int32(utf8.RuneCountInString(segment.source))
 	}
-	queries, err := memorymatch.LoadWordQueries(ctx, api.Pool, sources)
+	queries, err := memorymatch.LoadWordQueries(ctx, api.Pool, memories.ids, sources)
 	if err != nil {
 		return err
 	}

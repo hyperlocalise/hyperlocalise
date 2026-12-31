@@ -41,7 +41,11 @@ const apiMocks = vi.hoisted(() => ({
   toastSuccess: vi.fn(),
 }));
 
+vi.mock("@/components/app-shell/store/use-app-shell-breadcrumb", () => ({
+  useAppShellBreadcrumbAppend: () => undefined,
+}));
 vi.mock("next/navigation", () => ({
+  useRouter: () => ({ prefetch: () => {} }),
   usePathname: () => "/en/org/acme/dictionaries/11111111-1111-4111-8111-111111111111",
 }));
 
@@ -232,10 +236,6 @@ describe("DictionaryDetailPageContent", () => {
     await waitFor(() => {
       expect(screen.getByText("AuthKit")).toBeInTheDocument();
     });
-    expect(screen.getByRole("link", { name: "Dictionaries" })).toHaveAttribute(
-      "href",
-      "/en/org/acme/dictionaries",
-    );
     expect(screen.getByText("Accepted tokens")).toBeInTheDocument();
     expect(screen.getByRole("heading", { name: "Used in projects" })).toBeInTheDocument();
     expect(screen.getByText("Marketing site")).toBeInTheDocument();
@@ -866,7 +866,7 @@ describe("DictionaryDetailPageContent", () => {
     });
     renderDetailPage({ canWriteDictionaries: true });
 
-    await user.click(await screen.findByRole("button", { name: "Activate" }));
+    await user.click(await screen.findByRole("button", { name: "Turn on" }));
 
     await waitFor(() => {
       expect(apiMocks.update).toHaveBeenCalledWith(

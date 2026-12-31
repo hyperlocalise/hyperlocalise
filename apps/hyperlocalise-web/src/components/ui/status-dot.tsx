@@ -80,7 +80,7 @@ export function StatusDot({
       className={cn(
         "inline-block shrink-0 rounded-full",
         size === "small" ? "size-1.5" : "size-2",
-        align === "text" && "mt-1.5",
+        align === "text" ? "mt-1.5" : "align-middle",
         appearance === "ring"
           ? cn("border-[1.5px]", RING_CLASS_NAMES[tone])
           : FILL_CLASS_NAMES[tone],

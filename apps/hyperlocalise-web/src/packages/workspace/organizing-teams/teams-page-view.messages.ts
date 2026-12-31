@@ -15,6 +15,11 @@
 import { defineMessages } from "react-intl";
 
 export const teamsPageViewMessages = defineMessages({
+  searchPlaceholder: {
+    defaultMessage: "Search teams…",
+    id: "n2NWNSJXaH",
+    description: "Placeholder of the search above the list of teams",
+  },
   columnTeam: {
     defaultMessage: "Team",
     id: "h11M7dgCU3",
@@ -79,11 +84,6 @@ export const teamsPageViewMessages = defineMessages({
     defaultMessage: "Workspace teams",
     id: "9n4esczT5X",
     description: "Accessible label for the teams list section",
-  },
-  loading: {
-    defaultMessage: "Loading teams...",
-    id: "fpXSPN+8qa",
-    description: "Loading state for the teams list",
   },
   loadFailed: {
     defaultMessage: "Couldn't load teams.",

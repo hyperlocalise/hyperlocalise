@@ -51,6 +51,7 @@ export function ContentfulOptions({
     <>
       <OptionRow
         label={connectionLabel}
+        unsaved={form.changed.has("repository")}
         error={
           form.isRepositoryMissing ? (
             <FormattedMessage {...messages.errorContentfulConnectionRemoved} />
@@ -93,6 +94,7 @@ export function ContentfulOptions({
       </OptionRow>
       <OptionRow
         label={contentTypesLabel}
+        unsaved={form.changed.has("contentTypes")}
         error={
           form.canManage && contentTypes === null && !form.isRepositoryMissing ? (
             <>

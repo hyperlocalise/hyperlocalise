@@ -66,4 +66,9 @@ export const fileMoveDialogMessages = defineMessages({
     id: "7iwxe4Eaxf",
     description: "In the rename or move file dialog, when it fails. The reason is on the next line",
   },
+  pathRequired: {
+    defaultMessage: "Enter where the file goes, with its name.",
+    id: "pxLXGdb0xC",
+    description: "Error when a file is moved without a path",
+  },
 });

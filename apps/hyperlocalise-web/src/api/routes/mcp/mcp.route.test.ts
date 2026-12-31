@@ -18,9 +18,11 @@ import { and, eq } from "drizzle-orm";
 import { testClient } from "hono/testing";
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vite-plus/test";
 import { OAuthProtectedResourceMetadataSchema } from "@modelcontextprotocol/sdk/shared/auth.js";
-import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
-import type { ListToolsResult } from "@modelcontextprotocol/sdk/types.js";
-import { WebStandardStreamableHTTPServerTransport } from "@modelcontextprotocol/sdk/server/webStandardStreamableHttp.js";
+import {
+  McpServer,
+  WebStandardStreamableHTTPServerTransport,
+  type ListToolsResult,
+} from "@modelcontextprotocol/server";
 import { Client } from "@modelcontextprotocol/sdk/client/index.js";
 import { StreamableHTTPClientTransport } from "@modelcontextprotocol/sdk/client/streamableHttp.js";
 import { organizationIssueService } from "@/lib/projects/issue-sheet/organization-issue-service";
@@ -38,6 +40,7 @@ import {
   MCP_CONSENT_COOKIE,
   parseMcpAuthorizationRequest,
 } from "@/api/auth/mcp";
+import { listMcpConsentWorkspaces } from "@/api/auth/mcp-consent";
 import { createMcpTestApp } from "@/api/routes/mcp/mcp.fixture";
 import { createApp } from "@/api/app";
 import { db, schema } from "@/lib/database/client";
@@ -110,6 +113,15 @@ vi.mock("@/lib/go-svc/go-svc-server-client", () => ({
   createGoSvcServerClient: () => ({
     guidelines: { internalCheck: guidelineInternalCheckMock },
   }),
+}));
+
+const loadSourceFormatDownloadMock = vi.hoisted(() => vi.fn());
+
+vi.mock("@/lib/projects/files/source-format-translation-download", async (importOriginal) => ({
+  ...(await importOriginal<
+    typeof import("@/lib/projects/files/source-format-translation-download")
+  >()),
+  loadProjectSourceFormatTranslationDownload: loadSourceFormatDownloadMock,
 }));
 
 const loadUploadedGuidelinesContextMock = vi.hoisted(() =>
@@ -357,6 +369,7 @@ describe("mcpRoutes", () => {
     resolveWorkspaceKnowledgeFlagMock.mockReset();
     resolveWorkspaceKnowledgeFlagMock.mockResolvedValue(true);
     guidelineInternalCheckMock.mockReset();
+    loadSourceFormatDownloadMock.mockReset();
     loadUploadedGuidelinesContextMock.mockReset();
     loadUploadedGuidelinesContextMock.mockResolvedValue({ text: "", documents: [] });
   });
@@ -725,6 +738,74 @@ describe("mcpRoutes", () => {
     });
   });
 
+  it.each([
+    {
+      client: "a hosted client named by an HTTPS document",
+      clientId: "https://agents.example/oauth/client.json",
+      redirectUri: "https://app.agents.example/callback",
+      clientName: " Example agent ",
+      expected: { clientName: "Example agent", clientHost: "app.agents.example" },
+    },
+    {
+      client: "a program on the person's computer that uses the same document",
+      clientId: "https://agents.example/oauth/client.json",
+      redirectUri: "http://localhost:8787/callback",
+      clientName: "Example agent",
+      expected: { clientName: "Example agent", clientHost: "localhost" },
+    },
+    {
+      client: "a registered client without a name",
+      clientId: "mcp_registered",
+      redirectUri: "http://localhost:8787/callback",
+      clientName: undefined,
+      expected: { clientName: null, clientHost: "localhost" },
+    },
+  ])(
+    "stores what $client is called and where it is",
+    async ({ clientId, redirectUri, clientName, expected }) => {
+      await fixture.authHeadersFor(fixture.createWorkosIdentity());
+      const auth = globalThis.__testApiAuthContext!;
+      const verifier = "a".repeat(64);
+      const code = createAuthorizationCode({
+        clientId,
+        clientName,
+        redirectUri,
+        codeChallenge: pkceChallenge(verifier),
+        codeChallengeMethod: "S256",
+        scope: "mcp",
+        userId: auth.user.localUserId,
+        organizationId: auth.organization.localOrganizationId,
+      });
+
+      const response = await app.request("http://localhost/mcp/token", {
+        method: "POST",
+        body: new URLSearchParams({
+          grant_type: "authorization_code",
+          code,
+          client_id: clientId,
+          redirect_uri: redirectUri,
+          code_verifier: verifier,
+        }),
+      });
+
+      expect(response.status).toBe(200);
+      const [session] = await db
+        .select({
+          clientName: schema.mcpSessions.clientName,
+          clientHost: schema.mcpSessions.clientHost,
+          lastUsedAt: schema.mcpSessions.lastUsedAt,
+        })
+        .from(schema.mcpSessions)
+        .where(
+          eq(
+            schema.mcpSessions.accessTokenHash,
+            hashMcpToken((await response.json()).access_token),
+          ),
+        );
+      expect(session).toEqual({ ...expected, lastUsedAt: null });
+    },
+  );
+
   it("rejects an authorization code after it has been exchanged once", async () => {
     const identity = fixture.createWorkosIdentity();
     await fixture.authHeadersFor(identity);
@@ -793,7 +874,7 @@ describe("mcpRoutes", () => {
 
     expect(response.status).toBe(302);
     const location = response.headers.get("location");
-    expect(location).toContain("/mcp/consent");
+    expect(location).toContain("/connect/mcp/oauth?");
     expect(location).not.toContain("code=");
   });
 
@@ -916,50 +997,6 @@ describe("mcpRoutes", () => {
     expect(response.headers.get("location")).toContain("/auth/sign-in");
   });
 
-  it("shows the CIMD client name on the consent page", async () => {
-    const identity = fixture.createWorkosIdentity();
-    const headers = await fixture.authHeadersFor(identity);
-
-    const clientId = "https://client.example/oauth/metadata.json";
-    const redirectUri = "http://localhost:3000/callback";
-    const challenge = pkceChallenge("a".repeat(64));
-
-    resolveMcpClientMetadataMock.mockResolvedValue({
-      ok: true,
-      value: {
-        clientId,
-        clientName: "Example MCP Client",
-        redirectUris: [redirectUri],
-      },
-    });
-
-    const authRequest = createMcpAuthorizationRequest({
-      clientId,
-      clientName: "Example MCP Client",
-      redirectUri,
-      codeChallenge: challenge,
-      codeChallengeMethod: "S256",
-      scope: "mcp",
-    });
-
-    const consentUrl = new URL("http://localhost/mcp/consent");
-    consentUrl.searchParams.set("response_type", "code");
-    consentUrl.searchParams.set("client_id", clientId);
-    consentUrl.searchParams.set("redirect_uri", redirectUri);
-    consentUrl.searchParams.set("code_challenge", challenge);
-    consentUrl.searchParams.set("code_challenge_method", "S256");
-
-    const response = await app.request(consentUrl, {
-      headers: {
-        ...headers,
-        cookie: `${MCP_AUTH_REQUEST_COOKIE}=${authRequest}`,
-      },
-    });
-
-    expect(response.status).toBe(200);
-    expect(await response.text()).toContain("Example MCP Client");
-  });
-
   it("rejects authorization requests whose signed cookie would exceed browser limits", async () => {
     const clientId = `https://client.example/${"a".repeat(2_000)}`;
     const redirectUri = `https://client.example/callback?state=${"b".repeat(1_900)}`;
@@ -1008,6 +1045,7 @@ describe("mcpRoutes", () => {
   describe("sign-in binding", () => {
     const verifier = "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789-._~";
     const redirectUri = "http://localhost:8787/callback";
+    const CONSENT_PAGE_PATH = "/en/connect/mcp/oauth";
 
     async function signInFixture() {
       const headers = await fixture.authHeadersFor(fixture.createWorkosIdentity());
@@ -1073,6 +1111,12 @@ describe("mcpRoutes", () => {
       return url;
     }
 
+    function postDeny(callbackUrl: URL, headers: Record<string, string>) {
+      const url = new URL(callbackUrl);
+      url.pathname = "/mcp/deny";
+      return app.request(url, { method: "POST", headers });
+    }
+
     function postToken(params: Record<string, string>, origin = "http://localhost") {
       return app.request(`${origin}/mcp/token`, {
         method: "POST",
@@ -1112,11 +1156,9 @@ describe("mcpRoutes", () => {
       const signedHeaders = { ...headers, cookie: requestCookie };
 
       const toConsent = await app.request(callbackUrl, { headers: signedHeaders });
-      const consentUrl = new URL(toConsent.headers.get("location")!);
-      expect(consentUrl.pathname).toBe("/mcp/consent");
-      const page = await (await app.request(consentUrl, { headers: signedHeaders })).text();
-      expect(page).toContain(auth.organization.name);
-      expect(page).toContain("Scope: mcp<");
+      const pageUrl = new URL(toConsent.headers.get("location")!);
+      expect(pageUrl.pathname).toBe(CONSENT_PAGE_PATH);
+      const consentUrl = consentUrlFor(pageUrl);
 
       const approved = await postConsent(
         consentUrl,
@@ -1184,8 +1226,8 @@ describe("mcpRoutes", () => {
 
         for (const response of [
           await app.request(callbackUrl, { headers: signedHeaders }),
-          await app.request(consentUrl, { headers: signedHeaders }),
           await postConsent(consentUrl, signedHeaders, auth.organization.localOrganizationId),
+          await postDeny(callbackUrl, signedHeaders),
         ]) {
           expect(response.status).toBe(400);
           await expect(response.json()).resolves.toEqual({ error: "invalid_request" });
@@ -1193,7 +1235,7 @@ describe("mcpRoutes", () => {
       });
     });
 
-    it("shows consent again when the active workspace is not the one that was shown", async () => {
+    it("shows consent again when the person cannot connect the workspace they chose", async () => {
       const { headers } = await signInFixture();
       const { callbackUrl, requestCookie } = await startSignIn();
 
@@ -1204,8 +1246,111 @@ describe("mcpRoutes", () => {
       );
 
       expect(response.status).toBe(303);
-      expect(new URL(response.headers.get("location")!).pathname).toBe("/mcp/consent");
+      expect(new URL(response.headers.get("location")!).pathname).toBe(CONSENT_PAGE_PATH);
       expect(response.headers.getSetCookie()).toEqual([]);
+    });
+
+    it("opens the consent page in the person's language", async () => {
+      const { headers } = await signInFixture();
+      const { callbackUrl, requestCookie } = await startSignIn();
+
+      const response = await app.request(callbackUrl, {
+        headers: { ...headers, cookie: requestCookie, "accept-language": "fr-FR" },
+      });
+
+      expect(new URL(response.headers.get("location")!).pathname).toBe("/fr-FR/connect/mcp/oauth");
+    });
+
+    async function twoWorkspacesFixture() {
+      const { headers } = await signInFixture();
+      const first = fixture.createWorkosIdentity();
+      const other = fixture.createWorkosIdentity();
+      const second = { ...other, user: first.user };
+      const { cookie, organizations } = await fixture.authHeadersForOrganizations([first, second]);
+      return {
+        headers: { ...headers, cookie },
+        second,
+        active: organizations[0]!,
+        inactive: organizations[1]!,
+      };
+    }
+
+    /** Approves this workspace and returns the one the client's token is for. */
+    async function connectTo(organizationId: string, headers: Record<string, string>) {
+      const { callbackUrl, requestCookie } = await startSignIn();
+      const signedHeaders = { ...headers, cookie: requestCookie };
+      const approved = await postConsent(consentUrlFor(callbackUrl), signedHeaders, organizationId);
+      const finished = await app.request(approved.headers.get("location")!, {
+        headers: {
+          ...headers,
+          cookie: `${requestCookie}; ${cookieFrom(approved, MCP_CONSENT_COOKIE)}`,
+        },
+      });
+      const code = new URL(finished.headers.get("location")!).searchParams.get("code")!;
+      const { access_token: accessToken } = await (await postToken(codeParams(code))).json();
+      const [session] = await db
+        .select({ organizationId: schema.mcpSessions.organizationId })
+        .from(schema.mcpSessions)
+        .where(eq(schema.mcpSessions.accessTokenHash, hashMcpToken(accessToken)));
+      return session?.organizationId;
+    }
+
+    it("connects the workspace the person chose, not the active one", async () => {
+      const { headers, active, inactive } = await twoWorkspacesFixture();
+
+      for (const { localOrganizationId } of [inactive, active]) {
+        expect(await connectTo(localOrganizationId, headers)).toBe(localOrganizationId);
+      }
+    });
+
+    it("lists every workspace, or only the one the request names", async () => {
+      const { active, inactive } = await twoWorkspacesFixture();
+      const userId = globalThis.__testApiAuthContext!.user.localUserId;
+      const ids = async (organizationSlug?: string) =>
+        (await listMcpConsentWorkspaces({ userId, organizationSlug })).map(
+          ({ organizationId }) => organizationId,
+        );
+
+      expect((await ids()).toSorted()).toEqual(
+        [active.localOrganizationId, inactive.localOrganizationId].toSorted(),
+      );
+      expect(await ids(inactive.slug!)).toEqual([inactive.localOrganizationId]);
+      expect(await ids("not-a-workspace-of-theirs")).toEqual([]);
+    });
+
+    it("does not offer or connect a workspace where the person is a vendor", async () => {
+      const { headers, second, active, inactive } = await twoWorkspacesFixture();
+      await fixture.joinVendorTeam(second);
+      const userId = globalThis.__testApiAuthContext!.user.localUserId;
+
+      expect(
+        (await listMcpConsentWorkspaces({ userId })).map(({ organizationId }) => organizationId),
+      ).toEqual([active.localOrganizationId]);
+      const { callbackUrl, requestCookie } = await startSignIn();
+      const response = await postConsent(
+        consentUrlFor(callbackUrl),
+        { ...headers, cookie: requestCookie },
+        inactive.localOrganizationId,
+      );
+      expect(response.status).toBe(303);
+      expect(response.headers.getSetCookie()).toEqual([]);
+    });
+
+    it("tells the client when the person denies access", async () => {
+      const { headers } = await signInFixture();
+      const { callbackUrl, requestCookie } = await startSignIn({ state: "original" });
+
+      const response = await postDeny(callbackUrl, { ...headers, cookie: requestCookie });
+
+      expect(response.status).toBe(302);
+      const clientUrl = new URL(response.headers.get("location")!);
+      expect(`${clientUrl.origin}${clientUrl.pathname}`).toBe(redirectUri);
+      expect(Object.fromEntries(clientUrl.searchParams)).toEqual({
+        error: "access_denied",
+        iss: "http://localhost",
+        state: "original",
+      });
+      expect(cookieFrom(response, MCP_AUTH_REQUEST_COOKIE)).toBe(`${MCP_AUTH_REQUEST_COOKIE}=`);
     });
 
     it.each([
@@ -1280,6 +1425,47 @@ describe("mcpRoutes", () => {
       const next = { ...refresh, refresh_token: (await refreshed.json()).refresh_token };
       expect((await postToken({ ...next, client_id: "another-client" })).status).toBe(400);
       expect((await postToken({ ...next, client_id: "test-client" })).status).toBe(200);
+    });
+
+    it("refuses both tokens of a disconnected agent, and keeps the person's other agent", async () => {
+      const { auth } = await signInFixture();
+      const connect = async () =>
+        (await postToken(codeParams(codeFor(auth, "http://localhost/mcp")))).json();
+      const lost = await connect();
+      const kept = await connect();
+      const status = async (accessToken: string) =>
+        (
+          await app.request("http://localhost/mcp", {
+            headers: { authorization: `Bearer ${accessToken}` },
+          })
+        ).status;
+      // 405 is the answer to an authenticated GET.
+      expect(await status(lost.access_token)).toBe(405);
+
+      // As go-svc does when the person selects Disconnect.
+      await db
+        .update(schema.mcpSessions)
+        .set({ revokedAt: new Date() })
+        .where(eq(schema.mcpSessions.accessTokenHash, hashMcpToken(lost.access_token)));
+
+      expect(await status(lost.access_token)).toBe(401);
+      const refused = await refreshToken(lost.refresh_token);
+      expect(refused.status).toBe(400);
+      await expect(refused.json()).resolves.toEqual({ error: "invalid_grant" });
+
+      expect(await status(kept.access_token)).toBe(405);
+      const refreshed = await refreshToken(kept.refresh_token);
+      expect(refreshed.status).toBe(200);
+      const [session] = await db
+        .select({ lastUsedAt: schema.mcpSessions.lastUsedAt })
+        .from(schema.mcpSessions)
+        .where(
+          eq(
+            schema.mcpSessions.accessTokenHash,
+            hashMcpToken((await refreshed.json()).access_token),
+          ),
+        );
+      expect(session?.lastUsedAt).toBeInstanceOf(Date);
     });
 
     it("keeps an older session signed in and ties it to the resource and client on refresh", async () => {
@@ -5176,6 +5362,7 @@ describe("mcpRoutes", () => {
       lastError: jobState.lastError,
       outputFiles: null,
       failedLocales: [],
+      incompleteFiles: [],
       followUpJobId: null,
     });
     expect(output.job).not.toHaveProperty("inputPayload");
@@ -8869,7 +9056,7 @@ describe("mcpRoutes", () => {
     });
   });
 
-  it("downloads a reconstructed translation file with source fallbacks", async () => {
+  it("downloads a translation file as the app writes it, in the source structure", async () => {
     const stored = await fixture.createStoredProjectFixture();
     const headers = await authenticatedMcpHeaders(stored.identity);
     const auth = globalThis.__testApiAuthContext;
@@ -8930,6 +9117,16 @@ describe("mcpRoutes", () => {
       status: "approved",
       provenance: "import",
     });
+    const written = {
+      greeting: { defaultMessage: "Bonjour" },
+      farewell: { defaultMessage: "Goodbye" },
+    };
+    loadSourceFormatDownloadMock.mockResolvedValue({
+      kind: "file",
+      content: new TextEncoder().encode(JSON.stringify(written)),
+      contentType: "application/json; charset=utf-8",
+      translatedKeyCount: 1,
+    });
 
     const response = await mcpClient.mcp.$post(
       {},
@@ -8983,10 +9180,7 @@ describe("mcpRoutes", () => {
       sourcePath,
     });
 
-    expect(JSON.parse(output.content ?? "{}")).toEqual({
-      greeting: "Bonjour",
-      farewell: "Goodbye",
-    });
+    expect(JSON.parse(output.content ?? "{}")).toEqual(written);
   });
 
   it("returns project_not_found for a cross-organization download", async () => {
@@ -10336,7 +10530,7 @@ describe("mcpRoutes", () => {
     });
   });
 
-  it("rejects source formats without a supported UTF-8 reconstruction", async () => {
+  it("says so when a gettext file has no strings yet", async () => {
     const stored = await fixture.createStoredProjectFixture();
     const headers = await authenticatedMcpHeaders(stored.identity);
     const auth = globalThis.__testApiAuthContext;
@@ -10390,7 +10584,7 @@ describe("mcpRoutes", () => {
 
     expect(body.result?.isError).toBe(true);
     expect(JSON.parse(body.result?.content?.[0]?.text ?? "{}")).toMatchObject({
-      error: "unsupported_binary_download",
+      error: "translations_not_found",
     });
   });
 

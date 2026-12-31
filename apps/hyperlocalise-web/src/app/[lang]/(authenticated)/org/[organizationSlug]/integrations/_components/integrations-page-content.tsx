@@ -14,6 +14,8 @@
 
 import { useIntl } from "react-intl";
 
+import { usePlanLimit } from "@/components/billing/use-plan-limits";
+
 import { BrandLogomark } from "@/components/brand/brand-logomark";
 import { hasCapability } from "@/api/auth/policy";
 import type { OrganizationMembershipRole } from "@/lib/database/types";
@@ -65,6 +67,9 @@ export function IntegrationsPageContent({
   const intl = useIntl();
   const userIsAdmin = hasCapability(membershipRole, "integrations:write");
   const userCanManageAgents = hasCapability(membershipRole, "provider_credentials:write");
+  const integrationLimit = usePlanLimit(organizationSlug, "integrations", {
+    enabled: canSeeConnections,
+  });
   const categories = [
     {
       id: "source-control",
@@ -242,6 +247,7 @@ export function IntegrationsPageContent({
           ? categories
           : categories.filter((category) => category.shownWithoutConnections)
       }
+      integrationLimit={integrationLimit}
       hidesConnections={!canSeeConnections}
       failure={getTmsUserOAuthErrorCopy(errorCode ?? null)}
     />

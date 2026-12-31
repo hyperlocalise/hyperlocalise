@@ -26,8 +26,8 @@ export const localeDialogMessages = defineMessages({
     description: "Title of the language picker dialog",
   },
   description: {
-    defaultMessage: "Hyperlocalise reloads in the language you pick.",
-    id: "fHIwmwiNEw",
+    defaultMessage: "Hyperlocalise reloads in the language you choose.",
+    id: "FEnNhPH1gC",
     description: "Helper text under the language picker dialog title",
   },
   searchPlaceholder: {

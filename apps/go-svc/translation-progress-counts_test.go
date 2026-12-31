@@ -10,6 +10,7 @@ import (
 	"time"
 
 	"github.com/hyperlocalise/hyperlocalise/internal/testenv"
+	"github.com/jackc/pgx/v5/pgtype"
 	"github.com/stretchr/testify/require"
 )
 
@@ -247,4 +248,50 @@ func TestCompactProgressMarks(t *testing.T) {
 	_, err = scope.Pool.Exec(t.Context(), `delete from projects where id = $1`, scope.ProjectID)
 	require.NoError(t, err)
 	compactTo(0)
+}
+
+func TestProgressScopeForLocales(t *testing.T) {
+	first, second := pgtype.UUID{Bytes: [16]byte{1}, Valid: true}, pgtype.UUID{Bytes: [16]byte{2}, Valid: true}
+	scope := progressScope{
+		fileIDs: []pgtype.UUID{first}, withoutFile: true,
+		localeFileIDs: []pgtype.UUID{first, first, second}, locales: []string{"fr-FR", "ar", "fr-FR"},
+	}
+	french := scope.forLocales([]string{"fr-FR", "pl-PL"})
+	require.Equal(t, []pgtype.UUID{first, second}, french.localeFileIDs)
+	require.Equal(t, []string{"fr-FR", "fr-FR"}, french.locales)
+	require.Equal(t, scope.fileIDs, french.fileIDs, "a file whose source changed is counted for every locale")
+	require.True(t, french.withoutFile)
+	require.Equal(t, []string{"fr-FR", "ar", "fr-FR"}, scope.locales, "the scope itself stays whole")
+
+	require.True(t, progressScope{localeFileIDs: []pgtype.UUID{first}, locales: []string{"ar"}}.forLocales([]string{}).empty())
+	require.True(t, progressScope{all: true}.forLocales([]string{"ar"}).all)
+}
+
+// A read that does not show a changed language still answers from the stored counts, and still has
+// that language counted afterwards.
+func TestProgressOfUnchangedLocale(t *testing.T) {
+	api, scope := progressSeed(t)
+	_, err := api.fillNativeSourceWordCounts(t.Context(), scope.OrganizationID, scope.ProjectID, progressScope{all: true})
+	require.NoError(t, err)
+	require.NoError(t, api.recountProgress(t.Context(), scope.OrganizationID, scope.ProjectID))
+	polish := func() string {
+		rec := projectRequest(api, scope, scope.OrgPath("/projects/"+scope.ProjectID+"/file-progress?locale=pl-PL"))
+		require.Equal(t, http.StatusOK, rec.Code, rec.Body.String())
+		return rec.Body.String()
+	}
+	before := polish()
+
+	_, err = scope.Pool.Exec(t.Context(), `
+		update project_translations set text = 'changed', status = 'approved' where project_id = $1 and target_locale in ('ar', 'de')`, scope.ProjectID)
+	require.NoError(t, err)
+	requireExactProgress(t, api, scope, "a change in other languages")
+
+	api.savingProgress.Store(false)
+	require.Equal(t, before, polish())
+	require.True(t, backgroundWork.Wait(t.Context()))
+	api.savingProgress.Store(true)
+	var marks int
+	require.NoError(t, scope.Pool.QueryRow(t.Context(), `select count(*) from translation_progress_marks where project_id = $1`, scope.ProjectID).Scan(&marks))
+	require.Zero(t, marks, "the changed languages are counted in the background")
+	requireExactProgress(t, api, scope, "counting the other languages")
 }

@@ -11,6 +11,18 @@
  * Version 2.0 or later.
  */
 import { serializeCsvRows } from "@/lib/csv/serialize-csv-rows";
+import { getLocaleLabel } from "@/lib/i18n/locales";
+import { SPREADSHEET_EPOCH_DAYS } from "@/lib/spreadsheet/spreadsheet-file";
+import {
+  numberCell,
+  textCell,
+  XLSX_CONTENT_TYPE,
+  xlsxBytes,
+  type XlsxCell,
+  type XlsxLook,
+  type XlsxSheet,
+} from "@/lib/spreadsheet/xlsx-workbook";
+import { DAY_MS } from "@/lib/time-zone/calendar-day";
 
 import type { QaExportFormat } from "@/packages/qa/reviewing-findings/qa-export-menu";
 import {
@@ -33,8 +45,7 @@ export const QA_SCORECARD_MAX_FINDINGS = 20_000;
 export const QA_EXPORT_PAGE_SIZE = 1_000;
 
 export const QA_EXPORT_CSV_CONTENT_TYPE = "text/csv;charset=utf-8";
-export const QA_EXPORT_XLSX_CONTENT_TYPE =
-  "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet";
+export const QA_EXPORT_XLSX_CONTENT_TYPE = XLSX_CONTENT_TYPE;
 
 const QA_FINDING_COLUMNS = [
   "Language",
@@ -129,6 +140,21 @@ function buildQaFindingRow(finding: ProjectQaFinding): string[] {
   ];
 }
 
+/** Charged errors by dimension and severity, from the findings this export read. */
+function countByDimension(findings: readonly ProjectQaFinding[]) {
+  const matrix = new Map<string, Record<string, number>>();
+  for (const finding of findings) {
+    const mqm = finding.mqm;
+    if (!mqm?.dimension || finding.status === "ignored") continue;
+    if (mqm.charge && mqm.charge !== "charged") continue;
+    const counts = matrix.get(mqm.dimension) ?? {};
+    counts[mqm.severity] = (counts[mqm.severity] ?? 0) + 1;
+    counts.points = (counts.points ?? 0) + mqm.points;
+    matrix.set(mqm.dimension, counts);
+  }
+  return matrix;
+}
+
 function buildQaScorecardSummaryRows(input: QaScorecardExportInput): string[][] {
   const { report, findings } = input;
   const quality = report.summary.quality;
@@ -169,7 +195,7 @@ function buildQaScorecardSummaryRows(input: QaScorecardExportInput): string[][] 
   if (input.truncated) {
     rows.push([
       "Note",
-      `Findings stop at the first ${QA_SCORECARD_MAX_FINDINGS}; the scores cover every finding.`,
+      `Issues stop at the first ${QA_SCORECARD_MAX_FINDINGS}; the scores cover every issue.`,
     ]);
   }
 
@@ -186,10 +212,10 @@ function buildQaScorecardSummaryRows(input: QaScorecardExportInput): string[][] 
         "Total words",
         "Completion %",
         "Penalty points per 1,000 words",
-        "Findings per 1,000 words",
+        "Issues per 1,000 words",
         "Reviewed score",
         "Reviewed passed",
-        "Reviewed findings",
+        "Reviewed issues",
       ],
     );
     for (const [locale, row] of Object.entries(quality.byLocale).toSorted(([a], [b]) =>
@@ -229,17 +255,7 @@ function buildQaScorecardSummaryRows(input: QaScorecardExportInput): string[][] 
       quality.human ? String(quality.human.findingCount) : "",
     ]);
 
-    // Charged errors by dimension and severity, from the findings this export read.
-    const matrix = new Map<string, Record<string, number>>();
-    for (const finding of findings) {
-      const mqm = finding.mqm;
-      if (!mqm?.dimension || finding.status === "ignored") continue;
-      if (mqm.charge && mqm.charge !== "charged") continue;
-      const counts = matrix.get(mqm.dimension) ?? {};
-      counts[mqm.severity] = (counts[mqm.severity] ?? 0) + 1;
-      counts.points = (counts.points ?? 0) + mqm.points;
-      matrix.set(mqm.dimension, counts);
-    }
+    const matrix = countByDimension(findings);
     rows.push([], ["Dimension", ...mqmSeverities, "Penalty points"]);
     for (const dimension of mqmDimensions) {
       const counts = matrix.get(dimension);
@@ -259,15 +275,202 @@ function buildQaScorecardFindingRows(findings: readonly ProjectQaFinding[]): str
   return [[...QA_FINDING_COLUMNS], ...findings.map((finding) => buildQaFindingRow(finding))];
 }
 
-async function serializeWorkbookXlsx(sheets: Array<{ name: string; rows: string[][] }>) {
-  const XLSX = await import("xlsx");
-  const workbook = XLSX.utils.book_new();
-  for (const sheet of sheets) {
-    const worksheet = XLSX.utils.aoa_to_sheet(sheet.rows);
-    XLSX.utils.book_append_sheet(workbook, worksheet, sheet.name);
+const SUMMARY_WIDTHS = [30, 12, 12];
+const FINDING_WIDTHS: Partial<Record<string, number>> = {
+  Project: 24,
+  File: 30,
+  Key: 30,
+  Check: 24,
+  Dimension: 18,
+  Subcategory: 18,
+  "Ignore reason": 30,
+  Source: 50,
+  Translation: 50,
+  "Marked text": 24,
+  Message: 50,
+};
+
+function dayCell(value: string): XlsxCell {
+  const at = Date.parse(value);
+  if (Number.isNaN(at)) return textCell(value);
+  const day = Math.floor(at / DAY_MS) + SPREADSHEET_EPOCH_DAYS;
+  return { t: "n", v: day, z: "mmm d, yyyy" };
+}
+
+const resultCell = (passed: boolean) =>
+  passed ? textCell("Passed", "good") : textCell("Failed", "bad");
+
+const headingCells = (headings: readonly string[]) =>
+  headings.map((heading) => textCell(heading, "heading"));
+
+/** A number that the CSV writes as text, or an empty cell. */
+const countCell = (value: string | number | null | undefined, look?: XlsxLook) =>
+  value == null || value === "" ? null : numberCell(Number(value), look);
+
+/** The findings as a table, with the same columns as the CSV. */
+function findingsSheet(rows: string[][]): XlsxSheet {
+  const [headings = [], ...findings] = rows;
+  const points = headings.indexOf("Points");
+  return {
+    name: "Issues",
+    rows: [
+      headingCells(headings),
+      ...findings.map((row) =>
+        row.map((value, column) => {
+          if (column === points) return countCell(value);
+          return value ? textCell(value) : null;
+        }),
+      ),
+    ],
+    widths: headings.map((heading) => FINDING_WIDTHS[heading] ?? 12),
+    isTable: true,
+  };
+}
+
+const LANGUAGE_HEADINGS = [
+  "Language",
+  "Code",
+  "Result",
+  "Score",
+  "Critical errors",
+  "Penalty points",
+  "Scored words",
+  "Total words",
+  "Completion %",
+  "Penalty points per 1,000 words",
+  "Issues per 1,000 words",
+  "Reviewed score",
+  "Reviewed result",
+  "Reviewed issues",
+];
+
+type QaQuality = NonNullable<ProjectQaReport["summary"]["quality"]>;
+
+/** One line of the scorecard: a language, or all of them. */
+function scoreCells(
+  names: XlsxCell[],
+  row: Pick<
+    QaQuality,
+    "score" | "passed" | "criticalCount" | "penaltyPoints" | "wordCount" | "totalWordCount"
+  >,
+  findingCount: number,
+  human: { score: number; passed: boolean; findingCount: number } | undefined,
+  look?: XlsxLook,
+): XlsxCell[] {
+  return [
+    ...names,
+    resultCell(row.passed),
+    numberCell(row.score, look),
+    numberCell(row.criticalCount, row.criticalCount > 0 ? "bad" : look),
+    numberCell(row.penaltyPoints, look),
+    numberCell(row.wordCount, look),
+    countCell(row.totalWordCount, look),
+    countCell(percent(row.wordCount, row.totalWordCount), look),
+    countCell(perThousandWords(row.penaltyPoints, row.wordCount), look),
+    countCell(perThousandWords(findingCount, row.wordCount), look),
+    countCell(human?.score, look),
+    human ? resultCell(human.passed) : null,
+    countCell(human?.findingCount, look),
+  ];
+}
+
+/** The result first, then the languages from the lowest score up, then the errors by dimension. */
+function scorecardSheets({
+  projectName,
+  report,
+  findings,
+  truncated,
+}: QaScorecardExportInput): XlsxSheet[] {
+  const { quality, byLocale } = report.summary;
+  const rows: XlsxCell[][] = [
+    [
+      textCell(projectName, "bold"),
+      ...(quality ? [numberCell(quality.score, "bold"), resultCell(quality.passed)] : []),
+    ],
+    [textCell("Scanned"), report.completedAt ? dayCell(report.completedAt) : null],
+    quality
+      ? [textCell("Passes at"), numberCell(quality.threshold)]
+      : [textCell("Not scored: turn on quality scoring in QA settings")],
+  ];
+  if (truncated) {
+    rows.push([
+      textCell(
+        `Issues stop at the first ${QA_SCORECARD_MAX_FINDINGS}; the scores cover every issue.`,
+      ),
+    ]);
   }
-  const buffer = XLSX.write(workbook, { type: "array", bookType: "xlsx" }) as ArrayBuffer;
-  return new Uint8Array(buffer);
+  const findingRows = findingsSheet(buildQaScorecardFindingRows(findings));
+  if (!quality) return [{ name: "Summary", rows, widths: SUMMARY_WIDTHS }, findingRows];
+
+  const languages = Object.entries(quality.byLocale).toSorted(
+    ([a, one], [b, other]) => one.score - other.score || a.localeCompare(b),
+  );
+  rows.push(
+    [],
+    headingCells(LANGUAGE_HEADINGS),
+    ...languages.map(([locale, row]) =>
+      scoreCells(
+        [textCell(getLocaleLabel(locale)), textCell(locale)],
+        row,
+        byLocale[locale] ?? 0,
+        quality.human?.byLocale[locale],
+      ),
+    ),
+    scoreCells(
+      [textCell("All languages", "bold"), null],
+      quality,
+      report.findingCount,
+      quality.human ?? undefined,
+      "bold",
+    ),
+  );
+
+  const matrix = countByDimension(findings);
+  rows.push([], headingCells(["Dimension", ...mqmSeverities, "Penalty points"]));
+  for (const dimension of mqmDimensions) {
+    const counts = matrix.get(dimension);
+    if (!counts) continue;
+    rows.push([
+      textCell(dimension),
+      ...mqmSeverities.map((severity) => numberCell(counts[severity] ?? 0)),
+      numberCell(Math.round((counts.points ?? 0) * 100) / 100),
+    ]);
+  }
+
+  const { uncountedFindings, severityPoints, dimensionWeights } = quality;
+  const settings: XlsxCell[][] = [
+    [textCell("Model"), textCell(`MQM (version ${quality.version})`)],
+    [textCell("Scan"), textCell(report.id)],
+    [],
+    headingCells(["Severity", "Points"]),
+    ...mqmSeverities.map((severity) => [
+      textCell(severity),
+      numberCell(severityPoints?.[severity] ?? MQM_SEVERITY_WEIGHTS[severity]),
+    ]),
+    [],
+    headingCells(["Dimension", "Weight"]),
+    ...mqmDimensions.map((dimension) => [
+      textCell(dimension),
+      numberCell(dimensionWeights?.[dimension] ?? 1),
+    ]),
+    [],
+    headingCells(["Not charged", "Issues"]),
+    [textCell("Repeats"), numberCell(uncountedFindings?.repeat ?? 0)],
+    [textCell("Duplicates"), numberCell(uncountedFindings?.duplicate ?? 0)],
+    [textCell("Unscored"), numberCell(uncountedFindings?.unscored ?? 0)],
+  ];
+  return [
+    {
+      name: "Summary",
+      rows,
+      widths: [
+        ...SUMMARY_WIDTHS,
+        ...LANGUAGE_HEADINGS.slice(3).map((heading) => Math.max(15, heading.length + 2)),
+      ],
+    },
+    findingRows,
+    { name: "How it is scored", rows: settings, widths: [24, 24] },
+  ];
 }
 
 /**
@@ -289,12 +492,9 @@ export function buildQaScorecardCsv(input: QaScorecardExportInput) {
   return `\uFEFF${serializeCsvRows(buildQaScorecardRows(input))}\n`;
 }
 
-/** The scorecard as an XLSX workbook with separate Summary and Findings sheets. */
+/** The scorecard as an Excel file for people: the result, the findings and how it is scored. */
 export function buildQaScorecardXlsx(input: QaScorecardExportInput) {
-  return serializeWorkbookXlsx([
-    { name: "Summary", rows: buildQaScorecardSummaryRows(input) },
-    { name: "Findings", rows: buildQaScorecardFindingRows(input.findings) },
-  ]);
+  return xlsxBytes(scorecardSheets(input));
 }
 
 export function qaScorecardFilename(input: {
@@ -315,7 +515,7 @@ function buildWorkspaceQaSummaryRows(input: WorkspaceQaExportInput): string[][] 
     ["Exported", exportedAt],
   ];
   if (input.truncated) {
-    rows.push(["Note", `Findings stop at the first ${QA_SCORECARD_MAX_FINDINGS}.`]);
+    rows.push(["Note", `Issues stop at the first ${QA_SCORECARD_MAX_FINDINGS}.`]);
   }
   if (input.reports.length > 0) {
     rows.push([], ["Project", "Status", "Last completed scan", "Errors", "Warnings", "Segments"]);
@@ -357,11 +557,51 @@ export function buildWorkspaceQaCsv(input: WorkspaceQaExportInput) {
   return `\uFEFF${serializeCsvRows(buildWorkspaceQaRows(input))}\n`;
 }
 
-/** Workspace-wide QA findings as an XLSX workbook with Summary and Findings sheets. */
+const SCAN_STATUSES: Record<string, string> = {
+  queued: "Waiting",
+  running: "Scanning",
+  succeeded: "Scanned",
+  failed: "Failed",
+  cancelled: "Cancelled",
+};
+
+function workspaceSummarySheet(input: WorkspaceQaExportInput): XlsxSheet {
+  const { organizationSlug, reports, truncated } = input;
+  const rows: XlsxCell[][] = [
+    [textCell(organizationSlug, "bold")],
+    [textCell("Exported"), dayCell(input.exportedAt ?? new Date().toISOString())],
+  ];
+  if (truncated) {
+    rows.push([textCell(`Issues stop at the first ${QA_SCORECARD_MAX_FINDINGS}.`)]);
+  }
+  if (reports.length > 0) {
+    rows.push(
+      [],
+      headingCells(["Project", "Last scan", "Scanned", "Errors", "Warnings", "Segments"]),
+      ...reports
+        .toSorted((a, b) => a.projectName.localeCompare(b.projectName))
+        .map(({ projectName, report, lastSuccessfulAt }) => {
+          const succeeded = report?.status === "succeeded" ? report : null;
+          const errors = succeeded?.errorCount;
+          return [
+            textCell(projectName),
+            textCell(report ? (SCAN_STATUSES[report.status] ?? report.status) : "Not scanned"),
+            lastSuccessfulAt ? dayCell(lastSuccessfulAt) : null,
+            countCell(errors, errors ? "bad" : undefined),
+            countCell(succeeded?.warningCount),
+            countCell(succeeded?.segmentCount),
+          ];
+        }),
+    );
+  }
+  return { name: "Summary", rows, widths: [30, 14, 14, 12, 12, 12] };
+}
+
+/** Workspace-wide QA findings as an Excel file with Summary and Findings sheets. */
 export function buildWorkspaceQaXlsx(input: WorkspaceQaExportInput) {
-  return serializeWorkbookXlsx([
-    { name: "Summary", rows: buildWorkspaceQaSummaryRows(input) },
-    { name: "Findings", rows: buildWorkspaceQaFindingRows(input.findings) },
+  return xlsxBytes([
+    workspaceSummarySheet(input),
+    findingsSheet(buildWorkspaceQaFindingRows(input.findings)),
   ]);
 }
 

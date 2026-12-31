@@ -25,20 +25,10 @@ export const automationOwnerPickerMessages = defineMessages({
     id: "ZYkDjbabYQ",
     description: "Shown when the automation has no owner name",
   },
-  ownersMenu: {
-    defaultMessage: "Owner",
-    id: "rllH5O8/Dw",
-    description: "Dropdown heading for choosing an automation owner",
-  },
   searchPlaceholder: {
     defaultMessage: "Search people",
     id: "488DZIs1eO",
     description: "Placeholder for the automation owner search field",
-  },
-  loading: {
-    defaultMessage: "Loading people",
-    id: "DOAMUzw4er",
-    description: "Shown while workspace members are loading",
   },
   loadFailed: {
     defaultMessage: "Couldn't load people",

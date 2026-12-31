@@ -76,7 +76,7 @@ export function ContentEditorEditorActions({
       pending={isSavingDraft}
       disabled={!canTriggerSaveDraft}
     >
-      <FloppyDiskIcon className="size-4" data-icon="inline-start" />
+      <FloppyDiskIcon data-icon="inline-start" />
       <FormattedMessage {...translationActionsMessages.saveAsDraft} />
       <ContentEditorShortcutHint shortcut="saveDraft" />
     </Button>

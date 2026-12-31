@@ -24,7 +24,6 @@ import {
   ArrowUUpLeftIcon,
   ArrowUUpRightIcon,
   DotsThreeIcon,
-  FloppyDiskIcon,
   PlayIcon,
   TrashIcon,
 } from "@phosphor-icons/react";
@@ -46,7 +45,6 @@ import { toast } from "sonner";
 import { useDoneMark } from "@/components/ui/done-mark";
 import { doneMarkMessages } from "@/components/ui/done-mark.messages";
 import { Box } from "@/components/ui/layout/box";
-import { Text } from "@/components/ui/typography";
 import { buildAutomationsPath } from "@/components/app-shell/navigation-config";
 import { useAppShellBreadcrumbAppend } from "@/components/app-shell/store/use-app-shell-breadcrumb";
 import { apiClient } from "@/lib/api-client-instance";
@@ -58,6 +56,7 @@ import {
 } from "@/lib/navigation/workspace-automation-editor-tab";
 import { ApiResponseError, readApiResponseError } from "@/lib/api-error";
 import {
+  changedWorkspaceAutomationFormParts,
   describeWorkspaceAutomationDiscard,
   describeWorkspaceAutomationReload,
   rebaseWorkspaceAutomationForm,
@@ -100,6 +99,7 @@ import {
 } from "@/packages/automations/editing-automations/automation-undo-controls";
 import { automationUndoMessages } from "@/packages/automations/editing-automations/automation-undo.messages";
 import { slackChannelFieldMessages } from "@/packages/automations/choosing-channels/slack-channel-field.messages";
+import { AutomationPageSkeleton } from "@/packages/automations/setting-up-automations/automation-page-skeleton";
 import { isSlackChannelMissing } from "./slack-channel-select";
 import { useAutomationFieldErrors } from "./use-automation-field-errors";
 import { WebChatUrlCopyField } from "./web-chat-url-copy-field";
@@ -227,11 +227,11 @@ export function AutomationDetailPageContent({
     performUndo,
   );
   const failure = useFailureNotice();
+  const saveFailure = useFailureNotice();
   const done = useDoneMark();
   const sourceFilesFailure = useFailureNotice();
   const [assistantWorking, setAssistantWorking] = useState(false);
   const [deleteDialogOpen, setDeleteDialogOpen] = useState(false);
-  const [discardDialogOpen, setDiscardDialogOpen] = useState(false);
   const [runPromptOpen, setRunPromptOpen] = useState(false);
   const [sourceFileDialogOpen, setSourceFileDialogOpen] = useState(false);
   const [selectedSourcePaths, setSelectedSourcePaths] = useState<string[]>([]);
@@ -336,6 +336,7 @@ export function AutomationDetailPageContent({
 
   const clearFailures = () => {
     failure.clear();
+    saveFailure.clear();
     conflict.clear();
   };
 
@@ -428,7 +429,7 @@ export function AutomationDetailPageContent({
           return;
         }
       }
-      failure.show(intl.formatMessage(automationDetailPageContentMessages.updateError));
+      saveFailure.show(intl.formatMessage(automationDetailPageContentMessages.updateError));
     },
   });
 
@@ -547,13 +548,14 @@ export function AutomationDetailPageContent({
     onRedo: runRedo,
     onSeal: history.seal,
   });
-  const requestSaveRef = useRef<() => void>(() => undefined);
+  // What a press on Save changes does, which ⌘S does too.
+  const pressSaveRef = useRef<(() => void) | null>(null);
   const requestRunRef = useRef<(() => void) | null>(null);
   useAutomationPowerShortcuts({
     surface: "automation",
     assistant: assistantEnabled,
     enabled: Boolean(form) && !(saveMutation.isPending || deleteMutation.isPending),
-    onSave: () => requestSaveRef.current(),
+    onSave: () => pressSaveRef.current?.(),
     onPrimary: () => requestRunRef.current?.(),
   });
   const { undoText, redoText } = useShortcutLabels();
@@ -586,13 +588,7 @@ export function AutomationDetailPageContent({
   }
 
   if (automationQuery.isLoading || !form || !automation) {
-    return (
-      <PageShell>
-        <Text size="small" tone="subtle">
-          <FormattedMessage {...automationDetailPageContentMessages.loading} />
-        </Text>
-      </PageShell>
-    );
+    return <AutomationPageSkeleton />;
   }
 
   const savedForm = createWorkspaceAutomationFormStateFromRecord(automation);
@@ -645,7 +641,6 @@ export function AutomationDetailPageContent({
     }
     saveMutation.mutate();
   };
-  requestSaveRef.current = requestSave;
   requestRunRef.current = canRun ? requestRun : null;
 
   // Loose, not in a row of their own, so the editor's action row can wrap them on a narrow screen.
@@ -660,6 +655,7 @@ export function AutomationDetailPageContent({
           <Button
             variant="outline"
             render={
+              // oxlint-disable-next-line hyperlocalise/own-pages-same-tab -- The chat is tried beside changes that are not saved yet.
               <Link
                 href={buildWorkspaceAutomationWebChatHref({
                   organizationSlug,
@@ -688,18 +684,6 @@ export function AutomationDetailPageContent({
           </Button>
         </ShortcutHintAnchor>
       ) : null}
-      <ShortcutHintAnchor shortcut="save">
-        <Button
-          onClick={requestSave}
-          pending={saveInFlight}
-          pendingLabel={<FormattedMessage {...automationDetailPageContentMessages.saving} />}
-          done={done.labelAt()}
-          disabled={writeInFlight || !hasChanges}
-        >
-          <FloppyDiskIcon data-icon="inline-start" />
-          <FormattedMessage {...automationDetailPageContentMessages.saveChanges} />
-        </Button>
-      </ShortcutHintAnchor>
       <DropdownMenu>
         <DropdownMenuTrigger
           render={
@@ -715,13 +699,6 @@ export function AutomationDetailPageContent({
           <DotsThreeIcon />
         </DropdownMenuTrigger>
         <DropdownMenuContent align="end">
-          <DropdownMenuItem
-            disabled={writeInFlight || !hasChanges}
-            onClick={() => setDiscardDialogOpen(true)}
-          >
-            <ArrowCounterClockwiseIcon />
-            <FormattedMessage {...automationDetailPageContentMessages.discardChanges} />
-          </DropdownMenuItem>
           <DropdownMenuItem disabled={writeInFlight || !history.canUndo} onClick={runUndo}>
             <ArrowUUpLeftIcon />
             <FormattedMessage {...automationUndoMessages.undo} />
@@ -803,6 +780,19 @@ export function AutomationDetailPageContent({
         initialEditorTab={initialEditorTab}
         actions={editorActions}
         actionsFailure={conflict.notice ?? failure.notice}
+        unsaved={changedWorkspaceAutomationFormParts(form, savedForm)}
+        saveForm={{
+          onSave: requestSave,
+          onDiscard: () => {
+            saveFailure.clear();
+            discardChanges();
+          },
+          pending: saveInFlight,
+          done: done.labelAt(),
+          failure: saveFailure.notice,
+          saveDisabled: deleteInFlight,
+          saveRef: pressSaveRef,
+        }}
         renderStartedRuns={(onShowRuns) =>
           startedRuns ? (
             <AutomationStartedRuns
@@ -910,23 +900,6 @@ export function AutomationDetailPageContent({
           setRunPromptOpen(false);
           // The run is queued only once the save has gone through.
           saveMutation.mutate(undefined, { onSuccess: startRun });
-        }}
-      />
-
-      <ConfirmDialog
-        open={discardDialogOpen}
-        onOpenChange={setDiscardDialogOpen}
-        title={<FormattedMessage {...automationDetailPageContentMessages.discardTitle} />}
-        description={
-          <FormattedMessage {...automationDetailPageContentMessages.discardDescription} />
-        }
-        cancelLabel={<FormattedMessage {...automationDetailPageContentMessages.discardCancel} />}
-        confirmLabel={<FormattedMessage {...automationDetailPageContentMessages.discardConfirm} />}
-        icon={ArrowCounterClockwiseIcon}
-        destructive
-        onConfirm={() => {
-          discardChanges();
-          setDiscardDialogOpen(false);
         }}
       />
 

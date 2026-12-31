@@ -236,6 +236,16 @@ describe("countAdvancedQueueFilterFields", () => {
     ).toBe(6);
   });
 
+  it("counts the two scores of a memory match once, and drops ones no match can have", () => {
+    const filter = parseAdvancedQueueFilter('{"memoryMatchFrom":85,"memoryMatchTo":94}');
+    expect(filter).toEqual({ memoryMatchFrom: 85, memoryMatchTo: 94 });
+    expect(countAdvancedQueueFilterFields(filter)).toBe(1);
+    expect(countAdvancedQueueFilterFields({ memoryMatchTo: 84 })).toBe(1);
+    expect(
+      parseAdvancedQueueFilter('{"memoryMatchFrom":85.5,"memoryMatchTo":102,"stringType":"icu"}'),
+    ).toEqual({ stringType: "icu" });
+  });
+
   it("leaves out an empty label list", () => {
     expect(countAdvancedQueueFilterFields({ includeLabelIds: [], visibility: "hidden" })).toBe(1);
   });
@@ -278,9 +288,11 @@ describe("how filters are matched", () => {
     expect(countAdvancedQueueFilterFields({ statuses: ["reviewed"], match: "any" })).toBe(1);
   });
 
-  it("keeps whole words in a link without counting them", () => {
-    const filter = parseAdvancedQueueFilter(JSON.stringify({ wholeWord: true, jobId: "job_1" }));
-    expect(filter).toEqual({ wholeWord: true, jobId: "job_1" });
+  it("keeps how the search matches in a link without counting it", () => {
+    const filter = parseAdvancedQueueFilter(
+      JSON.stringify({ wholeWord: true, regex: true, jobId: "job_1" }),
+    );
+    expect(filter).toEqual({ wholeWord: true, regex: true, jobId: "job_1" });
     expect(countAdvancedQueueFilterFields(filter)).toBe(0);
     expect(withoutShownScope(filter, false)).toEqual({});
     expect(advancedQueueFilterScope({ ...filter, comments: "with" })).toEqual(filter);

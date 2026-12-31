@@ -170,7 +170,7 @@ describe("ContentEditorEditorPanel UI", () => {
       commentPostError: "Couldn't post the comment.",
     });
 
-    expect(screen.getByText("Couldn't post the comment.")).toBeInTheDocument();
+    expect(screen.getByText("Couldn't post the comment")).toBeInTheDocument();
   });
 
   it("opens the linked Issue Sheet from Crowdin comments section", async () => {

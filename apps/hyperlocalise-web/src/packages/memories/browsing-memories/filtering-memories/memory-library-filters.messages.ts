@@ -53,8 +53,8 @@ export const memoryLibraryFiltersMessages = defineMessages({
       "The option of the drafts filter: translation memories with entries that wait for a review",
   },
   matchCount: {
-    id: "wctSI/xmDV",
-    defaultMessage: "{count, plural, one {# memory matches} other {# memories match}}",
+    id: "ltqszwFcVa",
+    defaultMessage: "{count, plural, one {# TM matches} other {# TMs match}}",
     description: "How many translation memories match the search and the filters",
   },
 });

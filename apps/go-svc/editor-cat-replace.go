@@ -4,6 +4,7 @@ import (
 	"net/http"
 	"net/url"
 	"regexp"
+	"regexp/syntax"
 	"strconv"
 	"strings"
 	"time"
@@ -14,6 +15,7 @@ import (
 	"github.com/hyperlocalise/hyperlocalise/internal/i18n/segmentvalidate"
 	"github.com/hyperlocalise/hyperlocalise/internal/projectmemory"
 	"github.com/hyperlocalise/hyperlocalise/internal/sourcereview"
+	"github.com/hyperlocalise/hyperlocalise/internal/straytext"
 	"github.com/hyperlocalise/hyperlocalise/internal/synctag"
 	"golang.org/x/text/unicode/norm"
 )
@@ -140,6 +142,20 @@ func newEditorCatReplaceMatcher(find, replace string, matchCase, wholeWord, rege
 	if !regex {
 		expr = regexp.QuoteMeta(find)
 	}
+	pattern, err := compileEditorCatFindPattern(expr, matchCase)
+	if err != nil {
+		return nil, err
+	}
+	replace = norm.NFC.String(replace)
+	if regex {
+		replace = editorCatReplaceTemplate(replace)
+	}
+	return &editorCatReplaceMatcher{pattern: pattern, replace: replace, regex: regex, wholeWord: wholeWord}, nil
+}
+
+// compileEditorCatFindPattern compiles a regular expression that a person typed. It ignores case
+// unless matchCase is set.
+func compileEditorCatFindPattern(expr string, matchCase bool) (*regexp.Regexp, error) {
 	if !matchCase {
 		expr = "(?i)" + expr
 	}
@@ -147,11 +163,27 @@ func newEditorCatReplaceMatcher(find, replace string, matchCase, wholeWord, rege
 	if err != nil {
 		return nil, editorCatFailure(400, "invalid_find_pattern", "The regular expression is not valid.")
 	}
-	replace = norm.NFC.String(replace)
-	if regex {
-		replace = editorCatReplaceTemplate(replace)
+	if size, err := editorCatPatternSize(expr); err != nil || size > editorCatMaxPatternSize {
+		return nil, editorCatFailure(400, "invalid_find_pattern", "The regular expression is too complex. Use fewer or smaller repeats.")
 	}
-	return &editorCatReplaceMatcher{pattern: pattern, replace: replace, regex: regex, wholeWord: wholeWord}, nil
+	return pattern, nil
+}
+
+// editorCatMaxPatternSize is the most instructions a regular expression may compile to. The time a
+// match can take grows with them. `.{0,1000}`, the largest repeat there is, has about 2,000, while
+// 256 characters of such repeats have over 60,000.
+const editorCatMaxPatternSize = 5000
+
+func editorCatPatternSize(expr string) (int, error) {
+	parsed, err := syntax.Parse(expr, syntax.Perl)
+	if err != nil {
+		return 0, err
+	}
+	program, err := syntax.Compile(parsed.Simplify())
+	if err != nil {
+		return 0, err
+	}
+	return len(program.Inst), nil
 }
 
 // apply returns text with every match replaced and how many matches there were. Empty matches
@@ -424,6 +456,7 @@ func (api *editorCatAPI) previewReplace(r *http.Request, actor editorCatActor, p
 	matches := make([]editorCatReplaceMatch, 0)
 	stringCount, matchCount, replaceableCount := 0, 0, 0
 	skipped := editorCatReplaceSkipped{}
+	allowances := straytext.ForProject(api.Pool, actor.OrganizationID, project.ID)
 	for _, c := range candidates {
 		match := editorCatReplaceMatch{
 			ExternalStringID: c.keyID,
@@ -441,7 +474,11 @@ func (api *editorCatAPI) previewReplace(r *http.Request, actor editorCatActor, p
 				match.ReplacedText = &replaced
 				if canEdit {
 					id := canonicalEditorCatID(c.keyID)
-					match.Skip = editorCatReplaceSkipReason(c, replaced, query.targetLocale, locked[id], waiting[id], canApprove, qaPolicy)
+					allowed, err := allowances.For(r.Context(), query.targetLocale, c.sourceText, replaced)
+					if err != nil {
+						return nil, 0, err
+					}
+					match.Skip = editorCatReplaceSkipReason(c, replaced, query.targetLocale, locked[id], waiting[id], canApprove, qaPolicy, allowed)
 				}
 			}
 		}
@@ -476,7 +513,7 @@ func (api *editorCatAPI) previewReplace(r *http.Request, actor editorCatActor, p
 }
 
 // editorCatReplaceSkipReason says why a replace would leave a string alone, or "".
-func editorCatReplaceSkipReason(c editorCatReplaceCandidate, replaced, targetLocale string, locked, waiting, canApprove bool, qaPolicy []byte) string {
+func editorCatReplaceSkipReason(c editorCatReplaceCandidate, replaced, targetLocale string, locked, waiting, canApprove bool, qaPolicy []byte, allowed straytext.Allowed) string {
 	switch {
 	case locked:
 		return editorCatReplaceSkipLocked
@@ -490,6 +527,7 @@ func editorCatReplaceSkipReason(c editorCatReplaceCandidate, replaced, targetLoc
 		return editorCatReplaceSkipQa
 	}
 	after := c.validation(replaced, targetLocale)
+	after.Allowed = allowed
 	if editorCatReplaceBreaksFormat(c.validation(c.targetText, targetLocale), after) {
 		return editorCatReplaceSkipQa
 	}
@@ -638,6 +676,7 @@ func (api *editorCatAPI) applyReplace(r *http.Request, actor editorCatActor, pro
 	translations := make([]editorCatReplacedTranslation, 0, len(candidates))
 	activities := make([]editorCatActivityRow, 0, len(candidates))
 	approvedTranslationIDs := []string{}
+	allowances := straytext.ForProject(tx, actor.OrganizationID, project.ID)
 	for _, c := range candidates {
 		before, err := lockEditorCatTranslation(r.Context(), tx, actor.OrganizationID, c.keyID, targetLocale)
 		if err != nil {
@@ -655,7 +694,11 @@ func (api *editorCatAPI) applyReplace(r *http.Request, actor editorCatActor, pro
 			continue
 		}
 		id := canonicalEditorCatID(c.keyID)
-		if reason := editorCatReplaceSkipReason(c, text, targetLocale, locked[id], waiting[id], canApprove, qaPolicy); reason != "" {
+		allowed, err := allowances.For(r.Context(), targetLocale, c.sourceText, text)
+		if err != nil {
+			return nil, 0, err
+		}
+		if reason := editorCatReplaceSkipReason(c, text, targetLocale, locked[id], waiting[id], canApprove, qaPolicy, allowed); reason != "" {
 			skipped.add(reason)
 			continue
 		}

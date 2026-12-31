@@ -1,5 +1,5 @@
 {
-  "id": "5f15ae20-d54c-4764-9144-2043e102ae81",
+  "id": "17ee0ad3-edae-417b-9eb9-21fc2ac2f0ec",
   "prevId": "e598bdf6-e8db-43cd-bd50-b6599f348eb4",
   "version": "7",
   "dialect": "postgresql",
@@ -7257,25 +7257,6 @@
           "primaryKey": false,
           "notNull": false
         },
-        "queued_at": {
-          "name": "queued_at",
-          "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "attempts": {
-          "name": "attempts",
-          "type": "integer",
-          "primaryKey": false,
-          "notNull": true,
-          "default": 0
-        },
-        "send_after": {
-          "name": "send_after",
-          "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": false
-        },
         "created_at": {
           "name": "created_at",
           "type": "timestamp with time zone",
@@ -7335,22 +7316,6 @@
             }
           ],
           "isUnique": false,
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
-        },
-        "idx_memory_import_attempts_waiting": {
-          "name": "idx_memory_import_attempts_waiting",
-          "columns": [
-            {
-              "expression": "send_after",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": false,
-          "where": "\"memory_import_attempts\".\"status\" in ('queued', 'running')",
           "concurrently": false,
           "method": "btree",
           "with": {}
@@ -10006,25 +9971,6 @@
           "primaryKey": false,
           "notNull": false
         },
-        "queued_at": {
-          "name": "queued_at",
-          "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "attempts": {
-          "name": "attempts",
-          "type": "integer",
-          "primaryKey": false,
-          "notNull": true,
-          "default": 0
-        },
-        "send_after": {
-          "name": "send_after",
-          "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": false
-        },
         "created_at": {
           "name": "created_at",
           "type": "timestamp with time zone",
@@ -10078,22 +10024,6 @@
             }
           ],
           "isUnique": false,
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
-        },
-        "idx_glossary_import_runs_waiting": {
-          "name": "idx_glossary_import_runs_waiting",
-          "columns": [
-            {
-              "expression": "send_after",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": false,
-          "where": "\"glossary_import_runs\".\"status\" in ('queued', 'running')",
           "concurrently": false,
           "method": "btree",
           "with": {}
@@ -22273,6 +22203,18 @@
           "primaryKey": false,
           "notNull": false
         },
+        "failure_dismissed_at": {
+          "name": "failure_dismissed_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "failure_dismissed_by_user_id": {
+          "name": "failure_dismissed_by_user_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": false
+        },
         "due_at": {
           "name": "due_at",
           "type": "timestamp with time zone",
@@ -22812,6 +22754,19 @@
           "tableTo": "interactions",
           "columnsFrom": [
             "interaction_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "set null",
+          "onUpdate": "no action"
+        },
+        "jobs_failure_dismissed_by_user_id_users_id_fk": {
+          "name": "jobs_failure_dismissed_by_user_id_users_id_fk",
+          "tableFrom": "jobs",
+          "tableTo": "users",
+          "columnsFrom": [
+            "failure_dismissed_by_user_id"
           ],
           "columnsTo": [
             "id"

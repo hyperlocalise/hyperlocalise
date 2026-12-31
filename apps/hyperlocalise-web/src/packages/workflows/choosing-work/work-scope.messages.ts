@@ -144,13 +144,13 @@ export const workScopeMessages = defineMessages({
     description: "Files part of the What sentence when no pattern is written yet",
   },
   filesPickedPhrase: {
-    defaultMessage: "{count, plural, one {# file I picked} other {# files I picked}}",
-    id: "OlHs67Z3xr",
+    defaultMessage: "{count, plural, one {# file I chose} other {# files I chose}}",
+    id: "sZqA36vUwt",
     description: "Files part of the What sentence: files picked by hand",
   },
   filesPickedEmptyPhrase: {
-    defaultMessage: "files I pick",
-    id: "J9ZEndoCqq",
+    defaultMessage: "files I choose",
+    id: "ksr+QIEuT3",
     description: "Files part of the What sentence when no file is picked yet",
   },
   filesProjectPhrase: {
@@ -235,8 +235,8 @@ export const workScopeMessages = defineMessages({
     description: "Strings part of the What sentence: every string of the files",
   },
   stringsUntranslatedPhrase: {
-    defaultMessage: "strings not translated yet",
-    id: "LqGWx+Lma4",
+    defaultMessage: "untranslated strings",
+    id: "7oubMunFfR",
     description:
       "Strings part of the What sentence: strings with no translation in a chosen language",
   },
@@ -326,8 +326,8 @@ export const workScopeMessages = defineMessages({
     description: "Error under a path pattern that is too long or malformed",
   },
   filesPickedOption: {
-    defaultMessage: "Files I pick",
-    id: "5JwruBQJwX",
+    defaultMessage: "Files I choose",
+    id: "jLIMxhiesV",
     description: "Choice of files for a workflow step",
   },
   filesPickedHint: {
@@ -351,20 +351,20 @@ export const workScopeMessages = defineMessages({
     description: "Shown when the project has no file, or none matches the search",
   },
   filesPickedNeedsProject: {
-    defaultMessage: "Choose a project first to pick its files.",
-    id: "vj6V+rls95",
+    defaultMessage: "Choose a project to see its files.",
+    id: "knnldYo6rZ",
     description: "Shown in place of the file list when the step has no project",
   },
   filesPickedCount: {
     defaultMessage:
-      "{count, plural, =0 {No files picked} one {# file picked} other {# files picked}}",
-    id: "DNYFp3QkTY",
+      "{count, plural, =0 {No files chosen} one {# file chosen} other {# files chosen}}",
+    id: "nMyKhi/udL",
     description: "Count of hand-picked files under the list",
   },
   filesPickedUnknown: {
     defaultMessage:
-      "{count, plural, one {# picked file is no longer in the project.} other {# picked files are no longer in the project.}}",
-    id: "EvmkKUBQ9x",
+      "{count, plural, one {# chosen file is no longer in the project.} other {# chosen files are no longer in the project.}}",
+    id: "I3C3pl/xm3",
     description: "Note that some picked files no longer exist",
   },
   filesPickedUnknownRemove: {
@@ -374,8 +374,8 @@ export const workScopeMessages = defineMessages({
   },
   filesPickedUnlisted: {
     defaultMessage:
-      "{count, plural, one {# picked file is not in the files listed here. It stays picked.} other {# picked files are not in the files listed here. They stay picked.}}",
-    id: "oez3iejOSi",
+      "{count, plural, one {# chosen file is not in the files listed here. It stays chosen.} other {# chosen files are not in the files listed here. They stay chosen.}}",
+    id: "ky5KIZ7rah",
     description:
       "Note under the file list when picked files are outside the part of a large project the list loaded",
   },
@@ -631,8 +631,8 @@ export const workScopeMessages = defineMessages({
     description: "Choice of strings for a workflow step",
   },
   stringsUntranslatedOption: {
-    defaultMessage: "Not translated yet",
-    id: "SP042kbUfa",
+    defaultMessage: "Untranslated",
+    id: "SyWuww6xm0",
     description:
       "Choice of strings for a workflow step: without a translation in a chosen language",
   },
@@ -909,8 +909,8 @@ export const workScopeMessages = defineMessages({
     description: "Assignee row on an Assign job card when people claim the jobs",
   },
   cardWhoAuto: {
-    defaultMessage: "Picked automatically",
-    id: "c5UackhjSu",
+    defaultMessage: "Chosen automatically",
+    id: "gaGsK5Jpjb",
     description: "Assignee row on an Assign job card when a person is picked from a group",
   },
 });

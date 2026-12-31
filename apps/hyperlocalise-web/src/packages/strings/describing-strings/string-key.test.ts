@@ -36,6 +36,14 @@ describe("splitKeyForMiddleTruncation", () => {
     );
   });
 
+  it("starts the end of the key at a word that a search found", () => {
+    const key = "settings.notifications.channel_2.label";
+    expect(splitKeyForMiddleTruncation(key, key.indexOf("notif"))[1]).toBe(
+      "notifications.channel_2.label",
+    );
+    expect(splitKeyForMiddleTruncation(key, 0)).toEqual(splitKeyForMiddleTruncation(key));
+  });
+
   it("puts every character in exactly one part", () => {
     const key = "html.9f86d081884c7d65.12#srx.3";
     expect(splitKeyForMiddleTruncation(key).join("")).toBe(key);

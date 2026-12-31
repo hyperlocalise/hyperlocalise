@@ -210,7 +210,7 @@ func TestCustomFieldValuesOnJobs(t *testing.T) {
 	inProject := projectMutationRequest(f.jobs, scope, http.MethodGet,
 		scope.OrgPath("/projects/"+scope.ProjectID+"/jobs?field="+rush.ID+":true"), nil)
 	require.Len(t, decodeBody[fieldJobsAnswer](t, inProject, http.StatusOK).Jobs, 2)
-	for _, query := range []string{"?field=x", "?field=" + market.ID, "?sortField=name"} {
+	for _, query := range []string{"?field=x", "?field=" + market.ID, "?sortField=languages"} {
 		rec := projectMutationRequest(f.jobs, scope, http.MethodGet, scope.OrgPath("/jobs"+query), nil)
 		requireJobError(t, rec, http.StatusBadRequest, "invalid_job_query")
 	}

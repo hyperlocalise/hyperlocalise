@@ -215,7 +215,11 @@ export function ContentEditorVisualContextAddRow({
         onDragLeave={() => setIsOver(false)}
         onDrop={handleDrop}
       >
-        {isUploading ? <Spinner size="xs" /> : <PlusIcon className="size-3 shrink-0" aria-hidden />}
+        {isUploading ? (
+          <Spinner size="sm" />
+        ) : (
+          <PlusIcon className="size-3.5 shrink-0" aria-hidden />
+        )}
         <Text tagName="span" lineClamp={1} size="inherit">
           {isUploading && sentPercent !== null && sentPercent < 100 ? (
             <FormattedMessage
@@ -340,7 +344,7 @@ export function ContentEditorVisualContextPanel({
       background="canvas"
     >
       <div className="flex items-center gap-2 border-b border-border px-3.5 py-(--editor-item-py)">
-        <ImagesIcon className="size-3.5 shrink-0 text-muted-foreground" />
+        <ImagesIcon className="size-4 shrink-0 text-muted-foreground" />
         <Title
           tagName="h3"
           minWidth="0"

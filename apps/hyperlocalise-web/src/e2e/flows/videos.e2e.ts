@@ -24,12 +24,15 @@ import type { Locator, Page } from "playwright";
 import type { MessageDescriptor } from "react-intl";
 import { describe, expect, it, vi } from "vite-plus/test";
 
+import { soundWaveMessages } from "@/components/ui/sound-wave.messages";
 import { captureVideoDialogMessages as dialogMessages } from "@/packages/screenshots/timing-video-strings/capture-video-dialog.messages";
-import { capturesSectionMessages as captureMessages } from "@/packages/screenshots/managing-captures/captures-section.messages";
+import { capturesMessages as captureMessages } from "@/packages/screenshots/managing-captures/captures.messages";
+import { screenshotsPageMessages as pageMessages } from "@/packages/screenshots/managing-screenshots/screenshots-page.messages";
 import { contentEditorFileViewMessages } from "@/components/content-editor/file-view/content-editor-file-view.messages";
 import { imageTextListMessages } from "@/packages/content-editor/editing-images/image-text-list.messages";
 import { imageViewerMessages } from "@/packages/content-editor/editing-images/image-viewer.messages";
 import { videoTextListMessages } from "@/packages/content-editor/editing-videos/video-text-list.messages";
+import { videoTimelineMessages as timelineMessages } from "@/packages/content-editor/editing-videos/video-timeline.messages";
 import { videoWorkspaceMessages } from "@/packages/content-editor/editing-videos/video-workspace.messages";
 import { contentEditorVideoPreviewMessages as previewMessages } from "@/packages/content-editor/previewing-strings/video-preview.messages";
 import { db, schema } from "@/lib/database/client";
@@ -78,9 +81,19 @@ import {
   uploadFileInBrowser,
 } from "../helpers/project-files";
 import { createApiKey, uploadSourceFile, waitForStrings } from "../helpers/public-api";
-import { button, openScreenshotsPage, type UploadFile } from "../helpers/screenshot-fixture";
+import {
+  button,
+  clearUploads,
+  expectUpload,
+  openDetails,
+  openScreenshotsPage,
+  pickFiles,
+  type UploadFile,
+  uploadScreenshots,
+} from "../helpers/screenshot-fixture";
 import { chooseProperty } from "../helpers/property-menu";
-import { uiPattern, uiText } from "../helpers/ui-text";
+import { languageNameText, uiPattern, uiText } from "../helpers/ui-text";
+import { wavTone } from "../helpers/wav-file";
 import { mp4WithText, textInMp4, VIDEO_SECONDS } from "../helpers/video-file";
 
 const TEST_TIMEOUT_MS = 300_000;
@@ -149,41 +162,13 @@ function recording(name: string): UploadFile {
   return { name, mimeType: MP4, buffer: Buffer.from(mp4WithText(name)) };
 }
 
-function captures(page: Page) {
-  return page.getByRole("region", { name: uiText(captureMessages.sectionTitle) });
-}
-
-function capture(page: Page, title: string) {
-  return captures(page)
-    .getByRole("article")
-    .filter({ has: page.getByRole("heading", { name: title, exact: true }) });
-}
-
-/** Picks files, by content or by path, in the section for previews and videos. */
-async function pickRecordings(page: Page, files: UploadFile[] | string) {
-  const [chooser] = await Promise.all([
-    page.waitForEvent("filechooser"),
-    button(captures(page), captureMessages.uploadButton).click({ timeout: UI_TIMEOUT_MS }),
-  ]);
-  await chooser.setFiles(files);
-}
-
-async function expectCaptureUpload(page: Page, name: string, message: MessageDescriptor) {
-  await captures(page)
-    .getByRole("listitem")
-    .filter({ hasText: name })
-    // The size stands before the outcome.
-    .getByText(uiText(message))
-    .waitFor({ state: "visible", timeout: UI_TIMEOUT_MS });
-}
-
 /** Uploads a recording on the Screenshots page and opens it there. */
 async function uploadRecording(page: Page, project: NativeProjectFixture, title: string) {
   await openScreenshotsPage(page, project);
-  await pickRecordings(page, [recording(`${title}.mp4`)]);
-  await expectCaptureUpload(page, `${title}.mp4`, captureMessages.uploadDone);
-  await button(capture(page, title), captureMessages.actions).click({ timeout: UI_TIMEOUT_MS });
-  await page.getByRole("menuitem", { name: uiText(captureMessages.viewVideo) }).click();
+  await uploadScreenshots(page, [recording(`${title}.mp4`)]);
+  await button(await openDetails(page, title), pageMessages.panelPlay).click({
+    timeout: UI_TIMEOUT_MS,
+  });
   const dialog = page.getByRole("dialog", {
     name: uiText(dialogMessages.title, { name: title }),
     exact: true,
@@ -290,13 +275,13 @@ describe("translated videos", () => {
       const id = randomUUID().slice(0, 8);
       const start = {
         seconds: 1,
-        time: "00:01.0",
+        time: "0:01.0",
         source: `Welcome ${id}`,
         translation: `Bienvenue ${id}`,
       };
       const last = {
         seconds: 3,
-        time: "00:03.0",
+        time: "0:03.0",
         source: `Goodbye ${id}`,
         translation: `Au revoir ${id}`,
       };
@@ -400,6 +385,46 @@ describe("translated videos", () => {
       expect(await compare.getAttribute("aria-pressed")).toBe("true");
       await page.keyboard.up("s");
       await original.waitFor({ state: "hidden", timeout: UI_TIMEOUT_MS });
+    },
+    TEST_TIMEOUT_MS,
+  );
+
+  // @journey files.video.sound
+  it(
+    "draws the sound of both languages on one time line, and warns when the translation runs on",
+    async () => {
+      const { page, project, name } = await provisionTranslatedVideo(
+        Buffer.from(mp4WithText("Welcome")),
+      );
+      const [video] = await readVideos(project.projectId);
+      // The AI mock makes no sound. The editor reads the sound with a request of its own, so only
+      // that one gets a tone, and the players still play the real files.
+      await page.route(/\/assets\/[^/?]+(\?.*)?$/, async (route) => {
+        if (route.request().resourceType() !== "fetch") {
+          return route.fallback();
+        }
+        const isTranslation = route.request().url().includes(video!.fileId!);
+        await route.fulfill({ contentType: "audio/wav", body: wavTone(isTranslation ? 4.5 : 2) });
+      });
+
+      await openContentEditor(page, project, name);
+      const timeline = videoStage(page, videoWorkspaceMessages.timeline);
+      await timeline
+        .getByText(uiText(timelineMessages.tooLong, { length: "2.5s" }), { exact: true })
+        .waitFor({ state: "visible", timeout: UI_TIMEOUT_MS });
+      expect(
+        await timeline.getByText(uiText(soundWaveMessages.none), { exact: true }).count(),
+      ).toBe(0);
+
+      // People pick which of the two they watch and hear.
+      const heard = (locale: string) =>
+        timeline
+          .getByRole("radiogroup", { name: uiText(timelineMessages.language), exact: true })
+          .getByRole("radio", { name: languageNameText(locale), exact: true });
+      expect(await heard(FRENCH).isChecked()).toBe(true);
+      await heard("en-US").click();
+      await vi.waitFor(async () => expect(await heard("en-US").isChecked()).toBe(true), SAVED);
+      expect(await heard(FRENCH).isChecked()).toBe(false);
     },
     TEST_TIMEOUT_MS,
   );
@@ -513,7 +538,7 @@ describe("screen recordings", () => {
       await openRow(editorRow(page, PAY));
       const preview = await openRecording(page);
       await expectPausedAt(player(preview, "Checkout tour"), 2);
-      await button(preview, previewMessages.seekTo, { start: "0:02", end: "0:04" }).waitFor();
+      await button(preview, previewMessages.seekTo, { start: "0:02.0", end: "0:04.0" }).waitFor();
 
       // The other string is not in the recording.
       await openRow(editorRow(page, CART));
@@ -574,10 +599,10 @@ describe("screen recordings", () => {
     async () => {
       const { page, project } = await provision();
       await openScreenshotsPage(page, project);
-      await pickRecordings(page, [
+      const queue = await pickFiles(page, [
         { name: "notes.mp4", mimeType: MP4, buffer: Buffer.from("Not a video") },
       ]);
-      await expectCaptureUpload(page, "notes.mp4", captureMessages.errorVideoUnreadable);
+      await expectUpload(queue, "notes.mp4", captureMessages.errorVideoUnreadable);
 
       const folder = await mkdtemp(join(tmpdir(), "e2e-recording-"));
       try {
@@ -586,13 +611,14 @@ describe("screen recordings", () => {
         const file = await open(path, "w");
         await file.truncate(VIDEO_CAPTURE_MAX_BYTES + 1);
         await file.close();
-        await pickRecordings(page, path);
-        await expectCaptureUpload(page, "long.mp4", captureMessages.errorVideoTooLarge);
+        await clearUploads(queue);
+        await pickFiles(page, path);
+        await expectUpload(queue, "long.mp4", captureMessages.errorVideoTooLarge);
       } finally {
         await rm(folder, { recursive: true, force: true });
       }
-      await captures(page)
-        .getByText(uiText(captureMessages.emptyTitle), { exact: true })
+      await page
+        .getByText(uiText(pageMessages.emptyTitle), { exact: true })
         .waitFor({ state: "visible", timeout: UI_TIMEOUT_MS });
     },
     TEST_TIMEOUT_MS,

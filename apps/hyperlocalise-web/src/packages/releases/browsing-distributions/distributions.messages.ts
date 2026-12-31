@@ -15,16 +15,10 @@
 import { defineMessages } from "react-intl";
 
 export const distributionsMessages = defineMessages({
-  title: {
+  tableLabel: {
     defaultMessage: "Distributions",
-    id: "pkhKfBOFcd",
-    description: "Releases page heading for this project's over-the-air CDN distributions",
-  },
-  description: {
-    defaultMessage:
-      "Publish approved translations to a public CDN hash. Apps poll the manifest, then fetch locale files. Nothing goes live until you release.",
-    id: "0b5LT205oS",
-    description: "Releases page description for this project's CDN distributions",
+    id: "LshJ61iJG3",
+    description: "Accessible name of the list of a project's distributions",
   },
   addButton: {
     defaultMessage: "New distribution",
@@ -43,19 +37,14 @@ export const distributionsMessages = defineMessages({
   },
   emptyDescription: {
     defaultMessage:
-      "Create a distribution, pick files and languages, then release a snapshot to the hosted CDN or a workspace S3 bucket.",
-    id: "oFr4DBZLn8",
+      "Create a distribution, choose files and languages, then release a snapshot to the hosted CDN or a workspace S3 bucket.",
+    id: "6tXg2mUk/r",
     description: "Empty-state description for CDN distributions",
   },
   hostedCdn: {
     defaultMessage: "Hyperlocalise CDN",
     id: "4mrQ4Iw3UG",
     description: "Label for the hosted Hyperlocalise CDN destination",
-  },
-  neverReleased: {
-    defaultMessage: "Not released yet",
-    id: "42BdLGhs9r",
-    description: "Status when a CDN distribution has no successful release",
   },
   revoked: {
     defaultMessage: "Revoked",
@@ -170,11 +159,6 @@ export const distributionsMessages = defineMessages({
     id: "79j9XoM3il",
     description: "Distributions table column header for the CDN destination",
   },
-  columnLastRelease: {
-    defaultMessage: "Last release",
-    id: "M7HvPhIsPq",
-    description: "Distributions table column header for the latest release time",
-  },
   columnStatus: {
     defaultMessage: "Status",
     id: "3uUgAMbAZx",
@@ -215,11 +199,6 @@ export const distributionsMessages = defineMessages({
     id: "f5XezU+KVg",
     description: "Button that opens a CDN distribution's settings",
   },
-  openSettingsLabel: {
-    defaultMessage: "Settings of {name}",
-    id: "CZjIw941Uf",
-    description: "Accessible name of the button that opens a CDN distribution's settings",
-  },
   openReview: {
     defaultMessage: "Review and release",
     id: "6Cy68wX+wF",
@@ -230,5 +209,71 @@ export const distributionsMessages = defineMessages({
     id: "bPAv6mHpLY",
     description:
       "Button that opens the side-by-side review of a CDN distribution's next release, for members who can't release",
+  },
+  columnAppsGet: {
+    defaultMessage: "Apps get",
+    id: "Hs5PexcihU",
+    description: "Distributions table column header for the release that apps load now",
+  },
+  columnWaiting: {
+    defaultMessage: "Waiting",
+    id: "atiXzbUV4B",
+    description:
+      "Distributions table column header for changed settings that the next release brings to apps",
+  },
+  columnLanguages: {
+    defaultMessage: "Languages",
+    id: "WbCrN5dliq",
+    description: "Distributions table column header for the languages of a distribution",
+  },
+  releaseNumber: {
+    defaultMessage: "Release {sequence, number}",
+    id: "k4ntk4kOtH",
+    description: "The release that apps load now, by its number, in the distributions table",
+  },
+  earlierRelease: {
+    defaultMessage: "An earlier release",
+    id: "5sG1tQe+z4",
+    description: "What apps load after the latest release of a distribution failed",
+  },
+  waitingFormat: {
+    defaultMessage: "Format",
+    id: "dNIMyhJLjv",
+    description: "A changed setting that waits for the next release of a distribution",
+  },
+  waitingLocales: {
+    defaultMessage: "Languages",
+    id: "vGtnV7sgCz",
+    description: "A changed setting that waits for the next release of a distribution",
+  },
+  waitingFiles: {
+    defaultMessage: "Files",
+    id: "jLwxWlWKrN",
+    description: "A changed setting that waits for the next release of a distribution",
+  },
+  waitingLanguageMapping: {
+    defaultMessage: "Language mapping",
+    id: "CZcc+IfX7j",
+    description: "A changed setting that waits for the next release of a distribution",
+  },
+  openFirstReview: {
+    defaultMessage: "Review first release",
+    id: "qIt0+g4WX7",
+    description: "Button that opens the review of a distribution that was never released",
+  },
+  rowMenu: {
+    defaultMessage: "Actions for {name}",
+    id: "QtX8XBrs1c",
+    description: "Accessible name of the menu of a distribution in the list",
+  },
+  openDistribution: {
+    defaultMessage: "Open distribution",
+    id: "DusOPXdMyx",
+    description: "Menu item that opens the page of a distribution",
+  },
+  copied: {
+    defaultMessage: "Address copied",
+    id: "OvtOL7o138",
+    description: "Beside a distribution whose public address was just copied",
   },
 });

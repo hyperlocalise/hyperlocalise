@@ -12,13 +12,17 @@
  */
 // @vitest-environment happy-dom
 import { cleanup, render } from "@testing-library/react";
+import type { ReactNode } from "react";
 import { afterEach, describe, expect, it, vi } from "vite-plus/test";
 
 const { usePathnameMock } = vi.hoisted(() => ({ usePathnameMock: vi.fn() }));
 
 vi.mock("next/navigation", () => ({ usePathname: usePathnameMock }));
-vi.mock("@/packages/content-editor/arranging-panels/panel-skeletons", () => ({
-  ContentEditorCompactWorkspaceSkeleton: () => <p>editor</p>,
+vi.mock("./early-page", () => ({
+  EarlyPage: ({ fallback }: { fallback: ReactNode }) => fallback,
+}));
+vi.mock("@/packages/content-editor/arranging-panels/page-loading", () => ({
+  ContentEditorPageLoading: () => <p>editor</p>,
 }));
 vi.mock("@/packages/workspace/loading-pages/page-skeleton", () => ({
   ListPageSkeleton: () => <p>list</p>,
@@ -37,7 +41,7 @@ describe("WorkspacePageLoading", () => {
     ["/en/org/acme/projects/p1/files/content-editor", "editor"],
     ["/en/org/acme/projects/p1/jobs/j1/strings", "editor"],
     ["/en/org/acme/settings/account", "menu,settings"],
-    ["/en/org/acme/projects/p1/settings", "settings"],
+    ["/en/org/acme/projects/p1/settings", "menu,settings"],
   ])("shows for %s the shape of a %s page", (pathname, shape) => {
     usePathnameMock.mockReturnValue(pathname);
     expect(render(<WorkspacePageLoading />).container.textContent).toBe(shape);

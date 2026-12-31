@@ -40,6 +40,12 @@ export const writingEmailsMessages = defineMessages({
     description:
       "Something filled in for each notification email: the name of the project. Shown as a chip inside the text",
   },
+  variableWords: {
+    defaultMessage: "Word count",
+    id: "vrb3lnc80W",
+    description:
+      "Something filled in for each notification email: how many words the job has, such as 1,240 words. Shown as a chip inside the text",
+  },
   variableDue: {
     defaultMessage: "Due date",
     id: "awtOSw0B9P",
@@ -163,8 +169,8 @@ export const writingEmailsMessages = defineMessages({
     description: "Error under a text of a notification email that has a web address in it",
   },
   unknownVariable: {
-    defaultMessage: "This email can't fill in “{found}”. Take it out, or pick one from Insert.",
-    id: "Icw5vFrUo8",
+    defaultMessage: "This email can't fill in “{found}”. Take it out, or choose one from Insert.",
+    id: "8SH2nKEs6C",
     description:
       "Error under a text of a notification email that has an unknown field in double braces",
   },

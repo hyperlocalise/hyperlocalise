@@ -19,7 +19,6 @@
 import { asc, eq } from "drizzle-orm";
 import { describe, expect, it } from "vite-plus/test";
 
-import { capturesSectionMessages as messages } from "@/packages/screenshots/managing-captures/captures-section.messages";
 import { db, schema } from "@/lib/database/client";
 
 import {
@@ -30,7 +29,13 @@ import {
 import { getE2ePage, loginAsAdmin, useE2eBrowser } from "../fixtures/browser";
 import { provisionEditorFixture } from "../helpers/content-editor-fixture";
 import { previewBundle } from "../helpers/preview-bundle";
-import { button, openScreenshotsPage, type UploadFile } from "../helpers/screenshot-fixture";
+import {
+  expectDetails,
+  expectListed,
+  openScreenshotsPage,
+  type UploadFile,
+  uploadScreenshots,
+} from "../helpers/screenshot-fixture";
 import { serveStorybook, STORYBOOK_URL, storyNodes } from "../helpers/storybook-canvas";
 import { uiText } from "../helpers/ui-text";
 
@@ -94,30 +99,10 @@ describe("Storybook addon", () => {
         bundles.push({ ...bundle, name: `${width}-${bundle.name}` });
       }
       await openScreenshotsPage(page, project);
-      const section = page.getByRole("region", {
-        name: uiText(messages.sectionTitle),
-        exact: true,
-      });
-      const [chooser] = await Promise.all([
-        page.waitForEvent("filechooser"),
-        button(section, messages.uploadButton).click(),
-      ]);
-      await chooser.setFiles(bundles);
-      for (const { name } of bundles) {
-        await section
-          .getByRole("listitem")
-          .filter({ hasText: name })
-          .getByText(uiText(messages.uploadDone))
-          .waitFor({ timeout: UI_TIMEOUT_MS });
-      }
+      await uploadScreenshots(page, bundles);
       // Both sizes are one card, with the story's name.
-      const card = section
-        .getByRole("article")
-        .filter({ has: page.getByRole("heading", { name: "Checkout/Card/Default", exact: true }) });
-      await card
-        .getByText(uiText(messages.mappedKeys, { count: 2 }), { exact: true })
-        .waitFor({ timeout: UI_TIMEOUT_MS });
-      expect(await section.getByRole("article").count()).toBe(1);
+      await expectListed(page, ["Checkout/Card/Default"]);
+      await expectDetails(page, "Checkout/Card/Default", { version: 1, strings: 2 });
 
       const linked = await db
         .select({
@@ -146,7 +131,7 @@ describe("Storybook addon", () => {
       const page = getE2ePage();
       const story = { title: "Checkout/Card", html: CARD };
       await serveStorybook(page, {
-        "card--disabled": { ...story, name: "Disabled", hyperlocalise: { disable: true } },
+        "card--disabled": { ...story, name: "Turned off", hyperlocalise: { disable: true } },
         "card--wrong": {
           ...story,
           name: "Wrong",

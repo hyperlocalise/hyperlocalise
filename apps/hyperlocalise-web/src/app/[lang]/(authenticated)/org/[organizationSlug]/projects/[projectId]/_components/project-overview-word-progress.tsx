@@ -12,9 +12,10 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { ForwardIcon } from "@/components/ui/app-icons";
 import { Column } from "@/components/ui/layout/column";
 import Link from "next/link";
-import { ArrowRightIcon, ClockIcon } from "@phosphor-icons/react";
+import { ClockIcon } from "@phosphor-icons/react";
 import { FormattedMessage, useIntl } from "react-intl";
 
 import { Row } from "@/components/ui/layout/row";
@@ -62,7 +63,7 @@ function WordProgressRing({ totals }: { totals: WordProgressTotals }) {
             strokeWidth={RING_STROKE}
             strokeDasharray={`${awaitingLength} ${circumference}`}
             strokeDashoffset={-approvedLength}
-            className="stroke-primary-solid transition-[stroke-dasharray,stroke-dashoffset] duration-progress ease-out-quint motion-reduce:transition-none"
+            className="stroke-warning-solid transition-[stroke-dasharray,stroke-dashoffset] duration-progress ease-out-quint motion-reduce:transition-none"
           />
         ) : null}
         {approvedLength > 0 ? (
@@ -148,7 +149,7 @@ export function ProjectOverviewWordProgress({
             className="inline-flex items-center gap-1 text-sm font-medium text-primary hover:underline"
           >
             <FormattedMessage {...messages.viewReport} />
-            <ArrowRightIcon className="size-3.5" />
+            <ForwardIcon className="size-4" />
           </Link>
         ) : null}
       </Row>
@@ -163,7 +164,7 @@ export function ProjectOverviewWordProgress({
                 value={totals.approved}
               />
               <LegendRow
-                tone="primary"
+                tone="warning"
                 label={intl.formatMessage(messages.legendAwaitingReview)}
                 value={totals.awaitingReview}
               />
@@ -215,7 +216,7 @@ export function ProjectOverviewWordProgressBar({
             className="inline-flex items-center gap-1 text-sm font-medium text-primary"
           >
             <FormattedMessage {...messages.viewReport} />
-            <ArrowRightIcon className="size-3.5" />
+            <ForwardIcon className="size-3.5" />
           </Link>
         ) : null}
       </Row>
@@ -229,7 +230,7 @@ export function ProjectOverviewWordProgressBar({
         })}
         segments={[
           { value: totals.approved, tone: "positive" },
-          { value: totals.awaitingReview, tone: "primary" },
+          { value: totals.awaitingReview, tone: "warning" },
         ]}
       />
       <Row spacing="1u" align="spaceBetween" alignY="center">
@@ -244,7 +245,7 @@ export function ProjectOverviewWordProgressBar({
         </Text>
         <Text tagName="span" size="xsmall" tone="subtle">
           <Row tagName="span" spacing="0.5u" alignY="center" width="auto">
-            <MeterSwatch tone="primary" />
+            <MeterSwatch tone="warning" />
             <FormattedMessage
               {...messages.compactInReview}
               values={{ count: intl.formatNumber(totals.awaitingReview) }}

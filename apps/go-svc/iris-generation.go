@@ -17,13 +17,19 @@ import (
 	"github.com/hyperlocalise/hyperlocalise/internal/aipolicy"
 	"github.com/hyperlocalise/hyperlocalise/internal/autumn"
 	"github.com/hyperlocalise/hyperlocalise/internal/background"
+	"github.com/hyperlocalise/hyperlocalise/internal/filetranslation/pipeline"
 	"github.com/hyperlocalise/hyperlocalise/internal/objectstore"
 	"github.com/hyperlocalise/hyperlocalise/internal/publicauth"
 )
 
 const (
-	irisMinAICreditUSD  = 0.01
-	irisCleanupTimeout  = 5 * time.Second
+	irisMinAICreditUSD = 0.01
+	irisCleanupTimeout = 5 * time.Second
+	// irisSaveTimeout is how long a finished generation may take to store.
+	irisSaveTimeout = time.Minute
+	// irisMaxAttempts is how often a job is started before it fails, so one that takes the
+	// service down with it does not do so forever.
+	irisMaxAttempts     = 3
 	irisGenerationPath  = orgRoutePrefix + "/iris"
 	irisEstimateUnitUSD = "usd"
 
@@ -40,6 +46,7 @@ const (
 
 type irisUsageMeter interface {
 	Check(context.Context, autumn.CheckRequest) (autumn.CheckResponse, error)
+	CheckAICredit(ctx context.Context, organizationID string, requiredUSD float64) (autumn.CheckResponse, error)
 	Track(context.Context, autumn.TrackRequest) error
 	TrackTokensCharged(context.Context, autumn.TrackTokensRequest) (autumn.TrackTokensResponse, error)
 }
@@ -74,6 +81,8 @@ type irisGenerationAPI struct {
 	text     irisTextModel
 	meter    irisUsageMeter
 	credits  irisCreditConfig
+	// usageBilling is the flag for the new billing; nil charges the old way.
+	usageBilling usageBillingFlag
 	// gatewayCosts reads what AI Gateway charged for a job and its published
 	// prices; nil without AI_GATEWAY_API_KEY.
 	gatewayCosts irisGatewayCosts
@@ -85,11 +94,15 @@ type irisGenerationAPI struct {
 	membership organizationMembershipLookup
 	// voices keeps brand voices on the provider account; nil without
 	// ELEVENLABS_API_KEY.
-	voices   irisVoiceLibrary
-	resolve  func(context.Context, AuthClaims, string) (irisOrgScope, error)
-	now      func() time.Time
-	run      func(func())
-	timeout  time.Duration
+	voices  irisVoiceLibrary
+	resolve func(context.Context, AuthClaims, string) (irisOrgScope, error)
+	now     func() time.Time
+	run     func(func())
+	timeout time.Duration
+	// queue sends the jobs to the Lambda that runs them. When it is nil, they run in this process.
+	queue pipeline.Queue
+	// work runs the jobs of this process; nil uses backgroundWork.
+	work     *background.Group
 	queueMu  sync.Mutex
 	inflight sync.Map
 }
@@ -176,8 +189,7 @@ func (api *irisGenerationAPI) autumnEstimate(ctx context.Context, orgID string, 
 		estimate.Allowed = false
 		return estimate
 	}
-	required := irisMinAICreditUSD
-	credit, err := api.meter.Check(ctx, autumn.CheckRequest{CustomerID: orgID, FeatureID: autumn.AITokens, RequiredBalance: &required})
+	credit, err := api.meter.CheckAICredit(ctx, orgID, irisMinAICreditUSD)
 	if err != nil || !credit.Allowed {
 		estimate.Allowed = false
 		return estimate
@@ -208,8 +220,7 @@ func (api *irisGenerationAPI) ensureAIAllowed(ctx context.Context, orgID, projec
 	if !features.Allowed {
 		return http.StatusForbidden, "ai_features_required", "AI features are not included in your current plan.", false
 	}
-	required := irisMinAICreditUSD
-	credit, err := api.meter.Check(ctx, autumn.CheckRequest{CustomerID: orgID, FeatureID: autumn.AITokens, RequiredBalance: &required})
+	credit, err := api.meter.CheckAICredit(ctx, orgID, irisMinAICreditUSD)
 	if err != nil {
 		return http.StatusServiceUnavailable, "ai_features_check_failed", "Unable to verify AI credit", false
 	}
@@ -269,9 +280,36 @@ func (api *irisGenerationAPI) trackUsage(ctx context.Context, job irisJobRecord)
 		slog.WarnContext(trackCtx, "iris_generation_usage_track_failed", "organization_id", job.OrgID, "job_id", job.ID, "error", err)
 	}
 	scope := irisOrgScope{OrganizationID: job.OrgID, UserID: job.UserID, ThreadID: job.ThreadID, ThreadTitle: job.ThreadTitle}
-	for _, charge := range api.jobCharges(ctx, job) {
-		api.charge(ctx, scope, charge)
+	charger := usageCharger{meter: api.meter, pool: api.pool, metered: api.metered(ctx, job.OrgID)}
+	if charger.metered && charger.meterJob(ctx, scope, irisJobCharges(job, api.creditModels())) {
+		return
 	}
+	for _, charge := range api.jobCharges(ctx, job) {
+		charger.charge(ctx, scope, charge)
+	}
+}
+
+// metered reports whether the billing service charges the workspace. Read it once for a piece of
+// work.
+func (api *irisGenerationAPI) metered(ctx context.Context, organizationID string) bool {
+	return usageBillingEnabled(ctx, api.usageBilling, organizationID)
+}
+
+// meterJob records a job with the usage meter, without waiting for its
+// price as the old way does. It returns false, with nothing written, when the
+// meter does not take it.
+func (c usageCharger) meterJob(ctx context.Context, scope irisOrgScope, charges []irisCharge) bool {
+	if len(charges) == 0 || len(charges[0].Records) == 0 {
+		return false
+	}
+	charges[0].MeterOnly = true
+	for i, charge := range charges {
+		// Once the first is recorded the rest follow one by one.
+		if !c.charge(ctx, scope, charge) && i == 0 {
+			return false
+		}
+	}
+	return true
 }
 
 // jobCharges bills a Gateway job what Gateway charged for it, else the tokens
@@ -313,6 +351,7 @@ func irisCostCharge(job irisJobRecord, model irisModelInfo, credits irisCreditCo
 		CostUSD:     cost,
 		CostSource:  source,
 		Dimensions:  irisJobDimensions(job, model),
+		Records:     irisJobRecords(job),
 	}
 }
 
@@ -325,6 +364,7 @@ func irisJobCharges(job irisJobRecord, credits irisCreditConfig) []irisCharge {
 		return nil
 	}
 	source := irisGenerationSource(model)
+	records := irisJobRecords(job)
 	if len(job.TokenUsage) > 0 {
 		charges := make([]irisCharge, 0, len(job.TokenUsage))
 		for i, usage := range job.TokenUsage {
@@ -340,6 +380,11 @@ func irisJobCharges(job irisJobRecord, credits irisCreditConfig) []irisCharge {
 				Dimensions: irisJobDimensions(job, model),
 			})
 		}
+		// A job billed on tokens has a record for each. A media job has one.
+		for i, record := range records {
+			charge := &charges[min(i, len(charges)-1)]
+			charge.Records = append(charge.Records, record)
+		}
 		return charges
 	}
 	tokens, ok := irisSyntheticCredit(job, credits)
@@ -352,6 +397,7 @@ func irisJobCharges(job irisJobRecord, credits irisCreditConfig) []irisCharge {
 		Track:        tokens,
 		Units:        true,
 		Dimensions:   irisJobDimensions(job, model),
+		Records:      records,
 	}}
 }
 
@@ -566,7 +612,11 @@ func (api *irisGenerationAPI) start(ctx context.Context, fn func(ctx context.Con
 		api.run(func() { fn(context.WithoutCancel(ctx)) })
 		return
 	}
-	backgroundWork.Go(ctx, background.Task{Name: "iris_generation", Timeout: api.jobTimeout()}, fn)
+	work := backgroundWork
+	if api != nil && api.work != nil {
+		work = api.work
+	}
+	work.Go(ctx, background.Task{Name: "iris_generation", Timeout: api.jobTimeout()}, fn)
 }
 
 func (api *irisGenerationAPI) createUpload(w http.ResponseWriter, r *http.Request) {
@@ -695,7 +745,16 @@ func (api *irisGenerationAPI) generate(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	if existing != nil {
-		api.resumeIfNeeded(r.Context(), *existing)
+		if api.queue == nil {
+			api.resumeIfNeeded(r.Context(), *existing)
+		} else if existing.Status == "queued" {
+			// The first request may have stopped before it queued the job.
+			if err := api.enqueueAndStart(r.Context(), *existing); err != nil {
+				logRequestFailure(r, "iris_generation_enqueue_failed", "generate", err)
+				writeJSON(w, http.StatusServiceUnavailable, map[string]string{"error": "object_storage_not_configured", "message": "S3 object storage is not configured"})
+				return
+			}
+		}
 		writeJSON(w, http.StatusOK, *existing)
 		return
 	}
@@ -728,12 +787,11 @@ func (api *irisGenerationAPI) generate(w http.ResponseWriter, r *http.Request) {
 		writeJSON(w, http.StatusServiceUnavailable, map[string]string{"error": "object_storage_not_configured", "message": "S3 object storage is not configured"})
 		return
 	}
-	if err := api.enqueuePending(r.Context(), job); err != nil {
+	if err := api.enqueueAndStart(r.Context(), job); err != nil {
 		logRequestFailure(r, "iris_generation_enqueue_failed", "generate", err)
 		writeJSON(w, http.StatusServiceUnavailable, map[string]string{"error": "object_storage_not_configured", "message": "S3 object storage is not configured"})
 		return
 	}
-	api.start(r.Context(), func(ctx context.Context) { api.runJob(ctx, job) })
 	writeJSON(w, http.StatusOK, job)
 }
 
@@ -751,7 +809,9 @@ func (api *irisGenerationAPI) getJob(w http.ResponseWriter, r *http.Request) {
 		writeJSON(w, http.StatusNotFound, map[string]string{"error": "job_not_found", "message": "Job not found"})
 		return
 	}
-	api.resumeIfNeeded(r.Context(), job)
+	if api.queue == nil {
+		api.resumeIfNeeded(r.Context(), job)
+	}
 	writeJSON(w, http.StatusOK, job)
 }
 
@@ -827,38 +887,11 @@ func (api *irisGenerationAPI) reserveJobID(ctx context.Context, orgID, idempoten
 	return jobID, nil, nil
 }
 
-func (api *irisGenerationAPI) StartRecovery(ctx context.Context) {
-	api.start(ctx, api.recoverPending)
-}
-
 func (api *irisGenerationAPI) resumeIfNeeded(ctx context.Context, job irisJobRecord) {
 	if job.Status != "queued" && !api.isStaleRunning(job) {
 		return
 	}
-	api.start(ctx, func(ctx context.Context) { api.runJob(ctx, job) })
-}
-
-func (api *irisGenerationAPI) recoverPending(ctx context.Context) {
-	pending, err := api.listPending(ctx)
-	if err != nil {
-		slog.Error("iris_generation_recover_failed", "error", err)
-		return
-	}
-	for _, item := range pending {
-		orgID := item.OrgID
-		if orgID == "" {
-			orgID = item.UserID
-		}
-		job, err := api.loadJob(ctx, orgID, item.JobID)
-		if err != nil {
-			continue
-		}
-		if job.Status == "queued" || job.Status == "running" {
-			api.start(ctx, func(ctx context.Context) { api.runJob(ctx, job) })
-			continue
-		}
-		_ = api.dequeuePending(ctx, job.ID)
-	}
+	api.start(ctx, func(ctx context.Context) { _ = api.runJob(ctx, job.OrgID, job.ID) })
 }
 
 func (api *irisGenerationAPI) isStaleRunning(job irisJobRecord) bool {
@@ -881,21 +914,42 @@ func (api *irisGenerationAPI) releaseJob(jobID string) {
 	api.inflight.Delete(jobID)
 }
 
-func (api *irisGenerationAPI) runJob(ctx context.Context, job irisJobRecord) {
-	if !api.claimJob(job.ID) {
-		return
+// irisRun is how a try to run a job ended.
+type irisRun struct {
+	// Status is the job's status after the try, or empty when there was nothing to run. Reason
+	// says why then, and Code why a job failed.
+	Status string
+	Reason string
+	Code   string
+	// Err is a failure of our own that leaves the job as it was. Trying again soon can help.
+	Err error
+}
+
+const (
+	irisRunElsewhere = "running_elsewhere"
+	irisRunEnded     = "already_ended"
+	irisRunNoJob     = "no_job"
+
+	irisCodeExhausted = "attempts_exhausted"
+	irisCodePanicked  = "panicked"
+)
+
+func (api *irisGenerationAPI) runJob(ctx context.Context, orgID, jobID string) (run irisRun) {
+	if !api.claimJob(jobID) {
+		return irisRun{Reason: irisRunElsewhere}
 	}
-	defer api.releaseJob(job.ID)
+	defer api.releaseJob(jobID)
 	ctx, cancel := context.WithTimeout(ctx, api.jobTimeout())
 	defer cancel()
-	if !api.acquireRunLock(ctx, job.ID) {
-		return
+	ctx, lease, err := api.acquireRunLease(ctx, jobID)
+	if errors.Is(err, objectstore.ErrAlreadyExists) {
+		return irisRun{Reason: irisRunElsewhere}
 	}
-	defer func() {
-		cleanupCtx, cleanupCancel := irisCleanupContext(ctx)
-		defer cleanupCancel()
-		_ = api.deleteObject(cleanupCtx, irisRunLockKey(job.ID))
-	}()
+	if err != nil {
+		return irisRun{Err: err}
+	}
+	defer lease.release()
+	job := irisJobRecord{ID: jobID, OrgID: orgID}
 	defer func() {
 		recovered := recover()
 		if recovered == nil {
@@ -903,17 +957,36 @@ func (api *irisGenerationAPI) runJob(ctx context.Context, job irisJobRecord) {
 		}
 		background.LogPanic(ctx, "iris_generation", recovered, "job_id", job.ID)
 		// A job left pending would be generated, and paid for, again after each restart.
-		if job.Status != "succeeded" {
-			api.recordFailure(ctx, job, "INTERNAL", "Something went wrong while generating")
+		run = irisRun{Status: job.Status, Code: irisCodePanicked}
+		if job.Status != "succeeded" && !lease.isLost() {
+			run = api.recordFailure(ctx, job, "INTERNAL", "Something went wrong while generating")
+			run.Code = irisCodePanicked
 		}
 	}()
-	current, err := api.loadJob(ctx, job.OrgID, job.ID)
-	if err == nil {
-		job = current
+	// The job may have moved on since the caller read it: another instance can have finished it.
+	loaded, err := api.loadJob(ctx, orgID, jobID)
+	if errors.Is(err, objectstore.ErrNotFound) {
+		slog.WarnContext(ctx, "iris_generation_job_missing", "job_id", jobID)
+		return irisRun{Reason: irisRunNoJob}
 	}
+	if err != nil {
+		slog.ErrorContext(ctx, "iris_generation_load_failed", "job_id", jobID, "error", err)
+		return irisRun{Err: err}
+	}
+	job = loaded
 	if job.Status == "canceled" || job.Status == "succeeded" || job.Status == "failed" || api.cancelRequested(ctx, job.OrgID, job.ID) {
 		_ = api.dequeuePending(ctx, job.ID)
-		return
+		return irisRun{Reason: irisRunEnded}
+	}
+	if job.Attempts >= irisMaxAttempts {
+		slog.ErrorContext(ctx, "iris_generation_attempts_exhausted", "job_id", job.ID, "attempts", job.Attempts)
+		run = api.recordFailure(ctx, job, "INTERNAL", "The generation was interrupted too many times. Try again.")
+		run.Code = irisCodeExhausted
+		return run
+	}
+	job.Attempts++
+	if job.Attempts > 1 {
+		slog.InfoContext(ctx, "iris_generation_resumed", "job_id", job.ID, "attempt", job.Attempts, "has_provider_job", job.ProviderJob != nil)
 	}
 	started := api.clock().Format(time.RFC3339)
 	job.Status = "running"
@@ -924,26 +997,22 @@ func (api *irisGenerationAPI) runJob(ctx context.Context, job irisJobRecord) {
 	job.Progress = &progress
 	if err := api.saveJob(ctx, job); err != nil {
 		slog.Error("iris_generation_mark_running_failed", "job_id", job.ID, "error", err)
-		return
+		return irisRun{Err: err}
 	}
 	if api.provider == nil {
-		api.failJob(ctx, job, "PROVIDER_ERROR", "Generation provider is not configured (set AI_GATEWAY_API_KEY, OPENAI_API_KEY, ELEVENLABS_API_KEY, or FAL_KEY)")
-		return
+		return api.failJob(ctx, job, "PROVIDER_ERROR", "Generation provider is not configured (set AI_GATEWAY_API_KEY, OPENAI_API_KEY, ELEVENLABS_API_KEY, or FAL_KEY)")
 	}
 	// The switch can go off while the job waits, or before a restarted service picks it up again.
 	if _, _, message, ok := api.ensureAISwitchedOn(ctx, job.OrgID, ""); !ok {
-		api.failJob(ctx, job, "AI_DISABLED", message)
-		return
+		return api.failJob(ctx, job, "AI_DISABLED", message)
 	}
 	model, ok := irisModelByID(job.Model)
 	if !ok {
-		api.failJob(ctx, job, "INVALID_INPUT", "Unknown model")
-		return
+		return api.failJob(ctx, job, "INVALID_INPUT", "Unknown model")
 	}
 	inputs, err := api.loadInputs(ctx, job)
 	if err != nil {
-		api.failJob(ctx, job, "INVALID_INPUT", err.Error())
-		return
+		return api.failJob(ctx, job, "INVALID_INPUT", err.Error())
 	}
 	prompt := job.Request.prompt()
 	aspect := job.Request.stringField("aspectRatio")
@@ -956,14 +1025,13 @@ func (api *irisGenerationAPI) runJob(ctx context.Context, job irisJobRecord) {
 	if matchSize {
 		// Check the first image before the paid generation, not after it.
 		if matchW, matchH, err = irisMatchSizeTarget(inputs); err != nil {
-			api.failJob(ctx, job, "INVALID_INPUT", err.Error())
-			return
+			return api.failJob(ctx, job, "INVALID_INPUT", err.Error())
 		}
 		if aspect == "" {
 			aspect = irisNearestAspect(matchW, matchH)
 		}
 	}
-	outputs, err := api.provider.Generate(ctx, irisProviderRequest{
+	providerRequest := irisProviderRequest{
 		Model:          model,
 		Prompt:         prompt,
 		Voice:          irisProviderVoice(job.Voices, job.Request.voice()),
@@ -977,32 +1045,44 @@ func (api *irisGenerationAPI) runJob(ctx context.Context, job irisJobRecord) {
 		Pronunciations: job.Pronunciations,
 		Keyterms:       job.Keyterms,
 		Voices:         job.Voices,
-	})
-	if err != nil {
-		api.failJob(ctx, job, "PROVIDER_ERROR", err.Error())
-		return
+		Resume:         job.ProviderJob,
+		Started: func(started irisProviderJob) {
+			job.ProviderJob = &started
+			api.saveProviderJob(ctx, job)
+		},
 	}
+	outputs, err := api.provider.Generate(ctx, providerRequest)
+	if err != nil {
+		return api.failJob(ctx, job, "PROVIDER_ERROR", err.Error())
+	}
+	// The generation is paid for, so a shutdown or the job's timeout no longer stops it from
+	// being stored. Losing the lease does: another instance has the job then.
+	saveCtx, cancelSave := context.WithTimeout(context.WithoutCancel(ctx), irisSaveTimeout)
+	defer cancelSave()
+	// Measured before matchSize changes the outputs.
+	job.MeterRecords = irisGenerationRecords(providerRequest, outputs)
 	if matchSize {
 		if outputs, err = irisMatchOutputsToSize(outputs, matchW, matchH); err != nil {
-			api.failJob(ctx, job, "PROVIDER_ERROR", err.Error())
-			return
+			return api.failJob(ctx, job, "PROVIDER_ERROR", err.Error())
 		}
 	}
 	if len(outputs) > 0 && outputs[0].ServedModel != "" {
 		job.ServedModel = outputs[0].ServedModel
 		job.FellBack = outputs[0].FellBack
 	}
-	if api.cancelRequested(ctx, job.OrgID, job.ID) {
-		_ = api.dequeuePending(ctx, job.ID)
-		return
+	if api.cancelRequested(saveCtx, job.OrgID, job.ID) {
+		_ = api.dequeuePending(saveCtx, job.ID)
+		return irisRun{Status: "canceled"}
+	}
+	if !lease.confirm(saveCtx) {
+		return irisRun{Reason: irisRunElsewhere}
 	}
 	assets := make([]irisJobAsset, 0, len(outputs))
 	keys := make([]string, 0, len(outputs))
 	for _, output := range outputs {
 		key := irisOutputKey(job.OrgID, job.ID, output.Filename)
-		if err := api.putBytes(ctx, key, output.ContentType, output.Bytes); err != nil {
-			api.failJob(ctx, job, "INTERNAL", "Could not store the generated file")
-			return
+		if err := api.putBytes(saveCtx, key, output.ContentType, output.Bytes); err != nil {
+			return api.failJob(ctx, job, "INTERNAL", "Could not store the generated file")
 		}
 		keys = append(keys, key)
 		asset := irisJobAsset{
@@ -1031,24 +1111,49 @@ func (api *irisGenerationAPI) runJob(ctx context.Context, job irisJobRecord) {
 	done := 1.0
 	job.Progress = &done
 	job.ETARemainingSeconds = nil
-	if err := api.commitJob(ctx, job); err != nil {
-		slog.Error("iris_generation_complete_failed", "job_id", job.ID, "error", err)
-		return
+	if !lease.confirm(saveCtx) {
+		return irisRun{Reason: irisRunElsewhere}
 	}
-	api.trackUsage(ctx, job)
+	if err := api.commitJob(saveCtx, job); err != nil {
+		slog.Error("iris_generation_complete_failed", "job_id", job.ID, "error", err)
+		return irisRun{Err: err}
+	}
+	usageCtx, cancelUsage := context.WithTimeout(context.WithoutCancel(ctx), irisSaveTimeout)
+	defer cancelUsage()
+	api.trackUsage(usageCtx, job)
+	return irisRun{Status: job.Status}
 }
 
 // failJob ends a job that could not be generated. One that a shutdown cut off goes back to the
-// queue instead, for another instance to pick up.
-func (api *irisGenerationAPI) failJob(ctx context.Context, job irisJobRecord, code, message string) {
-	if errors.Is(context.Cause(ctx), background.ErrInterrupted) {
+// queue instead, for another instance to pick up, and one whose lease was lost is left to the
+// instance that has it now.
+func (api *irisGenerationAPI) failJob(ctx context.Context, job irisJobRecord, code, message string) irisRun {
+	switch cause := context.Cause(ctx); {
+	case errors.Is(cause, errIrisLeaseLost):
+		return irisRun{Reason: irisRunElsewhere}
+	case errors.Is(cause, background.ErrInterrupted):
+		slog.InfoContext(ctx, "iris_generation_interrupted", "job_id", job.ID, "attempt", job.Attempts, "has_provider_job", job.ProviderJob != nil)
 		api.requeueJob(ctx, job)
-		return
+		return irisRun{Status: "queued"}
+	default:
+		return api.recordFailure(ctx, job, code, message)
 	}
-	api.recordFailure(ctx, job, code, message)
 }
 
-// requeueJob makes a job look as if it never ran. It is still in the pending list.
+// saveProviderJob stores the vendor's job as soon as it exists, also during a shutdown: without
+// it, the next instance would pay for the generation again.
+func (api *irisGenerationAPI) saveProviderJob(ctx context.Context, job irisJobRecord) {
+	if errors.Is(context.Cause(ctx), errIrisLeaseLost) {
+		return
+	}
+	cleanupCtx, cancel := irisCleanupContext(ctx)
+	defer cancel()
+	if _, err := api.saveUnlessCanceled(cleanupCtx, job); err != nil {
+		slog.ErrorContext(cleanupCtx, "iris_generation_save_provider_job_failed", "job_id", job.ID, "error", err)
+	}
+}
+
+// requeueJob makes a job look to clients as if it never ran. It is still in the pending list.
 func (api *irisGenerationAPI) requeueJob(ctx context.Context, job irisJobRecord) {
 	cleanupCtx, cancel := irisCleanupContext(ctx)
 	defer cancel()
@@ -1056,27 +1161,17 @@ func (api *irisGenerationAPI) requeueJob(ctx context.Context, job irisJobRecord)
 	job.StartedAt = nil
 	job.Phase = nil
 	job.Progress = nil
-	if api.cancelRequested(cleanupCtx, job.OrgID, job.ID) {
-		_ = api.dequeuePending(cleanupCtx, job.ID)
-		return
-	}
-	if err := api.saveJob(cleanupCtx, job); err != nil {
+	if _, err := api.saveUnlessCanceled(cleanupCtx, job); err != nil {
 		slog.Error("iris_generation_requeue_failed", "job_id", job.ID, "error", err)
-		return
-	}
-	if api.cancelRequested(cleanupCtx, job.OrgID, job.ID) {
-		if err := api.restoreCanceled(cleanupCtx, job); err != nil {
-			slog.Error("iris_generation_requeue_failed", "job_id", job.ID, "error", err)
-		}
 	}
 }
 
-func (api *irisGenerationAPI) recordFailure(ctx context.Context, job irisJobRecord, code, message string) {
+func (api *irisGenerationAPI) recordFailure(ctx context.Context, job irisJobRecord, code, message string) irisRun {
 	cleanupCtx, cancel := irisCleanupContext(ctx)
 	defer cancel()
 	if api.cancelRequested(cleanupCtx, job.OrgID, job.ID) {
 		_ = api.dequeuePending(cleanupCtx, job.ID)
-		return
+		return irisRun{Status: "canceled"}
 	}
 	completed := api.clock().Format(time.RFC3339)
 	job.Status = "failed"
@@ -1085,21 +1180,33 @@ func (api *irisGenerationAPI) recordFailure(ctx context.Context, job irisJobReco
 	job.ETARemainingSeconds = nil
 	if err := api.commitJob(cleanupCtx, job); err != nil {
 		slog.Error("iris_generation_fail_failed", "job_id", job.ID, "error", err)
+		return irisRun{Err: err}
 	}
+	return irisRun{Status: job.Status, Code: code}
 }
 
 func (api *irisGenerationAPI) commitJob(ctx context.Context, job irisJobRecord) error {
-	if api.cancelRequested(ctx, job.OrgID, job.ID) {
-		_ = api.dequeuePending(ctx, job.ID)
-		return nil
-	}
-	if err := api.saveJob(ctx, job); err != nil {
+	saved, err := api.saveUnlessCanceled(ctx, job)
+	if err != nil || !saved {
 		return err
 	}
-	if api.cancelRequested(ctx, job.OrgID, job.ID) {
-		return api.restoreCanceled(ctx, job)
-	}
 	return api.dequeuePending(ctx, job.ID)
+}
+
+// saveUnlessCanceled saves a job, and reports false when the member canceled it, also while it
+// was being saved.
+func (api *irisGenerationAPI) saveUnlessCanceled(ctx context.Context, job irisJobRecord) (bool, error) {
+	if api.cancelRequested(ctx, job.OrgID, job.ID) {
+		_ = api.dequeuePending(ctx, job.ID)
+		return false, nil
+	}
+	if err := api.saveJob(ctx, job); err != nil {
+		return false, err
+	}
+	if api.cancelRequested(ctx, job.OrgID, job.ID) {
+		return false, api.restoreCanceled(ctx, job)
+	}
+	return true, nil
 }
 
 func (api *irisGenerationAPI) restoreCanceled(ctx context.Context, job irisJobRecord) error {

@@ -275,7 +275,8 @@ func (c *irisGenerationCollector) list() []string {
 }
 
 // collectIrisGenerationIDs records the generation id a Gateway response carries: the body's
-// id (chat completions, and other endpoints that answer with one) or a generation header.
+// id (chat completions, and other endpoints that answer with one), its provider metadata
+// (transcription) or a generation header.
 func collectIrisGenerationIDs(ctx context.Context, header http.Header, body []byte) {
 	collector, ok := ctx.Value(irisGenerationCollectorKey{}).(*irisGenerationCollector)
 	if !ok {
@@ -298,11 +299,16 @@ func collectIrisGenerationIDs(ctx context.Context, header http.Header, body []by
 		ID           string `json:"id"`
 		GenerationID string `json:"generation_id"`
 		Generation   string `json:"generationId"`
+		Metadata     struct {
+			Gateway struct {
+				GenerationID string `json:"generationId"`
+			} `json:"gateway"`
+		} `json:"providerMetadata"`
 	}
 	if json.Unmarshal(body, &parsed) != nil {
 		return
 	}
-	for _, id := range []string{parsed.ID, parsed.GenerationID, parsed.Generation} {
+	for _, id := range []string{parsed.ID, parsed.GenerationID, parsed.Generation, parsed.Metadata.Gateway.GenerationID} {
 		if strings.HasPrefix(id, irisGenerationIDPrefix) {
 			collector.add(id)
 		}

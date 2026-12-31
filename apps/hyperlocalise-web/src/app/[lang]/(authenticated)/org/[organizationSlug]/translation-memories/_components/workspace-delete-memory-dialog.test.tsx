@@ -68,7 +68,7 @@ function renderDialog() {
 }
 
 const nameField = () => screen.findByRole("textbox", { name: "Type Product UI to confirm" });
-const confirmButton = () => screen.getByRole("button", { name: "Delete memory" });
+const confirmButton = () => screen.getByRole("button", { name: "Delete translation memory" });
 const closed = () => waitFor(() => expect(screen.queryByRole("alertdialog")).toBeNull());
 
 describe("WorkspaceDeleteMemoryDialog", () => {

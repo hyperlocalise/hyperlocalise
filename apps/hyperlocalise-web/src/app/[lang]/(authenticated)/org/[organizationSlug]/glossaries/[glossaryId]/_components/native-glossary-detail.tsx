@@ -12,6 +12,8 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { LIST_PAGE_SIZE } from "@/components/ui/list-end";
+import { useKeptFilters } from "@/components/app-shell/store/use-kept-filters";
 import {
   resolveProjectIcon,
   type ProjectIcon,
@@ -24,7 +26,7 @@ import { useMemo, useRef } from "react";
 import Link from "next/link";
 import { observer } from "mobx-react-lite";
 import { useRouter, useSearchParams } from "next/navigation";
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useInfiniteQuery, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { FormattedMessage, useIntl } from "react-intl";
 import { toast } from "sonner";
 
@@ -42,6 +44,7 @@ import { apiClient } from "@/lib/api-client-instance";
 import { goSvcErrorMessage } from "@/lib/go-svc/go-svc-error";
 import { useGoSvcClient } from "@/lib/go-svc/use-go-svc-client";
 
+import { conceptSortQuery } from "@/packages/glossaries/browsing-concepts/concept-sort";
 import { GlossaryConceptList } from "@/packages/glossaries/browsing-concepts/glossary-concept-list";
 import { useConceptBulkActions } from "@/packages/glossaries/browsing-concepts/use-concept-bulk-actions";
 import { GlossaryHeader } from "@/packages/glossaries/editing-glossaries/glossary-header";
@@ -51,7 +54,7 @@ import type { GlossaryProjectChanges } from "@/packages/glossaries/editing-gloss
 import { GlossaryTabs } from "@/packages/glossaries/editing-glossaries/glossary-tabs";
 import { ExportGlossaryDialog } from "@/packages/glossaries/exchanging-terms/export-glossary-dialog";
 import { exportGlossaryDialogMessages as exportMessages } from "@/packages/glossaries/exchanging-terms/export-glossary-dialog.messages";
-import { GlossaryConceptSavedViews } from "./glossary-concept-saved-views";
+import { useGlossaryConceptSavedViews } from "./use-glossary-concept-saved-views";
 import { glossaryDetailPageContentMessages as messages } from "./glossary-detail-page-content.messages";
 import { glossaryHeaderMessages as headerMessages } from "@/packages/glossaries/editing-glossaries/glossary-header.messages";
 import { WorkspaceGlossaryActivityFeed } from "./workspace-glossary-activity-feed";
@@ -73,8 +76,6 @@ import {
   useGlossaryDetailPageStore,
 } from "../store/glossary-detail-store-context";
 import { parseGlossaryDetailTab } from "../store/glossary-detail-page-store";
-
-const CONCEPT_PAGE_SIZE = 10;
 
 export function NativeGlossaryDetail({
   organizationSlug,
@@ -111,6 +112,7 @@ const NativeGlossaryDetailView = observer(function NativeGlossaryDetailView({
   const store = useGlossaryDetailPageStore();
   const { client: goSvcClient } = useGoSvcClient();
   const glossaryHref = store.glossaryHref;
+  useKeptFilters("concepts", store.concepts.place, (kept) => store.concepts.returnTo(kept));
 
   const requestedTab = parseGlossaryDetailTab(useSearchParams().get("tab"));
 
@@ -131,7 +133,7 @@ const NativeGlossaryDetailView = observer(function NativeGlossaryDetailView({
     canManageGlossaries,
   });
 
-  const conceptsQuery = useQuery({
+  const conceptsQuery = useInfiniteQuery({
     queryKey: [
       "glossary-concepts-page",
       organizationSlug,
@@ -144,17 +146,17 @@ const NativeGlossaryDetailView = observer(function NativeGlossaryDetailView({
       store.concepts.filters.termType,
       store.concepts.filters.gender,
       store.concepts.filters.author,
-      store.concepts.cursor,
       store.concepts.sort,
       store.concepts.usageStatus,
     ],
     enabled: true,
-    queryFn: async () => {
+    initialPageParam: "",
+    getNextPageParam: (page: GlossaryConceptPageResponse) => page.nextCursor || undefined,
+    queryFn: async ({ pageParam: cursor }) => {
       try {
         return (await goSvcClient.glossary.concepts.page(organizationSlug, glossaryId, {
-          limit: CONCEPT_PAGE_SIZE,
-          sort: "primary_term",
-          sortDir: store.concepts.sort,
+          limit: LIST_PAGE_SIZE,
+          ...conceptSortQuery(store.concepts.sort),
           includeArchived: false,
           ...(store.concepts.search.trim() ? { search: store.concepts.search.trim() } : {}),
           ...(store.concepts.filters.locale ? { locale: store.concepts.filters.locale } : {}),
@@ -171,7 +173,7 @@ const NativeGlossaryDetailView = observer(function NativeGlossaryDetailView({
           ...(store.concepts.filters.author
             ? { createdByUserId: store.concepts.filters.author }
             : {}),
-          ...(store.concepts.cursor ? { cursor: store.concepts.cursor } : {}),
+          ...(cursor ? { cursor } : {}),
         })) as GlossaryConceptPageResponse;
       } catch (error) {
         throw new Error(goSvcErrorMessage(error, intl.formatMessage(messages.loadConceptsFailed)), {
@@ -267,10 +269,18 @@ const NativeGlossaryDetailView = observer(function NativeGlossaryDetailView({
     return [...byId.values()].sort((a, b) => a.displayName.localeCompare(b.displayName));
   }, [recordedAuthorsQuery.data, membersQuery.data]);
   const attachedProjects = attachedProjectsQuery.data ?? [];
-  const concepts = conceptsQuery.data?.concepts ?? [];
+  const conceptPages = conceptsQuery.data?.pages;
+  const latestConceptPage = conceptPages?.at(-1);
+  // A concept can move between two steps, and then comes twice.
+  const concepts = [
+    ...new Map(
+      conceptPages?.flatMap((page) => page.concepts).map((concept) => [concept.id, concept]),
+    ).values(),
+  ];
   // Initial load renders the full skeleton; subsequent filter/search/sort
   // fetches keep previous data, so surface an explicit refreshing signal.
-  const conceptsRefreshing = conceptsQuery.isFetching && !conceptsQuery.isLoading;
+  const conceptsRefreshing =
+    conceptsQuery.isFetching && !conceptsQuery.isLoading && !conceptsQuery.isFetchingNextPage;
   // Attached projects stay in the list: the dialog hides them until they are removed there.
   const availableProjects = (projectsQuery.data ?? []).filter(
     (project) => !glossary?.sourceLocale || project.sourceLocale === glossary.sourceLocale,
@@ -424,6 +434,9 @@ const NativeGlossaryDetailView = observer(function NativeGlossaryDetailView({
     }
   };
 
+  const locales = glossary?.languages.map((language) => language.locale) ?? [];
+  const savedViews = useGlossaryConceptSavedViews({ organizationSlug, locales });
+
   if (glossaryQuery.isLoading) return <GlossaryPageSkeleton />;
   if (glossaryLoadFailed) {
     return (
@@ -451,7 +464,6 @@ const NativeGlossaryDetailView = observer(function NativeGlossaryDetailView({
   const canFindTerms = canContribute && canPropose;
   const activeTab = requestedTab === "find" && !canFindTerms ? "concepts" : requestedTab;
 
-  const locales = glossary.languages.map((language) => language.locale);
   const targetLocales = glossary.languages
     .filter((language) => !language.isSource)
     .map((language) => language.locale);
@@ -488,7 +500,6 @@ const NativeGlossaryDetailView = observer(function NativeGlossaryDetailView({
         }}
         canManage={canManage}
         canContribute={canContribute}
-        backLink={<OrgNavLink href={`/org/${organizationSlug}/glossaries`} />}
         menu={
           canManage ? (
             <GlossaryMenu
@@ -530,7 +541,7 @@ const NativeGlossaryDetailView = observer(function NativeGlossaryDetailView({
         tabs={
           <GlossaryTabs
             active={activeTab}
-            conceptCount={conceptsQuery.data?.total ?? 0}
+            conceptCount={latestConceptPage?.total ?? 0}
             proposalCount={proposalCount}
             canFindTerms={canFindTerms}
             renderTabLink={(tab, props) => (
@@ -600,10 +611,12 @@ const NativeGlossaryDetailView = observer(function NativeGlossaryDetailView({
           languages={glossary.languages}
           authors={authorOptions}
           concepts={concepts}
-          pageSize={CONCEPT_PAGE_SIZE}
-          total={conceptsQuery.data?.total ?? 0}
-          usageStatusCounts={conceptsQuery.data?.usageStatusCounts ?? {}}
-          nextCursor={conceptsQuery.data?.nextCursor}
+          total={latestConceptPage?.total ?? 0}
+          usageStatusCounts={latestConceptPage?.usageStatusCounts ?? {}}
+          onShowMore={
+            conceptsQuery.hasNextPage ? () => void conceptsQuery.fetchNextPage() : undefined
+          }
+          isLoadingMore={conceptsQuery.isFetchingNextPage}
           loaded={conceptsQuery.isSuccess}
           isFetching={conceptsQuery.isFetching}
           refreshing={conceptsRefreshing}
@@ -612,9 +625,7 @@ const NativeGlossaryDetailView = observer(function NativeGlossaryDetailView({
           canContribute={canContribute}
           canManage={canManage}
           bulk={bulk}
-          savedViews={
-            <GlossaryConceptSavedViews organizationSlug={organizationSlug} locales={locales} />
-          }
+          savedViews={savedViews}
           onOpen={(conceptId) => router.push(store.conceptHref(conceptId))}
           onAdd={addConcept}
           onImport={importTerms}

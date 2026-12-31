@@ -12,6 +12,8 @@
  */
 import { makeAutoObservable } from "mobx";
 
+import { parseOptionalJsonText } from "@/packages/hyperlab/editing-flags/flag-json";
+
 import type { HyperlabExperiment, HyperlabVariant } from "./experiment";
 import {
   inspectWallTime,
@@ -27,6 +29,18 @@ type ExperimentRolloutDraft = {
   audienceId: string;
   rolloutPercentage: number;
 };
+
+const FULL_ROLLOUT = 10_000;
+
+/** One field of an experiment that people can change, for its "Not saved" mark. */
+export type ExperimentField =
+  | "name"
+  | "start"
+  | "end"
+  | "timezone"
+  | "audience"
+  | "rollout"
+  | `${"share" | "audience" | "pack" | "value" | "enabled"}:${string}`;
 
 function scheduleEqual(left: ExperimentScheduleValue, right: ExperimentScheduleValue) {
   return (
@@ -80,6 +94,10 @@ export class HyperlabExperimentStore {
   variantAudienceDrafts: Record<string, string> = {};
   /** Edited flag values by assignment id; one is here only while it differs from the saved value. */
   flagValueDrafts: Record<string, string> = {};
+  /** Edited packs by variant id, "" for none. */
+  packDrafts: Record<string, string> = {};
+  /** Whether a flag is on, by assignment id; one is here only while it differs from what is saved. */
+  flagEnabledDrafts: Record<string, boolean> = {};
 
   constructor() {
     makeAutoObservable(this, {}, { autoBind: true });
@@ -115,18 +133,44 @@ export class HyperlabExperimentStore {
   }
 
   get isDirty() {
-    return (
-      this.detailsDirty ||
-      this.rolloutDirty ||
-      this.splitDirty ||
-      this.variantAudienceDirty ||
-      Object.keys(this.flagValueDrafts).length > 0
-    );
+    return this.changed.size > 0;
   }
 
-  get variantAudienceDirty() {
-    return this.serverVariants.some(
-      (variant) => this.variantAudience(variant) !== (variant.audienceId ?? ""),
+  /** The fields that differ from what is saved. A field of a version or a flag names its id. */
+  get changed(): ReadonlySet<ExperimentField> {
+    const { savedDetails, savedRollout } = this;
+    const differs = (...fields: (keyof ExperimentDetailsDraft)[]) =>
+      fields.some((field) => this[field] !== savedDetails[field]);
+    const fields: (ExperimentField | false)[] = [
+      differs("name") && "name",
+      differs("startDate", "startTime", "startOccurrence") && "start",
+      differs("endDate", "endTime", "endOccurrence") && "end",
+      differs("timezone") && "timezone",
+      this.audienceId !== savedRollout.audienceId && "audience",
+      this.rolloutPercentage !== savedRollout.rolloutPercentage && "rollout",
+      ...this.serverVariants.flatMap((variant): (ExperimentField | false)[] => [
+        this.variantSplits[variant.id] !== variant.rolloutPercentage && `share:${variant.id}`,
+        this.variantAudience(variant) !== (variant.audienceId ?? "") && `audience:${variant.id}`,
+        this.variantPack(variant) !== (variant.ota?.distributionId ?? "") && `pack:${variant.id}`,
+      ]),
+      ...Object.keys(this.flagValueDrafts).map((id): ExperimentField => `value:${id}`),
+      ...Object.keys(this.flagEnabledDrafts).map((id): ExperimentField => `enabled:${id}`),
+    ];
+    return new Set(fields.filter((field) => field !== false));
+  }
+
+  /** How many fields of the Versions tab can't be saved as they are. */
+  get versionMistakes() {
+    return Object.values(this.flagValueDrafts).filter((text) => !parseOptionalJsonText(text).ok)
+      .length;
+  }
+
+  /** How many fields of the Traffic tab can't be saved as they are. */
+  get trafficMistakes() {
+    return (
+      Number(this.name.trim() === "") +
+      Number(this.scheduleDirty && !this.scheduleReady) +
+      Number(this.splitDirty && this.splitTotal !== FULL_ROLLOUT)
     );
   }
 
@@ -136,6 +180,34 @@ export class HyperlabExperimentStore {
 
   setVariantAudience(variantId: string, audienceId: string) {
     this.variantAudienceDrafts = { ...this.variantAudienceDrafts, [variantId]: audienceId };
+  }
+
+  /** The chosen pack of a version, or "" for none. */
+  variantPack(variant: HyperlabVariant) {
+    return this.packDrafts[variant.id] ?? variant.ota?.distributionId ?? "";
+  }
+
+  setVariantPack(variantId: string, distributionId: string) {
+    this.packDrafts = { ...this.packDrafts, [variantId]: distributionId };
+  }
+
+  /** `null` when it is the saved one again. */
+  setFlagEnabledDraft(assignmentId: string, enabled: boolean | null) {
+    const { [assignmentId]: _previous, ...others } = this.flagEnabledDrafts;
+    this.flagEnabledDrafts = enabled === null ? others : { ...others, [assignmentId]: enabled };
+  }
+
+  /** Forgets a saved choice, unless it was changed again while it was being saved. */
+  markFlagEnabledSaved(assignmentId: string, sent: boolean) {
+    if (this.flagEnabledDrafts[assignmentId] === sent) {
+      this.setFlagEnabledDraft(assignmentId, null);
+    }
+  }
+
+  /** For a flag that was taken off its version. */
+  forgetFlag(assignmentId: string) {
+    this.setFlagValueDraft(assignmentId, null);
+    this.setFlagEnabledDraft(assignmentId, null);
   }
 
   /** `null` when the value is the saved one again. */
@@ -192,6 +264,8 @@ export class HyperlabExperimentStore {
     Object.assign(this, this.savedDetails, this.savedRollout);
     this.variantAudienceDrafts = {};
     this.flagValueDrafts = {};
+    this.packDrafts = {};
+    this.flagEnabledDrafts = {};
     this.variantSplits = Object.fromEntries(
       this.serverVariants.map((variant) => [variant.id, variant.rolloutPercentage]),
     );
@@ -308,5 +382,7 @@ export class HyperlabExperimentStore {
     this.serverVariants = [];
     this.variantAudienceDrafts = {};
     this.flagValueDrafts = {};
+    this.packDrafts = {};
+    this.flagEnabledDrafts = {};
   }
 }

@@ -3,7 +3,6 @@ package projecttm
 import (
 	"context"
 	"errors"
-	"strings"
 
 	"github.com/hyperlocalise/hyperlocalise/internal/sourcereview"
 	"github.com/jackc/pgx/v5"
@@ -55,132 +54,178 @@ func sourceFileByPath(ctx context.Context, db DB, organizationID, projectID, sou
 	return fileID, true, nil
 }
 
-// ProjectPrefillInput is one language of a file job filled from the project's saved translations.
-type ProjectPrefillInput struct {
+// translatedSQL is a SQL predicate, true when the translation aliased `alias` counts as one: it is not
+// blank or rejected (shouldPrefillTranslation).
+func translatedSQL(alias string) string {
+	return `(` + alias + `.text ~ '\S' and ` + alias + `.status <> 'rejected')`
+}
+
+// UntranslatedInput is one language of a file job whose strings are written (writeStrings).
+type UntranslatedInput struct {
 	OrganizationID string
 	ProjectID      string
+	JobID          string
 	SourcePath     string
 	TargetLocale   string
-	// JobID picks the file bound on the job (ResolveJobSourceFileID). Empty, the file at
-	// SourcePath on the default branch.
-	JobID string
+	// PlaceholderPatterns are the file's custom placeholder patterns: an unapproved translation that
+	// breaks them is translated again.
+	PlaceholderPatterns []string
+	Entries             []SourceEntry
 }
 
-// ProjectPrefill is what the project's saved translations fill.
-type ProjectPrefill struct {
-	// Prefilled is the saved translation of each key it fills. A hidden key with no translation
-	// keeps its source text, so it is written to the file unchanged.
-	Prefilled map[string]string
-	// RetryKeys hold a draft that copies a multi-word source; the memory or the model fills them.
-	RetryKeys []string
-	// ApprovedKeys are filled with an approved translation, which jobs keep as it is.
-	ApprovedKeys []string
-	// WaitingKeys have no translation and wait for their source text to be approved, so the job
-	// leaves them alone (internal/sourcereview).
+// Untranslated is what one language of a file still needs.
+type Untranslated struct {
+	// Entries are the strings without a translation, in file order.
+	Entries []SourceEntry
+	// WaitingKeys are those that wait for their source text to be approved, so the job leaves them
+	// alone (internal/sourcereview).
 	WaitingKeys []string
-	// LoadedKeyCount is how many of the file's keys were read; TranslatedKeyCount how many of
-	// them a translation filled.
-	LoadedKeyCount     int
-	TranslatedKeyCount int
+	// KeptKeys are the other strings: the project has a translation of them, or hides them.
+	KeptKeys []string
 }
 
-// LoadProjectPrefill reads the project's saved translations of the job's file in one language as
-// prefills (loadAsPrefilledEntries for a file job). A translation fills its key unless it is
-// empty or rejected; a needs-review draft that copies a multi-word source is left for retry.
-func LoadProjectPrefill(ctx context.Context, db DB, in ProjectPrefillInput) (ProjectPrefill, error) {
-	prefill := ProjectPrefill{Prefilled: map[string]string{}, RetryKeys: []string{}, ApprovedKeys: []string{}, WaitingKeys: []string{}}
-	var (
-		fileID string
-		found  bool
-		err    error
-	)
-	if strings.TrimSpace(in.JobID) != "" {
-		fileID, found, err = ResolveJobSourceFileID(ctx, db, in.OrganizationID, in.ProjectID, strings.TrimSpace(in.JobID), in.SourcePath)
-	} else {
-		fileID, found, err = sourceFileByPath(ctx, db, in.OrganizationID, in.ProjectID, in.SourcePath, defaultBranch)
-	}
-	if err != nil || !found {
-		return prefill, err
-	}
-	rows, err := db.Query(ctx, `
-		select k.key, k.source_text, k.is_hidden, `+sourcereview.AwaitsSQL("k")+`, t.text, t.status::text
-		from project_translation_keys k
-		left join project_translations t on t.translation_key_id = k.id
-			and t.organization_id = $1 and t.project_id = $2 and t.target_locale = $4
-		where k.organization_id = $1 and k.project_id = $2 and k.repository_source_file_id = $3
-			and `+excludeCalloutFenceKeysSQL,
-		in.OrganizationID, in.ProjectID, fileID, in.TargetLocale)
+// jobFileKeysSQL reads the project's strings of a file ($4) that a job ($1) has, with their
+// translation in a language ($5): from here on, k is the string and t its translation, if any.
+//
+// It must not get slow when PostgreSQL has no statistics, as for a project that was just imported:
+// then it picks any index of the project for a lookup, and reads the whole project for each string. So
+// the file's strings are read once, and the "offset 0" lookups name only the columns of one index.
+const jobFileKeysSQL = `
+from project_translation_keys k
+cross join lateral (
+	select 1 from file_translation_strings where job_id = $1 and key = k.key offset 0
+) st
+left join lateral (
+	select id, text, status from project_translations where translation_key_id = k.id and target_locale = $5 offset 0
+) t on true
+where k.organization_id = $2 and k.project_id = $3 and k.repository_source_file_id = $4`
+
+// untranslatedSQL says for each string of the file whether it needs work in a language. Only keys come
+// back for the ones already translated, never their text. These need work:
+//
+//   - a string without a translation, or with a rejected one;
+//   - a draft that copies a source of two or more words (isSameAsSource);
+//   - a string the project does not have, which has no row here.
+//
+// With custom placeholders ($6), unapproved translations come back with their text to be checked.
+var untranslatedSQL = `
+select key, state, case when state = 'check' then text end from (
+	select k.key, t.text, case
+		when k.is_hidden then 'kept'
+		when t.id is null or not ` + translatedSQL("t") + ` then
+			case when ` + sourcereview.AwaitsSQL("k") + ` then 'waiting' else 'untranslated' end
+		when t.status = 'needs_review' and btrim(t.text, E' \t\r\n') = btrim(k.source_text, E' \t\r\n')
+			and k.source_text ~ '\S\s+\S' then
+			case when ` + sourcereview.AwaitsSQL("k") + ` then 'kept' else 'untranslated' end
+		when $6 and t.status <> 'approved' then
+			case when ` + sourcereview.AwaitsSQL("k") + ` then 'kept' else 'check' end
+		else 'kept'
+	end as state` + jobFileKeysSQL + `
+	and ` + excludeCalloutFenceKeysSQL + `
+) strings`
+
+// LoadUntranslated finds the strings of a file that one language still needs. A file that is not in
+// the project needs all of them.
+func LoadUntranslated(ctx context.Context, db DB, in UntranslatedInput) (Untranslated, error) {
+	fileID, found, err := ResolveJobSourceFileID(ctx, db, in.OrganizationID, in.ProjectID, in.JobID, in.SourcePath)
 	if err != nil {
-		return prefill, err
+		return Untranslated{}, err
 	}
-	defer rows.Close()
-	for rows.Next() {
-		var (
-			row          projectKeyRow
-			text, status *string
-		)
-		if err := rows.Scan(&row.key, &row.sourceText, &row.hidden, &row.waiting, &text, &status); err != nil {
-			return prefill, err
-		}
-		if text != nil {
-			row.text = *text
-		}
-		if status != nil {
-			row.status = *status
-		}
-		prefill.add(row)
+	if !found {
+		return Untranslated{Entries: in.Entries}, nil
 	}
-	return prefill, rows.Err()
+	rows, err := db.Query(ctx, untranslatedSQL,
+		in.JobID, in.OrganizationID, in.ProjectID, fileID, in.TargetLocale, len(in.PlaceholderPatterns) > 0)
+	if err != nil {
+		return Untranslated{}, err
+	}
+	const kept, waiting, check = "kept", "waiting", "check"
+	states := map[string]string{}
+	drafts := map[string]string{}
+	var (
+		key, state string
+		text       *string
+	)
+	if _, err := pgx.ForEachRow(rows, []any{&key, &state, &text}, func() error {
+		states[key] = state
+		if state == check {
+			drafts[key] = *text
+		}
+		return nil
+	}); err != nil {
+		return Untranslated{}, err
+	}
+	if len(drafts) > 0 {
+		sources := make(map[string]string, len(drafts))
+		for _, entry := range in.Entries {
+			if _, ok := drafts[entry.Key]; ok {
+				sources[entry.Key] = entry.SourceText
+			}
+		}
+		intact, _ := KeepCustomPlaceholders(sources, drafts, in.PlaceholderPatterns)
+		for key := range intact {
+			states[key] = kept
+		}
+	}
+	out := Untranslated{KeptKeys: make([]string, 0, len(states))}
+	for _, entry := range in.Entries {
+		state := states[entry.Key]
+		if state == kept {
+			out.KeptKeys = append(out.KeptKeys, entry.Key)
+			continue
+		}
+		out.Entries = append(out.Entries, entry)
+		if state == waiting {
+			out.WaitingKeys = append(out.WaitingKeys, entry.Key)
+		}
+	}
+	return out, nil
 }
 
-type projectKeyRow struct {
-	key        string
-	sourceText string
-	hidden     bool
-	waiting    bool
-	// text and status are the translation's; status is empty when there is none.
-	text   string
-	status string
+// SavedInput is one language of a file job whose strings the project already has.
+type SavedInput struct {
+	OrganizationID string
+	ProjectID      string
+	JobID          string
+	SourcePath     string
+	TargetLocale   string
 }
 
-func (p *ProjectPrefill) add(row projectKeyRow) {
-	p.LoadedKeyCount++
-	canPrefill := shouldPrefill(row.text, row.status)
-	if row.hidden {
-		if canPrefill {
-			p.fill(row)
-		} else {
-			p.Prefilled[row.key] = row.sourceText
-		}
-		return
-	}
-	if row.waiting && !canPrefill {
-		p.WaitingKeys = append(p.WaitingKeys, row.key)
-		return
-	}
-	retry := !row.waiting && canPrefill && row.status == "needs_review" && isSameAsSource(row.sourceText, row.text)
-	if retry {
-		p.RetryKeys = append(p.RetryKeys, row.key)
-		return
-	}
-	if canPrefill {
-		p.fill(row)
-	}
+// SavedTranslation is what the project has now of one string in one language.
+type SavedTranslation struct {
+	// Text is nil without a translation that counts as one (translatedSQL).
+	Text     *string
+	Approved bool
+	Hidden   bool
 }
 
-func (p *ProjectPrefill) fill(row projectKeyRow) {
-	p.Prefilled[row.key] = row.text
-	p.TranslatedKeyCount++
-	if row.status == "approved" {
-		p.ApprovedKeys = append(p.ApprovedKeys, row.key)
-	}
-}
+var savedTranslationsSQL = `
+select k.key, k.is_hidden, case when ` + translatedSQL("t") + ` then t.text end, coalesce(t.status = 'approved', false)` + jobFileKeysSQL
 
-// shouldPrefill: a translation fills its key unless it is rejected or blank
-// (shouldPrefillTranslation).
-func shouldPrefill(text, status string) bool {
-	if status == "rejected" {
-		return false
+// LoadSavedTranslations reads the project's translations of a job's strings, by key. A string that is
+// not in the project is left out, and so is every string when the file is not.
+func LoadSavedTranslations(ctx context.Context, db DB, in SavedInput) (map[string]SavedTranslation, error) {
+	if in.SourcePath == "" {
+		return nil, nil
 	}
-	return strings.TrimSpace(text) != ""
+	fileID, found, err := ResolveJobSourceFileID(ctx, db, in.OrganizationID, in.ProjectID, in.JobID, in.SourcePath)
+	if err != nil || !found {
+		return nil, err
+	}
+	rows, err := db.Query(ctx, savedTranslationsSQL, in.JobID, in.OrganizationID, in.ProjectID, fileID, in.TargetLocale)
+	if err != nil {
+		return nil, err
+	}
+	saved := map[string]SavedTranslation{}
+	var (
+		key         string
+		translation SavedTranslation
+	)
+	if _, err := pgx.ForEachRow(rows, []any{&key, &translation.Hidden, &translation.Text, &translation.Approved}, func() error {
+		saved[key] = translation
+		return nil
+	}); err != nil {
+		return nil, err
+	}
+	return saved, nil
 }

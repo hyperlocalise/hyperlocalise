@@ -99,8 +99,8 @@ export const jobAgentStatusPanelMessages = defineMessages({
     description: "Accessible label of a job status panel row that an agent is working on",
   },
   statusFinished: {
-    defaultMessage: "Finished",
-    id: "hJBVN5VEi9",
+    defaultMessage: "Done",
+    id: "6pgC1XtsIF",
     description: "Accessible label of a job status panel row that is finished",
   },
   statusFailed: {

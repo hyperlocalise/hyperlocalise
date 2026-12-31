@@ -13,9 +13,7 @@
  * Version 2.0 or later.
  */
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import Link from "next/link";
 
-import { buildOrganizationPath, buildProjectPath } from "@/components/app-shell/navigation-config";
 import { saveGoSvcDownload } from "@/lib/go-svc/save-go-svc-download";
 import { useGoSvcClient } from "@/lib/go-svc/use-go-svc-client";
 import { GuidelineView } from "@/packages/guidelines/editing-guidelines/guideline-view";
@@ -70,15 +68,6 @@ export function GuidelineDocumentDetailContent({
       guideline={document ? toGuideline(document) : null}
       loading={loading || documentQuery.isPending}
       onRetry={() => void documentQuery.refetch()}
-      backLink={
-        <Link
-          href={
-            projectId
-              ? buildProjectPath(organizationSlug, projectId, "knowledge")
-              : buildOrganizationPath(organizationSlug, "knowledge")
-          }
-        />
-      }
       canEdit={canEdit}
       onAlwaysApplyChange={async (mandatory) => {
         const update = withGuidelineFailureReason(() =>

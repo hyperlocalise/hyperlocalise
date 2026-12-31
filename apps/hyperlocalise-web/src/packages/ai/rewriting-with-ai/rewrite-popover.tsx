@@ -145,6 +145,7 @@ export function RewritePopover({
       const response = await config.request({
         selectedText: snapshot.text,
         instruction: chosenAction.instruction,
+        rewrite: chosenAction.key !== "retranslate",
         documentContext: serializeMarkdownSelectionContext(
           editor,
           snapshot.from,

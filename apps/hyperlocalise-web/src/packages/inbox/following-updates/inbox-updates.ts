@@ -25,6 +25,7 @@ export type InboxNotification = {
   type: string;
   payload: {
     issueTitle: string;
+    planFeatureId?: string;
     commentExcerpt?: string;
     translationKeyId?: string;
     targetLocale?: string | null;
@@ -128,6 +129,8 @@ export type InboxUpdateKind =
   | "projectOverdue"
   | "aiCreditLow"
   | "aiCreditUsedUp"
+  | "autoTopupFailed"
+  | "planRequested"
   | "webhookStopped"
   | "contentSyncFailed";
 
@@ -184,6 +187,8 @@ const KIND_BY_TYPE: Record<string, InboxUpdateKind | undefined> = {
   project_overdue: "projectOverdue",
   ai_credit_low: "aiCreditLow",
   ai_credit_used_up: "aiCreditUsedUp",
+  auto_topup_failed: "autoTopupFailed",
+  plan_change_requested: "planRequested",
   webhook_stopped: "webhookStopped",
   content_sync_failed: "contentSyncFailed",
 };
@@ -271,6 +276,7 @@ const NEEDS_YOU: readonly InboxUpdateKind[] = [
   "overdue",
   "projectOverdue",
   "aiCreditUsedUp",
+  "autoTopupFailed",
   "urgent",
   "sentBack",
   "sourceChanged",
@@ -286,6 +292,7 @@ const NEEDS_YOU: readonly InboxUpdateKind[] = [
   "dueSoon",
   "projectDueSoon",
   "aiCreditLow",
+  "planRequested",
   "mentioned",
   "termsWaiting",
 ];
@@ -305,6 +312,8 @@ const UNTIL_READ: ReadonlySet<InboxUpdateKind> = new Set([
   "projectOverdue",
   "aiCreditLow",
   "aiCreditUsedUp",
+  "autoTopupFailed",
+  "planRequested",
   "webhookStopped",
   "contentSyncFailed",
 ]);

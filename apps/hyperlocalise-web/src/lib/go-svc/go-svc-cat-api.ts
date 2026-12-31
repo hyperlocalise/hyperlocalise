@@ -11,6 +11,10 @@
  * Version 2.0 or later.
  */
 import type {
+  ProjectGalleryListQuery,
+  ProjectGalleryListResponse,
+} from "@/lib/visual-context/project-gallery.types";
+import type {
   EditorExportBody,
   GoSvcRecord,
   GoSvcRequestOptions,
@@ -47,6 +51,7 @@ import type {
   ProjectCaptureVideoScan,
   ProjectCaptureVideoSearch,
 } from "@/packages/screenshots/describing-screenshots/capture";
+import type { CatActivityLogItem } from "./go-svc-cat-activity.types";
 import type {
   CatConcordanceSearchBody,
   CatConcordanceSearchResponse,
@@ -143,8 +148,15 @@ import type {
   CatRestoreRevisionResponse,
   CatSegmentRevisionsQuery,
   CatSegmentRevisionsResponse,
+  CatOperationResponse,
   CatUndoOperationResponse,
 } from "./go-svc-cat-revisions.types";
+
+import type {
+  CatHowTranslatedListBody,
+  CatHowTranslatedListResponse,
+  CatHowTranslatedResponse,
+} from "./go-svc-cat-how-translated.types";
 
 export type CatTmBestMatchSegment = {
   externalStringId: string;
@@ -278,11 +290,11 @@ export class GoSvcCatApi {
   activityLogs(
     organizationSlug: string,
     projectId: string,
-    query: ProjectFileContentEditorActivityLogQuery,
+    query: ProjectFileContentEditorActivityLogQuery & { include?: "details" },
     options: GoSvcRequestOptions = {},
   ) {
     return this.request.json<{
-      activityLogs: GoSvcRecord[];
+      activityLogs: CatActivityLogItem[];
       nextCursor?: string | null;
     }>(catPath(organizationSlug, projectId, "activity-logs"), { query, ...options });
   }
@@ -313,6 +325,33 @@ export class GoSvcCatApi {
     );
   }
 
+  /** How the string's translation was made: what AI was given, and what to check. */
+  howTranslated(
+    organizationSlug: string,
+    projectId: string,
+    externalStringId: string,
+    query: { sourcePath: string; targetLocale: string },
+    options: GoSvcRequestOptions = {},
+  ) {
+    return this.request.json<CatHowTranslatedResponse>(
+      catPath(organizationSlug, projectId, "segments", externalStringId, "how-translated"),
+      { query, ...options },
+    );
+  }
+
+  /** What to check in each string on a page of the editor's list (up to 50 strings). */
+  howTranslatedList(
+    organizationSlug: string,
+    projectId: string,
+    body: CatHowTranslatedListBody,
+    options: GoSvcRequestOptions = {},
+  ) {
+    return this.request.json<CatHowTranslatedListResponse>(
+      catPath(organizationSlug, projectId, "how-translated"),
+      { method: "POST", body, ...options },
+    );
+  }
+
   restoreSegmentRevision(
     organizationSlug: string,
     projectId: string,
@@ -332,6 +371,19 @@ export class GoSvcCatApi {
         "restore",
       ),
       { method: "POST", body, ...options },
+    );
+  }
+
+  /** What an operation wrote and how much of it can still be undone. */
+  operation(
+    organizationSlug: string,
+    projectId: string,
+    operationId: string,
+    options: GoSvcRequestOptions = {},
+  ) {
+    return this.request.json<CatOperationResponse>(
+      catPath(organizationSlug, projectId, "operations", operationId),
+      options,
     );
   }
 
@@ -495,6 +547,36 @@ export class GoSvcCatApi {
     return this.request.json<ProjectFileContentEditorCommentResolveResponse>(
       catPath(organizationSlug, projectId, "comments", commentId, "reopen"),
       { method: "PATCH", ...options },
+    );
+  }
+
+  /** Gives a string comment new words. Only its author may (native projects). */
+  async editComment(
+    organizationSlug: string,
+    projectId: string,
+    commentId: string,
+    body: { text: string; mentionedUserIds: string[] },
+    query: { sourcePath: string; targetLocale: string },
+    options: GoSvcRequestOptions = {},
+  ) {
+    const { comment } = await this.request.json<ProjectFileContentEditorCommentResolveResponse>(
+      catPath(organizationSlug, projectId, "comments", commentId),
+      { method: "PATCH", body, ...options, query: { ...options.query, ...query } },
+    );
+    return comment;
+  }
+
+  /** Deletes a string comment for good, and with a thread's first comment its replies. */
+  async deleteComment(
+    organizationSlug: string,
+    projectId: string,
+    commentId: string,
+    query: { sourcePath: string; targetLocale: string },
+    options: GoSvcRequestOptions = {},
+  ) {
+    await this.request.json<{ deletedCount: number }>(
+      catPath(organizationSlug, projectId, "comments", commentId),
+      { method: "DELETE", ...options, query: { ...options.query, ...query } },
     );
   }
 
@@ -777,6 +859,19 @@ export class GoSvcCatApi {
   ) {
     return this.request.json<ProjectScreenshotListResponse>(
       catPath(organizationSlug, projectId, "visual-context", "screenshots"),
+      { ...options, query },
+    );
+  }
+
+  /** Screenshots, HTML previews and videos in one list, sorted and paged together. */
+  listVisualContextGallery(
+    organizationSlug: string,
+    projectId: string,
+    query: ProjectGalleryListQuery = {},
+    options: GoSvcRequestOptions = {},
+  ) {
+    return this.request.json<ProjectGalleryListResponse>(
+      catPath(organizationSlug, projectId, "visual-context", "library"),
       { ...options, query },
     );
   }
@@ -1318,6 +1413,48 @@ export class GoSvcCatApi {
   ) {
     return this.request.json<ProjectFileContentEditorMaxLengthResponse>(
       catPath(organizationSlug, projectId, "segments", externalStringId, "max-length"),
+      { method: "POST", body, ...options },
+    );
+  }
+
+  /**
+   * Gives several native strings one character limit, or removes it (null). With `group`, the one
+   * string's identical copies in that scope get it too.
+   */
+  setMaxLengths(
+    organizationSlug: string,
+    projectId: string,
+    body: {
+      sourcePath: string;
+      externalStringIds: string[];
+      maxLength: number | null;
+      group?: { sourcePath: string; sourcePaths?: string[] };
+    },
+    options: GoSvcRequestOptions = {},
+  ) {
+    return this.request.json<{ updatedCount: number; maxLength: number | null }>(
+      catPath(organizationSlug, projectId, "strings", "max-length"),
+      { method: "POST", body, ...options },
+    );
+  }
+
+  /**
+   * Deletes the comments on several native strings in one language for good, or only the resolved
+   * threads. The count has the replies in it. Queries stay.
+   */
+  deleteComments(
+    organizationSlug: string,
+    projectId: string,
+    body: {
+      sourcePath: string;
+      targetLocale: string;
+      externalStringIds: string[];
+      onlyResolved: boolean;
+    },
+    options: GoSvcRequestOptions = {},
+  ) {
+    return this.request.json<{ deletedCount: number }>(
+      catPath(organizationSlug, projectId, "strings", "comments", "delete"),
       { method: "POST", body, ...options },
     );
   }

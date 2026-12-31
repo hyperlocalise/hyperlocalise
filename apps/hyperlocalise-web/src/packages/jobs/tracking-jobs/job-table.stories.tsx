@@ -11,14 +11,13 @@
  * Version 2.0 or later.
  */
 import type { Meta, StoryObj } from "@storybook/nextjs-vite";
-import { fn } from "storybook/test";
+import { expect } from "storybook/test";
 
+import { customFieldValuesFixture } from "@/packages/custom-fields/defining-fields/custom-fields.fixture";
 import {
-  customFieldValuesFixture,
-  jobFieldsFixture,
-} from "@/packages/custom-fields/defining-fields/custom-fields.fixture";
-import { useFieldTableFixture } from "@/packages/custom-fields/listing-by-fields/field-table.fixture";
-import { DEFAULT_FIELD_TABLE_VIEW } from "@/packages/custom-fields/listing-by-fields/field-table-view";
+  fieldTableDataFixture,
+  useFieldTableFixture,
+} from "@/packages/custom-fields/listing-by-fields/field-table.fixture";
 
 import { JobTable } from "./job-table";
 import { renderStoryJobLink, storyNow, trackedJobs } from "./tracked-jobs.fixture";
@@ -35,12 +34,7 @@ const meta = {
   tags: ["autodocs"],
   args: {
     jobs,
-    fields: {
-      fields: jobFieldsFixture,
-      view: DEFAULT_FIELD_TABLE_VIEW,
-      onViewChange: fn(),
-      onChange: fn(),
-    },
+    fields: fieldTableDataFixture,
     now: storyNow,
     isLoading: false,
     emptyLabel: "No jobs match your search or filters.",
@@ -74,5 +68,23 @@ export const Default: Story = {};
 
 /** In a project, every job is of that project. */
 export const InAProject: Story = { args: { showProject: false } };
+
+/** "Show more" adds the other jobs in an order of their own. */
+export const NewestFirst: Story = {
+  tags: ["!autodocs"],
+  args: {
+    jobs: ["2026-06-01", "2026-06-03", "2026-06-02"].map((day) => ({
+      ...jobs[0]!,
+      id: day,
+      name: day,
+      updatedAt: `${day}T09:00:00.000Z`,
+    })),
+    limit: 2,
+  },
+  play: async ({ canvas }) => {
+    const names = canvas.getAllByRole("link", { name: /2026-06/ }).map((link) => link.textContent);
+    await expect(names).toEqual(["2026-06-03", "2026-06-02"]);
+  },
+};
 
 export const Loading: Story = { args: { jobs: [], isLoading: true } };

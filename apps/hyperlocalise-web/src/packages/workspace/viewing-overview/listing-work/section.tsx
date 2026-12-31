@@ -18,15 +18,16 @@ import { Box } from "@/components/ui/layout/box";
 import { Row } from "@/components/ui/layout/row";
 import { Rows } from "@/components/ui/layout/rows";
 import { Skeleton } from "@/components/ui/skeleton";
-import { TypographyP } from "@/components/ui/typography";
+import { Title, TypographyP } from "@/components/ui/typography";
 
+import { useKeptHeight } from "../kept-room";
 import type { OverviewLinkRenderer } from "../overview-links";
 
 export function OverviewSectionLabel({ children }: { children: string }) {
   return (
-    <TypographyP size="small" weight="medium" tone="subtle" capitalization="uppercase">
+    <Title tagName="h2" typographyRole="section-title">
       {children}
-    </TypographyP>
+    </Title>
   );
 }
 
@@ -54,6 +55,7 @@ export function OverviewSectionHeader({
 }
 
 export function OverviewFeed({
+  id,
   isLoading,
   isError,
   isEmpty,
@@ -62,6 +64,8 @@ export function OverviewFeed({
   loadingLabel,
   children,
 }: {
+  /** Names the feed of this workspace, to keep its height for the next visit. */
+  id: string;
   isLoading?: boolean;
   isError?: boolean;
   isEmpty?: boolean;
@@ -74,29 +78,40 @@ export function OverviewFeed({
   const [revealOnLoad] = useState(Boolean(isLoading));
   const entrance = revealOnLoad ? "fade" : undefined;
 
+  const { lastHeight, measure } = useKeptHeight(id, Boolean(isLoading));
+
   if (isLoading) {
     return (
-      <Rows role="status" spacing="1.5u" aria-busy="true" aria-label={loadingLabel}>
-        <Skeleton height={14} width="full" />
-        <Skeleton height={14} width="full" />
-        <Skeleton height={14} width="full" />
-      </Rows>
+      // oxlint-disable-next-line hyperlocalise/no-raw-html -- a measured height, which Box has no size for
+      <div className="overflow-hidden" style={{ height: lastHeight || undefined }}>
+        <Rows role="status" spacing="1.5u" aria-busy="true" aria-label={loadingLabel}>
+          <Skeleton height={14} width="full" />
+          <Skeleton height={14} width="full" />
+          <Skeleton height={14} width="full" />
+        </Rows>
+      </div>
     );
   }
 
   if (isError || isEmpty) {
     return (
-      <Box entrance={entrance} border="standard" borderRadius="panel" paddingX="2u" paddingY="2u">
-        <TypographyP size="small" tone="subtle">
-          {isError ? errorMessage : emptyMessage}
-        </TypographyP>
-      </Box>
+      // oxlint-disable-next-line hyperlocalise/no-raw-html -- measured by its ref
+      <div ref={isError ? undefined : measure}>
+        <Box entrance={entrance} border="standard" borderRadius="panel" paddingX="2u" paddingY="2u">
+          <TypographyP size="small" tone="subtle">
+            {isError ? errorMessage : emptyMessage}
+          </TypographyP>
+        </Box>
+      </div>
     );
   }
 
   return (
-    <Box entrance={entrance}>
-      <Rows spacing="1.5u">{children}</Rows>
-    </Box>
+    // oxlint-disable-next-line hyperlocalise/no-raw-html -- measured by its ref
+    <div ref={measure}>
+      <Box entrance={entrance}>
+        <Rows spacing="1.5u">{children}</Rows>
+      </Box>
+    </div>
   );
 }

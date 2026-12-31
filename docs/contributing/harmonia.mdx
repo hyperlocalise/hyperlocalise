@@ -100,6 +100,19 @@ An HTTP `pull` or `push` has one line instead, with the same IDs.
 
 A connection's `reason` is one of `client_closed`, `connection_lost`, `idle`, `slow_client`, `token_expired`, `auth_failed`, `user_limit`, `version`, `no_hello`, `protocol_error`, `server_draining`, `feed_closed` or `internal_error`.
 
+## Large files
+
+A file with up to 50,000 strings syncs whole, and the browser keeps its rows. The content editor follows a larger file in parts:
+
+| Part | What it holds |
+| --- | --- |
+| Strings | Up to 500 strings that the client names, with their translations, comments and locks. The editor names the strings of the list's loaded pages, up to 250 at a time, and follows the eight parts of the open language that it needs most. |
+| Activity | Who is in the file, how many strings it had when it was opened, the strings added since, and a mark that changes when strings are added or removed, and another when anything changes. Edits and the person's own place in the file go with it. |
+
+The list itself comes from REST. The marks tell the editor when to read it again.
+
+Changes to strings that a client does not follow cost the task no database read for that part. To measure a change to this, run `go test ./internal/harmoniagateway -run '^$' -bench FileStringsScope`, which needs no database. `BenchmarkDatabaseHarmoniaFileStrings` in go-svc measures the queries.
+
 ## Queries
 
 A project's queries sync only when the workspace's plan includes them. Harmonia asks Autumn, with the same `AUTUMN_API_KEY` as go-svc, and keeps each answer for a minute. Without the key nobody can sync queries, and the web app reads and saves them over REST.

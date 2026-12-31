@@ -24,8 +24,8 @@ export const firstStringsMessages = defineMessages({
     description: "How many of the first steps in the content editor are done, such as 1 of 4",
   },
   memoryMatch: {
-    defaultMessage: "Use a memory match",
-    id: "MenJb3yw1S",
+    defaultMessage: "Use a TM match",
+    id: "uaTzigmwm2",
     description: "First step in the content editor: use a match from the translation memory",
   },
   qaCheck: {

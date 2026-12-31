@@ -12,12 +12,14 @@
  */
 import { describe, expect, it } from "vite-plus/test";
 
+import { cliImportSettings } from "./import-settings-cli";
 import {
   defaultRepositorySourceFileImportSettings,
   excelImportSettingsAreActive,
   excelLocalesWithoutTargetColumn,
   importSettingsAreActive,
   normalizeImportSettings,
+  readsOfficeAltText,
   repositorySourceFileImportSettingsSchema,
   sourcePathImportKind,
   type ExcelImportSettings,
@@ -163,8 +165,31 @@ describe("excelImportSettingsAreActive", () => {
   });
 });
 
+describe("office import settings", () => {
+  const defaults = defaultRepositorySourceFileImportSettings();
+  const settings = { ...defaults, office: { altText: true } };
+
+  it("are active only when picture descriptions are translated", () => {
+    expect(importSettingsAreActive({ ...defaults, office: {} })).toBe(false);
+    expect(importSettingsAreActive(settings)).toBe(true);
+    expect(cliImportSettings("guide.docx", defaults)).toBeNull();
+    expect(cliImportSettings("guide.docx", settings)).toEqual(settings);
+    expect(cliImportSettings("prices.xlsx", settings)).toBeNull();
+  });
+
+  it("apply to Word and PowerPoint files", () => {
+    expect(readsOfficeAltText("a/Guide.DOCX", settings)).toBe(true);
+    expect(readsOfficeAltText("a/deck.pptx", settings)).toBe(true);
+    expect(readsOfficeAltText("a/prices.xlsx", settings)).toBe(false);
+    expect(readsOfficeAltText("a/guide.docx", defaults)).toBe(false);
+    expect(readsOfficeAltText("a/guide.docx", null)).toBe(false);
+  });
+});
+
 describe("sourcePathImportKind", () => {
-  it("classifies html, json, and excel paths", () => {
+  it("classifies html, json, excel, and office paths", () => {
+    expect(sourcePathImportKind("guide.docx")).toBe("office");
+    expect(sourcePathImportKind("deck.PPTX")).toBe("office");
     expect(sourcePathImportKind("pages/home.html")).toBe("html");
     expect(sourcePathImportKind("locales/en.json")).toBe("json");
     expect(sourcePathImportKind("copy/strings.xlsx")).toBe("excel");

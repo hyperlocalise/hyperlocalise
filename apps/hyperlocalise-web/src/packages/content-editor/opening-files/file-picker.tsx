@@ -142,7 +142,7 @@ export function ContentEditorFileTreePicker({
             <FormattedMessage {...filePickerMessages.sourceFileAriaLabel} />
           </VisuallyHidden>
           {allFilesSelected || !selectedSourcePath ? (
-            <FilesIcon className="size-4 text-muted-foreground" />
+            <FilesIcon className="text-muted-foreground" />
           ) : (
             <FileKindIcon path={selectedSourcePath} size="small" />
           )}

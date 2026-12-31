@@ -33,8 +33,8 @@ async function EvalsLayoutLoader({
   params: Promise<{ organizationSlug: string }>;
 }) {
   const { organizationSlug } = await params;
-  // Admins and localization managers, as in go-svc.
-  const auth = await requireAppCapability("provider_credentials:write", { organizationSlug });
+  // Reviewers open only the comparison page. The other pages ask for more.
+  const auth = await requireAppCapability("reviews:approve", { organizationSlug });
   await requireWorkspaceFeatureFlag(workspaceEvalsFlag, auth);
 
   return children;

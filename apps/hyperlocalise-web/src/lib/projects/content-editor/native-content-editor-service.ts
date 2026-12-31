@@ -127,8 +127,12 @@ function isUnfilteredCatKeyQuery(pagination: {
     !pagination.search &&
     (!pagination.queueFilter || pagination.queueFilter === "all") &&
     !pagination.queueFilterQualifier &&
-    // How the search matches words changes nothing without a search.
-    isCatQueueFilterEmpty({ ...pagination.advancedFilter, wholeWord: undefined })
+    // How the search matches changes nothing without a search.
+    isCatQueueFilterEmpty({
+      ...pagination.advancedFilter,
+      wholeWord: undefined,
+      regex: undefined,
+    })
   );
 }
 
@@ -354,7 +358,7 @@ export class NativeContentEditorService extends ProjectServiceBase {
             sourceFileId: sourceFile.id,
             targetDownloadPath: translationDownloadPath,
           })
-        : documentFormat === "markdown" || documentFormat === "mdx"
+        : documentFormat === "markdown" || documentFormat === "mdx" || documentFormat === "txt"
           ? {
               ...publicDocumentView(
                 await this.loadDocumentView({ input, sourceFileId: sourceFile.id }),
@@ -1176,6 +1180,10 @@ export class NativeContentEditorService extends ProjectServiceBase {
     translationKeyId: string;
     text: string;
     approve?: boolean;
+    /** What a save without approval leaves the translation as. Defaults to a draft. */
+    status?: "draft" | "needs_review";
+    /** Leaves an approved translation as it is and returns it, for people who cannot approve. */
+    keepApproved?: boolean;
     actorUserId?: string;
     provenance?: "manual" | "translation_job" | "import" | "agent";
     sourceJobId?: string;
@@ -1210,7 +1218,7 @@ export class NativeContentEditorService extends ProjectServiceBase {
       return null;
     }
 
-    const status = input.approve ? "approved" : "draft";
+    const status = input.approve ? "approved" : (input.status ?? "draft");
     const provenance = input.provenance ?? "manual";
     const reviewedAt = input.approve ? new Date() : null;
     const reviewedByUserId = input.approve ? (input.actorUserId ?? null) : null;
@@ -1219,7 +1227,7 @@ export class NativeContentEditorService extends ProjectServiceBase {
       actorUserId: input.actorUserId ?? null,
     };
 
-    const { saved, sourceJobId } = await writeProjectTranslations(
+    const { saved, sourceJobId, kept } = await writeProjectTranslations(
       this.database,
       {
         organizationId: input.organizationId,
@@ -1229,6 +1237,10 @@ export class NativeContentEditorService extends ProjectServiceBase {
       },
       async (tx, before) => {
         const [existing] = before.values();
+        // Checked on the locked row, so an approval made since the caller read it counts too.
+        if (input.keepApproved && existing?.status === "approved") {
+          return { saved: existing, sourceJobId: undefined, kept: true };
+        }
         const sourceJobId = input.sourceJobId ?? existing?.sourceJobId ?? undefined;
         const origin = nextTranslationOrigin(
           existing,
@@ -1283,12 +1295,16 @@ export class NativeContentEditorService extends ProjectServiceBase {
             translationIds: saved.status === "approved" ? [saved.id] : [],
           });
         }
-        return { saved, sourceJobId };
+        return { saved, sourceJobId, kept: false };
       },
     );
 
     if (!saved) {
       return null;
+    }
+
+    if (kept) {
+      return { ...toCatTranslation(saved), updatedAt: saved.updatedAt };
     }
 
     // This path writes no activity event, so Reports is recorded here, after the translation
@@ -1328,6 +1344,8 @@ export class NativeContentEditorService extends ProjectServiceBase {
     translationKeyId: string;
     targetLocale: string;
     status: "needs_review" | "approved" | "rejected";
+    /** Leaves an approved translation as it is and returns it, for people who cannot approve. */
+    keepApproved?: boolean;
     actorUserId?: string;
     actor?: TranslationRevisionActor;
   }) {
@@ -1351,6 +1369,10 @@ export class NativeContentEditorService extends ProjectServiceBase {
         actor: syncActorForRevisionActor(revisionActor),
       },
       async (tx, before) => {
+        const [existing] = before.values();
+        if (input.keepApproved && existing?.status === "approved") {
+          return existing;
+        }
         const [updated] = await tx
           .update(schema.projectTranslations)
           .set({

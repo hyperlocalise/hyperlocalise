@@ -32,7 +32,7 @@ describe("github-repository-automation-view-model", () => {
       ...DEFAULT_GITHUB_REPOSITORY_AUTOMATION_SETTINGS,
       workflows: {
         pushSource: { enabled: true, projectId: "project-1" },
-        pullTranslations: { enabled: false },
+        pullTranslations: { enabled: false, commitMessage: "WEB-12 Texts" },
         validation: { enabled: true, blockOnFailure: false },
       },
       trigger: {
@@ -45,6 +45,7 @@ describe("github-repository-automation-view-model", () => {
     expect(form).toMatchObject({
       pushSourceEnabled: true,
       pushSourceProjectId: "project-1",
+      pullTranslationsCommitMessage: "WEB-12 Texts",
       validationEnabled: true,
       triggerMode: "push",
       pushBranches: ["main", "release/*"],
@@ -69,6 +70,7 @@ describe("github-repository-automation-view-model", () => {
       ...createAutomationFormStateFromSettings(DEFAULT_GITHUB_REPOSITORY_AUTOMATION_SETTINGS),
       pullTranslationsEnabled: true,
       pullTranslationsProjectId: "project-2",
+      pullTranslationsCommitMessage: " WEB-12 Texts ",
       triggerMode: "push",
       pushBranches: ["main"],
       statusCheckEnabled: true,
@@ -77,7 +79,11 @@ describe("github-repository-automation-view-model", () => {
 
     expect(settings).toMatchObject({
       workflows: {
-        pullTranslations: { enabled: true, projectId: "project-2" },
+        pullTranslations: {
+          enabled: true,
+          projectId: "project-2",
+          commitMessage: "WEB-12 Texts",
+        },
       },
       trigger: {
         mode: "push",
@@ -101,11 +107,11 @@ describe("github-repository-automation-view-model", () => {
     expect(duplicate.error).toMatch(/already listed/i);
   });
 
-  it("formats the next scheduled run with its UTC zone", () => {
-    const formatted = formatAutomationNextRunAt("2026-10-30T09:05:00.000Z", intl);
-
-    expect(formatted).toContain("2026");
-    expect(formatted).toContain("UTC");
+  it("formats the next scheduled run in the person's time zone", () => {
+    const tokyo = createIntl({ locale: "en", messages: {}, timeZone: "Asia/Tokyo" });
+    expect(formatAutomationNextRunAt("2030-10-30T09:05:00.000Z", tokyo)?.replace(/\s/g, " ")).toBe(
+      "Oct 30, 2030, 6:05 PM",
+    );
   });
 
   it("leaves out a missing or unreadable next run", () => {

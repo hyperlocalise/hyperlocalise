@@ -16,6 +16,7 @@ import { asc, eq } from "drizzle-orm";
 import type { Locator, Page } from "playwright";
 import { describe, expect, it, vi } from "vite-plus/test";
 
+import { sortableListMessages } from "@/components/ui/sortable-list.messages";
 import { formDialogMessages } from "@/components/ui/form-dialog.messages";
 import { memoryEntriesViewMessages } from "@/packages/memories/browsing-entries/memory-entries-view.messages";
 import { memoryProjectsDialogMessages as projectsMessages } from "@/packages/memories/assigning-memories/memory-projects-dialog.messages";
@@ -580,7 +581,7 @@ describe("setting up a translation memory", () => {
         await priorityButton(row, 2, 2).click({ timeout: UI_TIMEOUT_MS });
         await row
           .getByRole("button", {
-            name: uiText(projectsMessages.moveUp, { name: memory.name }),
+            name: uiText(sortableListMessages.upNamed, { name: memory.name }),
             exact: true,
           })
           .click();
@@ -639,7 +640,7 @@ describe("setting up a translation memory", () => {
       await priorityButton(row, 2, 2).click();
       await row
         .getByRole("button", {
-          name: uiText(projectsMessages.moveUp, { name: memory.name }),
+          name: uiText(sortableListMessages.upNamed, { name: memory.name }),
           exact: true,
         })
         .click();

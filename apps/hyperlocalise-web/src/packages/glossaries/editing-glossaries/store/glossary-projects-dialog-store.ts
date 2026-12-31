@@ -129,13 +129,4 @@ export class GlossaryProjectsDialogStore {
       project.projectId === projectId ? { ...project, order } : project,
     );
   }
-
-  move(projectId: string, glossaryId: string, offset: -1 | 1) {
-    const order = this.projects.find((project) => project.projectId === projectId)?.order;
-    const from = order?.findIndex((glossary) => glossary.glossaryId === glossaryId) ?? -1;
-    if (!order || from < 0 || from + offset < 0 || from + offset >= order.length) return;
-    const next = [...order];
-    [next[from], next[from + offset]] = [next[from + offset]!, next[from]!];
-    this.setOrder(projectId, next);
-  }
 }

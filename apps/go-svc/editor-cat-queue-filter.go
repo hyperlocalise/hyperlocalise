@@ -10,6 +10,7 @@ import (
 	"time"
 	"unicode/utf8"
 
+	"github.com/hyperlocalise/hyperlocalise/internal/i18n/memoryinterchange"
 	"github.com/hyperlocalise/hyperlocalise/internal/nativeproject"
 	"github.com/hyperlocalise/hyperlocalise/internal/queries"
 	"github.com/hyperlocalise/hyperlocalise/internal/sourcereview"
@@ -29,7 +30,9 @@ type editorCatAdvancedFilter struct {
 	Statuses []string `json:"statuses"`
 	// WholeWord makes the queue's search match whole words only. parseEditorCatQueueQuery moves it
 	// to the query, because it is no filter of its own.
-	WholeWord   bool   `json:"wholeWord"`
+	WholeWord bool `json:"wholeWord"`
+	// Regex makes the queue's search a regular expression. It moves to the query as WholeWord does.
+	Regex       bool   `json:"regex"`
 	AddedFrom   string `json:"addedFrom"`
 	AddedTo     string `json:"addedTo"`
 	UpdatedFrom string `json:"updatedFrom"`
@@ -39,7 +42,14 @@ type editorCatAdvancedFilter struct {
 	// queue's files, and not_repeated for the others.
 	Repetitions string `json:"repetitions"`
 	// Numbers is only for the strings that are nothing but numbers, and not_only for the others.
-	Numbers           string `json:"numbers"`
+	Numbers string `json:"numbers"`
+	// InlineTags is with for the strings that have a tag in their source text, such as <b> or hidden
+	// formatting, and without for the others. The strings' own tags are the labels below.
+	InlineTags string `json:"inlineTags"`
+	// The lowest and highest score, in percent, of the translation memory match a job filled the
+	// string with. Either can be left out.
+	MemoryMatchFrom   int    `json:"memoryMatchFrom"`
+	MemoryMatchTo     int    `json:"memoryMatchTo"`
 	TranslationStatus string `json:"translationStatus"`
 	ApprovalStatus    string `json:"approvalStatus"`
 	QaIssues          string `json:"qaIssues"`
@@ -74,6 +84,10 @@ type editorCatAdvancedFilter struct {
 
 // editorCatMatchAny is the Match of a filter that asks for at least one of its fields.
 const editorCatMatchAny = "any"
+
+func (filter *editorCatAdvancedFilter) asksForMemoryMatch() bool {
+	return filter != nil && (filter.MemoryMatchFrom != 0 || filter.MemoryMatchTo != 0)
+}
 
 // editorCatStatusFilters are the quick filters Statuses can hold, and whether each reads the
 // queue's language.
@@ -236,6 +250,10 @@ func compactEditorCatAdvancedFilter(filter editorCatAdvancedFilter) *editorCatAd
 		out.WholeWord = true
 		has = true
 	}
+	if filter.Regex {
+		out.Regex = true
+		has = true
+	}
 	if validEditorCatISODate(filter.AddedFrom) {
 		out.AddedFrom = filter.AddedFrom
 		has = true
@@ -265,6 +283,19 @@ func compactEditorCatAdvancedFilter(filter editorCatAdvancedFilter) *editorCatAd
 	switch filter.Numbers {
 	case "only", "not_only":
 		out.Numbers = filter.Numbers
+		has = true
+	}
+	switch filter.InlineTags {
+	case "with", "without":
+		out.InlineTags = filter.InlineTags
+		has = true
+	}
+	if validEditorCatMatchScore(filter.MemoryMatchFrom) {
+		out.MemoryMatchFrom = filter.MemoryMatchFrom
+		has = true
+	}
+	if validEditorCatMatchScore(filter.MemoryMatchTo) {
+		out.MemoryMatchTo = filter.MemoryMatchTo
 		has = true
 	}
 	switch filter.TranslationStatus {
@@ -348,6 +379,12 @@ func compactEditorCatAdvancedFilter(filter editorCatAdvancedFilter) *editorCatAd
 		out.Match = editorCatMatchAny
 	}
 	return &out
+}
+
+// validEditorCatMatchScore reports whether a score is one a memory match can have: 101 is an exact
+// match in context.
+func validEditorCatMatchScore(score int) bool {
+	return score >= 1 && score <= memoryinterchange.InContextMatchScore
 }
 
 // validEditorCatISODate reports whether value is an ASCII YYYY-MM-DD string naming a real
@@ -551,6 +588,49 @@ func searchEditorCatRepetitions(ctx context.Context, tx pgx.Tx, files editorCatQ
 	return pgx.CollectRows(rows, pgx.RowTo[pgtype.UUID])
 }
 
+// searchEditorCatMemoryMatches returns the keys that a job filled from the translation memory with a
+// match of a score the filter asks for. A score belongs to the last text that was not typed by a
+// person, so it stays when somebody edits the match, and goes when a job or an import replaces it. A
+// file job keeps its scores in file_translation_segments, a job on chosen strings in
+// translation_job_key_inputs. It runs before the queue's own statement, as searchEditorCatKeys does.
+func searchEditorCatMemoryMatches(ctx context.Context, tx pgx.Tx, files editorCatQueueFiles, query editorCatQueueQuery) ([]pgtype.UUID, error) {
+	from, to := query.advancedFilter.MemoryMatchFrom, query.advancedFilter.MemoryMatchTo
+	if to == 0 {
+		to = memoryinterchange.InContextMatchScore
+	}
+	args := append(slices.Clone(files.args), query.targetLocale, from, to)
+	n := len(files.args)
+	locale, fromN, toN := `$`+strconv.Itoa(n+1), `$`+strconv.Itoa(n+2), `$`+strconv.Itoa(n+3)
+	where := files.where
+	if query.nearby != nil {
+		args = append(args, query.nearby)
+		where += ` and k.id = any($` + strconv.Itoa(len(args)) + `::uuid[])`
+	}
+	rows, err := tx.Query(ctx, `
+        select k.id
+        from project_translation_keys k`+files.join+`
+        join project_translations t on t.translation_key_id = k.id and t.target_locale=`+locale+`
+            and t.organization_id=$1 and t.project_id=$2
+        left join lateral (
+            select r.origin, r.source_job_id from project_translation_revisions r
+            where r.translation_id = t.id and r.origin <> 'human'
+            order by r.created_at desc, r.id desc
+            limit 1
+        ) made on true
+        left join file_translation_segments s on s.job_id = coalesce(made.source_job_id, t.source_job_id)
+            and s.locale = t.target_locale and s.key = k.key
+        left join translation_job_key_inputs i on i.job_id = coalesce(made.source_job_id, t.source_job_id)
+            and i.translation_key_id = k.id and i.target_locale = t.target_locale
+        where `+where+`
+          and t.origin in ('memory', 'human') and trim(t.text) != ''
+          and coalesce(made.origin, t.origin) = 'memory'
+          and coalesce(s.tm_score, (i.input->>'memoryMatchScore')::int) between `+fromN+` and `+toN, args...)
+	if err != nil {
+		return nil, err
+	}
+	return pgx.CollectRows(rows, pgx.RowTo[pgtype.UUID])
+}
+
 // editorCatNumbersOnlySQL is met by a source text with a digit and no letter, such as "1,200.50",
 // "25%" or "12:30". Tags around the number don't count, neither written out nor as the tokens that
 // stand for them. A text with a brace is left out: "{0}" is a placeholder. The characters are listed,
@@ -581,25 +661,56 @@ func editorCatNumbersSQL(numbers string) string {
 	}
 }
 
-// editorCatScreenshotsSQL keeps the keys in one visual-context coverage state. A manual
-// binding covers a key (accepting an automatic match makes it manual); a key with only
-// automatic bindings waits for review. The lookups use idx_project_visual_context_bindings_key.
+// editorCatInlineTagPattern matches one tag in a text: hidden formatting that the editor shows as a
+// tag, or a tag that is written out, such as <b>, </b>, <br/>, <color=#f00> or the <0> of a React
+// app. An opening tag and its closing tag are two. The mark between joined paragraphs (HLJNPH) is no
+// tag, and neither is <me@example.com> or a placeholder. A quoted value can have < and > in it. Each
+// character can be read in one way only, so that a long text stays fast. A single quote is written
+// twice, because the pattern stands in an SQL string. The native TypeScript filter
+// (native-content-editor-queue-filter.ts) and Iris have the same pattern.
+const editorCatInlineTagPattern = `\u001eHL(?:AD|HT|LQ|MD|OX|UE)PH_[A-Za-z0-9_]+_[0-9]+\u001f` +
+	`|</?[A-Za-z][A-Za-z0-9:._-]*(?:(?=[\s=])(?:[^<>=]|=(?!\s*["''])|=\s*"[^"]*"|=\s*''[^'']*'')*)?/?>|</?[0-9]+/?>`
+
+func editorCatInlineTagsSQL(inlineTags string) string {
+	switch inlineTags {
+	case "with":
+		return ` and k.source_text ~ '` + editorCatInlineTagPattern + `'`
+	case "without":
+		return ` and k.source_text !~ '` + editorCatInlineTagPattern + `'`
+	default:
+		return ""
+	}
+}
+
+// editorCatScreenshotsSQL keeps the keys in one visual-context coverage state, as
+// visualContextCoverageSQL counts them. A manual binding covers a key (accepting an automatic
+// match makes it manual), and so does the latest ready revision of a capture that shows it. A
+// key with only automatic bindings waits for review. The lookups use the key indexes of the
+// bindings and the occurrences.
 func editorCatScreenshotsSQL(state string, orgN, projectN int) string {
+	scope := func(alias string) string {
+		return alias + `.organization_id=$` + strconv.Itoa(orgN) + ` and ` + alias + `.project_id=$` +
+			strconv.Itoa(projectN) + ` and ` + alias + `.translation_key_id=k.id`
+	}
 	binding := func(source string) string {
-		sql := `exists (select 1 from project_visual_context_bindings vb where vb.organization_id=$` +
-			strconv.Itoa(orgN) + ` and vb.project_id=$` + strconv.Itoa(projectN) + ` and vb.translation_key_id=k.id`
+		sql := `exists (select 1 from project_visual_context_bindings vb where ` + scope("vb")
 		if source != "" {
 			sql += ` and vb.source='` + source + `'`
 		}
 		return sql + `)`
 	}
+	captured := `exists (select 1 from project_visual_context_occurrences vo
+        join project_visual_context_asset_revisions vv on vv.id = vo.revision_id and vv.status = 'ready'
+        where ` + scope("vo") + ` and not exists (
+            select 1 from project_visual_context_asset_revisions newer
+            where newer.capture_id = vv.capture_id and newer.status = 'ready' and newer.revision > vv.revision))`
 	switch state {
 	case "with":
-		return ` and ` + binding("manual")
+		return ` and (` + binding("manual") + ` or ` + captured + `)`
 	case "without":
-		return ` and not ` + binding("")
+		return ` and not ` + binding("") + ` and not ` + captured
 	case "auto_only":
-		return ` and ` + binding("auto") + ` and not ` + binding("manual")
+		return ` and ` + binding("auto") + ` and not ` + binding("manual") + ` and not ` + captured
 	default:
 		return ""
 	}
@@ -793,6 +904,7 @@ func editorCatAdvancedFilterSQL(filter *editorCatAdvancedFilter, orgN, projectN,
 	add(editorCatDateBoundSQL("k.updated_at", filter.UpdatedFrom, filter.UpdatedTo, filter.TimeZone, args))
 	add(editorCatStringTypeSQL(filter.StringType))
 	add(editorCatNumbersSQL(filter.Numbers))
+	add(editorCatInlineTagsSQL(filter.InlineTags))
 
 	has := editorCatTranslationTestSQL(filter, orgN, projectN, localeN)
 	switch filter.TranslationStatus {
@@ -903,6 +1015,10 @@ func appendEditorCatQueueFilterSQL(where string, args []any, query editorCatQueu
 			}
 			filters = append(filters, ` and `+repeated)
 		}
+		if advanced.asksForMemoryMatch() {
+			args = append(args, query.memoryMatches)
+			filters = append(filters, ` and k.id = any($`+strconv.Itoa(len(args))+`::uuid[])`)
+		}
 	}
 	for _, quick := range advanced.quickFilters() {
 		filters = append(filters, quickSQL(quick.name, quick.qualifier))
@@ -969,9 +1085,12 @@ func editorCatWholeFileMatchesAdvanced(subject editorCatWholeFileSubject, filter
 	on, matched := 0, 0
 	for _, field := range []struct{ on, matches bool }{
 		{filter.StringType != "", editorCatWholeFileStringTypeMatches(subject.contentKind, filter.StringType)},
-		// A whole file is neither text that repeats nor a number.
+		// A whole file is neither text that repeats nor a number, and has no tags.
 		{filter.Repetitions != "", filter.Repetitions != editorCatRepeated},
 		{filter.Numbers != "", filter.Numbers != "only"},
+		{filter.InlineTags != "", filter.InlineTags == "without"},
+		// Memory matches fill strings.
+		{filter.asksForMemoryMatch(), false},
 		{filter.TranslationStatus != "", editorCatWholeFileTranslationMatches(subject.hasTarget, filter.TranslationStatus)},
 		{filter.ApprovalStatus != "", editorCatWholeFileApprovalMatches(subject.hasTarget, subject.status, filter.ApprovalStatus)},
 		{filter.QaIssues != "" || filter.QaIssueType != "", filter.QaIssues == "without" && filter.QaIssueType == ""},

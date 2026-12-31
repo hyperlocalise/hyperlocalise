@@ -15,16 +15,6 @@
 import { defineMessages } from "react-intl";
 
 export const groupedTableMessages = defineMessages({
-  loadMore: {
-    defaultMessage: "Load more",
-    id: "A9V2j23Vmp",
-    description: "Button to load more rows in a grouped workspace table",
-  },
-  loadingMore: {
-    defaultMessage: "Loading...",
-    id: "O+SyRYA2GG",
-    description: "Pending label while a grouped workspace table loads more rows",
-  },
   loadFailed: {
     defaultMessage: "Couldn't load this group.",
     id: "uPePezIiOR",

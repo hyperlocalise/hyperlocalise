@@ -18,7 +18,7 @@ import {
 import type {
   LocalisationAuditLeaderboardEntry,
   LocalisationAuditStanding,
-} from "@/lib/localisation-audit/store";
+} from "@/lib/localisation-audit/scores";
 import type {
   LocalisationAuditCreditMethod,
   LocalisationAuditCreditResult,
@@ -396,14 +396,12 @@ export function localisationAuditRelatedScores() {
 export function localisationAuditLeaderboardEntries(
   count = 5,
 ): LocalisationAuditLeaderboardEntry[] {
-  const completedAt = new Date(localisationAuditCompletedAt);
   const entries: LocalisationAuditLeaderboardEntry[] = [
     {
       rank: 1,
       domainKey: "northstar.example",
       domainSlug: "northstar-example",
       score: 91,
-      completedAt,
       companyName: "Northstar",
       logoUrl: "/images/logo/logomark-dark-mode.png",
       methodologyVersion: 2,
@@ -413,7 +411,6 @@ export function localisationAuditLeaderboardEntries(
       domainKey: localisationAuditDomainKey,
       domainSlug: localisationAuditDomainSlug,
       score: 86,
-      completedAt,
       companyName: "Acme",
       logoUrl: "/images/logo/logomark-dark-mode.png",
       methodologyVersion: 2,
@@ -423,7 +420,6 @@ export function localisationAuditLeaderboardEntries(
       domainKey: "atlas.example",
       domainSlug: "atlas-example",
       score: 72,
-      completedAt,
       companyName: "Atlas",
       logoUrl: "/images/logo/logomark-dark-mode.png",
       methodologyVersion: 2,
@@ -433,7 +429,6 @@ export function localisationAuditLeaderboardEntries(
       domainKey: "harbor.example",
       domainSlug: "harbor-example",
       score: 68,
-      completedAt,
       companyName: "Harbor",
       logoUrl: null,
       methodologyVersion: 2,
@@ -443,7 +438,6 @@ export function localisationAuditLeaderboardEntries(
       domainKey: "bramble.example",
       domainSlug: "bramble-example",
       score: 52,
-      completedAt,
       companyName: null,
       logoUrl: null,
       methodologyVersion: 2,
@@ -460,7 +454,6 @@ export function localisationAuditLeaderboardEntries(
       domainKey: `site-${rank}.example`,
       domainSlug: `site-${rank}-example`,
       score: Math.max(1, 50 - rank),
-      completedAt,
       companyName: `Site ${rank}`,
       logoUrl: null,
       methodologyVersion: 2,

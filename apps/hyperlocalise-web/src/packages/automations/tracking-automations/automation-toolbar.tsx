@@ -12,16 +12,19 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { ViewToolbarSavedViews } from "@/packages/workspace/saving-views/view-toolbar-saved-views";
+import type { SavedViews } from "@/packages/workspace/saving-views/saved-views-store";
+import { SavedViewEditor } from "@/packages/workspace/saving-views/saved-view-editor";
+import { ListToolbar } from "@/components/ui/list-toolbar";
 import { FlowArrowIcon } from "@phosphor-icons/react";
-import { FormattedMessage, useIntl, type IntlShape, type MessageDescriptor } from "react-intl";
+import type { ReactNode } from "react";
+import { useIntl, type IntlShape, type MessageDescriptor } from "react-intl";
 
 import { AutomationsIcon, ProjectsIcon } from "@/components/ui/app-icons";
-import { Row } from "@/components/ui/layout/row";
-import { SearchField } from "@/components/ui/search-field";
-import { SegmentedControl, SegmentedControlItem } from "@/components/ui/segmented-control";
 import {
   ViewToolbarActiveFilters,
   ViewToolbarFilterMenu,
+  ViewToolbarViews,
   type ViewToolbarFilterCategory,
 } from "@/components/ui/view-toolbar";
 import { activeFiltersOf } from "@/components/ui/view-toolbar-filter-values";
@@ -31,6 +34,7 @@ import { automationListMessages as listMessages } from "./automation-list.messag
 import { automationToolbarMessages as messages } from "./automation-toolbar.messages";
 import {
   countAutomations,
+  NO_AUTOMATION_FILTERS,
   type AutomationFilters,
   type ProjectNames,
   type TrackedAutomation,
@@ -87,7 +91,7 @@ function filterCategories(
               {
                 value: "agent",
                 label: intl.formatMessage(listMessages.typeAgent),
-                icon: <UnicornIcon className="size-4" />,
+                icon: <UnicornIcon className="size-3.5" />,
               },
               {
                 value: "workflow",
@@ -101,7 +105,7 @@ function filterCategories(
   ];
 }
 
-type AutomationToolbarProps = {
+type AutomationFilterProps = {
   /** Every automation, before filtering. */
   automations: readonly Pick<TrackedAutomation, "projectId" | "status">[];
   filters: AutomationFilters;
@@ -120,7 +124,7 @@ function useFilterMenu({
   projectNames,
   offersProject,
   offersType,
-}: AutomationToolbarProps) {
+}: AutomationFilterProps) {
   const intl = useIntl();
   const categories = filterCategories(intl, automations, projectNames, offersType);
   const selectedValues = {
@@ -146,73 +150,94 @@ function useFilterMenu({
   };
 }
 
-/** The search and the filter menu, for the page's header. */
-export function AutomationSearch(props: AutomationToolbarProps) {
+/** The line above the list: a view for each status with its count, the saved views, search and filters. */
+export function AutomationToolbar({
+  title,
+  savedViews,
+  isLoading = false,
+  actions,
+  ...props
+}: AutomationFilterProps & {
+  title: string;
+  /** Leave out for a list that can't save views. */
+  savedViews?: SavedViews;
+  /** Leaves the counts out, which are not known yet. */
+  isLoading?: boolean;
+  /** The way to a new automation. */
+  actions?: ReactNode;
+}) {
   const intl = useIntl();
   const { categories, selectedValues, activeFilters, onToggleValue } = useFilterMenu(props);
-  const { filters, onFiltersChange, offersProject } = props;
-
-  return (
-    <Row spacing="1u" alignY="center" collapseBelow="small">
-      <SearchField
-        pageSearch
-        width="large"
-        value={filters.query}
-        onValueChange={(query) => onFiltersChange({ ...filters, query })}
-        label={intl.formatMessage(messages.searchPlaceholder)}
-        placeholder={intl.formatMessage(messages.searchPlaceholder)}
-      />
-      {offersProject ? (
-        <ViewToolbarFilterMenu<AutomationFilterField>
-          categories={categories}
-          selectedValues={selectedValues}
-          onToggleValue={onToggleValue}
-          activeCount={activeFilters.length}
-        />
-      ) : null}
-    </Row>
-  );
-}
-
-/** A button for each status with how many automations have it. */
-export function AutomationStatusFilter({
-  automations,
-  filters,
-  onFiltersChange,
-}: Pick<AutomationToolbarProps, "automations" | "filters" | "onFiltersChange">) {
-  const intl = useIntl();
+  const { automations, filters, onFiltersChange, offersProject } = props;
   const counts = countAutomations(automations);
-  const statusFilters = (["all", "active", "paused", "draft"] as const).filter(
+  const statuses = (["all", "active", "paused", "draft"] as const).filter(
     // A saved view can ask for drafts when there are none.
     (status) => status !== "draft" || counts.draft > 0 || filters.status === "draft",
   );
+  const views = statuses.map((status) => {
+    const label = intl.formatMessage(STATUS_FILTER_MESSAGES[status]);
+    return {
+      id: status,
+      kind: "system" as const,
+      label: isLoading
+        ? label
+        : intl.formatMessage(messages.filterCount, {
+            label,
+            count: intl.formatNumber(counts[status]),
+          }),
+    };
+  });
+  const selectStatus = (status: string, fromSaved = false) =>
+    onFiltersChange({
+      ...(fromSaved ? { ...NO_AUTOMATION_FILTERS, query: filters.query } : filters),
+      status: status as AutomationFilters["status"],
+    });
 
   return (
-    <div className="-mx-1 -my-2 overflow-x-auto px-1 py-2">
-      <SegmentedControl<AutomationFilters["status"]>
-        variant="pill"
-        value={filters.status}
-        aria-label={intl.formatMessage(messages.filterStatusLabel)}
-        onValueChange={(status) => onFiltersChange({ ...filters, status })}
-      >
-        {statusFilters.map((status) => (
-          <SegmentedControlItem key={status} value={status}>
-            <FormattedMessage
-              {...messages.filterCount}
-              values={{
-                label: intl.formatMessage(STATUS_FILTER_MESSAGES[status]),
-                count: <span className="tabular-nums">{counts[status]}</span>,
-              }}
-            />
-          </SegmentedControlItem>
-        ))}
-      </SegmentedControl>
-    </div>
+    <ListToolbar
+      title={title}
+      views={
+        savedViews ? (
+          <ViewToolbarSavedViews
+            savedViews={savedViews}
+            views={views}
+            selectedViewId={filters.status}
+            onSelectView={selectStatus}
+          />
+        ) : (
+          <ViewToolbarViews
+            views={views}
+            selectedViewId={filters.status}
+            onSelectView={(status) => selectStatus(status)}
+          />
+        )
+      }
+      search={{
+        value: filters.query,
+        onChange: (query) => onFiltersChange({ ...filters, query }),
+        label: intl.formatMessage(messages.searchPlaceholder),
+        placeholder: intl.formatMessage(messages.searchPlaceholder),
+      }}
+      controls={
+        offersProject ? (
+          <ViewToolbarFilterMenu<AutomationFilterField>
+            categories={categories}
+            selectedValues={selectedValues}
+            onToggleValue={onToggleValue}
+            activeCount={activeFilters.length}
+          />
+        ) : null
+      }
+      actions={actions}
+    >
+      {savedViews ? <SavedViewEditor savedViews={savedViews} /> : null}
+      <AutomationActiveFilters {...props} />
+    </ListToolbar>
   );
 }
 
-/** The filters that are on, above the list, where each can be changed or removed. */
-export function AutomationActiveFilters(props: AutomationToolbarProps) {
+/** The filters that are on, where each can be changed or removed. */
+function AutomationActiveFilters(props: AutomationFilterProps) {
   const { categories, selectedValues, activeFilters, setFilter, onToggleValue } =
     useFilterMenu(props);
 

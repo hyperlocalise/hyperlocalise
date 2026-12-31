@@ -337,7 +337,7 @@ export function InboxBell({
             size="icon-sm"
             aria-label={intl.formatMessage(messages.open, { count: unread })}
           >
-            <InboxIcon className="size-4" />
+            <InboxIcon />
             {unread > 0 ? (
               <span className="absolute -top-1 -end-1 flex min-w-4 items-center justify-center rounded-full bg-primary-solid px-1 text-2xs leading-4 font-medium text-primary-foreground tabular-nums">
                 {intl.formatNumber(unread)}

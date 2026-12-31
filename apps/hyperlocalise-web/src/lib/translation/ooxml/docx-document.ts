@@ -12,6 +12,7 @@
  */
 import { err, isErr, ok, type Result } from "@/lib/primitives/result/results";
 
+import { applyOoxmlAltTexts, ooxmlPartEntriesWithAltText } from "./ooxml-alt-text";
 import { setOoxmlPackageLanguage } from "./ooxml-language";
 import {
   OOXML_LINE_BREAK,
@@ -21,7 +22,7 @@ import {
   ooxmlPartEntries,
   walkOoxmlParagraphs,
   type OoxmlEntry,
-  type OoxmlEntryFilter,
+  type OoxmlReadOptions,
 } from "./ooxml-paragraph";
 import {
   OOXML_NAMESPACE_WORD,
@@ -343,10 +344,10 @@ function writeDocxText(out: string[], paragraph: OoxmlParagraph, props: string, 
   out.push(`</${run}>`);
 }
 
-/** Lists a document's paragraphs with text, in part order. */
+/** Lists a document's paragraphs with text, in part order, and with `altText` its alternative texts among them. */
 export async function readDocxEntries(
   content: Uint8Array,
-  include?: OoxmlEntryFilter,
+  options: OoxmlReadOptions = {},
 ): Promise<Result<OoxmlEntry[], OoxmlError>> {
   const pkg = await openOoxmlPackage(content, "docx");
   if (isErr(pkg)) return pkg;
@@ -356,7 +357,17 @@ export async function readDocxEntries(
   for (const part of parts.value) {
     const scanned = scanDocxPart(part);
     if (isErr(scanned)) return scanned;
-    entries.push(...ooxmlPartEntries(part.name, scanned.value.paragraphs, include));
+    entries.push(
+      ...(options.altText
+        ? ooxmlPartEntriesWithAltText({
+            part,
+            root: scanned.value.root,
+            paragraphs: scanned.value.paragraphs,
+            location: part.location,
+            include: options.include,
+          })
+        : ooxmlPartEntries(part.name, scanned.value.paragraphs, options.include)),
+    );
   }
   return ok(entries);
 }
@@ -374,13 +385,16 @@ export async function marshalDocxParts(
   for (const part of parts.value) {
     const scanned = scanDocxPart(part);
     if (isErr(scanned)) return scanned;
+    const { root } = scanned.value;
+    const renderer = new OoxmlRenderer(part.content, root);
     const updated = marshalOoxmlPart({
-      renderer: new OoxmlRenderer(part.content, scanned.value.root),
-      root: scanned.value.root,
+      renderer,
+      root,
       paragraphs: scanned.value.paragraphs,
       partName: part.name,
       values,
       writeText: writeDocxText,
+      altTextsChanged: applyOoxmlAltTexts({ renderer, root, partName: part.name, values }),
     });
     if (updated !== null) replacements.set(part.name, updated);
   }
@@ -388,7 +402,7 @@ export async function marshalDocxParts(
 }
 
 /**
- * Writes `values` into a copy of `template`; paragraphs without a value keep their text. With a
+ * Writes `values` into a copy of `template`; texts without a value stay as they are. With a
  * `targetLocale`, the file is also marked as written in it (`setOoxmlPackageLanguage`): its text's
  * language, and right-to-left reading for a right-to-left language.
  */

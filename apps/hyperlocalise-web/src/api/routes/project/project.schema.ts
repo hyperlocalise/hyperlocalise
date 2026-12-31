@@ -835,6 +835,8 @@ export const projectFileCatRecommendationBodySchema = z.object({
   maxLength: z.number().int().positive().optional(),
   /** A plain translation of `sourceText` will do, so a workspace on Lara gets Lara's. */
   acceptsMachineTranslation: z.boolean().optional(),
+  /** Changes `sourceText`, a passage already translated, so it is billed as AI tokens. */
+  rewrite: z.boolean().optional(),
   glossaryTerms: z
     .array(
       z.object({
@@ -900,6 +902,14 @@ export const projectFileCatConcordanceTranslationMemoryMatchSchema = z.object({
   matchLocale: z.string().optional(),
   contextLabel: z.string().optional(),
   needsReview: z.boolean().optional(),
+  provenance: z
+    .object({
+      lastChangedAt: z.string().optional(),
+      approvedBy: z.string().optional(),
+      addedBy: z.string().optional(),
+      projectName: z.string().optional(),
+    })
+    .optional(),
   canEdit: z.boolean().optional(),
   canDelete: z.boolean().optional(),
   segmentRef: projectFileCatTmSegmentRefSchema.optional(),
@@ -1135,6 +1145,10 @@ export const projectFileCatCommentSchema = z.object({
   parentCommentId: z.string().nullable().optional(),
   /** Whether the person asking may resolve or reopen it (go-svc). */
   canResolve: z.boolean().optional(),
+  /** When its author last changed the text, and whether the person asking may change it (go-svc). */
+  editedAt: z.string().nullable().optional(),
+  canEdit: z.boolean().optional(),
+  canDelete: z.boolean().optional(),
   mentionedUserIds: z.array(z.string()).optional(),
   resolvedAt: z.string().nullable().optional(),
   resolvedBy: z.string().nullable().optional(),
@@ -1410,6 +1424,8 @@ export const projectFileCatResponseSchema = z.object({
         imageVariantId: z.string().nullable().optional(),
       })
       .optional(),
+    /** A string file and its translated copy, to look at. A file with a documentView has them there. */
+    filePreview: z.object({ sourceAssetUrl: z.string(), targetAssetUrl: z.string() }).optional(),
     ingestState: sourceFileIngestStateSchema.optional(),
     ingestError: z.string().nullable().optional(),
     /** Placeholder syntax for single-file queues. All Files queues set it per segment. */

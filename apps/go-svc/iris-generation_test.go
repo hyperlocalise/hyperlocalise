@@ -50,6 +50,10 @@ type stubIrisMeter struct {
 	trackErr error
 }
 
+func (s *stubIrisMeter) CheckAICredit(ctx context.Context, organizationID string, requiredUSD float64) (autumn.CheckResponse, error) {
+	return s.Check(ctx, autumn.CheckRequest{CustomerID: organizationID, FeatureID: autumn.AITokens, RequiredBalance: &requiredUSD})
+}
+
 func (s *stubIrisMeter) Check(_ context.Context, req autumn.CheckRequest) (autumn.CheckResponse, error) {
 	if s.checkErr != nil {
 		return autumn.CheckResponse{}, s.checkErr
@@ -404,7 +408,7 @@ func TestIrisGenerationReviewFixes(t *testing.T) {
 		require.NoError(t, json.Unmarshal(got.Body.Bytes(), &job))
 		require.Equal(t, "failed", job.Status)
 
-		api.recoverPending(t.Context())
+		_, _ = api.recoverPending(t.Context())
 		require.Equal(t, 1, provider.calls)
 	})
 
@@ -424,7 +428,7 @@ func TestIrisGenerationReviewFixes(t *testing.T) {
 
 		ctx, interrupt := context.WithCancelCause(t.Context())
 		provider.during = func() { interrupt(background.ErrInterrupted) }
-		api.runJob(ctx, job)
+		api.runJob(ctx, job.OrgID, job.ID)
 		job, err = api.loadJob(t.Context(), "org_local", job.ID)
 		require.NoError(t, err)
 		require.Equal(t, "queued", job.Status)
@@ -435,7 +439,7 @@ func TestIrisGenerationReviewFixes(t *testing.T) {
 		provider.during, provider.blockUntilDone = nil, false
 		provider.outputs = []irisProviderOutput{{Bytes: []byte("png-bytes"), Filename: "image.png", ContentType: "image/png"}}
 		api.run = func(fn func()) { fn() }
-		api.recoverPending(t.Context())
+		_, _ = api.recoverPending(t.Context())
 		job, err = api.loadJob(t.Context(), "org_local", job.ID)
 		require.NoError(t, err)
 		require.Equal(t, "succeeded", job.Status)
@@ -456,7 +460,7 @@ func TestIrisGenerationReviewFixes(t *testing.T) {
 		require.Equal(t, 0, provider.calls)
 
 		api.run = func(fn func()) { fn() }
-		api.recoverPending(t.Context())
+		_, _ = api.recoverPending(t.Context())
 		require.Equal(t, 1, provider.calls)
 		var queued irisJobRecord
 		require.NoError(t, json.Unmarshal(rec.Body.Bytes(), &queued))
@@ -881,7 +885,7 @@ func TestIrisPendingRecoveryReadsPerJobObjects(t *testing.T) {
 	require.NoError(t, api.putJSON(t.Context(), irisPendingIndexKey(), irisPendingIndex{}))
 
 	api.run = func(fn func()) { fn() }
-	api.recoverPending(t.Context())
+	_, _ = api.recoverPending(t.Context())
 	require.Equal(t, 1, provider.calls)
 	got := irisRequest(api, http.MethodGet, irisTestPath+"/jobs/"+jsonJobID(t, rec), nil)
 	var job irisJobRecord
@@ -913,7 +917,7 @@ func TestIrisGenerationPersistsProviderTimeout(t *testing.T) {
 	require.ErrorIs(t, api.getJSON(t.Context(), irisRunLockKey(job.ID), &lock), objectstore.ErrNotFound)
 
 	calls := provider.calls
-	api.recoverPending(t.Context())
+	_, _ = api.recoverPending(t.Context())
 	require.Equal(t, calls, provider.calls)
 }
 

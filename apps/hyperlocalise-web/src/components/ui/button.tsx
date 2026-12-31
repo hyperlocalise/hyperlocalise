@@ -30,7 +30,7 @@ function buttonSize(size: keyof typeof CONTROL_SIZES, classes: string) {
 }
 
 const buttonVariants = cva(
-  "group/button relative inline-flex shrink-0 items-center justify-center rounded-lg border border-transparent bg-clip-padding text-sm font-medium whitespace-nowrap transition-[color,background-color,border-color,box-shadow,opacity,scale] duration-feedback ease-out-quint outline-none select-none touch-manipulation touch-area focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50 disabled:pointer-events-none disabled:opacity-50 data-disabled:pointer-events-none data-disabled:opacity-50 aria-invalid:border-destructive aria-invalid:ring-[3px] aria-invalid:ring-destructive/20 dark:aria-invalid:border-destructive/50 dark:aria-invalid:ring-destructive/40 [&_svg]:pointer-events-none [&_svg]:shrink-0 [&[draggable=true]]:cursor-grab [&[draggable=true]]:active:cursor-grabbing " +
+  "group/button relative inline-flex shrink-0 items-center justify-center rounded-lg border border-transparent bg-clip-padding text-sm font-medium whitespace-nowrap transition-[color,background-color,border-color,box-shadow,opacity,scale] duration-feedback ease-out-quint outline-none select-none touch-manipulation [-webkit-tap-highlight-color:transparent] touch-area focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50 disabled:pointer-events-none disabled:opacity-50 data-disabled:pointer-events-none data-disabled:opacity-50 aria-invalid:border-destructive aria-invalid:ring-[3px] aria-invalid:ring-destructive/20 dark:aria-invalid:border-destructive/50 dark:aria-invalid:ring-destructive/40 [&_svg]:pointer-events-none [&_svg]:shrink-0 [&[draggable=true]]:cursor-grab [&[draggable=true]]:active:cursor-grabbing " +
     CONTROL_ICONS.default,
   {
     variants: {
@@ -46,7 +46,7 @@ const buttonVariants = cva(
           "justify-between border-input bg-input/30 text-start font-normal hover:bg-input/50 aria-expanded:bg-accent",
         /** Lies on top of a canvas or of text, so nothing shows through it. */
         floating:
-          "border-border bg-background text-foreground shadow-resting hover:bg-muted hover:text-foreground aria-expanded:bg-accent aria-expanded:text-foreground aria-pressed:bg-accent",
+          "border-border bg-background text-foreground shadow-resting hover:bg-muted-opaque hover:text-foreground aria-expanded:bg-secondary-hover aria-expanded:text-foreground aria-pressed:bg-secondary-hover",
         // Toolbar toggles and round icon buttons. Pressed (aria-pressed / data-pressed) or open
         // fills with accent; `data-active` marks a control whose filter is applied.
         pill: "rounded-full border-border bg-background text-muted-foreground hover:bg-accent-muted hover:text-foreground aria-expanded:bg-accent aria-expanded:text-foreground not-data-active:aria-pressed:border-transparent not-data-active:aria-pressed:bg-accent not-data-active:aria-pressed:text-foreground data-pressed:border-transparent data-pressed:bg-accent data-pressed:text-foreground data-active:border-primary-border data-active:bg-primary-muted data-active:text-primary",
@@ -185,11 +185,6 @@ const buttonVariants = cva(
         plain: "disabled:opacity-100 data-disabled:opacity-100",
         /** Keeps its place, so nothing around it moves. */
         hidden: "disabled:opacity-0 data-disabled:opacity-0",
-      },
-      /** For an icon whose size doesn't follow the button's. */
-      iconSize: {
-        medium: "[&_svg:not([class*='size-'])]:size-4",
-        large: "[&_svg:not([class*='size-'])]:size-4.5",
       },
     },
     compoundVariants: [
@@ -382,7 +377,6 @@ function ButtonRoot({
   revealOnHover,
   surface,
   disabledLook,
-  iconSize,
   "data-slot": slot = "button",
   onClick,
   pending = false,
@@ -413,7 +407,6 @@ function ButtonRoot({
     revealOnHover,
     surface,
     disabledLook,
-    iconSize,
   });
 
   return (
@@ -499,11 +492,10 @@ function isLeadingIcon(
 
 /** Same as the icons it replaces, see `CONTROL_SIZES`. */
 const PENDING_SPINNER_SIZE: Partial<Record<NonNullable<ButtonProps["size"]>, string>> = {
-  xs: "size-3",
-  "icon-2xs": "size-3",
-  "icon-xs": "size-3",
+  xs: "size-3.5",
+  "icon-2xs": "size-3.5",
+  "icon-xs": "size-3.5",
   compact: "size-3.5",
-  "icon-compact": "size-3.5",
 };
 
 function PendingContent({

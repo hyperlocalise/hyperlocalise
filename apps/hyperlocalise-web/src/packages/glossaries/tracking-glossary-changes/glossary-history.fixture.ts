@@ -31,7 +31,7 @@ function event(id: string, overrides: Partial<GlossaryHistoryEvent>): GlossaryHi
   };
 }
 
-/** Newest first: a new status, six edits of one definition, and an import. */
+/** Newest first: a new status, a deleted term, six edits of one definition, and an import. */
 export const glossaryHistoryFixture: GlossaryHistoryEvent[] = [
   event("event-status", {
     category: "status",
@@ -43,6 +43,21 @@ export const glossaryHistoryFixture: GlossaryHistoryEvent[] = [
     reason: "Agreed with the legal team",
     restorable: true,
   }),
+  event("event-deleted", {
+    category: "delete",
+    termId: "term-2",
+    term: "Bureau",
+    locale: "fr-FR",
+    eventType: "deleted",
+    changedFields: ["term", "locale", "status"],
+    changes: [
+      { field: "locale", before: "fr-FR", after: null },
+      { field: "term", before: "Bureau", after: null },
+      { field: "status", before: "draft", after: null },
+    ],
+    occurredAt: "2026-08-19T09:00:00.000Z",
+    restorable: true,
+  }),
   ...Array.from({ length: 6 }, (_, index) =>
     event(`event-definition-${index}`, {
       category: "concept",
@@ -52,6 +67,8 @@ export const glossaryHistoryFixture: GlossaryHistoryEvent[] = [
       changes: [{ field: "definition", before: `Draft ${5 - index}`, after: `Draft ${6 - index}` }],
       occurredAt: "2026-08-18T09:00:00.000Z",
       restorable: true,
+      // The newest edit is the definition now.
+      versionRestorable: index > 0,
     }),
   ),
   event("event-import", {

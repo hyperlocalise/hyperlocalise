@@ -45,6 +45,9 @@ type teamSummary struct {
 	UpdatedAt       string  `json:"updatedAt"`
 	MemberCount     int     `json:"memberCount"`
 	CurrentUserRole *string `json:"currentUserRole"`
+	// Languages the team's people have worked in, the most words first. Only the list of teams
+	// has it.
+	Languages []string `json:"languages,omitempty"`
 }
 
 type teamMember struct {
@@ -203,6 +206,14 @@ func (api *teamAPI) listTeams(ctx context.Context, actor teamActor) (any, int, e
 	}
 	if err := rows.Err(); err != nil {
 		return nil, 0, err
+	}
+	rows.Close()
+	languages, err := loadTeamLanguages(ctx, api.pool, actor.organizationID, ids)
+	if err != nil {
+		return nil, 0, err
+	}
+	for i := range teams {
+		teams[i].Languages = languages[teams[i].ID]
 	}
 	return map[string]any{"teams": teams}, 200, nil
 }

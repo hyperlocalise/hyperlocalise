@@ -152,6 +152,10 @@ func (api *glossaryAPI) importGlossaryConceptsAsync(r *http.Request, actor gloss
 	if err != nil {
 		return nil, 0, err
 	}
+	// Checked before the run is queued: the operations sweep sends every queued run, also a refused one.
+	if api.interchange == nil {
+		return nil, 0, glossaryFailure(503, "glossary_interchange_unavailable", "Glossary interchange processing is unavailable")
+	}
 	if api.objects == nil {
 		return nil, 0, glossaryFailure(503, "object_storage_unavailable", "Glossary object storage is unavailable")
 	}
@@ -172,9 +176,6 @@ func (api *glossaryAPI) importGlossaryConceptsAsync(r *http.Request, actor gloss
 	}
 	if updated.RowsAffected() == 0 {
 		return nil, 0, glossaryFailure(409, "glossary_import_not_queueable", "The glossary import is no longer waiting for upload")
-	}
-	if api.interchange == nil {
-		return nil, 0, glossaryFailure(503, "glossary_interchange_unavailable", "Glossary interchange processing is unavailable")
 	}
 	if err := api.publishRun(r.Context(), payload.ReportID, "import"); err != nil {
 		return nil, 0, err
@@ -211,13 +212,14 @@ func (api *glossaryAPI) createGlossaryExportHandler(r *http.Request, actor gloss
 	if err != nil {
 		return nil, 0, err
 	}
+	// Checked before the run is queued: the operations sweep sends every queued run, also a refused one.
+	if api.interchange == nil {
+		return nil, 0, glossaryFailure(503, "glossary_interchange_unavailable", "Glossary interchange processing is unavailable")
+	}
 	runID := uuid.NewString()
 	_, err = api.pool.Exec(r.Context(), `insert into glossary_import_runs (id, organization_id, glossary_id, created_by_user_id, operation, format, mode, status, options, `+interchangeruns.QueuedColumns+`) values ($1,$2,$3,$4,'export',$5,'export','queued',$6::jsonb, `+interchangeruns.QueuedValues+`)`, runID, actor.organizationID, g.ID, actor.userID, format, optionsJSON)
 	if err != nil {
 		return nil, 0, err
-	}
-	if api.interchange == nil {
-		return nil, 0, glossaryFailure(503, "glossary_interchange_unavailable", "Glossary interchange processing is unavailable")
 	}
 	if err := api.publishRun(r.Context(), runID, "export"); err != nil {
 		return nil, 0, err

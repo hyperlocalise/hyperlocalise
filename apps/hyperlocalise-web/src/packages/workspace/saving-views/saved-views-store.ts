@@ -13,10 +13,15 @@
 import type { ReactNode } from "react";
 import { computedStruct, makeAutoObservable, observableRef } from "mobx";
 
+import type { TableColumnLayout } from "@/components/ui/table-column-layout";
+
 import {
   EMPTY_VIEW_DETAILS,
   findViewByName,
+  isSameColumns,
   resolveSavedViews,
+  savedViewColumns,
+  withSavedViewColumns,
   type NewSavedView,
   type ResolvedSavedViews,
   type SavedView,
@@ -50,6 +55,8 @@ export type SavedViewsInput<TState> = {
   state: TState;
   /** Shows a view's state in the list. */
   onOpen: (state: TState) => void;
+  /** The person's usual columns, for a list whose views keep columns too. */
+  usualColumns?: TableColumnLayout;
 };
 
 /** A view while someone makes it (`viewId` is null) or edits it. */
@@ -72,19 +79,38 @@ export class SavedViewsStore<TState> {
   /** Says that a view was updated, or deleted with a way back. */
   result: ReactNode = null;
   private lastOpenedId: string | null = null;
+  private usualColumns: TableColumnLayout | null = null;
+  /** The columns as someone changed them in the open view or in a draft. Null until they do. */
+  private ownColumns: TableColumnLayout | null = null;
+  /** The name of a view that was just made, to open it once the source has it. */
+  private createdName: string | null = null;
   private input: SavedViewsInput<TState>;
   private views: readonly SavedView[];
   private state: TState;
   private loading = false;
   private failedToLoad = false;
   /** What the list showed before the draft, for Cancel. */
-  private before: { state: TState } | null = null;
+  private before: {
+    state: TState;
+    lastOpenedId: string | null;
+    ownColumns: TableColumnLayout | null;
+  } | null = null;
 
   constructor(input: SavedViewsInput<TState>) {
     this.input = input;
     this.views = input.source.views;
     this.state = input.state;
-    makeAutoObservable<this, "input" | "views" | "state" | "before" | "resolved">(
+    makeAutoObservable<
+      this,
+      | "input"
+      | "views"
+      | "state"
+      | "before"
+      | "resolved"
+      | "usualColumns"
+      | "ownColumns"
+      | "createdName"
+    >(
       this,
       {
         draft: observableRef,
@@ -95,6 +121,10 @@ export class SavedViewsStore<TState> {
         views: observableRef,
         state: observableRef,
         before: false,
+        createdName: false,
+        usualColumns: observableRef,
+        ownColumns: observableRef,
+        columns: computedStruct,
         // Renders of the list that change nothing here don't reach the toolbar.
         resolved: computedStruct,
       },
@@ -112,19 +142,75 @@ export class SavedViewsStore<TState> {
     this.failedToLoad = Boolean(input.source.retry);
     this.failure = input.source.failure?.notice ?? null;
     this.result = input.source.result ?? null;
-    // The open view, or the changed one, is the last opened. Clearing the filters forgets it.
-    if (this.views.length > 0) {
-      this.lastOpenedId = this.resolved.selectedViewId ?? this.resolved.changedViewId;
+    this.usualColumns = input.usualColumns ?? null;
+    const created = this.createdName && findViewByName(this.views, this.createdName);
+    if (created) {
+      this.createdName = null;
+      this.lastOpenedId = created.id;
     }
+    // The open view, or the changed one, is the last opened. Clearing the filters forgets it.
+    const openId = this.openViewId;
+    // The columns go with their view. A draft, or a view on its way, keeps them.
+    if (openId !== this.lastOpenedId && !this.draft && !this.createdName) this.ownColumns = null;
+    if (this.views.length > 0) this.lastOpenedId = openId;
   }
 
   private get resolved(): ResolvedSavedViews {
-    return resolveSavedViews({
+    const resolved = resolveSavedViews({
       views: this.views,
       format: this.input.format,
       state: this.state,
       lastOpenedId: this.lastOpenedId,
     });
+    const openId = resolved.selectedViewId;
+    if (!openId || !this.ownColumns || !this.usualColumns) return resolved;
+    if (isSameColumns(this.ownColumns, this.columnsOf(openId) ?? this.usualColumns)) {
+      return resolved;
+    }
+    // The filters are the view's, and the columns aren't any more.
+    return {
+      ...resolved,
+      items: resolved.items.map((item) => ({ ...item, changed: item.id === openId })),
+      selectedViewId: null,
+      changedViewId: openId,
+    };
+  }
+
+  private get openViewId() {
+    return this.resolved.selectedViewId ?? this.resolved.changedViewId;
+  }
+
+  private columnsOf(viewId: string) {
+    const view = this.views.find((item) => item.id === viewId);
+    return view ? savedViewColumns(view.state) : null;
+  }
+
+  /* Columns ---------------------------------------------------------------- */
+
+  /** Whether views of this list keep its columns. */
+  get savesColumns() {
+    return this.usualColumns !== null;
+  }
+
+  /** The columns that the list shows now, or null when they are the person's usual ones. */
+  get columns(): TableColumnLayout | null {
+    if (!this.usualColumns) return null;
+    if (this.ownColumns) return this.ownColumns;
+    const openId = this.openViewId;
+    return openId ? (this.columnsOf(openId) ?? this.usualColumns) : null;
+  }
+
+  /** Changes the columns of the open view or the draft, and leaves the usual ones alone. */
+  setColumns(columns: TableColumnLayout) {
+    this.ownColumns = columns;
+  }
+
+  /** What the list shows now, as a view keeps it. */
+  private write() {
+    return withSavedViewColumns(
+      this.input.format.write(this.state),
+      this.usualColumns && (this.columns ?? this.usualColumns),
+    );
   }
 
   /* Views ------------------------------------------------------------------ */
@@ -140,7 +226,7 @@ export class SavedViewsStore<TState> {
 
   /** Whether a saved view was opened last, changed since or not. */
   get hasOpenView() {
-    return Boolean(this.resolved.selectedViewId ?? this.resolved.changedViewId);
+    return Boolean(this.openViewId);
   }
 
   /** The list shows something that is worth saving, and no view holds it yet. */
@@ -163,17 +249,21 @@ export class SavedViewsStore<TState> {
     const state = view && this.input.format.read(view.state);
     if (!state) return;
     this.lastOpenedId = viewId;
+    this.ownColumns = null;
+    this.createdName = null;
     this.input.onOpen(state);
   }
 
   /** Forgets the open view, for when someone picks a built-in view instead. */
   leave() {
     this.lastOpenedId = null;
+    this.ownColumns = null;
+    this.createdName = null;
   }
 
   /** Saves what the list shows in a view that is there already. */
   update(viewId: string) {
-    void this.input.source.update(viewId, { state: this.input.format.write(this.state) });
+    void this.input.source.update(viewId, { state: this.write() });
   }
 
   rename(viewId: string, name: string) {
@@ -195,7 +285,8 @@ export class SavedViewsStore<TState> {
   startView() {
     if (!this.canStartView) return;
     this.input.source.failure?.clear();
-    this.before = { state: this.state };
+    this.startDraft();
+    this.ownColumns = this.columns ?? this.usualColumns;
     this.draft = { viewId: null, details: EMPTY_VIEW_DETAILS };
   }
 
@@ -204,12 +295,19 @@ export class SavedViewsStore<TState> {
     const view = this.views.find((item) => item.id === viewId);
     if (!view) return;
     this.closeDraft();
-    this.before = { state: this.state };
+    this.startDraft();
     if (this.resolved.selectedViewId !== viewId && this.resolved.changedViewId !== viewId) {
       this.open(viewId);
     }
+    this.ownColumns ??= this.usualColumns && (this.columnsOf(viewId) ?? this.usualColumns);
     const { name, description, icon } = view;
     this.draft = { viewId, details: { name, description, icon } };
+  }
+
+  /** Keeps what the list shows, for Cancel. */
+  private startDraft() {
+    const { state, lastOpenedId, ownColumns } = this;
+    this.before = { state, lastOpenedId, ownColumns };
   }
 
   setDetails(change: Partial<SavedViewDetails>) {
@@ -230,7 +328,10 @@ export class SavedViewsStore<TState> {
   cancelDraft() {
     const { before } = this;
     this.closeDraft();
-    if (before && before.state !== this.state) this.input.onOpen(before.state);
+    if (!before) return;
+    this.lastOpenedId = before.lastOpenedId;
+    this.ownColumns = before.ownColumns;
+    if (before.state !== this.state) this.input.onOpen(before.state);
   }
 
   private closeDraft() {
@@ -250,15 +351,19 @@ export class SavedViewsStore<TState> {
       ...details,
       name: details.name.trim(),
       description: details.description.trim(),
-      state: input.format.write(this.state),
+      state: this.write(),
     };
     return () => (viewId ? input.source.update(viewId, view) : input.source.create(view));
   }
 
   /** A view that wasn't saved stays open, so nothing that was typed is lost. */
   finishSaving(saved: boolean) {
-    if (saved) this.closeDraft();
-    else this.saving = false;
+    if (!saved) {
+      this.saving = false;
+      return;
+    }
+    if (this.draft && !this.draft.viewId) this.createdName = this.draft.details.name;
+    this.closeDraft();
   }
 }
 

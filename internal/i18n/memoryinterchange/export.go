@@ -37,6 +37,10 @@ const (
 // person exporting may read. It is absent when they may read every language.
 const ExportOptionReadLocales = "readLocales"
 
+// ExportOptionHideProvenance is the export attempt option go-svc sets to true when the memory hides
+// people and projects from the person exporting, so a search in the filters does not look at them.
+const ExportOptionHideProvenance = "hideProvenance"
+
 // An export of a selection has one of these attempt options: the chosen entries' IDs, or the entry
 // list's filters for every entry that matches them. go-svc checks both. Its message has
 // ExportSelectionSchemaVersion, so a worker that does not know the options refuses it and does not

@@ -23,8 +23,8 @@ export const projectTranslationMemoriesMessages = defineMessages({
   },
   description: {
     defaultMessage:
-      "Approved translations reach Working memories right away, and the Master once promoted.",
-    id: "9sGNv2DrN3",
+      "Approved translations reach Working TMs right away, and the Master once promoted.",
+    id: "Mo1TvJWEIJ",
     description: "Description of the project translation memories settings section",
   },
   loadError: {
@@ -44,8 +44,8 @@ export const projectTranslationMemoriesMessages = defineMessages({
   },
   noWorkingWarning: {
     defaultMessage:
-      "No memory is set to Working, so approvals reach a memory only when they're promoted to the Master.",
-    id: "k5cnRIxdL5",
+      "No TM is set to Working, so approvals reach a TM only when they're promoted to the Master.",
+    id: "+ltZghggiA",
     description: "Warning when a project has a Master translation memory but no Working one",
   },
   pendingCount: {
@@ -73,8 +73,8 @@ export const projectTranslationMemoriesMessages = defineMessages({
   },
   promoteSharedWarning: {
     defaultMessage:
-      "{count, plural, one {# other project uses} other {# other projects use}} this memory, so they will see these translations too.",
-    id: "+QykUze2QR",
+      "{count, plural, one {# other project uses} other {# other projects use}} this TM, so they will see these translations too.",
+    id: "F78VLiFj1C",
     description:
       "Warning in the promote dialog when the Master translation memory is shared with other projects",
   },
@@ -100,14 +100,13 @@ export const projectTranslationMemoriesMessages = defineMessages({
     description: "Error when changing how a project uses a translation memory fails",
   },
   sharedProjectsError: {
-    defaultMessage: "Couldn't check which other projects use this memory.",
-    id: "030LCB+u0+",
+    defaultMessage: "Couldn't check which other projects use this TM.",
+    id: "P95J8+4H/C",
     description: "Error in the promote confirmation when the memory's projects fail to load",
   },
   viewOnly: {
-    defaultMessage:
-      "Ask an admin or localization manager to change how this project uses its memories.",
-    id: "2Y69hL8m1O",
+    defaultMessage: "Ask an admin or localization manager to change how this project uses its TMs.",
+    id: "S1XVL1U/IP",
     description:
       "Follows 'View only.' under the title of a project's translation memories, for people who can't change them",
   },

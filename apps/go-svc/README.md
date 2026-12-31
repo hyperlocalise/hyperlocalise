@@ -38,6 +38,7 @@ These must match the web app's WorkOS configuration. Without them, valid session
 | `WORKOS_AUTHKIT_DOMAIN` | _(unset)_ | AuthKit domain without a scheme (for example `your-app.authkit.app`). Sets the Agent Registration JWT issuer (`https://{domain}`) and JWKS (`https://{domain}/.well-known/jwks.json`) for the public job routes. When unset, agent bearer tokens are rejected with 401; `X-API-Key` tokens still work. |
 | `HYPERLOCALISE_PUBLIC_APP_URL` | _(unset)_ | Public web app URL (for example `https://hyperlocalise.com`). Its origin adds `{origin}/api/v1` and `{origin}/mcp` to the accepted Agent Registration JWT audiences (alongside `WORKOS_CLIENT_ID`) and is used in the `WWW-Authenticate` resource-metadata URL. When unset, the challenge falls back to the request origin. `internal/tmsauth` uses it to mint TMS tokens when `HYPERLOCALISE_WEB_INTERNAL_URL` is unset. |
 | `HYPERLOCALISE_WEB_INTERNAL_URL` | `HYPERLOCALISE_PUBLIC_APP_URL` | Web app origin for `POST /api/internal/tms/access-token`. go-svc sends `X-Go-Svc-Research-Token` (HMAC of `go-svc-research` keyed by `WORKOS_COOKIE_PASSWORD`) and receives a short-lived TMS header. |
+| `LOCALISATION_AUDIT_SCORES_CACHE_SECONDS` | `300` | How long Valkey keeps the public audit leaderboard and score counts. The web app reads the same name. Only the e2e stack sets it. |
 | `VALKEY_ENDPOINT` | _(unset)_ | Valkey hostname. When set without `VALKEY_URL`, go-svc builds a URL from this endpoint, `VALKEY_PORT`, and `VALKEY_TLS`. |
 | `VALKEY_PORT` | `6379` | Valkey port used with `VALKEY_ENDPOINT`. |
 | `VALKEY_TLS` | _(unset)_ | Set to `required`, `true`, or `enabled` to use `rediss://` with `VALKEY_ENDPOINT`; other values use `redis://`. |
@@ -141,10 +142,22 @@ Google, OpenAI, xAI, and Gemini models still go through AI Gateway.
 `internal/fal` submits work to the fal.ai queue, polls until the job finishes,
 and reads the result. Neither package exposes an HTTP route.
 
+A generation job is saved in object storage and then sent to a queue. The `iris-generation` Lambda
+runs it, and clients keep polling go-svc. The Lambda is this same program: `main` calls
+`runIrisGenerationLambda` when the Lambda runtime starts it. Without `IRIS_GENERATION_QUEUE_URL`,
+go-svc runs the jobs itself, and every task looks about once a minute for jobs that nobody runs.
+
+The process that runs a job holds a one-minute lease on it in object storage and renews it. When the
+process dies, the lease runs out, and a schedule that invokes the Lambda every minute sends the job
+again. A job is started at most 3 times. The ID of a fal, dubbing or ElevenLabs lipsync job is stored
+as soon as the vendor returns it, so the next try waits for that job instead of paying for another.
+Jobs of other models are sent to the vendor again. The customer is charged once either way.
+
 | Variable | Description |
 |----------|-------------|
 | `ELEVENLABS_API_KEY` | ElevenLabs API key sent as `xi-api-key`. Required for native `elevenlabs-*` Iris models, including `elevenlabs-dubbing`, `elevenlabs-voice-isolator`, `elevenlabs-voice-changer` and `elevenlabs-stem-separation`. |
 | `ELEVENLABS_BASE_URL` | Optional. Defaults to `https://api.elevenlabs.io`. |
+| `IRIS_GENERATION_QUEUE_URL` | SQS queue of the generation jobs. go-svc needs `sqs:SendMessage` on it. Unset, go-svc runs the jobs itself. |
 | `FAL_KEY` | fal.ai API key sent as `Authorization: Key ...`. Required for native Flux, Kling, Wan, MiniMax, Krea, Seedream, Bria, SeedVR, ByteDance upscaler, and Sync lipsync Iris models. |
 | `FAL_QUEUE_URL` | Optional. Defaults to `https://queue.fal.run`. |
 
@@ -152,16 +165,16 @@ Successful Iris generate jobs consume workspace **AI Credit**: Autumn feature `a
 
 AI Gateway jobs (`google/*`, `openai/*`, `xai/*`, `fish-audio/*`, Gemini TTS/transcribe) send the real Gateway / Models.dev id to `trackTokens`. Autumn already prices those. Do not set `AI_CREDIT_IMAGE_MODEL_ID`, `AI_CREDIT_VIDEO_MODEL_ID`, or `AI_CREDIT_AUDIO_MINUTE_MODEL_ID`. There is no custom GPT Image, Seedance, or Gateway-audio fallback.
 
-Fal and ElevenLabs are not on Gateway, so they use custom Autumn ids. `inputCost` is `0`. `outputCost` is vendor USD for one frozen unit × `1,000,000`. List prices read 13 Nov 2026 from Fal model pages and [ElevenLabs API pricing](https://elevenlabs.io/pricing/api).
+Fal and ElevenLabs are not on Gateway, so they use custom Autumn ids, each with one frozen unit. Their prices are set in Autumn. Never add them here, because this repository is public.
 
-| Variable | Default | Frozen unit | List price | `outputCost` |
-|----------|---------|-------------|------------|--------------|
-| `AI_CREDIT_FAL_IMAGE_MODEL_ID` | `custom/hyperlocalise-fal-image` | 1 Fal image | $0.03 (FLUX.2 Pro, first MP) | 30000 |
-| `AI_CREDIT_FAL_VIDEO_MODEL_ID` | `custom/hyperlocalise-fal-video` | 1 Fal video second | $0.168 (Kling 3.0 Pro, audio on) | 168000 |
-| `AI_CREDIT_ELEVENLABS_SECOND_MODEL_ID` | `custom/hyperlocalise-elevenlabs-second` | 1 ElevenLabs music/SFX second | $0.0025 (Music $0.15/min) | 2500 |
-| `AI_CREDIT_FAL_AUDIO_MODEL_ID` | `custom/hyperlocalise-elevenlabs-second` | 1 second of Fal music (Lyria), measured from the returned file | ElevenLabs music rate until Fal audio has its own model | 2500 |
-| `AI_CREDIT_ELEVENLABS_MINUTE_MODEL_ID` | `custom/hyperlocalise-elevenlabs-minute` | 1 ElevenLabs TTS input-minute | $0.08 (v4 / v3 / Multilingual v2) | 80000 |
-| `AI_CREDIT_ELEVENLABS_DUBBING_MODEL_ID` | `custom/hyperlocalise-elevenlabs-dubbing` | 1 ElevenLabs source-minute | $0.50 (Dubbing v1, no watermark) | 500000 |
+| Variable | Default | Frozen unit |
+|----------|---------|-------------|
+| `AI_CREDIT_FAL_IMAGE_MODEL_ID` | `custom/hyperlocalise-fal-image` | 1 Fal image |
+| `AI_CREDIT_FAL_VIDEO_MODEL_ID` | `custom/hyperlocalise-fal-video` | 1 Fal video second |
+| `AI_CREDIT_ELEVENLABS_SECOND_MODEL_ID` | `custom/hyperlocalise-elevenlabs-second` | 1 ElevenLabs music/SFX second |
+| `AI_CREDIT_FAL_AUDIO_MODEL_ID` | `custom/hyperlocalise-elevenlabs-second` | 1 second of Fal music (Lyria), measured from the returned file. Shares the ElevenLabs id until Fal audio has its own model |
+| `AI_CREDIT_ELEVENLABS_MINUTE_MODEL_ID` | `custom/hyperlocalise-elevenlabs-minute` | 1 ElevenLabs TTS input-minute |
+| `AI_CREDIT_ELEVENLABS_DUBBING_MODEL_ID` | `custom/hyperlocalise-elevenlabs-dubbing` | 1 ElevenLabs source-minute |
 
 Do not set `AI_CREDIT_AUDIO_MODEL_ID`. That mixed ElevenLabs seconds and minutes on one id.
 
@@ -172,7 +185,7 @@ Gateway jobs are billed in this order:
 3. **Gateway's published prices** (`GET /v1/models`, cached for an hour): video by second at the requested resolution and audio (the model's first listed resolution and audio on when the request leaves them out), speech by input character or output second, transcription by second, images by size.
 4. **Units**, for anything still unpriced.
 
-A dollar amount (1 or 3) reaches Autumn through `AI_CREDIT_USD_MODEL_ID` (default `custom/hyperlocalise-usd`): a custom Autumn model with `inputCost` `0` and `outputCost` `1`, so one output token is one micro-dollar and the credit system's markup still applies. **Create it in Autumn before deploying.** A charge Autumn takes below 99% of the cost logs `iris_usage_charge_below_cost`.
+A dollar amount (1 or 3) reaches Autumn through `AI_CREDIT_USD_MODEL_ID` (default `custom/hyperlocalise-usd`): a custom Autumn model on which one output token is one micro-dollar of vendor cost. **Create it in Autumn before deploying.** A charge Autumn takes below 99% of the cost logs `iris_usage_charge_below_cost`.
 
 Every Iris charge (chat turns, generations, translations) is written to `usage_events` (`feature_id = 'ai_tokens'`, `credential_source = 'gateway'`) before Autumn is called, then settled with Autumn's charged `value` as `amount_usd` or left `tracking_failed` with the error. Sources are `iris_chat_turn`, `iris_localise_translate`, `iris_image_generation`, `iris_video_generation` and `iris_generation`; `actor_user_id` is the member and `model_id` is the model that ran, `estimated_amount_usd` the vendor cost of a dollar charge with `dimensions.cost_source` `gateway` or `price_table`, and `dimensions` carry `iris_thread_id` / `iris_thread_title` from the desktop app's `X-Iris-Thread-Id` / `X-Iris-Thread-Title` headers. Reports' AI usage groups them by channel `iris`, member and thread. The operation key keeps a resumed job from being charged twice. A chat turn stopped or failed after the Gateway accepted it is charged on an estimate (4 characters a token) and marked `usage_estimated`. A unit charge under $0.001 a unit logs `iris_usage_unit_charge_low`: Autumn priced those units as tokens.
 
@@ -588,6 +601,7 @@ Session-authenticated job reads under `/v1/orgs/{organizationSlug}/...` (also `/
 | POST | `/jobs/{jobId}/retry` | Re-queue a queued or failed native translation job and have the web app start its workflow. `scope=remaining` runs only the languages that did not finish, and is refused with `job_languages_finished` when all did; without it the whole job runs again. `retriedLocales` names the languages |
 | POST | `/jobs/{jobId}/cancel` | Cancel an open native job; `cascade=true` also cancels the unfinished jobs after it |
 | POST | `/jobs/{jobId}/mark-failed` | Mark an agent job failed |
+| POST | `/jobs/{jobId}/undo-translations` | Put back the translations that a finished native job saved, in all its languages or in `targetLocale`. Always answers 202 with an operation (`internal/translationundo`), with or without `Prefer`. For those who manage the project. Refused with `job_active`, `nothing_to_undo` or `protected_branch` |
 | POST | `/jobs/{jobId}/reopen` | Put a task that was marked done back to open, for a manager or the job's creator. An opened step after it waits again (`requeuedLaterJobIds`); a finished or cancelled one refuses it with `later_step_finished` |
 | POST | `/jobs/{jobId}/mark-done` | Finish an open task. Stops on must-fix QA findings, and on open queries unless `acknowledgeOpenQueries=true`. Vendors may finish a task they own |
 
@@ -1056,10 +1070,26 @@ Requires WorkOS session authentication and `DATABASE_URL`. Reads require
 | POST | `/billing/checkout` | Attach `growth` or `enterprise` and return a checkout URL |
 | POST | `/billing/portal` | Open the Stripe customer portal |
 | POST | `/billing/topup` | Same as portal — add AI credit in Stripe, not fake credit packs |
+| GET | `/billing/auto-topup` | Whether and how the workspace tops up its AI credit by itself |
+| PUT | `/billing/auto-topup` | Turn it on or change it (`{"enabled":true,"thresholdUsd":5,"amountUsd":20,"monthlyLimitUsd":100}`, whole dollars, the limit can be null), or turn it off (`{"enabled":false}`) |
 | GET | `/billing/resource-usage` | Count organization-wide workspace resources |
+| GET | `/plan-limits` | What the plan allows and how much of it is used, for every member |
+| POST | `/plan-limits/requests` | Ask the admins for a bigger plan (`{"featureId":"seats"}`) |
 | POST | `/billing/resource-usage/sync` | Push local resource usage deltas to Autumn |
 
-Response: `{ resourceUsage: { seats, projects, automations, integrations } }`.
+`/plan-limits` needs no billing permission and never holds amounts of money. People in vendor teams
+can't read it. When the billing service doesn't answer it fails, so that a client shows no limit
+instead of a guessed one. A request reaches the admins' Inbox once: while one made in the last three
+days for the same thing stands, another person gets that one back.
+
+`/billing/auto-topup` is stored in Autumn, not here. It needs a paid plan that sells AI credit as a one-off
+prepaid item, at $1 for each dollar of credit (`409 auto_topup_unavailable`), and a saved card
+(`409 payment_method_required`). It can't be turned on while the web app has no `AUTUMN_WEBHOOK_SECRET`
+(`503 auto_topup_not_ready`), because Autumn's webhooks are what turns it off when each top-up fails. While it is on, the AI credit checks (`autumn.Client.CheckAICredit`) also let
+work start at an empty balance, because Autumn only tops up when usage is charged. They refuse again once Autumn
+pauses the top-ups after failed payments, or the monthly limit is reached.
+
+`GET /billing/resource-usage` response: `{ resourceUsage: { seats, projects, automations, integrations } }`.
 
 Counts are calculated from PostgreSQL:
 
@@ -1155,6 +1185,9 @@ Requires workspace authentication and `DATABASE_URL`.
 | DELETE | `/reports/time-entries/{id}` | Own, or `billing:write` | Void an entry and its cost |
 | POST | `/internal/billing/authorize` | Service token | Asks the billing service whether expensive work may start, for the web app. The body and answer are `AuthorizeRequest` and `AuthorizeResponse` from `proto/billing/v1` as protobuf JSON. `503 billing_unavailable` means there is no answer |
 | POST | `/internal/reports/{kind}` | Service token | The MCP `get_report` tool: `{organizationId, userId, query}` (query values as text, or numbers and booleans) answered as `activity`, `words` (with its chart), `time`, `ai` or `costs` for that member, with `summary` and `stillUpdating` |
+| GET | `/internal/localisation-audits/by-slug/{domainSlug}` | Service token | One public localisation audit as `{audit}`. An audit whose report has no page that loaded is `blocked`, without its score, teaser and report. `404 localisation_audit_not_found`. Read from Postgres every time |
+| GET | `/internal/localisation-audits/leaderboard`, `/score-counts` | Service token | The 200 best audits as `{entries}`, and how many audits have each score as `{counts}`. Kept in Valkey for 5 minutes |
+| GET | `/internal/localisation-audits/sitemap` | Service token | The 200 audits that finished last, as `{audits}`. Kept in Valkey for an hour |
 
 **Access control:** `billing:read` (admins and localization managers) sees reports and money; the internal route applies the named member's own access (workspace, billing); writes hold locks (the task row, and `pg_advisory_xact_lock(hashtext('reporting-rate-card:<workspace>:<name>'))` for a card) and write the same `reporting_audit` rows; `billing:write` (admins) changes rate cards, budgets and pricing; `jobs:write` logs time. Project visibility follows team membership, with organization-wide access for admins and localization managers; a filter for a project the viewer cannot open reads nothing.
 

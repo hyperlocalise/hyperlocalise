@@ -13,7 +13,7 @@
 // @vitest-environment happy-dom
 
 import type { ComponentProps } from "react";
-import { screen } from "@testing-library/react";
+import { fireEvent, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it, vi } from "vite-plus/test";
 
@@ -163,7 +163,45 @@ describe("ContentEditorQueueToolbar", () => {
     expect(onQueueAdvancedChange).toHaveBeenLastCalledWith(undefined);
   });
 
-  it("has no whole words for a project whose strings another service searches", () => {
+  it("offers regular expressions beside the search, and says when one is not valid", async () => {
+    const user = userEvent.setup();
+    const onQueueAdvancedChange = vi.fn();
+    const onSearchChange = vi.fn();
+    const toolbar = (props: Partial<ComponentProps<typeof ContentEditorQueueToolbar>>) => (
+      <ContentEditorQueueToolbar
+        onSearchChange={onSearchChange}
+        onQueueAdvancedChange={onQueueAdvancedChange}
+        providerKind="native"
+        {...props}
+      />
+    );
+    const { rerender } = renderWithContentEditorProviders(toolbar({ search: "" }));
+    expect(screen.queryByRole("button", { name: "Regular expression" })).not.toBeInTheDocument();
+
+    rerender(toolbar({ search: "colou?r" }));
+    await user.click(screen.getByRole("button", { name: "Regular expression", pressed: false }));
+    expect(onQueueAdvancedChange).toHaveBeenLastCalledWith({ regex: true });
+
+    rerender(toolbar({ search: "colou?r", queueAdvanced: { regex: true } }));
+    expect(screen.queryByRole("alert")).not.toBeInTheDocument();
+
+    // go-svc has no lookahead, though the browser's own expressions do.
+    for (const search of ["(colour", "colour(?=s)"]) {
+      rerender(toolbar({ search, queueAdvanced: { regex: true }, isSearching: true }));
+      expect(screen.queryByRole("alert")).not.toBeInTheDocument();
+      rerender(toolbar({ search, queueAdvanced: { regex: true } }));
+      expect(screen.getByRole("alert")).toHaveTextContent("not a valid regular expression");
+      rerender(toolbar({ search }));
+      expect(screen.queryByRole("alert")).not.toBeInTheDocument();
+    }
+
+    // `tag:` is text in an expression, not the start of a filter.
+    rerender(toolbar({ search: "tag:a", queueAdvanced: { regex: true } }));
+    fireEvent.change(screen.getByDisplayValue("tag:a"), { target: { value: "tag:a b" } });
+    expect(onSearchChange).toHaveBeenLastCalledWith("tag:a b");
+  });
+
+  it("has no whole words or regular expressions for a project whose strings another service searches", () => {
     renderWithContentEditorProviders(
       <ContentEditorQueueToolbar
         search="cat"
@@ -173,6 +211,7 @@ describe("ContentEditorQueueToolbar", () => {
       />,
     );
     expect(screen.queryByRole("button", { name: "Whole words only" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Regular expression" })).not.toBeInTheDocument();
   });
 
   it("hides sort when untranslated first is not available", () => {
@@ -438,7 +477,7 @@ describe("ContentEditorQueueToolbar", () => {
 
     await openFilterCategory(user, "Screenshots");
     await user.click(
-      screen.getByRole("menuitemradio", { name: "Only unreviewed automatic matches" }),
+      screen.getByRole("menuitemradio", { name: "Only automatic matches that need review" }),
     );
 
     expect(onQueueFilterChange).toHaveBeenLastCalledWith("untranslated");

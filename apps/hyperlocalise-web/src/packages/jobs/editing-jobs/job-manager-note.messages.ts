@@ -36,8 +36,8 @@ export const jobManagerNoteMessages = defineMessages({
     description: "Button that opens a job's note for managers for editing",
   },
   placeholder: {
-    defaultMessage: "Budget, the real deadline, what to watch for",
-    id: "JI3l9R+HBR",
+    defaultMessage: "Budget, the real due date, what to watch for",
+    id: "EqiJOugFhT",
     description: "Examples in the empty text box of a job's note for managers",
   },
   save: {

@@ -37,7 +37,7 @@ vi.mock("@/lib/qa/qa-report-client", async (importOriginal) => ({
 import { QaWorkspacePageContent } from "./qa-workspace-page-content";
 
 const CLEAN = "No issues found by the completed checks.";
-const NO_COMPLETED_SCAN = "No scan has completed yet, so there are no findings to show.";
+const NO_COMPLETED_SCAN = "No scan has completed yet, so there are no issues to show.";
 
 function reportOf(projectName: string): WorkspaceQaReportRow {
   return qaWorkspaceReports.find((row) => row.projectName === projectName)!;

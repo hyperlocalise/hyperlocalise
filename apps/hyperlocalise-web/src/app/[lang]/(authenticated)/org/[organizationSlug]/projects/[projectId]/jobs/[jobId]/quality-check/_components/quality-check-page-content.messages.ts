@@ -25,11 +25,6 @@ export const qualityCheckPageMessages = defineMessages({
     id: "iNh7ysAbiA",
     description: "Title of the page with the result of a quality check of a finished job",
   },
-  backToTask: {
-    defaultMessage: "Back to the job",
-    id: "NFbXpbqznM",
-    description: "Link from the result of a quality check to the job whose strings were checked",
-  },
   notFinished: {
     defaultMessage: "The result shows here when the reviewer finishes.",
     id: "8VFkb/s+bX",

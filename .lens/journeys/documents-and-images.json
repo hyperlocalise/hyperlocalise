@@ -38,6 +38,16 @@
               "id": "document.preview.arabic",
               "title": "Arabic runs from right to left",
               "who": "Translator"
+            },
+            {
+              "id": "document.preview.xml",
+              "title": "Read an XML or XLIFF file as people will read it",
+              "who": "Translator"
+            },
+            {
+              "id": "document.preview.others",
+              "title": "Tables, subtitles, drawings and animations",
+              "who": "Translator"
             }
           ]
         }
@@ -200,6 +210,21 @@
               "id": "document.image.original",
               "title": "Hold a key to see the original under the translated picture or video",
               "who": "Reviewer"
+            },
+            {
+              "id": "document.image.languages",
+              "title": "See an image or video in every language at once, and where each stands",
+              "who": "Reviewer"
+            },
+            {
+              "id": "document.image.wide",
+              "title": "Give the picture the whole window with one key",
+              "who": "Translator"
+            },
+            {
+              "id": "document.image.ask",
+              "title": "Ask the agent to change the words of an image or video, and keep or undo each one",
+              "who": "Translator"
             }
           ]
         },

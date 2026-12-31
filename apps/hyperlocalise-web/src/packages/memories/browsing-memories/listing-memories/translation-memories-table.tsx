@@ -12,8 +12,8 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { LANGUAGES_COLUMN_SIZE } from "@/components/ui/table-column-layout";
 import type { ReactElement, ReactNode } from "react";
-import { Row } from "@/components/ui/layout/row";
 import { FormattedMessage, useIntl } from "react-intl";
 
 import { Button } from "@/components/ui/button";
@@ -22,9 +22,10 @@ import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip
 
 import type { GroupedTableColumn } from "@/components/ui/grouped-table";
 import { LanguageList } from "@/components/ui/language";
+import { RowMenuButton } from "@/components/ui/row-menu";
+import { SearchMatch } from "@/components/ui/search-match";
 import { ResourceIdentity } from "@/packages/projects/choosing-project-icons/resource-identity";
 import { providerLabel, type MemoryListLinks, type MemoryListRow } from "../memory-list";
-import { MemoryRowActions, type MemoryRowActionHandlers } from "./memory-row-actions";
 import { translationMemoriesTableMessages } from "./translation-memories-table.messages";
 
 function MemoryNameCell({
@@ -38,15 +39,17 @@ function MemoryNameCell({
   isDeleted: boolean;
   mark: ReactNode;
 }) {
-  const name = isDeleted
-    ? memory.name
-    : links.memory({ memoryId: memory.id, children: memory.name });
+  const label = <SearchMatch text={memory.name} />;
+  const name = isDeleted ? label : links.memory({ memoryId: memory.id, children: label });
 
   return (
-    <Row spacing="1u" alignY="center">
-      <ResourceIdentity id={memory.id} kind="memory" name={name} description={memory.description} />
-      {mark}
-    </Row>
+    <ResourceIdentity
+      id={memory.id}
+      kind="memory"
+      name={name}
+      description={memory.description}
+      mark={mark}
+    />
   );
 }
 
@@ -101,22 +104,28 @@ function MemoryProjectsCell({
 export function useTranslationMemoriesTableColumns(
   links: MemoryListLinks,
   {
-    onRename,
-    onDelete,
     markAt,
     isDeleted,
-  }: MemoryRowActionHandlers & {
+  }: {
     markAt?: (memoryId: string) => ReactNode;
     isDeleted?: (memoryId: string) => boolean;
   },
 ): GroupedTableColumn<MemoryListRow>[] {
   const intl = useIntl();
+  const sourceLabel = (memory: MemoryListRow) =>
+    memory.source === "native"
+      ? intl.formatMessage(translationMemoriesTableMessages.sourceWorkspace)
+      : memory.externalProviderKind
+        ? providerLabel(memory.externalProviderKind)
+        : intl.formatMessage(translationMemoriesTableMessages.sourceExternalTms);
 
   return [
     {
       id: "name",
       label: intl.formatMessage(translationMemoriesTableMessages.nameColumn),
       primary: true,
+      sortValue: (memory) => memory.name,
+      loadingShape: "identity",
       cell: (memory) => (
         <MemoryNameCell
           memory={memory}
@@ -130,29 +139,19 @@ export function useTranslationMemoriesTableColumns(
       id: "source",
       label: intl.formatMessage(translationMemoriesTableMessages.sourceColumn),
       width: "compact",
-      cell: (memory) =>
-        memory.source === "native"
-          ? intl.formatMessage(translationMemoriesTableMessages.sourceWorkspace)
-          : memory.externalProviderKind
-            ? providerLabel(memory.externalProviderKind)
-            : intl.formatMessage(translationMemoriesTableMessages.sourceExternalTms),
-    },
-    {
-      id: "segments",
-      label: intl.formatMessage(translationMemoriesTableMessages.segmentsColumn),
-      width: "compact",
-      numeric: true,
-      cell: (memory) => memory.segmentCountLabel,
+      sortValue: sourceLabel,
+      cell: sourceLabel,
     },
     {
       id: "languages",
       label: intl.formatMessage(translationMemoriesTableMessages.languagesColumn),
-      width: "wide",
+      ...LANGUAGES_COLUMN_SIZE,
+      kind: "number",
+      sortValue: (memory) => memory.localeCoverage.length,
       cell: (memory) => (
         <LanguageList
           locales={memory.localeCoverage}
-          show="code"
-          limit={3}
+          collapses
           empty={<FormattedMessage {...translationMemoriesTableMessages.noLocalesListed} />}
         />
       ),
@@ -161,6 +160,7 @@ export function useTranslationMemoriesTableColumns(
       id: "projects",
       label: intl.formatMessage(translationMemoriesTableMessages.projectsColumn),
       width: "medium",
+      sortValue: (memory) => memoryProjectsLabel(memory, intl),
       cell: (memory) => {
         const label = memoryProjectsLabel(memory, intl);
         return label ? (
@@ -169,17 +169,23 @@ export function useTranslationMemoriesTableColumns(
       },
     },
     {
+      id: "segments",
+      label: intl.formatMessage(translationMemoriesTableMessages.segmentsColumn),
+      width: "compact",
+      numeric: true,
+      sortValue: (memory) => memory.segmentCount,
+      cell: (memory) => memory.segmentCountLabel,
+    },
+    {
       id: "actions",
       label: intl.formatMessage(translationMemoriesTableMessages.actionsColumn),
       hideLabel: true,
+      actions: true,
       width: "icon",
       align: "end",
       // Truncating would cut off the button's focus ring.
       overflow: "wrap",
-      cell: (memory) =>
-        isDeleted?.(memory.id) ? null : (
-          <MemoryRowActions links={links} memory={memory} onRename={onRename} onDelete={onDelete} />
-        ),
+      cell: () => <RowMenuButton />,
     },
   ];
 }

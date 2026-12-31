@@ -10,6 +10,7 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { conceptPictureUrl } from "@/packages/glossaries/showing-pictures/concept-picture.fixture";
 import type { ContentEditorGlossaryConcept } from "@/packages/strings/describing-strings/string-types";
 
 export const matchedGlossaryConceptFixture: ContentEditorGlossaryConcept = {
@@ -48,6 +49,24 @@ export const matchedGlossaryConceptFixture: ContentEditorGlossaryConcept = {
       status: "not_recommended",
       forbidden: true,
     },
+  ],
+};
+
+export const picturedGlossaryConceptFixture: ContentEditorGlossaryConcept = {
+  ...matchedGlossaryConceptFixture,
+  id: "concept-bezel",
+  glossaryId: "glossary-watch",
+  glossaryName: "Watch parts",
+  glossaryIcon: { type: "icon", name: "storefront", color: "peach" },
+  primaryTerm: "Bezel",
+  definition: "The ring around the glass of a watch.",
+  note: null,
+  pictureUrl: conceptPictureUrl,
+  sourceTerms: [
+    { id: "bezel-en", locale: "en-US", text: "Bezel", status: "preferred", preferred: true },
+  ],
+  targetTerms: [
+    { id: "bezel-vi", locale: "vi-VN", text: "Vành bezel", status: "preferred", preferred: true },
   ],
 };
 

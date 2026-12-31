@@ -25,6 +25,10 @@ import { ContentEditorFileViewPanel } from "@/components/content-editor/file-vie
 import { createCatVideoFileWorkspaceState } from "@/components/content-editor/file-view/content-editor-file-view.fixture";
 
 /** What the server answers for the refinements of the video, before any test changes it. */
+vi.mock("@/lib/go-svc/use-go-svc-client", () => ({
+  useGoSvcClient: () => ({ client: {}, loading: true }),
+}));
+
 function answerWith(refinements: VideoRefinements = EMPTY_VIDEO_REFINEMENTS) {
   const fetchMock = vi.fn(async (url: string, init?: RequestInit) => {
     if (init?.method === "PUT") {
@@ -38,6 +42,7 @@ function answerWith(refinements: VideoRefinements = EMPTY_VIDEO_REFINEMENTS) {
 const sourceSrc = "/api/orgs/test/projects/project-1/assets/file-1";
 function show(overrides: Partial<React.ComponentProps<typeof ContentEditorWorkspaceVideo>> = {}) {
   const props = {
+    segmentId: "picture",
     sourceSrc,
     targetSrc: "/translated.mp4",
     sourceLocale: "en",
@@ -89,10 +94,10 @@ describe("video refinement workspace", () => {
     await openSound(user);
     await user.type(screen.getByLabelText("Voice & pacing"), "Warm and unhurried");
     await waitFor(() => expect(props.onDirtyChange).toHaveBeenLastCalledWith(true));
-    await user.click(screen.getByRole("button", { name: "Generate new version" }));
+    await user.click(screen.getByRole("button", { name: "Update video" }));
     expect(await screen.findByRole("alert")).toHaveTextContent("Generation failed");
     expect(screen.getByLabelText("Voice & pacing")).toHaveValue("Warm and unhurried");
-    await user.click(screen.getByRole("button", { name: "Generate new version" }));
+    await user.click(screen.getByRole("button", { name: "Update video" }));
     await waitFor(() => expect(props.onDirtyChange).toHaveBeenLastCalledWith(false));
     expect(onRegenerate).toHaveBeenLastCalledWith({
       instructions: expect.stringContaining("Warm and unhurried"),
@@ -109,7 +114,7 @@ describe("video refinement workspace", () => {
     });
     await openSound(user);
     await user.type(screen.getByLabelText("Voice & pacing"), "Warm and unhurried");
-    await user.click(screen.getByRole("button", { name: "Generate new version" }));
+    await user.click(screen.getByRole("button", { name: "Update video" }));
 
     expect(await screen.findByRole("alert")).toHaveTextContent(
       "Your workspace has used all of its AI credit.",
@@ -132,7 +137,7 @@ describe("video refinement workspace", () => {
     expect(original).toHaveFocus();
     await user.type(original, "Welcome");
     await user.type(screen.getByRole("textbox", { name: "Exact replacement 1 (fr)" }), "Bienvenue");
-    await user.click(screen.getByRole("button", { name: "Generate new version" }));
+    await user.click(screen.getByRole("button", { name: "Update video" }));
     await waitFor(() =>
       expect(props.onRegenerate).toHaveBeenCalledWith({
         instructions: expect.stringContaining(
@@ -143,7 +148,7 @@ describe("video refinement workspace", () => {
     fireEvent.change(screen.getByRole("slider", { name: "Video playhead" }), {
       target: { value: "8" },
     });
-    await user.click(screen.getByRole("button", { name: "Text 1, at 00:03.5: Not checked" }));
+    await user.click(screen.getByRole("button", { name: "Text 1, at 0:03.5: Not checked" }));
     expect(screen.getByRole("slider", { name: "Video playhead" })).toHaveValue("3.5");
   });
   it("saves for one language, and loads what was saved", async () => {
@@ -231,7 +236,7 @@ describe("video refinement workspace", () => {
     show({ canEdit: false });
     expect(screen.getByText("View only.")).toBeVisible();
     expect(screen.queryByRole("textbox")).toBeNull();
-    expect(screen.queryByRole("button", { name: "Generate new version" })).toBeNull();
+    expect(screen.queryByRole("button", { name: "Update video" })).toBeNull();
     await openSound(user);
     expect(screen.queryByRole("textbox")).toBeNull();
     await user.click(screen.getByRole("tab", { name: "On-screen text" }));
@@ -256,7 +261,7 @@ describe("video refinement workspace", () => {
     await openSound(user);
     await user.type(screen.getByLabelText("Music & background"), "Keep the music quiet");
     expect(approve).toBeDisabled();
-    await user.click(screen.getByRole("button", { name: "Generate new version" }));
+    await user.click(screen.getByRole("button", { name: "Update video" }));
     await waitFor(() => expect(approve).toBeEnabled());
   });
 });

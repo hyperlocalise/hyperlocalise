@@ -35,6 +35,7 @@ import type {
   ContentEditorFileSaveOptions,
   ContentEditorFileSaveResult,
 } from "@/packages/content-editor/working-together/file-save";
+import type { TranslationOrigin } from "@/lib/projects/translations/translation-origin-rule";
 import type { ContentEditorQueueFilter } from "@/packages/content-editor/filtering-strings/queue-filter";
 import type { ContentEditorAdvancedQueueFilter } from "@/lib/projects/content-editor/content-editor-advanced-queue-filter";
 import type {
@@ -167,6 +168,10 @@ export interface ContentEditorWorkspaceReview {
   onCreateKeyTask?: (segmentIds: string[], onSaved: () => void) => void;
   /** Opens the tag dialog for the ticked strings (native projects). */
   onEditKeyTags?: (segmentIds: string[], onSaved: () => void) => void;
+  /** Opens the character limit dialog for the ticked strings (native projects). */
+  onEditKeyLimits?: (segmentIds: string[], onSaved: () => void) => void;
+  /** Asks which comments on the ticked strings to delete (native projects). */
+  onDeleteComments?: (segmentIds: string[], onDeleted: () => void) => void;
 }
 
 export type ContentEditorStringScreenshots = {
@@ -214,6 +219,25 @@ export interface ContentEditorWorkspaceServices {
     value: string,
     options?: { signal?: AbortSignal },
   ) => Promise<ContentEditorFormatCheck[]>;
+  /**
+   * The AI grammar check of the selected segment, which in Chinese and Japanese also reads the
+   * spelling. Null when there is no answer: what a scan found stays.
+   */
+  runGrammarCheck?: (
+    segment: ContentEditorSegment,
+    value: string,
+    options?: { signal?: AbortSignal },
+  ) => Promise<ContentEditorFormatCheck[] | null>;
+  /**
+   * Finds a translation that is still that of a close memory match. `savedOrigin` is who wrote the
+   * text, when it is the saved one.
+   */
+  checkUneditedMatch?: (
+    segment: ContentEditorSegment,
+    value: string,
+    matches: readonly ContentEditorTranslationMemoryMatch[],
+    savedOrigin: TranslationOrigin | undefined,
+  ) => ContentEditorFormatCheck | null;
   /** On-demand Luna explanation for a classifier guideline finding. */
   runGuidelineExplain?: (
     segment: ContentEditorSegment,
@@ -263,6 +287,8 @@ export interface ContentEditorWorkspaceServices {
     options?: {
       /** The segment's source text only needs translating, which Lara can do. */
       acceptsMachineTranslation?: boolean;
+      /** Changes a passage that is already translated, which is billed as AI tokens. */
+      rewrite?: boolean;
     },
   ) => Promise<ContentEditorAiRecommendationResult>;
 }
@@ -320,8 +346,10 @@ export interface ContentEditorWorkspaceViewProps {
   queueFilter?: ContentEditorQueueFilter;
   queueFilterQualifier?: string;
   queueAdvanced?: ContentEditorAdvancedQueueFilter;
-  /** Turns off the filter, search and tags; offered by an empty list. */
-  onResetQueueFilters?: () => void;
+  /** Empties the search; offered by an empty list. */
+  onClearQueueSearch?: () => void;
+  /** Turns off the filters and tags and keeps the search; offered by an empty list. */
+  onClearQueueFilters?: () => void;
   /** Looks for the search in comments instead; offered by an empty list. */
   onSearchQueueComments?: () => void;
   buildSegmentShareUrl?: (segment: ContentEditorSegment) => string | null;

@@ -7,7 +7,6 @@ import (
 	"slices"
 	"strconv"
 	"strings"
-	"unicode/utf8"
 
 	"github.com/hyperlocalise/hyperlocalise/internal/i18n/htmltagparity"
 	"github.com/hyperlocalise/hyperlocalise/internal/i18n/translationfileparser"
@@ -24,6 +23,10 @@ type Request struct {
 	// PlaceholderPatterns are the file's custom placeholder regular expressions.
 	PlaceholderPatterns []string `json:"placeholderPatterns,omitempty"`
 	Modes               []string `json:"modes,omitempty"`
+	// AllowedTerms are the glossary's target terms. The stray text check leaves them alone.
+	AllowedTerms []string `json:"-"`
+	// Instructions are the project's. The stray text check allows the writing systems in them.
+	Instructions string `json:"-"`
 	// CustomChecks are the project's own rules, compiled once for all its strings.
 	CustomChecks []CompiledCustomCheck `json:"-"`
 }
@@ -57,7 +60,7 @@ func ValidateSegment(req Request) []Check {
 	// Sizing initial capacity to 1 allocates 112 bytes instead of 224 bytes.
 	checks := make([]Check, 0, 1)
 
-	if req.MaxLength > 0 && utf8.RuneCountInString(req.TargetText) > req.MaxLength {
+	if req.MaxLength > 0 && TranslationLength(req.TargetText, req.MessageFormat) > req.MaxLength {
 		checks = append(checks, Check{
 			ID:       "length",
 			Label:    "Length",

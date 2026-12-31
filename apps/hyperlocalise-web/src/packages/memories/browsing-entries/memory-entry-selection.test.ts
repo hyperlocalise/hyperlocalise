@@ -23,6 +23,7 @@ const entry = (id: string) => ({
   provenance: "manual",
   reviewStatus: "approved",
   version: 1,
+  updatedAt: "2026-06-05T09:30:00.000Z",
   createdByUserId: null,
   importBatchId: null,
 });

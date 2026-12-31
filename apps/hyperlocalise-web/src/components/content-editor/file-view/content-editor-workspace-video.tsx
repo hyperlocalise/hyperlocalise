@@ -15,6 +15,7 @@
  * Version 2.0 or later.
  */
 import type { ComponentProps } from "react";
+import { observer } from "mobx-react-lite";
 import { z } from "zod";
 import { readApiResponseError } from "@/lib/api-error";
 import { imageTextRegionsSchema } from "@/lib/projects/files/image-text-layers";
@@ -30,6 +31,7 @@ import {
 import { projectAssetPath } from "./content-editor-project-asset-path";
 import { useAiActionCost } from "@/components/ai-cost/use-ai-action-cost";
 import { useAiRefusal } from "./use-ai-refusal";
+import { usePictureAgent } from "./use-picture-agent";
 
 const frameResponseSchema = z.object({
   frameText: z.object({ timestamp: z.number().min(0).max(30), regions: imageTextRegionsSchema }),
@@ -79,12 +81,25 @@ function refinementRequestsFor(src: string | null, locale: string): VideoRefinem
 }
 
 /** The video workspace. The server finds the text in a frame and keeps what people want. */
-export function ContentEditorWorkspaceVideo(
-  props: Omit<
-    ComponentProps<typeof ContentEditorVideoWorkspace>,
-    "findFrameTextFor" | "refinementRequestsFor" | "describeRefusal" | "aiCost"
-  >,
-) {
+export const ContentEditorWorkspaceVideo = observer(function ContentEditorWorkspaceVideo({
+  segmentId,
+  canAskAgent = false,
+  ...props
+}: Omit<
+  ComponentProps<typeof ContentEditorVideoWorkspace>,
+  "findFrameTextFor" | "refinementRequestsFor" | "describeRefusal" | "aiCost" | "agent"
+> & {
+  /** The string that is this video. */
+  segmentId: string;
+  /** Whether AI may be used for this project's words. */
+  canAskAgent?: boolean;
+}) {
+  const agent = usePictureAgent({
+    kind: "video",
+    segmentId,
+    targetLocale: props.targetLocale,
+    isAllowed: canAskAgent && props.canEdit,
+  });
   const describeRefusal = useAiRefusal();
   const aiCost = useAiActionCost("video", {
     enabled: props.canEdit && Boolean(props.onRegenerate),
@@ -92,10 +107,11 @@ export function ContentEditorWorkspaceVideo(
   return (
     <ContentEditorVideoWorkspace
       {...props}
+      agent={agent}
       findFrameTextFor={findFrameTextFor}
       refinementRequestsFor={refinementRequestsFor}
       describeRefusal={describeRefusal}
       aiCost={aiCost}
     />
   );
-}
+});

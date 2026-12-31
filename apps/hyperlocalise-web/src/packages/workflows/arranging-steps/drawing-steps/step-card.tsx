@@ -12,6 +12,7 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+/* oxlint-disable hyperlocalise/start-end-classes -- The canvas runs left to right in every language. */
 import { Box } from "@/components/ui/layout/box";
 import { readWorkflowPath } from "@/lib/visual-workflows/runtime/bindings";
 import { BroadcastIcon, PencilSimpleIcon, WarningCircleIcon } from "@phosphor-icons/react";
@@ -77,7 +78,7 @@ import {
 
 const nodeStatusMessages = defineMessages({
   running: { defaultMessage: "Running", id: "ZWQ+8S8rpv", description: "Workflow node status" },
-  succeeded: { defaultMessage: "Succeeded", id: "Xrszg9pweO", description: "Workflow node status" },
+  succeeded: { defaultMessage: "Done", id: "rAAN0AIVd9", description: "Workflow node status" },
   failed: { defaultMessage: "Failed", id: "0McReeKvvn", description: "Workflow node status" },
   skipped: { defaultMessage: "Skipped", id: "M4fWpCxmyH", description: "Workflow node status" },
   blocked: { defaultMessage: "Blocked", id: "7l8Z5CE6R2", description: "Workflow node status" },
@@ -278,7 +279,7 @@ const EXECUTION_OUTPUT_LOOK: Record<string, ExecutionOutputLook> = {
   each: { message: messages.eachHandle, ariaLabel: "Each item" },
   done: { message: messages.doneHandle, ariaLabel: "Done" },
   attempt: { message: messages.attemptHandle, ariaLabel: "Attempt" },
-  succeeded: { message: messages.succeededHandle, ariaLabel: "Succeeded" },
+  succeeded: { message: messages.succeededHandle, ariaLabel: "Done" },
   exhausted: {
     message: messages.exhaustedHandle,
     ariaLabel: "Exhausted",
@@ -296,7 +297,7 @@ const EXECUTION_OUTPUT_LOOK: Record<string, ExecutionOutputLook> = {
     ariaLabel: "Timed out",
     className: "text-muted-foreground",
   },
-  completed: { message: messages.completedHandle, ariaLabel: "Completed" },
+  completed: { message: messages.completedHandle, ariaLabel: "Done" },
   try: { message: messages.tryHandle, ariaLabel: "Try" },
   catch: { message: messages.catchHandle, ariaLabel: "Catch", className: "text-destructive" },
   finally: {
@@ -637,7 +638,7 @@ export function StepCard({ id, data, selected }: NodeProps<VisualWorkflowRfNode>
       {hasIssue ? (
         <Tooltip>
           <TooltipTrigger render={<span className="absolute top-2 right-2 text-destructive" />}>
-            <WarningCircleIcon className="size-3.5" />
+            <WarningCircleIcon className="size-4" />
             <VisuallyHidden>{intl.formatMessage(messages.stepHasIssue)}</VisuallyHidden>
           </TooltipTrigger>
           <TooltipContent>{intl.formatMessage(messages.stepHasIssue)}</TooltipContent>
@@ -905,7 +906,7 @@ export function StepCard({ id, data, selected }: NodeProps<VisualWorkflowRfNode>
               : null}
           </Text>
           <span className="inline-flex items-center gap-1 text-muted-foreground group-hover/step:text-primary">
-            <PencilSimpleIcon aria-hidden className="size-3" />
+            <PencilSimpleIcon aria-hidden className="size-3.5" />
             {intl.formatMessage(summaryMessages.editSettings)}
           </span>
         </div>
@@ -914,7 +915,7 @@ export function StepCard({ id, data, selected }: NodeProps<VisualWorkflowRfNode>
           aria-hidden
           className="pointer-events-none absolute right-3 bottom-2 inline-flex items-center gap-1 text-xs text-primary opacity-0 transition-opacity group-hover/step:opacity-100 motion-reduce:transition-none"
         >
-          <PencilSimpleIcon className="size-3" />
+          <PencilSimpleIcon className="size-3.5" />
           {intl.formatMessage(summaryMessages.editSettings)}
         </span>
       )}

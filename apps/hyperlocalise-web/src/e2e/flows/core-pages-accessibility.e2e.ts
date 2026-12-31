@@ -31,7 +31,7 @@ import { jobActionsMessages } from "@/packages/jobs/completing-jobs/job-actions.
 import { jobStatusDialogsMessages } from "@/packages/jobs/completing-jobs/job-status-dialogs.messages";
 import { qaSettingsDialogMessages } from "@/packages/qa/setting-checks/qa-settings-dialog.messages";
 import { qaProjectMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/projects/[projectId]/qa/qa-project.messages";
-import { capturesSectionMessages as captureMessages } from "@/packages/screenshots/managing-captures/captures-section.messages";
+import { screenshotsPageMessages } from "@/packages/screenshots/managing-screenshots/screenshots-page.messages";
 import { contentEditorSyncStatusMessages } from "@/packages/content-editor/showing-unsent-edits/unsent-edits.messages";
 import { translationActionsMessages } from "../../packages/content-editor/writing-translations/translation-actions.messages";
 import { db, schema } from "@/lib/database/client";
@@ -85,7 +85,7 @@ import {
 import { BACKGROUND_WORK } from "../helpers/public-api";
 import { openProjectQa, seedScannedFindings } from "../helpers/qa-findings-fixture";
 import { setAppearance } from "../helpers/releases-fixture";
-import { openScreenshotsPage } from "../helpers/screenshot-fixture";
+import { openScreenshotsPage, pickFiles } from "../helpers/screenshot-fixture";
 import { propertyField } from "../helpers/property-menu";
 import { uiText } from "../helpers/ui-text";
 
@@ -474,12 +474,8 @@ describe("Core pages: announcements", () => {
         title: "Cart",
         nodes: [{ id: "cart", key: CART.key, text: CART.sourceText }],
       });
-      const [picker] = await Promise.all([
-        page.waitForEvent("filechooser"),
-        named(page, captureMessages.uploadButton).click(),
-      ]);
-      await picker.setFiles(bundle);
-      await expectHeard(uiText(captureMessages.uploadDone));
+      await pickFiles(page, [bundle]);
+      await expectHeard(uiText(screenshotsPageMessages.uploadsTitle, { done: 1, total: 1 }));
     },
   );
 });

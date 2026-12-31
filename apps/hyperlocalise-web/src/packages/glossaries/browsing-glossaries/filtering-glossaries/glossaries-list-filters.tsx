@@ -12,14 +12,12 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { ListToolbar, type ListToolbarSearch } from "@/components/ui/list-toolbar";
+import type { ReactNode } from "react";
 import { useIntl, FormattedMessage, type IntlShape, type MessageDescriptor } from "react-intl";
 
-import { Box } from "@/components/ui/layout/box";
-import { Text } from "@/components/ui/typography";
 import {
-  ViewToolbar,
   ViewToolbarActiveFilters,
-  ViewToolbarControls,
   ViewToolbarDisplayMenu,
   ViewToolbarFilterMenu,
 } from "@/components/ui/view-toolbar";
@@ -70,8 +68,11 @@ function filterValueLabel(
   );
 }
 
-/** The match count, filters and sort order above the glossary library. */
-export function GlossariesListFilters({
+/** The line above the glossary library: search, filters, order and columns, and the main button. */
+export function GlossariesListToolbar({
+  title,
+  search,
+  actions,
   filters,
   projects,
   sort,
@@ -80,7 +81,11 @@ export function GlossariesListFilters({
   onFilterChange,
   onClearAll,
   onSortChange,
+  columnsMenu,
 }: {
+  title: string;
+  search: ListToolbarSearch;
+  actions?: ReactNode;
   filters: GlossaryFilterValues;
   projects: readonly ProjectOption[];
   sort: GlossarySort;
@@ -90,6 +95,8 @@ export function GlossariesListFilters({
   onFilterChange: (field: GlossaryFilterField, value: string | null) => void;
   onClearAll: () => void;
   onSortChange: (sort: GlossarySort) => void;
+  /** A `TableColumnsMenu`. */
+  columnsMenu?: ReactNode;
 }) {
   const intl = useIntl();
   const active = FILTER_FIELDS.flatMap((field) => {
@@ -112,54 +119,55 @@ export function GlossariesListFilters({
   };
 
   return (
-    <Box>
-      <ViewToolbar variant="page">
-        {totalCount === null ? null : (
-          <Text tagName="span" role="status" size="xsmall" tone="subtle" numeric="tabular">
-            <FormattedMessage
-              {...messages.count}
-              values={{ shown: shownCount, total: totalCount }}
-            />
-          </Text>
-        )}
-        <Box pushToEnd>
-          <ViewToolbarControls>
-            <ViewToolbarFilterMenu<GlossaryFilterField>
-              categories={FILTER_FIELDS.map((field) => ({
-                id: field,
-                label: intl.formatMessage(FIELD_MESSAGES[field]),
-                options: values[field].map((value) => ({
-                  value,
-                  label: filterValueLabel(field, value, projects, intl),
-                })),
-              }))}
-              selectedValues={Object.fromEntries(
-                FILTER_FIELDS.flatMap((field) =>
-                  filters[field] ? [[field, [filters[field]]]] : [],
-                ),
-              )}
-              onToggleValue={(field, value) =>
-                onFilterChange(field, filters[field] === value ? null : value)
-              }
-              activeCount={active.length}
-            />
-            <ViewToolbarDisplayMenu
-              orderOptions={SORT_OPTIONS.map((value) => ({
+    <ListToolbar
+      title={title}
+      search={search}
+      actions={actions}
+      controls={
+        <>
+          <ViewToolbarFilterMenu<GlossaryFilterField>
+            categories={FILTER_FIELDS.map((field) => ({
+              id: field,
+              label: intl.formatMessage(FIELD_MESSAGES[field]),
+              options: values[field].map((value) => ({
                 value,
-                label: intl.formatMessage(SORT_MESSAGES[value]),
-              }))}
-              orderBy={sort}
-              onOrderByChange={onSortChange}
-            />
-          </ViewToolbarControls>
-        </Box>
-      </ViewToolbar>
+                label: filterValueLabel(field, value, projects, intl),
+              })),
+            }))}
+            selectedValues={Object.fromEntries(
+              FILTER_FIELDS.flatMap((field) => (filters[field] ? [[field, [filters[field]]]] : [])),
+            )}
+            onToggleValue={(field, value) =>
+              onFilterChange(field, filters[field] === value ? null : value)
+            }
+            activeCount={active.length}
+          />
+          <ViewToolbarDisplayMenu
+            orderOptions={SORT_OPTIONS.map((value) => ({
+              value,
+              label: intl.formatMessage(SORT_MESSAGES[value]),
+            }))}
+            orderBy={sort}
+            onOrderByChange={onSortChange}
+          />
+          {columnsMenu}
+        </>
+      }
+    >
       <ViewToolbarActiveFilters
         filters={active}
         onRemove={(field) => onFilterChange(field, null)}
         onClearAll={onClearAll}
+        trailing={
+          totalCount === null ? undefined : (
+            <FormattedMessage
+              {...messages.count}
+              values={{ shown: shownCount, total: totalCount }}
+            />
+          )
+        }
         variant="page"
       />
-    </Box>
+    </ListToolbar>
   );
 }

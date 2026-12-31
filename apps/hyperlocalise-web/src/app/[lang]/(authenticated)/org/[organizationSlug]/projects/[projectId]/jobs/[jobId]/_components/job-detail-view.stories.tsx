@@ -269,7 +269,7 @@ const waitingForReviewJob = createNativeJobDetail({
 export const WaitingForReview: Story = {
   args: taskViewArgsFromRecord(waitingForReviewJob),
   play: async ({ canvas }) => {
-    await expect(canvas.getByText("Waiting for review")).toBeInTheDocument();
+    await expect(canvas.getByText("Needs review")).toBeInTheDocument();
   },
 };
 
@@ -617,7 +617,7 @@ export const AgentFinished: Story = {
         value: <JobAiCredit usedUsd={1.79} estimatedUsd={1.86} finished />,
       },
     ],
-    statusPanel: agentPanel(timedOutJobEvents.slice(0, -3), "succeeded", "Succeeded"),
+    statusPanel: agentPanel(timedOutJobEvents.slice(0, -3), "succeeded", "Done"),
     renderExtraMain: undefined,
   },
   play: async ({ canvas }) => {

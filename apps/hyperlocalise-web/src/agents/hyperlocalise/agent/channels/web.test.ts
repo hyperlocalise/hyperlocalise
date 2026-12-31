@@ -59,7 +59,7 @@ vi.mock("@/lib/billing/agent-runtime-usage", () => ({
       totalTokens: first.totalTokens + second.totalTokens,
     };
   },
-  extractAiSdkTokenUsage: (usage: unknown) => usage,
+  extractStreamResultTokenUsage: async (result: { usage: unknown }) => await result.usage,
   reserveAgentRuntimeUsage: reserveAgentRuntimeUsageMock,
   trackSucceededAgentRuntimeUsage: trackSucceededAgentRuntimeUsageMock,
 }));
@@ -454,6 +454,57 @@ describe("createWebChatAgentUIStreamResponse", () => {
     );
   });
 
+  it("stores a reply that is only a reaction, with the emoji as its text", async () => {
+    prepareConversationAgentTurnMock.mockResolvedValueOnce({
+      classification: baseClassification,
+      agent: {
+        stream: vi.fn(async () => ({
+          toUIMessageStream: () =>
+            new ReadableStream({
+              start(controller) {
+                controller.enqueue({ type: "start", messageId: "assistant_1" });
+                controller.enqueue({
+                  type: "tool-input-available",
+                  toolCallId: "call_1",
+                  toolName: "react",
+                  input: { emoji: "❤️" },
+                });
+                controller.enqueue({
+                  type: "tool-output-available",
+                  toolCallId: "call_1",
+                  output: { shown: true, next: "End the turn." },
+                });
+                controller.enqueue({ type: "finish" });
+                controller.close();
+              },
+            }),
+        })),
+      },
+      chatMessages: [],
+      clarificationFollowUp: null,
+      updatedRepositorySession: null,
+      staleSandboxId: null,
+      repositorySandboxId: null,
+    });
+
+    await readSseText(
+      createWebChatAgentUIStreamResponse({
+        conversationId: "conv_123",
+        runId: "run_123",
+        messageText: "Perfect, thank you!",
+        toolContext: createToolContext(),
+        hasTranslationAttachments: false,
+      }),
+    );
+
+    expect(addInteractionMessageMock).toHaveBeenCalledWith(
+      expect.objectContaining({
+        text: "❤️",
+        parts: [expect.objectContaining({ type: "tool-react", input: { emoji: "❤️" } })],
+      }),
+    );
+  });
+
   it("tracks classifier and multi-step agent token usage after the stream completes", async () => {
     const toUIMessageStream = vi.fn(
       () =>
@@ -525,6 +576,7 @@ describe("createWebChatAgentUIStreamResponse", () => {
         outputTokens: 10,
         totalTokens: 60,
       },
+      meter: { lineItemId: "ai.chat.tokens" },
       aiCreditModelId: "openai/gpt-6-luna",
       aiCreditCredentialSource: "gateway",
       interactionId: "conv_123",

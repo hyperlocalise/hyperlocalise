@@ -128,8 +128,46 @@ function clampChannel(channel: number) {
   return Math.max(0, Math.min(1, channel));
 }
 
+const tooltipAccent = /--tooltip-accent: ([^;]+);/.exec(css)?.[1] ?? "";
+
 describe.each(["light", "dark"])("%s semantic contrast", (theme) => {
   const tokens = themeTokens(theme);
+
+  it.each([
+    ["tooltip", "--tooltip-foreground", "--tooltip"],
+    ["count", "--foreground", "--count"],
+  ])("%s text is easy to read", (_name, foreground, background) => {
+    const contrast = contrastRatio(
+      toSrgb(resolveColor(tokens, foreground)),
+      toSrgb(resolveColor(tokens, background)),
+    );
+
+    expect(contrast).toBeGreaterThanOrEqual(MIN_TEXT_CONTRAST);
+  });
+
+  it.each([
+    "--foreground",
+    "--muted-foreground",
+    "--subtle-foreground",
+    "--primary",
+    "--success",
+    "--warning",
+    "--destructive",
+  ])("%s is easy to read on the selection bar", (token) => {
+    const onTooltip = new Map([
+      ...tokens,
+      ...themeTokens("on-tooltip"),
+      ["--tooltip-accent", tooltipAccent],
+    ]);
+    const contrast = contrastRatio(
+      toSrgb(resolveColor(onTooltip, token)),
+      toSrgb(resolveColor(tokens, "--tooltip")),
+    );
+
+    expect(contrast, `${token} is ${contrast.toFixed(2)}:1`).toBeGreaterThanOrEqual(
+      MIN_TEXT_CONTRAST,
+    );
+  });
 
   describe.each(SEMANTIC_INTENTS)("%s", (intent) => {
     it.each([

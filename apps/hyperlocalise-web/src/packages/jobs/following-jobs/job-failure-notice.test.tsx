@@ -14,7 +14,8 @@
 
 import { render, screen } from "@testing-library/react";
 import { IntlProvider } from "react-intl";
-import { describe, expect, it } from "vite-plus/test";
+import userEvent from "@testing-library/user-event";
+import { describe, expect, it, vi } from "vite-plus/test";
 
 import { buildJobActivity } from "./job-activity";
 import { timedOutJobEvents } from "./job-activity.fixture";
@@ -87,5 +88,42 @@ describe("the notice on a failed job", () => {
   it("leaves the reason on a failed run without a notice", () => {
     renderWithIntl(feed(null));
     expect(screen.getByText(REASON)).toBeTruthy();
+  });
+});
+
+describe("the incomplete files of a partly finished job", () => {
+  const file = {
+    fileId: "file_de",
+    locale: "de-DE",
+    filename: "messages-de-DE.json",
+    failedCount: 12,
+    totalCount: 400,
+  };
+  const partial = { ...details, code: null, incompleteFiles: [file] };
+
+  it("says how many strings are not translated and downloads the file", async () => {
+    const onDownloadIncomplete = vi.fn(async () => {});
+    renderWithIntl(
+      <JobFailureNotice
+        details={partial}
+        variant="partial"
+        onDownloadIncomplete={onDownloadIncomplete}
+      />,
+    );
+    expect(screen.getByText(/12 of 400 strings untranslated/)).toBeTruthy();
+    await userEvent.click(screen.getByRole("button", { name: "Download messages-de-DE.json" }));
+    expect(onDownloadIncomplete).toHaveBeenCalledExactlyOnceWith(file);
+  });
+
+  it("says when the download failed", async () => {
+    renderWithIntl(
+      <JobFailureNotice
+        details={partial}
+        variant="partial"
+        onDownloadIncomplete={() => Promise.reject(new Error("offline"))}
+      />,
+    );
+    await userEvent.click(screen.getByRole("button", { name: "Download messages-de-DE.json" }));
+    expect(await screen.findByText("Couldn't download messages-de-DE.json")).toBeTruthy();
   });
 });

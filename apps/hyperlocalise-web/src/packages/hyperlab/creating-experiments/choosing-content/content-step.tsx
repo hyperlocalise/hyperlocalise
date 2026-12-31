@@ -12,25 +12,15 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
-import { PlusIcon } from "@phosphor-icons/react";
+import { ArrowsSplitIcon, PlusIcon, ToggleRightIcon } from "@phosphor-icons/react";
 import { observer } from "mobx-react-lite";
 import type { ReactNode } from "react";
 import { FormattedMessage, useIntl } from "react-intl";
 
 import { Button } from "@/components/ui/button";
-import { Field, FieldDescription, FieldGroup, FieldLabel } from "@/components/ui/field";
-import { Input } from "@/components/ui/input";
-import { Row } from "@/components/ui/layout/row";
 import { Rows } from "@/components/ui/layout/rows";
-import {
-  Select,
-  SelectContent,
-  SelectGroup,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select";
-import { TypographyP } from "@/components/ui/typography";
+import { OptionInput, OptionRow, OptionSelect } from "@/components/ui/option-row";
+import { Section } from "@/components/ui/section";
 import type { ComparedVariant } from "@/packages/hyperlab/comparing-packs/compared-packs";
 import type { HyperlabFlag } from "@/packages/hyperlab/editing-flags/flag";
 import type { HyperlabOtaDistribution } from "@/packages/hyperlab/running-experiments/experiment";
@@ -38,7 +28,7 @@ import { experimentPageMessages } from "@/packages/hyperlab/editing-experiments/
 import { experimentWordsMessages } from "@/packages/hyperlab/running-experiments/experiment-words.messages";
 
 import { MAX_EXPERIMENT_VARIANTS, type CreateExperimentStore } from "../create-experiment-store";
-import { DraftProblem } from "../explaining-problems/draft-problem";
+import { draftProblemText } from "../explaining-problems/draft-problem";
 import { comparedVariants } from "./compared-variants";
 import { VariantDraftCard } from "./variant-draft-card";
 import { contentStepMessages as messages } from "./content-step.messages";
@@ -55,73 +45,62 @@ export const ContentStep = observer(function ContentStep({
   distributions: HyperlabOtaDistribution[];
 }) {
   const intl = useIntl();
-  const kindItems = [
-    { value: "toggle", label: intl.formatMessage(experimentWordsMessages.experimentKindToggle) },
-    { value: "ab", label: intl.formatMessage(experimentWordsMessages.experimentKindAb) },
-  ];
   const isAb = store.kind === "ab";
 
+  const nameLabel = intl.formatMessage(experimentWordsMessages.experimentNameLabel);
+  const kindLabel = intl.formatMessage(messages.experimentKindLabel);
+  const nameProblem = store.problemFor(null, ["name_required"]);
+
   return (
-    <Rows spacing="3u">
-      <FieldGroup>
-        <Field>
-          <FieldLabel htmlFor="hyperlab-new-experiment-name">
-            <FormattedMessage {...experimentWordsMessages.experimentNameLabel} />
-          </FieldLabel>
-          <Input
-            id="hyperlab-new-experiment-name"
-            width="xl"
+    <Rows spacing="4u">
+      <Rows spacing="1u">
+        <OptionRow label={nameLabel} error={draftProblemText(nameProblem)}>
+          <OptionInput
+            label={nameLabel}
+            width="full"
             value={store.name}
             maxLength={255}
-            onChange={(event) => store.setName(event.target.value)}
+            onValueChange={(name) => store.setName(name)}
             placeholder={intl.formatMessage(messages.experimentNamePlaceholder)}
-            aria-invalid={store.problemFor(null, ["name_required"]) !== null}
+            invalid={nameProblem !== null}
           />
-          <DraftProblem code={store.problemFor(null, ["name_required"])} />
-        </Field>
-        <Field>
-          <FieldLabel htmlFor="hyperlab-new-experiment-kind">
-            <FormattedMessage {...messages.experimentKindLabel} />
-          </FieldLabel>
-          <Select
-            value={store.kind}
-            items={kindItems}
-            onValueChange={(next) => {
-              if (next === "toggle" || next === "ab") {
-                store.setKind(next);
-              }
-            }}
-          >
-            <SelectTrigger id="hyperlab-new-experiment-kind" width="xl">
-              <SelectValue />
-            </SelectTrigger>
-            <SelectContent>
-              <SelectGroup>
-                {kindItems.map((item) => (
-                  <SelectItem key={item.value} value={item.value} label={item.label}>
-                    {item.label}
-                  </SelectItem>
-                ))}
-              </SelectGroup>
-            </SelectContent>
-          </Select>
-          <FieldDescription>
+        </OptionRow>
+        <OptionRow
+          label={kindLabel}
+          help={
             <FormattedMessage
               {...(isAb ? messages.experimentKindAbHint : messages.experimentKindToggleHint)}
             />
-          </FieldDescription>
-        </Field>
-      </FieldGroup>
+          }
+        >
+          <OptionSelect
+            label={kindLabel}
+            value={store.kind}
+            options={[
+              {
+                value: "toggle",
+                label: intl.formatMessage(experimentWordsMessages.experimentKindToggle),
+                icon: <ToggleRightIcon />,
+              },
+              {
+                value: "ab",
+                label: intl.formatMessage(experimentWordsMessages.experimentKindAb),
+                icon: <ArrowsSplitIcon />,
+              },
+            ]}
+            onValueChange={(kind) => store.setKind(kind)}
+          />
+        </OptionRow>
+      </Rows>
 
-      <Rows spacing="1.5u">
-        <Row spacing="1u" align="spaceBetween" alignY="center">
-          <TypographyP weight="medium">
-            <FormattedMessage {...experimentPageMessages.variantsTitle} />
-          </TypographyP>
-          {isAb ? (
+      <Section
+        title={<FormattedMessage {...experimentPageMessages.variantsTitle} />}
+        description={<FormattedMessage {...(isAb ? messages.versionsHint : messages.toggleHint)} />}
+        actions={
+          isAb ? (
             <Button
               type="button"
-              variant="secondary"
+              variant="outline"
               size="sm"
               onClick={() => store.addVariant()}
               disabled={store.variants.length >= MAX_EXPERIMENT_VARIANTS}
@@ -129,11 +108,9 @@ export const ContentStep = observer(function ContentStep({
               <PlusIcon data-icon="inline-start" />
               <FormattedMessage {...experimentWordsMessages.addVariant} />
             </Button>
-          ) : null}
-        </Row>
-        <TypographyP size="small" tone="subtle">
-          <FormattedMessage {...(isAb ? messages.versionsHint : messages.toggleHint)} />
-        </TypographyP>
+          ) : null
+        }
+      >
         {store.activeVariants.map((variant) => (
           <VariantDraftCard
             key={variant.id}
@@ -143,7 +120,7 @@ export const ContentStep = observer(function ContentStep({
             distributions={distributions}
           />
         ))}
-      </Rows>
+      </Section>
 
       {isAb ? renderPackComparison(comparedVariants(store.activeVariants, distributions)) : null}
     </Rows>

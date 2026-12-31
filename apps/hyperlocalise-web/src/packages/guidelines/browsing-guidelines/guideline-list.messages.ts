@@ -15,6 +15,11 @@
 import { defineMessages } from "react-intl";
 
 export const guidelineListMessages = defineMessages({
+  viewAll: {
+    defaultMessage: "All",
+    id: "/PqOukrzFa",
+    description: "View above the list of guidelines that shows all of them",
+  },
   title: {
     defaultMessage: "Guidelines",
     id: "H7CL9Uh45J",
@@ -24,6 +29,17 @@ export const guidelineListMessages = defineMessages({
     defaultMessage: "Name",
     id: "82zhKAB5IG",
     description: "Guideline document title column",
+  },
+  sourceColumn: {
+    defaultMessage: "Source",
+    id: "fLmZzaPkdA",
+    description:
+      "Column in the list of guidelines with the file or the Notion page that a guideline comes from",
+  },
+  charactersColumn: {
+    defaultMessage: "Characters",
+    id: "UKsBR3cAh9",
+    description: "Column in the list of guidelines with how long the text of each one is",
   },
   localesColumn: {
     defaultMessage: "Languages",
@@ -55,11 +71,6 @@ export const guidelineListMessages = defineMessages({
     id: "8W6rl0KC0i",
     description: "Placeholder for searching guidelines by title or filename",
   },
-  noResults: {
-    defaultMessage: "No guidelines match your search",
-    id: "RE7FFeBXeh",
-    description: "Empty result after searching guidelines",
-  },
   emptyTitle: {
     defaultMessage: "No guidelines yet",
     id: "TgL7Tdom2s",
@@ -78,8 +89,8 @@ export const guidelineListMessages = defineMessages({
   },
   emptyProjectDescription: {
     defaultMessage:
-      "Guidelines that apply to every project show here once uploaded. Use Assign new guideline below to attach an organization document to this project.",
-    id: "8WxVSRLWX8",
+      "Guidelines that apply to every project show here once uploaded. Use Assign new guideline below to attach a workspace guideline to this project.",
+    id: "P24AZpaW8f",
     description: "Description when a project view has no applicable guideline documents",
   },
   emptyProjectAssignableTitle: {
@@ -89,8 +100,8 @@ export const guidelineListMessages = defineMessages({
   },
   emptyProjectAssignableDescription: {
     defaultMessage:
-      "This project does not have any guidelines yet. Assign an existing organization guideline below.",
-    id: "V/6qeF00b1",
+      "This project does not have any guidelines yet. Assign an existing workspace guideline below.",
+    id: "FSfhh/W45T",
     description: "Description when assignable org guidelines exist for an empty project list",
   },
   processing: {
@@ -122,11 +133,6 @@ export const guidelineListMessages = defineMessages({
     defaultMessage: "No projects",
     id: "xBWj7BCSI8",
     description: "Label for a guideline document that applies to no project",
-  },
-  characters: {
-    defaultMessage: "{count, plural, one {# character} other {# characters}}",
-    id: "biMhDQg4+R",
-    description: "Number of characters read from a guideline document",
   },
   truncated: {
     defaultMessage: "Only the beginning of this file is used because it is very long.",

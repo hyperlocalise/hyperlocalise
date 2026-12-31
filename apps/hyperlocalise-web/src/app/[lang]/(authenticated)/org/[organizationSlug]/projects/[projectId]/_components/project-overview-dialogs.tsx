@@ -15,9 +15,10 @@
 import Link from "next/link";
 import { useEffect, useMemo, useState, type ReactNode } from "react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { ArrowLeftIcon, ArrowSquareOutIcon, FilesIcon, GitBranchIcon } from "@phosphor-icons/react";
+import { ArrowSquareOutIcon, FilesIcon, GitBranchIcon } from "@phosphor-icons/react";
 import { FormattedMessage, useIntl } from "react-intl";
 
+import { BackIcon } from "@/components/ui/app-icons";
 import { LoadError } from "@/components/ui/load-error";
 import { buildProjectPath } from "@/components/app-shell/navigation-config";
 import { startTmsUserOAuth } from "@/components/app-shell/tms-user-connect-button";
@@ -30,6 +31,7 @@ import { FormDialog } from "@/components/ui/form-dialog";
 import { Box } from "@/components/ui/layout/box";
 import { Row } from "@/components/ui/layout/row";
 import { Rows } from "@/components/ui/layout/rows";
+import { LoadingValue } from "@/components/ui/loading-shapes";
 import { OptionRow } from "@/components/ui/option-row";
 import { OperationProgress } from "@/components/ui/operation-progress";
 import { Text } from "@/components/ui/typography";
@@ -290,7 +292,7 @@ export function TranslateConfirmDialog({
   };
 
   const filesValue = filesQuery.isLoading ? (
-    <FormattedMessage {...messages.loadingFilesDialog} />
+    <LoadingValue label={<FormattedMessage {...messages.loadingFilesDialog} />} width="sm" />
   ) : (
     <FormattedMessage {...messages.filesValue} values={{ count: fileCount }} />
   );
@@ -345,7 +347,7 @@ export function TranslateConfirmDialog({
           </Button>
         ) : fromSelection ? (
           <Button type="button" variant="ghost" disabled={startRun.isRunning} onClick={onBack}>
-            <ArrowLeftIcon data-icon="inline-start" />
+            <BackIcon data-icon="inline-start" />
             <FormattedMessage {...messages.backToSelection} />
           </Button>
         ) : null
@@ -364,14 +366,14 @@ export function TranslateConfirmDialog({
       </Fact>
       {branch ? (
         <Fact label={<FormattedMessage {...messages.fieldBranch} />}>
-          <GitBranchIcon size={14} aria-hidden />
+          <GitBranchIcon size={16} aria-hidden />
           <Text tagName="span" size="small" breakBehavior="word">
             {branch}
           </Text>
         </Fact>
       ) : null}
       <Fact label={<FormattedMessage {...messages.fieldFiles} />}>
-        <FilesIcon size={14} aria-hidden />
+        <FilesIcon size={16} aria-hidden />
         {filesValue}
       </Fact>
       <OptionRow label={<FormattedMessage {...messages.fieldTargets} />}>

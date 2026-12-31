@@ -44,10 +44,15 @@ import {
   mergeGuidelineFormatChecks,
   replaceGuidelineFormatCheck,
 } from "@/packages/content-editor/showing-checks/guideline-check-rules";
+import {
+  EDITOR_GRAMMAR_CHECK_DEBOUNCE_MS,
+  mergeGrammarFormatChecks,
+} from "@/packages/content-editor/showing-checks/grammar-check-rules";
 import { isGuidelineFormatCheck } from "@/packages/content-editor/showing-checks/guideline-check-rules";
 import { ContentEditorSessionExpiredError } from "@/components/content-editor/shared/content-editor-session-expired-error";
 import { ContentEditorStaleTranslationError } from "@/components/content-editor/shared/content-editor-stale-translation-error";
 import { mergeLiveAndScanFormatChecks } from "@/lib/qa/merge-format-checks";
+import { UNEDITED_MATCH_CHECK_ID } from "@/lib/qa/unedited-match";
 
 import type { ContentEditorWorkspaceOrchestrator } from "../content-editor-workspace-orchestrator";
 import { isLookupFailureCheck } from "./content-editor-lookup-failure-checks";
@@ -79,6 +84,7 @@ export type ContentEditorReviewWorkspace = Pick<
   | "bulk"
   | "clearChecked"
   | "clearFormatCheckLoading"
+  | "completeReview"
   | "completeValidation"
   | "endCommentPost"
   | "endCommentResolve"
@@ -105,7 +111,6 @@ export type ContentEditorReviewWorkspace = Pick<
   | "segments"
   | "setFormatCheckLoading"
   | "setFormatChecks"
-  | "setReviewPhaseLoading"
   | "setSegmentStatus"
   | "setSegmentsHidden"
   | "setSegmentsLocked"
@@ -130,12 +135,19 @@ export class ContentEditorReviewController {
   private ports: ContentEditorReviewControllerPorts;
   private selectedSegmentDisposer?: IReactionDisposer;
   private visibleSegmentsDisposer?: IReactionDisposer;
+  private memoryMatchesDisposer?: IReactionDisposer;
   private disposed = false;
   private validationTimeout: ReturnType<typeof setTimeout> | null = null;
   private validationAbortController: AbortController | null = null;
   private guidelineTimeout: ReturnType<typeof setTimeout> | null = null;
   private guidelineAbortController: AbortController | null = null;
   private guidelineExplainAbortController: AbortController | null = null;
+  private grammarTimeout: ReturnType<typeof setTimeout> | null = null;
+  private grammarAbortController: AbortController | null = null;
+  /** The last live grammar answer of each string. It holds for exactly this text. */
+  private grammarAnswers = new Map<string, { text: string; checks: ContentEditorFormatCheck[] }>();
+  /** Strings whose unedited match row comes from the matches the editor has, not from a scan. */
+  private liveUneditedMatches = new Set<string>();
   private segmentValidationControllers = new Map<string, AbortController>();
   private lastVisibleCheckFingerprint = new Map<string, string>();
   /** How many problems the checks found in each string's saved text. */
@@ -154,6 +166,8 @@ export class ContentEditorReviewController {
     const previousValidateFormat = this.ports.services?.validateFormat;
     const previousResolveServerTargetQaChecks = this.ports.services?.resolveServerTargetQaChecks;
     const previousRunGuidelineCheck = this.ports.services?.runGuidelineCheck;
+    const previousRunGrammarCheck = this.ports.services?.runGrammarCheck;
+    const previousCheckUneditedMatch = this.ports.services?.checkUneditedMatch;
     const wasStarted = Boolean(this.selectedSegmentDisposer);
     this.ports = ports;
     if (!wasStarted) return;
@@ -164,10 +178,17 @@ export class ContentEditorReviewController {
       this.revalidateOpenChecks();
       return;
     }
+    const selectedId = this.workspace.queue.selectedSegmentId;
+    const selected = selectedId ? this.workspace.getSegmentView(selectedId) : undefined;
+    if (!selected) return;
     if (previousRunGuidelineCheck !== ports.services?.runGuidelineCheck) {
-      const selectedId = this.workspace.queue.selectedSegmentId;
-      const selected = selectedId ? this.workspace.getSegmentView(selectedId) : undefined;
-      if (selected) this.scheduleGuidelineCheck(selected, selected.targetText);
+      this.scheduleGuidelineCheck(selected, selected.targetText);
+    }
+    if (previousRunGrammarCheck !== ports.services?.runGrammarCheck) {
+      this.scheduleGrammarCheck(selected, selected.targetText);
+    }
+    if (previousCheckUneditedMatch !== ports.services?.checkUneditedMatch) {
+      this.refreshUneditedMatch(selected.id);
     }
   }
 
@@ -184,6 +205,7 @@ export class ContentEditorReviewController {
       if (selected && this.canValidateSegmentTarget(selectedId)) {
         void this.runChecks(selected, selected.targetText);
         this.scheduleGuidelineCheck(selected, selected.targetText);
+        this.scheduleGrammarCheck(selected, selected.targetText);
       }
     }
 
@@ -230,15 +252,31 @@ export class ContentEditorReviewController {
       (segmentId) => {
         if (!segmentId) {
           this.abortGuidelineCheck();
+          this.abortGrammarCheck();
           return;
         }
         const segment = this.workspace.getSegmentView(segmentId);
         if (segment) {
           void this.runChecks(segment, segment.targetText);
           this.scheduleGuidelineCheck(segment, segment.targetText);
+          this.scheduleGrammarCheck(segment, segment.targetText);
         }
       },
       { fireImmediately: true },
+    );
+
+    // Matches load after the other checks have run, and are forgotten when a string is approved.
+    this.memoryMatchesDisposer?.();
+    this.memoryMatchesDisposer = reaction(
+      () => {
+        const segmentId = this.workspace.queue.selectedSegmentId;
+        return { segmentId, matches: this.memoryMatchesFor(segmentId) };
+      },
+      ({ segmentId }) => this.refreshUneditedMatch(segmentId),
+      {
+        equals: (before, after) =>
+          before.segmentId === after.segmentId && before.matches === after.matches,
+      },
     );
 
     this.visibleSegmentsDisposer?.();
@@ -311,6 +349,8 @@ export class ContentEditorReviewController {
     this.selectedSegmentDisposer = undefined;
     this.visibleSegmentsDisposer?.();
     this.visibleSegmentsDisposer = undefined;
+    this.memoryMatchesDisposer?.();
+    this.memoryMatchesDisposer = undefined;
   }
 
   invalidateFileScope() {
@@ -329,6 +369,7 @@ export class ContentEditorReviewController {
     this.validationAbortController?.abort();
     this.validationAbortController = null;
     this.abortGuidelineCheck();
+    this.abortGrammarCheck();
     for (const controller of this.segmentValidationControllers.values()) {
       controller.abort();
     }
@@ -507,6 +548,7 @@ export class ContentEditorReviewController {
       void this.runChecks(segment, value);
     }, SEGMENT_VALIDATION_DEBOUNCE_MS);
     this.scheduleGuidelineCheck(segment, value);
+    this.scheduleGrammarCheck(segment, value);
   }
 
   private abortGuidelineCheck() {
@@ -574,6 +616,71 @@ export class ContentEditorReviewController {
     }
   }
 
+  private abortGrammarCheck() {
+    if (this.grammarTimeout) {
+      clearTimeout(this.grammarTimeout);
+      this.grammarTimeout = null;
+    }
+    this.grammarAbortController?.abort();
+    this.grammarAbortController = null;
+  }
+
+  private scheduleGrammarCheck(segment: ContentEditorSegment, value: string) {
+    if (segment.id !== this.workspace.queue.selectedSegmentId) {
+      return;
+    }
+    this.abortGrammarCheck();
+    if (
+      !this.ports.services?.runGrammarCheck ||
+      !value.trim() ||
+      this.isAssetSegment(segment) ||
+      !this.canValidateSegmentTarget(segment.id)
+    ) {
+      if (this.grammarAnswers.delete(segment.id)) {
+        this.commitGrammarChecks(segment.id, []);
+      }
+      return;
+    }
+    // A text that has its answer is only shown again, by the settings and dictionaries of now.
+    const isAnswered = this.grammarAnswers.get(segment.id)?.text === value;
+    this.grammarTimeout = setTimeout(
+      () => {
+        this.grammarTimeout = null;
+        void this.runGrammarCheck(segment, value);
+      },
+      isAnswered ? 0 : EDITOR_GRAMMAR_CHECK_DEBOUNCE_MS,
+    );
+  }
+
+  private async runGrammarCheck(segment: ContentEditorSegment, value: string) {
+    const runGrammarCheck = this.ports.services?.runGrammarCheck;
+    if (!runGrammarCheck || this.workspace.queue.selectedSegmentId !== segment.id) {
+      return;
+    }
+    const abortController = new AbortController();
+    this.grammarAbortController = abortController;
+    try {
+      const checks = await runGrammarCheck(segment, value, { signal: abortController.signal });
+      if (
+        checks === null ||
+        this.disposed ||
+        abortController.signal.aborted ||
+        this.workspace.queue.selectedSegmentId !== segment.id ||
+        this.workspace.getSegmentView(segment.id)?.targetText !== value
+      ) {
+        return;
+      }
+      this.grammarAnswers.set(segment.id, { text: value, checks });
+      this.commitGrammarChecks(segment.id, checks);
+    } catch {
+      // Typing goes on without it, and the next change asks again.
+    } finally {
+      if (this.grammarAbortController === abortController) {
+        this.grammarAbortController = null;
+      }
+    }
+  }
+
   private formatChecksFor(segmentId: string) {
     return this.workspace.intelligenceState.segmentFormatChecks[segmentId] ?? [];
   }
@@ -606,10 +713,78 @@ export class ContentEditorReviewController {
       [
         ...current.filter(isOtherFailure),
         ...mergeGuidelineFormatChecks(
-          checks.filter((check) => !isOtherFailure(check)),
+          this.withLiveUneditedMatch(
+            segmentId,
+            this.withLiveGrammar(
+              segmentId,
+              checks.filter((check) => !isOtherFailure(check)),
+            ),
+          ),
           current.filter((check) => isGuidelineFormatCheck(check)),
         ),
       ],
+      this.workspace.queue.selectedSegmentId === segmentId,
+    );
+  }
+
+  /** The live answer is newer than what a scan found in the same text. */
+  private withLiveGrammar(segmentId: string, checks: ContentEditorFormatCheck[]) {
+    const answer = this.grammarAnswers.get(segmentId);
+    return answer && answer.text === this.workspace.getSegmentView(segmentId)?.targetText
+      ? mergeGrammarFormatChecks(checks, answer.checks)
+      : checks;
+  }
+
+  private memoryMatchesFor(segmentId: string) {
+    return this.workspace.intelligenceState.bySegment[segmentId]?.translationMemoryMatches;
+  }
+
+  /** Adds the live row, unless a scan already found the same in this text. */
+  private withLiveUneditedMatch(segmentId: string, checks: ContentEditorFormatCheck[]) {
+    this.liveUneditedMatches.delete(segmentId);
+    const checkUneditedMatch = this.ports.services?.checkUneditedMatch;
+    const matches = this.memoryMatchesFor(segmentId);
+    const segment = this.workspace.getSegmentView(segmentId);
+    if (
+      !checkUneditedMatch ||
+      !matches?.length ||
+      !segment ||
+      this.isAssetSegment(segment) ||
+      checks.some((check) => check.id === UNEDITED_MATCH_CHECK_ID)
+    ) {
+      return checks;
+    }
+    const saved = this.workspace.getServerTarget?.(segmentId);
+    const check = checkUneditedMatch(
+      segment,
+      segment.targetText,
+      matches,
+      saved?.text === segment.targetText ? saved.origin : undefined,
+    );
+    if (!check) return checks;
+    this.liveUneditedMatches.add(segmentId);
+    return [...checks, check];
+  }
+
+  private refreshUneditedMatch(segmentId: string) {
+    const current = this.formatChecksFor(segmentId);
+    const hadLiveRow = this.liveUneditedMatches.has(segmentId);
+    const others = hadLiveRow
+      ? current.filter((check) => check.id !== UNEDITED_MATCH_CHECK_ID)
+      : current;
+    const next = this.withLiveUneditedMatch(segmentId, others);
+    if (!hadLiveRow && next === others) return;
+    this.workspace.setFormatChecks(
+      segmentId,
+      next,
+      this.workspace.queue.selectedSegmentId === segmentId,
+    );
+  }
+
+  private commitGrammarChecks(segmentId: string, grammarChecks: ContentEditorFormatCheck[]) {
+    this.workspace.setFormatChecks(
+      segmentId,
+      mergeGrammarFormatChecks(this.formatChecksFor(segmentId), grammarChecks),
       this.workspace.queue.selectedSegmentId === segmentId,
     );
   }
@@ -665,17 +840,38 @@ export class ContentEditorReviewController {
     }
   }
 
+  /**
+   * Checks a string again. With `includeAi` it first asks for an AI suggestion, which people don't
+   * have to wait for: they can type, or open other strings.
+   */
   async runReview(segmentId: string, options?: { includeAi?: boolean }) {
     const segment = this.workspace.getSegmentView(segmentId);
     if (!segment) {
       return;
     }
 
-    const { generateAiRecommendation, lookupSegmentConcordance, validateFormat, runQaChecks } =
-      this.ports.services ?? {};
+    const { generateAiRecommendation, validateFormat, runQaChecks } = this.ports.services ?? {};
     const includeAi = options?.includeAi === true && Boolean(generateAiRecommendation);
     const includeFormatChecks = Boolean(validateFormat || runQaChecks);
     if (!includeAi && !includeFormatChecks) {
+      return;
+    }
+
+    let recommendation: ContentEditorAiRecommendationResult | undefined;
+    if (includeAi) {
+      recommendation = await this.askForAiSuggestion(segment);
+      const isStillOpen = this.workspace.queue.selectedSegmentId === segmentId;
+      const text = this.workspace.getSegmentView(segmentId)?.targetText;
+      // The checks of another string or of newer text have run since, and must stay.
+      if (!recommendation || !isStillOpen || text !== segment.targetText) return;
+    } else {
+      await this.ports.review?.onReviewWithAi?.(segmentId);
+    }
+    if (recommendation?.formatChecks) {
+      this.commitFormatChecks(segmentId, recommendation.formatChecks);
+      return;
+    }
+    if (!includeFormatChecks) {
       return;
     }
 
@@ -686,88 +882,24 @@ export class ContentEditorReviewController {
     this.validationAbortController?.abort();
     const abortController = new AbortController();
     this.validationAbortController = abortController;
-
-    await this.ports.review?.onReviewWithAi?.(segmentId);
-    const sequence = this.workspace.beginReview({
-      includeAi,
-      showFormatChecksLoading: includeFormatChecks && !includeAi,
-    });
+    const sequence = this.workspace.beginReview();
 
     try {
-      if (includeAi && lookupSegmentConcordance) {
-        await this.ports.loadConcordance?.(segmentId);
-        if (this.disposed || !this.workspace.isReviewCurrent(sequence)) {
-          return;
-        }
-      }
-
       const intelligence =
         this.workspace.intelligenceState.bySegment[segmentId] ??
         this.workspace.intelligenceState.fileIntelligence;
       const segmentForReview = this.workspace.getSegmentView(segmentId) ?? segment;
-      let recommendation: ContentEditorAiRecommendationResult | undefined;
-      let aiFailureCheck: ContentEditorFormatCheck | undefined;
-
-      if (includeAi && generateAiRecommendation) {
-        try {
-          recommendation = await generateAiRecommendation(
+      const scanChecks = runQaChecks
+        ? await runQaChecks(segmentForReview, segmentForReview.targetText)
+        : [];
+      const formatChecks = validateFormat
+        ? await validateFormat(
             segmentForReview,
             segmentForReview.targetText,
-            intelligence,
-            { acceptsMachineTranslation: true },
-          );
-        } catch (error) {
-          if (this.disposed || !this.workspace.isReviewCurrent(sequence)) {
-            return;
-          }
-          const aiCreditExhausted = isAiCreditExhaustedError(error);
-          aiFailureCheck = {
-            id: `ai-recommendation-failed-${segmentId}`,
-            label: this.ports.intl.formatMessage(
-              contentEditorWorkspaceContainerMessages.aiRecommendationLabel,
-            ),
-            status: "fail",
-            message: aiCreditExhausted
-              ? this.ports.intl.formatMessage(aiCreditExhaustedMessages.exhausted)
-              : error instanceof Error
-                ? error.message
-                : this.ports.intl.formatMessage(
-                    contentEditorWorkspaceContainerMessages.aiRecommendationFailed,
-                  ),
-            category: "qa",
-            ...(aiCreditExhausted ? { aiCreditExhausted } : {}),
-          };
-        }
-      }
-
-      if (
-        this.disposed ||
-        abortController.signal.aborted ||
-        !this.workspace.isReviewCurrent(sequence)
-      )
-        return;
-      if (recommendation) {
-        this.workspace.mergeSegmentIntelligence(segmentId, {
-          aiSuggestion: recommendation.aiSuggestion,
-          aiReasoning: recommendation.aiReasoning,
-        });
-      }
-      this.workspace.setReviewPhaseLoading(sequence, "ai", false);
-      this.workspace.setReviewPhaseLoading(sequence, "formatChecks", includeFormatChecks);
-
-      const scanChecks =
-        includeFormatChecks && runQaChecks
-          ? await runQaChecks(segmentForReview, segmentForReview.targetText)
-          : [];
-      const formatChecks =
-        includeFormatChecks && validateFormat
-          ? await validateFormat(
-              segmentForReview,
-              segmentForReview.targetText,
-              intelligence.glossaryTerms,
-              { signal: abortController.signal },
-            )
-          : [];
+            intelligence.glossaryTerms,
+            { signal: abortController.signal },
+          )
+        : [];
       if (
         this.disposed ||
         abortController.signal.aborted ||
@@ -775,22 +907,7 @@ export class ContentEditorReviewController {
       ) {
         return;
       }
-
-      const withoutAiFailure = (checks: ContentEditorFormatCheck[]) =>
-        checks.filter((check) => check.id !== `ai-recommendation-failed-${segmentId}`);
-      const baseChecks = withoutAiFailure(
-        recommendation?.formatChecks ?? mergeLiveAndScanFormatChecks(formatChecks, scanChecks),
-      );
-      const checks = aiFailureCheck
-        ? [aiFailureCheck, ...baseChecks.filter((check) => check.id !== aiFailureCheck.id)]
-        : baseChecks;
-      this.commitFormatChecks(segmentId, checks);
-      if (recommendation) {
-        this.workspace.mergeSegmentIntelligence(segmentId, {
-          aiSuggestion: recommendation.aiSuggestion,
-          aiReasoning: recommendation.aiReasoning,
-        });
-      }
+      this.commitFormatChecks(segmentId, mergeLiveAndScanFormatChecks(formatChecks, scanChecks));
     } catch (error) {
       if (!abortController.signal.aborted && (error as Error)?.name !== "AbortError") {
         throw error;
@@ -799,8 +916,62 @@ export class ContentEditorReviewController {
       if (this.validationAbortController === abortController) {
         this.validationAbortController = null;
       }
-      this.workspace.setReviewPhaseLoading(sequence, "ai", false);
-      this.workspace.setReviewPhaseLoading(sequence, "formatChecks", false);
+      this.workspace.completeReview(sequence);
+    }
+  }
+
+  /**
+   * Asks for a suggestion and keeps it, or why there is none, with its string. It has used AI
+   * credit, so only another file or language drops it, never typing or opening another string.
+   */
+  private async askForAiSuggestion(
+    segment: ContentEditorSegment,
+  ): Promise<ContentEditorAiRecommendationResult | undefined> {
+    const { generateAiRecommendation, lookupSegmentConcordance } = this.ports.services ?? {};
+    const { aiSuggestions } = this.workspace.intelligenceState;
+    const { id: segmentId } = segment;
+    // Asking twice would pay twice.
+    if (!generateAiRecommendation || aiSuggestions.isWaiting(segmentId)) return undefined;
+
+    const { fileScopeGeneration } = this.workspace;
+    aiSuggestions.start(segmentId, lookupSegmentConcordance ? "lookingUp" : "writing");
+    try {
+      await this.ports.review?.onReviewWithAi?.(segmentId);
+      if (lookupSegmentConcordance) {
+        await this.ports.loadConcordance?.(segmentId);
+        if (!this.isCurrentFileScope(fileScopeGeneration)) return undefined;
+        aiSuggestions.startWriting(segmentId);
+      }
+      const latest = this.workspace.getSegmentView(segmentId) ?? segment;
+      const recommendation = await generateAiRecommendation(
+        latest,
+        latest.targetText,
+        this.workspace.intelligenceState.bySegment[segmentId] ??
+          this.workspace.intelligenceState.fileIntelligence,
+        { acceptsMachineTranslation: true },
+      );
+      if (!this.isCurrentFileScope(fileScopeGeneration)) return undefined;
+      this.workspace.mergeSegmentIntelligence(segmentId, {
+        aiSuggestion: recommendation.aiSuggestion,
+        aiReasoning: recommendation.aiReasoning,
+      });
+      return recommendation;
+    } catch (error) {
+      if (!this.isCurrentFileScope(fileScopeGeneration)) return undefined;
+      const creditExhausted = isAiCreditExhaustedError(error);
+      aiSuggestions.fail(segmentId, {
+        message: creditExhausted
+          ? this.ports.intl.formatMessage(aiCreditExhaustedMessages.exhausted)
+          : error instanceof Error
+            ? error.message
+            : this.ports.intl.formatMessage(
+                contentEditorWorkspaceContainerMessages.aiRecommendationFailed,
+              ),
+        ...(creditExhausted ? { creditExhausted } : {}),
+      });
+      return undefined;
+    } finally {
+      if (this.workspace.isFileScopeCurrent(fileScopeGeneration)) aiSuggestions.finish(segmentId);
     }
   }
 
@@ -864,6 +1035,7 @@ export class ContentEditorReviewController {
         targetText,
         nextStatus as ContentEditorSegmentStatus,
       );
+      this.workspace.intelligenceState.aiSuggestions.close(segmentId);
       if (currentText !== undefined && currentText !== draftAtSubmission) {
         this.workspace.setTargetText(segmentId, currentText);
       }

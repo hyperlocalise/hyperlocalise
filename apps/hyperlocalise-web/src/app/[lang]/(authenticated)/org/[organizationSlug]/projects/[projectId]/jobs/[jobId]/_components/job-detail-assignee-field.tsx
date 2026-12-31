@@ -19,7 +19,8 @@ import { useDoneMark } from "@/components/ui/done-mark";
 import { doneMarkMessages } from "@/components/ui/done-mark.messages";
 import { useFailureNotice, WithFailureNotice } from "@/components/ui/failure-notice";
 import { IssueAssigneeMenu } from "@/packages/queries/tracking-queries/issue-assignee-menu";
-import type { AssignableIssueMember } from "@/packages/queries/tracking-queries/issue-assignee-picker";
+import type { AssignableIssueMember } from "@/packages/queries/tracking-queries/issue-assignee-options";
+import type { TeamChoice } from "@/packages/workspace/choosing-people/person-choice";
 import { UnicornIcon } from "@/components/unicorn-icon/unicorn-icon";
 import { apiClient } from "@/lib/api-client-instance";
 import { readApiError } from "@/lib/api-error";
@@ -33,12 +34,13 @@ import { jobDetailAssigneeFieldMessages as messages } from "./job-detail-assigne
 type AssignableOwners = {
   members: AssignableIssueMember[];
   /** Vendor teams an open or waiting task on a file can be given to. */
-  teams?: { id: string; name: string }[];
+  teams?: TeamChoice[];
 };
 
 export function NativeJobOwnerField({
   organizationSlug,
   jobId,
+  locales,
   ownerUserId,
   ownerTeamId = null,
   assigneeType,
@@ -48,6 +50,8 @@ export function NativeJobOwnerField({
   organizationSlug: string;
   projectId: string;
   jobId: string;
+  /** The languages of the job. */
+  locales?: readonly string[];
   ownerUserId: string | null;
   /** The vendor team the task was given to, if any. */
   ownerTeamId?: string | null;
@@ -141,6 +145,7 @@ export function NativeJobOwnerField({
       <IssueAssigneeMenu
         value={assigneeType === "agent" ? "agent" : ownerUserId}
         members={members}
+        locales={locales}
         onChange={(next) => saveOwner.mutate({ ownerUserId: next })}
         teams={teams}
         selectedTeamId={ownerTeamId}
@@ -171,12 +176,15 @@ export function NativeJobOwnerField({
 export function TeamTaskHandOutField({
   organizationSlug,
   jobId,
+  locales,
   ownerUserId,
   queryKey,
   disabled = false,
 }: {
   organizationSlug: string;
   jobId: string;
+  /** The languages of the job. */
+  locales?: readonly string[];
   ownerUserId: string | null;
   queryKey: readonly unknown[];
   disabled?: boolean;
@@ -237,6 +245,7 @@ export function TeamTaskHandOutField({
       <IssueAssigneeMenu
         value={ownerUserId}
         members={membersQuery.data?.members ?? []}
+        locales={locales}
         onChange={(next) => handOut.mutate(next)}
         disabled={disabled || handOut.isPending}
         isLoading={membersQuery.isLoading}

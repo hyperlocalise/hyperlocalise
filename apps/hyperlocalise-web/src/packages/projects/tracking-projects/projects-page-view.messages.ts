@@ -15,10 +15,17 @@
 import { defineMessages } from "react-intl";
 
 export const projectsPageViewMessages = defineMessages({
-  viewLabel: {
-    defaultMessage: "View",
-    id: "bsLhx1FaYZ",
-    description: "Name of the switch between the list and the table of projects",
+  dueSoon: {
+    defaultMessage: "Due in 7 days",
+    id: "Zbe0FkSoXd",
+    description:
+      "Figure above the list of projects: how many with open jobs are due in the next 7 days",
+  },
+  overdue: {
+    defaultMessage: "Overdue",
+    id: "+Acjd5AG8D",
+    description:
+      "Figure above the list of projects: how many with open jobs are past their due date",
   },
   viewList: {
     defaultMessage: "List",
@@ -195,6 +202,11 @@ export const projectsPageViewMessages = defineMessages({
     id: "OUDcVk0AHJ",
     description: "Placeholder for the projects search field",
   },
+  otherProjects: {
+    defaultMessage: "Other projects",
+    id: "4q1oDhTCiQ",
+    description: "Heading of the projects that are not pinned, below the pinned ones",
+  },
   filterAll: {
     defaultMessage: "All",
     id: "F25y8G/ydQ",
@@ -204,10 +216,5 @@ export const projectsPageViewMessages = defineMessages({
     defaultMessage: "Hyperlocalise",
     id: "b/Vd04dNDW",
     description: "Tab to show only Hyperlocalise-native projects",
-  },
-  noSearchResults: {
-    defaultMessage: "No projects match your search. <clear>Clear search</clear>",
-    id: "2/tGcgvmb8",
-    description: "Empty state when the project search returns no results, with clear action",
   },
 });

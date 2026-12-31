@@ -15,11 +15,6 @@
 import { defineMessages } from "react-intl";
 
 export const memoryHeaderMessages = defineMessages({
-  backToList: {
-    defaultMessage: "Translation memories",
-    id: "p/sianUEpZ",
-    description: "Back link from translation memory detail to the list page",
-  },
   moreActions: {
     defaultMessage: "More translation memory actions",
     id: "f/Vobm5joW",
@@ -83,8 +78,8 @@ export const memoryHeaderMessages = defineMessages({
       "Button in the translation memory header showing how many languages it covers; opens the list",
   },
   languagesTitle: {
-    defaultMessage: "Languages in this memory",
-    id: "16glCqvt/9",
+    defaultMessage: "Languages in this TM",
+    id: "hjxLOu1Xb7",
     description: "Title of the popover listing every language a translation memory covers",
   },
   analysisAction: {
@@ -94,8 +89,8 @@ export const memoryHeaderMessages = defineMessages({
       "Menu item that opens how much of a file the translation memory already translates",
   },
   settingsAction: {
-    defaultMessage: "Memory settings",
-    id: "KrlMdoYsVu",
+    defaultMessage: "Translation memory settings",
+    id: "FIcxYFa+lb",
     description: "Menu item that opens the settings of a translation memory",
   },
   manageProjects: {
@@ -109,8 +104,8 @@ export const memoryHeaderMessages = defineMessages({
     description: "Menu item that edits the name and description of a translation memory",
   },
   deleteMemory: {
-    defaultMessage: "Delete memory",
-    id: "ChQpbSVpIW",
+    defaultMessage: "Delete translation memory",
+    id: "ef4wnOmPAh",
     description: "Menu item that deletes a translation memory",
   },
   addEntry: {
@@ -119,8 +114,8 @@ export const memoryHeaderMessages = defineMessages({
     description: "Button to add a new translation memory entry",
   },
   unreadTitle: {
-    defaultMessage: "Provider memory",
-    id: "YyWr5Dserj",
+    defaultMessage: "Provider TM",
+    id: "F6ksQC9qGy",
     description: "Page heading when the name of a TMS translation memory could not be read",
   },
 });

@@ -36,6 +36,8 @@ export type ContentSyncBranchHead = {
   commitSha: string;
   /** The commit's parents, when the provider gives them; a sync branch is checked to sit on the target. */
   parentCommitShas?: string[];
+  /** The commit's message, when the provider gives it. */
+  message?: string;
 };
 
 export type ContentSyncRepositoryFile = {

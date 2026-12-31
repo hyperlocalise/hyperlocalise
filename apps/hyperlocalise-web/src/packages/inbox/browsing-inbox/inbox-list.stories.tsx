@@ -165,7 +165,7 @@ export const LoadMoreNotifications: Story = {
     selection: { kind: "notification", id: issueNotificationsFixture[0].id },
   },
   play: async ({ canvas, args }) => {
-    const loadMore = await canvas.findByRole("button", { name: "Load more" });
+    const loadMore = await canvas.findByRole("button", { name: /^Show( \d+)? more$/ });
     await userEvent.click(loadMore);
     await expect(args.onLoadMoreNotifications).toHaveBeenCalled();
   },
@@ -290,8 +290,10 @@ export const FilterEmptyState: Story = {
   play: async ({ canvas, canvasElement }) => {
     await userEvent.click(canvas.getByRole("button", { name: "Unread" }));
     await chooseFilter(canvasElement, "Conversations", "Email");
-    await expect(canvas.getByText("No inbox items match these filters.")).toBeInTheDocument();
-    await expect(canvas.queryByRole("button", { name: "Load more" })).not.toBeInTheDocument();
+    await expect(canvas.getByText("No updates match your filters")).toBeInTheDocument();
+    await expect(
+      canvas.queryByRole("button", { name: /^Show( \d+)? more$/ }),
+    ).not.toBeInTheDocument();
     await userEvent.click(canvas.getAllByRole("button", { name: "Clear filters" }).at(-1)!);
     await expect(canvas.getByText("Translate homepage hero copy")).toBeInTheDocument();
   },
@@ -308,7 +310,7 @@ export const FilterEmptyWithMore: Story = {
   play: async ({ canvas, args }) => {
     await userEvent.click(canvas.getByRole("button", { name: "Unread" }));
     await expect(canvas.getByText("No matching inbox items on this page.")).toBeInTheDocument();
-    const loadMore = await canvas.findByRole("button", { name: "Load more" });
+    const loadMore = await canvas.findByRole("button", { name: /^Show( \d+)? more$/ });
     await userEvent.click(loadMore);
     await expect(args.onLoadMoreNotifications).toHaveBeenCalled();
   },

@@ -62,6 +62,7 @@ import { Text } from "@/components/ui/typography";
 import { ViewOnlyFields } from "@/components/ui/view-only-fields";
 import { formatLocaleDisplayName } from "@/lib/i18n/locale-display-names.messages";
 import {
+  aiChecksSpelling,
   DEFAULT_QA_POLICY,
   isQaCheckDismissible,
   normalizeQaLocale,
@@ -110,13 +111,20 @@ const CHECK_GROUPS: {
 }[] = [
   {
     id: "completeness",
-    checks: ["not_localized", "whitespace_only", "same_as_source", "unreachable_plural_case"],
+    checks: [
+      "not_localized",
+      "whitespace_only",
+      "same_as_source",
+      "stray_text",
+      "unreachable_plural_case",
+    ],
   },
   {
     id: "format",
     checks: [
       "format",
       "whitespace_mismatch",
+      "tag_spaces",
       "placeholder_mismatch",
       "escaped_char_mismatch",
       "length",
@@ -125,7 +133,13 @@ const CHECK_GROUPS: {
   },
   {
     id: "language",
-    checks: ["spelling", "glossary_violation", "punctuation_mismatch", "character_case_mismatch"],
+    checks: [
+      "spelling",
+      "glossary_violation",
+      "punctuation_mismatch",
+      "character_case_mismatch",
+      "unedited_match",
+    ],
   },
   { id: "custom", checks: ["custom_check"] },
   { id: "ai", checks: ["grammar", "guideline", "quality_estimate"] },
@@ -243,6 +257,7 @@ function sameSetting(a: QaCheckSetting | undefined, b: QaCheckSetting | undefine
           dismissible: isQaCheckDismissible(setting),
           locales: Object.entries(setting.locales ?? {}).toSorted(([x], [y]) => x.localeCompare(y)),
           rules: setting.rules ?? [],
+          ai: setting.ai === true,
         })
       : "";
   return shape(a) === shape(b);
@@ -414,6 +429,7 @@ export const QaSettingsDialog = observer(function QaSettingsDialog({
       submitLabel={intl.formatMessage(d.saveSettings)}
       submitIcon={<FloppyDiskIcon data-icon="inline-start" />}
       submitDisabled={changes === 0 || store.customCheckDraft !== null}
+      hasChanges={changes > 0 && canManage}
       pending={isSaving}
       onSubmit={() =>
         onSave({
@@ -619,6 +635,20 @@ const QaCheckRow = observer(function QaCheckRow({
           disabled={disabled}
           store={store}
         />
+      ) : null}
+      {check === "spelling" && (setting.ai || targetLocales.some(aiChecksSpelling)) ? (
+        <OptionRow
+          label={intl.formatMessage(d.aiSpelling)}
+          help={intl.formatMessage(d.aiSpellingHelp)}
+        >
+          <OptionCheckbox
+            checked={setting.ai === true}
+            disabled={disabled || !enabledSomewhere}
+            onCheckedChange={(ai) => store.updateRule(policy, check, { ai })}
+          >
+            {intl.formatMessage(d.aiSpellingToggle)}
+          </OptionCheckbox>
+        </OptionRow>
       ) : null}
       {check === "quality_estimate" && enabledSomewhere ? (
         <QaEstimationThreshold scoring={scoring} disabled={disabled} store={store} />

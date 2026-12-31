@@ -105,7 +105,7 @@ export function ContentEditorSideBySideTmSuggestion({
         </Column>
         <Column width="content">
           <Button type="button" variant="ghost" size="xs" onClick={onUse}>
-            <CheckIcon className="size-3" aria-hidden />
+            <CheckIcon aria-hidden />
             <FormattedMessage {...suggestionsMessages.use} />
             <ContentEditorShortcutHint shortcut="useSuggestion1" />
           </Button>

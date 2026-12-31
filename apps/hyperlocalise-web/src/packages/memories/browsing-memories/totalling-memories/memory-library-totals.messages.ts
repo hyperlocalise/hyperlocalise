@@ -16,37 +16,37 @@ import { defineMessages } from "react-intl";
 
 export const memoryLibraryTotalsMessages = defineMessages({
   memories: {
-    id: "WC8bfnSE49",
-    defaultMessage: "Memories",
+    id: "p1sAMi4ByO",
+    defaultMessage: "Translation memories",
     description: "Figure above the translation memory library: how many memories there are",
   },
   memoriesBySource: {
-    id: "wNe5iXiRCc",
     defaultMessage: "{native, number} workspace · {external, number} provider-managed",
+    id: "wNe5iXiRCc",
     description:
       "Below the number of translation memories: how many the workspace owns, and how many a connected TMS manages",
   },
   workspaceMemoriesOnly: {
-    id: "Vu5ziy7c7z",
-    defaultMessage: "Without the memories of {provider}",
+    id: "kskMBV5vzu",
+    defaultMessage: "Without the TMs of {provider}",
     description:
       "Below the number of translation memories, when the connected TMS did not list its own",
   },
   units: {
-    id: "Z8qYmqS7sa",
-    defaultMessage: "Translation units",
+    defaultMessage: "Entries",
+    id: "WsXFY6pjfi",
     description: "Figure above the translation memory library: translation units in all memories",
   },
   uncountedMemories: {
-    id: "hrR5lhoa8M",
+    id: "bDZWV6KaUn",
     defaultMessage:
-      "{count, plural, one {Without # memory that reports no count} other {Without # memories that report no count}}",
+      "{count, plural, one {Without # TM that reports no count} other {Without # TMs that report no count}}",
     description:
       "Below the number of translation units, when a TMS does not say how many some memories have",
   },
   projects: {
-    id: "iWREfv5bks",
     defaultMessage: "Connected projects",
+    id: "iWREfv5bks",
     description:
       "Figure above the translation memory library: how many projects use at least one memory",
   },

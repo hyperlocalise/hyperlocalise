@@ -48,11 +48,6 @@ export const issueExternalLinkRowMessages = defineMessages({
     id: "xuV57RXiSX",
     description: "Label of the field for the text shown for a query's link",
   },
-  labelPlaceholder: {
-    defaultMessage: "Optional",
-    id: "x/WBoHUbNm",
-    description: "Placeholder of the field for the text shown for a query's link",
-  },
   remove: {
     defaultMessage: "Remove",
     id: "W081CPy6q4",

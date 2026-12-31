@@ -18,7 +18,6 @@ import { type ReactNode, useRef, useState } from "react";
 import { FormattedMessage, useIntl } from "react-intl";
 
 import { LocalesMenu } from "@/components/locale-menu/locales-menu";
-import { PeopleMenu, type PeopleMenuChoice } from "@/components/people-menu/people-menu";
 import type { AiCost } from "@/components/ui/ai-cost";
 import { Button } from "@/components/ui/button";
 import { DatePickerButton } from "@/components/ui/date-input";
@@ -39,12 +38,14 @@ import { MarkdownEditor } from "@/packages/documents/editing-markdown/markdown-e
 import type { MarkdownImages } from "@/packages/documents/editing-markdown/markdown-editor.types";
 import { jobReferenceFilesMessages } from "@/packages/jobs/attaching-files/job-reference-files.messages";
 import { NewJobReferenceFiles } from "@/packages/jobs/attaching-files/new-job-reference-files";
+import { formatDay } from "@/lib/time-zone/format-timestamp";
+import { PeopleMenu, type PeopleMenuAgent } from "@/packages/workspace/choosing-people/people-menu";
+import type { PersonChoice, TeamChoice } from "@/packages/workspace/choosing-people/person-choice";
 
 import { JobFileTree, type JobFileMeta } from "./job-file-tree";
 import type { JobStringScope } from "./job-plan";
 import {
   type JobKind,
-  type JobReviewer,
   ReviewerProperty,
   SplitProperty,
   StringScopeProperty,
@@ -141,9 +142,9 @@ export function NewJobDialog({
     onRetry: () => void;
   };
   people: {
-    options: PeopleMenuChoice[];
-    /** Who can do the proofread step, teams included. */
-    reviewers: readonly JobReviewer[];
+    options: readonly PersonChoice[];
+    /** Teams that can do the proofread step. */
+    reviewTeams: readonly TeamChoice[];
     isLoading: boolean;
     loadError: string | null;
   };
@@ -201,41 +202,18 @@ export function NewJobDialog({
     );
   };
 
-  const assigneeChoices: PeopleMenuChoice[] = [
-    ...(agentAvailable
-      ? [
-          {
-            id: AGENT_ASSIGNEE_ID,
-            name: intl.formatMessage(messages.agentAssignee),
-            description: intl.formatMessage(messages.agentAssigneeHint),
-            icon: <AgentAvatar size="xs" />,
-          },
-        ]
-      : []),
-    ...people.options,
-  ];
-
-  const canSubmit =
-    !pending &&
-    (!titleRequired || Boolean(form.title.trim())) &&
-    form.locales.length > 0 &&
-    form.fileIds.length > 0 &&
-    targetLocales.length > 0 &&
-    !descriptionTooLong &&
-    !plan.reviewerTranslates &&
-    !plan.nothingToDo;
+  const agent: PeopleMenuAgent | null = agentAvailable
+    ? {
+        id: AGENT_ASSIGNEE_ID,
+        name: intl.formatMessage(messages.agentAssignee),
+        description: intl.formatMessage(messages.agentAssigneeHint),
+        icon: <AgentAvatar size="xs" />,
+      }
+    : null;
 
   function footerNote() {
     if (stoppedNote) return stoppedNote;
-    if (titleRequired && !form.title.trim()) {
-      return <FormattedMessage {...messages.needTitleHint} />;
-    }
-    if (form.fileIds.length === 0) {
-      return <FormattedMessage {...messages.needFilesHint} />;
-    }
-    if (form.locales.length === 0) {
-      return <FormattedMessage {...messages.needLocalesHint} />;
-    }
+    if (form.fileIds.length === 0 || form.locales.length === 0) return null;
     if (plan.nothingToDo) return <FormattedMessage {...messages.nothingToDo} />;
     if (forConnectedTms) return null;
     return [
@@ -283,7 +261,9 @@ export function NewJobDialog({
         <PeopleMenu
           name={intl.formatMessage(messages.assigneesLabel)}
           placeholder={intl.formatMessage(messages.assignPlaceholder)}
-          choices={assigneeChoices}
+          people={people.options}
+          agent={agent}
+          locales={form.locales}
           value={agentOnJob ? [AGENT_ASSIGNEE_ID] : form.assigneeIds}
           onValueChange={(ids) => {
             // The agent or people do a translation, never both, so the last choice counts.
@@ -320,7 +300,9 @@ export function NewJobDialog({
       {model.property}
       {!forConnectedTms && form.kind === "translation" && !withTemplate ? (
         <ReviewerProperty
-          reviewers={people.reviewers}
+          reviewers={people.options}
+          teams={people.reviewTeams}
+          locales={form.locales}
           withReviewStep={form.withReviewStep}
           reviewerId={form.reviewerId}
           onChange={onFormChange}
@@ -341,7 +323,7 @@ export function NewJobDialog({
         >
           {dueAt
             ? intl.formatMessage(messages.dueDateValue, {
-                date: intl.formatDate(dueAt, { month: "short", day: "numeric" }),
+                date: formatDay(dueAt, intl),
               })
             : intl.formatMessage(messages.noDueDate)}
         </DatePickerButton>
@@ -368,9 +350,18 @@ export function NewJobDialog({
       }
       submitLabel={<FormattedMessage {...messages.submit} />}
       submitIcon={<PlusIcon data-icon="inline-start" />}
-      submitDisabled={!canSubmit && !pending}
+      submitDisabled={targetLocales.length === 0 || plan.nothingToDo}
+      hasChanges={
+        form.title.trim() !== "" || form.description.trim() !== "" || form.referenceFiles.length > 0
+      }
+      missing={[
+        form.fileIds.length === 0 && intl.formatMessage(messages.filesRequired),
+        form.locales.length === 0 && intl.formatMessage(messages.localesRequired),
+      ]}
       pending={pending}
-      onSubmit={onSubmit}
+      onSubmit={() => {
+        if (!descriptionTooLong && !plan.reviewerTranslates) onSubmit();
+      }}
       failure={failure}
       errors={[
         plan.reviewerTranslates ? intl.formatMessage(messages.reviewerTranslates) : undefined,
@@ -424,6 +415,7 @@ export function NewJobDialog({
           label={intl.formatMessage(messages.titleLabel)}
           placeholder={intl.formatMessage(messages.titlePlaceholder)}
           value={form.title}
+          required={titleRequired ? intl.formatMessage(messages.titleRequired) : undefined}
           onValueChange={(title) => onFormChange({ title })}
           maxLength={256}
           disabled={pending}

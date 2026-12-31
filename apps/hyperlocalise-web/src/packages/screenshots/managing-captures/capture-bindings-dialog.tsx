@@ -36,7 +36,7 @@ import { LockedNote } from "@/components/ui/locked";
 import { SearchField } from "@/components/ui/search-field";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 
-import { capturesSectionMessages as messages } from "./captures-section.messages";
+import { capturesMessages as messages } from "./captures.messages";
 import type { ProjectScreenshotKeyOption } from "@/packages/screenshots/matching-strings/match-strings-dialog";
 
 const SEARCH_DEBOUNCE_MS = 300;

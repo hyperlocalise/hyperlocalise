@@ -46,7 +46,7 @@ export function AddImageButton({
               disabled={disabled}
               onClick={() => inputRef.current?.click()}
             >
-              <ImageIcon className="size-4" />
+              <ImageIcon />
             </Button>
           }
         />

@@ -30,7 +30,7 @@ export type ReferenceFileContent =
     };
 
 /** Reads text as its first bytes say. Excel saves "Unicode text" as UTF-16. */
-function decodeText(bytes: Uint8Array) {
+export function decodeText(bytes: Uint8Array) {
   const encoding =
     bytes[0] === 0xff && bytes[1] === 0xfe
       ? "utf-16le"

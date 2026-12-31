@@ -10,13 +10,14 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { StatusBadge } from "@/components/ui/status-badge";
+import { ItemGroup } from "@/components/ui/item";
 import { FileTextIcon, NotePencilIcon, type Icon } from "@phosphor-icons/react";
 import { useIntl, type IntlShape } from "react-intl";
 
 import { NeedsReviewIcon, ProblemIcon } from "@/components/ui/app-icons";
 import { DueDate } from "@/components/ui/due-date";
 import { LanguageRoute } from "@/components/ui/language";
-import { Rows } from "@/components/ui/layout/rows";
 import { getDueUrgency } from "@/lib/time-zone/due-urgency";
 
 import type { OverviewWorkload } from "../overview";
@@ -104,7 +105,7 @@ export function OverviewAssignmentRows({
 }) {
   const intl = useIntl();
   return (
-    <Rows tagName="ul" spacing="1u">
+    <ItemGroup frame="outline">
       {assignments.map((job, index) => {
         const { kind, href } = job.action;
         const due = job.dueAt;
@@ -133,7 +134,7 @@ export function OverviewAssignmentRows({
             }
             status={
               kind === "error" ? (
-                intl.formatMessage(messages.jobFailed)
+                <StatusBadge status="failed">{intl.formatMessage(messages.jobFailed)}</StatusBadge>
               ) : due && urgency ? (
                 <DueDate value={due} now={now} />
               ) : null
@@ -144,6 +145,6 @@ export function OverviewAssignmentRows({
           />
         );
       })}
-    </Rows>
+    </ItemGroup>
   );
 }

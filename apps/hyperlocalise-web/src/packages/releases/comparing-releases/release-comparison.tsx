@@ -12,10 +12,11 @@
  */
 "use client";
 
+import { ListEnd, useShownRows } from "@/components/ui/list-end";
 import { contentLang } from "@/lib/i18n/content-language";
 import { RevisionDiffText } from "@/packages/strings/showing-messages/changed-message-text";
 import { type ReactNode, useState } from "react";
-import { ArrowLeftIcon, WarningIcon } from "@phosphor-icons/react";
+import { WarningIcon } from "@phosphor-icons/react";
 import { FormattedMessage, useIntl, type MessageDescriptor } from "react-intl";
 
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
@@ -23,7 +24,6 @@ import { Button } from "@/components/ui/button";
 import { CopyButton } from "@/components/ui/copy-button";
 import { Language } from "@/components/ui/language";
 import { Box } from "@/components/ui/layout/box";
-import { Row } from "@/components/ui/layout/row";
 import { Rows } from "@/components/ui/layout/rows";
 import {
   Table,
@@ -35,30 +35,28 @@ import {
   TableRow,
   TableRowHeader,
 } from "@/components/ui/table";
-import { SegmentedControl, SegmentedControlItem } from "@/components/ui/segmented-control";
+import { PageHeader } from "@/components/ui/page-header";
 import { Text, Title, TypographyP } from "@/components/ui/typography";
 import {
   ViewToolbar,
   ViewToolbarActiveFilters,
   ViewToolbarControls,
   ViewToolbarFilterMenu,
+  ViewToolbarViews,
   type ViewToolbarActiveFilter,
 } from "@/components/ui/view-toolbar";
 import { languageFilterOption } from "@/components/ui/view-toolbar-language-option";
 import { formatLocaleDisplayName } from "@/lib/i18n/locale-display-names.messages";
 import type { Distribution } from "@/packages/releases/browsing-distributions/distribution";
 import { distributionsMessages as tabMessages } from "@/packages/releases/browsing-distributions/distributions.messages";
-import { ListPagination } from "@/packages/workspace/paging-lists/list-pagination";
-import { paginate } from "@/packages/workspace/paging-lists/paginate";
-import {
-  ReleasesEmpty,
-  ReleasesNoMatches,
-} from "@/packages/releases/browsing-distributions/releases-states";
+import { ReleasesEmpty } from "@/packages/releases/browsing-distributions/releases-states";
 
 import type { ComparedChange, ComparedReleases } from "./release-comparisons";
-import { ReleaseName } from "./release-history";
+import { ReleaseStatusBadge } from "./release-history";
 import { releaseHistoryMessages as messages } from "./release-history.messages";
 import { personName } from "./release-person";
+import { ExactTime } from "@/components/ui/relative-time";
+import { NothingFound } from "@/components/ui/nothing-found";
 
 const CHANGE_FILTERS = ["all", "added", "updated", "removed"] as const;
 type ChangeFilter = (typeof CHANGE_FILTERS)[number];
@@ -100,20 +98,14 @@ export function ReleaseComparison({
   distribution,
   comparison,
   instead,
-  onBack,
 }: {
   distribution: Pick<Distribution, "name" | "destinationName" | "manifestUrl">;
   comparison: ComparedReleases | undefined;
   /** What to show while there is no comparison: that it loads, or why it didn't. */
   instead: ReactNode;
-  onBack: () => void;
 }) {
   return (
     <Rows tagName="article" spacing="2u" data-testid="release-comparison">
-      <Button type="button" size="sm" variant="ghost" width="content" onClick={onBack}>
-        <ArrowLeftIcon data-icon="inline-start" className="rtl:rotate-180" />
-        <FormattedMessage {...messages.backToHistory} values={{ name: distribution.name }} />
-      </Button>
       {comparison ? (
         <ComparisonBody comparison={comparison} distribution={distribution} />
       ) : (
@@ -135,43 +127,37 @@ function ComparisonBody({
   const { manifestUrl } = distribution;
   return (
     <>
-      <Row
-        tagName="header"
-        spacing="1.5u"
-        alignX="spaceBetween"
-        alignY="start"
-        wrap="wrap"
-        constrainChildren={false}
-        width="auto"
-      >
-        <Box display="grid" spacing="0.5u">
-          <Title tagName="h2" typographyRole="section-title">
-            <ReleaseName release={release} />
-          </Title>
-          <TypographyP size="small" tone="subtle">
-            <FormattedMessage
-              {...messages.publishedByLine}
-              values={{ name: personName(intl, release.publishedBy) }}
-            />
-            {" · "}
-            <time dateTime={release.releasedAt}>
-              {intl.formatDate(release.releasedAt, { dateStyle: "medium", timeStyle: "short" })}
-            </time>
+      <PageHeader
+        titleVisibility="visible"
+        title={
+          <FormattedMessage {...messages.releaseName} values={{ sequence: release.sequence }} />
+        }
+        badge={<ReleaseStatusBadge release={release} />}
+        meta={
+          <>
+            <Text tagName="span" size="inherit" tone="inherit">
+              <FormattedMessage
+                {...messages.publishedByLine}
+                values={{ name: personName(intl, release.publishedBy) }}
+              />
+            </Text>
+            <ExactTime value={release.releasedAt} />
             {/* Where an older release was served from is not saved. */}
             {release.isLive ? (
-              <>
-                {" · "}
+              <Text tagName="span" size="inherit" tone="inherit">
                 {distribution.destinationName ?? intl.formatMessage(tabMessages.hostedCdn)}
-              </>
+              </Text>
             ) : null}
-          </TypographyP>
-        </Box>
-        {release.isLive && manifestUrl ? (
-          <CopyButton value={manifestUrl}>
-            <FormattedMessage {...messages.copyManifestUrl} />
-          </CopyButton>
-        ) : null}
-      </Row>
+          </>
+        }
+        controls={
+          release.isLive && manifestUrl ? (
+            <CopyButton value={manifestUrl}>
+              <FormattedMessage {...messages.copyManifestUrl} />
+            </CopyButton>
+          ) : null
+        }
+      />
 
       <Box
         display="flex"
@@ -182,7 +168,7 @@ function ComparisonBody({
         border="top"
         paddingTop="2u"
       >
-        <Title tagName="h3" typographyRole="group-title">
+        <Title tagName="h2" typographyRole="group-title">
           {previous ? (
             <FormattedMessage {...messages.comparedWith} values={{ sequence: previous.sequence }} />
           ) : (
@@ -248,22 +234,11 @@ function ComparisonChanges({
 }) {
   const intl = useIntl();
   const [filters, setFilters] = useState(EMPTY_FILTERS);
-  const [page, setPage] = useState(1);
   const { totals } = diff;
   const counts = { all: totals.added + totals.updated + totals.removed, ...totals };
 
   function updateFilters(next: Partial<ComparisonFilters>) {
     setFilters((current) => ({ ...current, ...next }));
-    setPage(1);
-  }
-
-  if (counts.all === 0) {
-    return (
-      <ReleasesEmpty
-        title={<FormattedMessage {...messages.noChangesTitle} />}
-        description={<FormattedMessage {...messages.noChangesDescription} />}
-      />
-    );
   }
 
   const localeLabel = intl.formatMessage(messages.localeFilter);
@@ -281,9 +256,18 @@ function ComparisonChanges({
   for (const change of matches) {
     fileCounts.set(change.exportPath, (fileCounts.get(change.exportPath) ?? 0) + 1);
   }
-  const current = paginate(matches, page);
+  const rows = useShownRows(matches.length, JSON.stringify(filters));
+  if (counts.all === 0) {
+    return (
+      <ReleasesEmpty
+        title={<FormattedMessage {...messages.noChangesTitle} />}
+        description={<FormattedMessage {...messages.noChangesDescription} />}
+      />
+    );
+  }
+
   const groups = new Map<string, ComparedChange[]>();
-  for (const change of current.items) {
+  for (const change of matches.slice(0, rows.shown)) {
     groups.set(change.exportPath, [...(groups.get(change.exportPath) ?? []), change]);
   }
 
@@ -314,21 +298,15 @@ function ComparisonChanges({
     <Rows spacing="1.5u">
       <Box>
         <ViewToolbar variant="page">
-          <SegmentedControl<ChangeFilter>
-            variant="pill"
-            value={filters.change}
-            aria-label={intl.formatMessage(messages.changeFilterLabel)}
-            onValueChange={(change) => updateFilters({ change })}
-          >
-            {CHANGE_FILTERS.filter((filter) => counts[filter] > 0).map((filter) => (
-              <SegmentedControlItem key={filter} value={filter}>
-                <FormattedMessage
-                  {...CHANGE_FILTER_MESSAGES[filter]}
-                  values={{ count: counts[filter] }}
-                />
-              </SegmentedControlItem>
-            ))}
-          </SegmentedControl>
+          <ViewToolbarViews
+            views={CHANGE_FILTERS.filter((filter) => counts[filter] > 0).map((filter) => ({
+              id: filter,
+              kind: "system",
+              label: intl.formatMessage(CHANGE_FILTER_MESSAGES[filter], { count: counts[filter] }),
+            }))}
+            selectedViewId={filters.change}
+            onSelectView={(change) => updateFilters({ change: change as ChangeFilter })}
+          />
           <ViewToolbarControls>
             <ViewToolbarFilterMenu<"locale" | "exportPath">
               categories={[
@@ -379,7 +357,11 @@ function ComparisonChanges({
       ) : null}
 
       {matches.length === 0 ? (
-        <ReleasesNoMatches onClear={() => updateFilters(EMPTY_FILTERS)} />
+        <NothingFound
+          things="changes"
+          isFiltered
+          onClearFilters={() => updateFilters(EMPTY_FILTERS)}
+        />
       ) : (
         <Table
           stickyFirstColumn
@@ -451,7 +433,7 @@ function ComparisonChanges({
           ))}
         </Table>
       )}
-      <ListPagination page={current} onPageChange={setPage} />
+      <ListEnd things="changes" {...rows} />
     </Rows>
   );
 }

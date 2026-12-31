@@ -78,6 +78,19 @@ func (s progressScope) without(fileIDs []pgtype.UUID) progressScope {
 	return s
 }
 
+// forLocales leaves out the changed languages that are not in locales.
+func (s progressScope) forLocales(locales []string) progressScope {
+	fileIDs, changed := s.localeFileIDs, s.locales
+	s.localeFileIDs, s.locales = nil, nil
+	for i, locale := range changed {
+		if slices.Contains(locales, locale) {
+			s.localeFileIDs = append(s.localeFileIDs, fileIDs[i])
+			s.locales = append(s.locales, locale)
+		}
+	}
+	return s
+}
+
 // loadProgressScope reads the marks of a branch, or of every branch when branch is empty.
 func loadProgressScope(ctx context.Context, q dictionaryDB, projectID, branch string) (progressScope, error) {
 	var counted bool
@@ -142,8 +155,9 @@ const progressCountColumns = `branch_name, file_id, target_locale, plural_catego
 	translated_phrases, translated_words, approved_phrases, approved_words, last_activity_at`
 
 // countedProgressSQL counts the strings and translations of a scope. An empty branch counts every
-// branch, and nil locales count every language that has translations. pending holds the word counts
-// that are not stored yet.
+// branch, and nil locales count every language that has translations. The scope's changed languages
+// are all counted, so a caller with locales narrows them first, with forLocales. pending holds the
+// word counts that are not stored yet.
 func countedProgressSQL(args *progressArgs, scope progressScope, branch string, locales []string, pending []nativeWordCount) string {
 	countJoin, values := nativeWordCountJoinSQL(pending, branch, args.values)
 	args.values = values
@@ -152,9 +166,6 @@ func countedProgressSQL(args *progressArgs, scope progressScope, branch string, 
 		keys += ` and k.branch_name = ` + args.add(branch)
 	}
 	translations := `t.organization_id = $1 and t.project_id = $2 and ` + pluralFormAppliesSQL("k", "t.target_locale")
-	if locales != nil {
-		translations += ` and t.target_locale = any(` + args.add(locales) + `::text[])`
-	}
 	finished := func(from, scope string) string {
 		return `
 		select branch_name, file_id, target_locale, '' as plural_category, 0 as phrases, 0 as words,
@@ -175,6 +186,10 @@ func countedProgressSQL(args *progressArgs, scope progressScope, branch string, 
 	var parts []string
 	if scope.countsSource() {
 		files := scope.sourceSQL(args)
+		wanted := files
+		if locales != nil {
+			wanted += ` and t.target_locale = any(` + args.add(locales) + `::text[])`
+		}
 		parts = append(parts, `
 		select k.branch_name, k.repository_source_file_id as file_id, '' as target_locale,
 			case when k.plural_target_only then k.plural_category else '' end as plural_category,
@@ -185,13 +200,22 @@ func countedProgressSQL(args *progressArgs, scope progressScope, branch string, 
 		where `+keys+` and (not k.plural_target_only or k.plural_category is not null)`+files+`
 		group by 1, 2, 4`,
 			finished(`project_translation_keys k
-			join project_translations t on t.translation_key_id = k.id`, files))
+			join project_translations t on t.translation_key_id = k.id`, wanted))
 	}
 	if len(scope.localeFileIDs) > 0 {
+		// The join on changed.locales is enough for the answer, but Postgres may read each string's
+		// translations in every language to check it. It looks up a plain list of languages in the
+		// index. One row for each file keeps it from joining files and translations by language alone.
+		changed := slices.Compact(slices.Sorted(slices.Values(scope.locales)))
 		pairs := args.add(scope.localeFileIDs) + `::uuid[], ` + args.add(scope.locales) + `::text[]`
-		parts = append(parts, finished(`unnest(`+pairs+`) as changed(file_id, locale)
+		parts = append(parts, finished(`(
+				select file_id, array_agg(locale) as locales
+				from unnest(`+pairs+`) as pair(file_id, locale)
+				group by file_id
+			) changed
 			join project_translation_keys k on k.repository_source_file_id = changed.file_id
-			join project_translations t on t.translation_key_id = k.id and t.target_locale = changed.locale`, ""))
+			join project_translations t on t.translation_key_id = k.id and t.target_locale = any(changed.locales)`,
+			` and t.target_locale = any(`+args.add(changed)+`::text[])`))
 	}
 	return strings.Join(parts, `
 		union all`)
@@ -251,6 +275,8 @@ func (api *projectAPI) readProgress(
 				return err
 			}
 		}
+		// The answer needs only the changes in its locales. recountProgress stores the others too.
+		wanted := scope.forLocales(locales)
 		// Storing a word count is a write, so startProgressSave does it after the answer.
 		pending = nil
 		if scope.countsSource() {
@@ -260,11 +286,11 @@ func (api *projectAPI) readProgress(
 		}
 		args := &progressArgs{values: []any{organizationID, projectID}}
 		var parts []string
-		if !scope.all {
-			parts = append(parts, storedProgressSQL(args, scope, branch, locales))
+		if !wanted.all {
+			parts = append(parts, storedProgressSQL(args, wanted, branch, locales))
 		}
-		if !scope.empty() {
-			parts = append(parts, countedProgressSQL(args, scope, branch, locales, pending))
+		if !wanted.empty() {
+			parts = append(parts, countedProgressSQL(args, wanted, branch, locales, pending))
 		}
 		rows, err := tx.Query(ctx, query(strings.Join(parts, `
 		union all`), args), args.values...)

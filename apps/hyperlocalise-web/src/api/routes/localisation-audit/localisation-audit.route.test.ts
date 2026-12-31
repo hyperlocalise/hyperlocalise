@@ -19,6 +19,7 @@ import { ok } from "@/lib/primitives/result/results";
 
 const {
   checkBotIdMock,
+  clearCacheMock,
   resolveDomainIdentityMock,
   assertResolvablePublicHttpUrlMock,
   claimOrReuseMock,
@@ -32,6 +33,7 @@ const {
   trackMock,
 } = vi.hoisted(() => ({
   checkBotIdMock: vi.fn(),
+  clearCacheMock: vi.fn(),
   resolveDomainIdentityMock: vi.fn(),
   assertResolvablePublicHttpUrlMock: vi.fn(),
   claimOrReuseMock: vi.fn(),
@@ -72,6 +74,10 @@ vi.mock("@/lib/security/public-http-fetch", async (importOriginal) => {
     assertResolvablePublicHttpUrl: assertResolvablePublicHttpUrlMock,
   };
 });
+
+vi.mock("@/lib/localisation-audit/report-cache-clear", () => ({
+  clearLocalisationAuditReportCache: clearCacheMock,
+}));
 
 vi.mock("@/lib/localisation-audit/store", () => ({
   claimOrReuseLocalisationAudit: claimOrReuseMock,
@@ -181,6 +187,7 @@ describe("localisation audit routes", () => {
     const body = await response.json();
     expect(body.reused).toBe(true);
     expect(body.outcome).toBe("reused_success");
+    expect(clearCacheMock).not.toHaveBeenCalled();
   });
 
   it("reclaims and enqueues a new attempt for failed audits", async () => {
@@ -221,6 +228,10 @@ describe("localisation audit routes", () => {
 
     expect(response.status).toBe(200);
     expect(enqueue).toHaveBeenCalledWith({ auditId: "audit-1", attemptNumber: 2 });
+    expect(clearCacheMock).toHaveBeenCalledWith("example-com");
+    expect(clearCacheMock.mock.invocationCallOrder[0]).toBeGreaterThan(
+      claimOrReuseMock.mock.invocationCallOrder[0]!,
+    );
     expect(attachWorkflowMock).toHaveBeenCalled();
   });
 
@@ -282,42 +293,6 @@ describe("localisation audit routes", () => {
         errorCode: "localisation_audit_enqueue_failed",
       }),
     );
-  });
-
-  it("returns the full report publicly for succeeded audits", async () => {
-    findBySlugMock.mockResolvedValue(succeededAudit());
-    const { createLocalisationAuditRoutes } = await import("./localisation-audit.route");
-    const routes = createLocalisationAuditRoutes();
-
-    const response = await routes.request("/example-com");
-    expect(response.status).toBe(200);
-    const body = await response.json();
-    expect(body.audit.unlocked).toBe(true);
-    expect(body.audit.report).toEqual(expect.objectContaining({ score: 82 }));
-  });
-
-  it("does not expose a prior score while an audit is blocked", async () => {
-    findBySlugMock.mockResolvedValue(
-      succeededAudit({
-        status: "blocked",
-        progressStage: "blocked",
-        errorCode: "crawl_blocked",
-        errorMessage: "This domain blocked the audit browser.",
-      }),
-    );
-    const { createLocalisationAuditRoutes } = await import("./localisation-audit.route");
-    const routes = createLocalisationAuditRoutes();
-
-    const response = await routes.request("/example-com");
-
-    expect(response.status).toBe(200);
-    const body = await response.json();
-    expect(body.audit.status).toBe("blocked");
-    expect(body.audit.score).toBeNull();
-    expect(body.audit.teaser).toBeNull();
-    expect(body.audit.unlocked).toBe(false);
-    expect(body.audit.report).toBeNull();
-    expect(body.audit.retryable).toBe(false);
   });
 
   it("queues report email instead of unlocking immediately", async () => {

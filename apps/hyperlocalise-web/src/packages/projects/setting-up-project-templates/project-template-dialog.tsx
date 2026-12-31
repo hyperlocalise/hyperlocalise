@@ -561,7 +561,7 @@ function QaRow({
       help={custom.length === 0 ? <FormattedMessage {...messages.qaDefaultHelp} /> : null}
     >
       <Box display="flex" flexWrap="wrap" alignY="center" spacing="1u" paddingX="1u">
-        <QaIcon aria-hidden className="size-3.5 shrink-0" />
+        <QaIcon aria-hidden className="size-4 shrink-0" />
         <Text size="small">
           {custom.length > 0
             ? intl.formatList(custom, { type: "unit" })

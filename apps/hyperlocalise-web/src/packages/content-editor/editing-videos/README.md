@@ -6,7 +6,8 @@ found, not how long it is on screen.
 
 - `video-workspace.tsx`: `ContentEditorVideoWorkspace`, the whole screen for one video
 - `video-stage.tsx`: one video in its own proportions, with what is drawn over it
-- `video-timeline.tsx`: the buttons of the player, and a mark for each moment with text
+- `video-timeline.tsx`: the buttons of the player, the sound of both languages, and a mark for each
+  moment with text
 - `video-inspector.tsx`: the panel beside the video, with the text and the sound
 - `video-text-list.tsx`: every text with its translation. The numbers are those of the frames and
   the marks

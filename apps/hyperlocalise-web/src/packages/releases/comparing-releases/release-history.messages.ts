@@ -25,11 +25,6 @@ export const releaseHistoryMessages = defineMessages({
     id: "MONfZPjDtD",
     description: "Error when the comparison of a release fails to load",
   },
-  historyTitle: {
-    defaultMessage: "Release history",
-    id: "JeFlI1SG75",
-    description: "Heading above the list of releases of a distribution",
-  },
   releaseCount: {
     defaultMessage: "{count, plural, one {# release} other {# releases}}",
     id: "/taa36cw/M",
@@ -49,11 +44,6 @@ export const releaseHistoryMessages = defineMessages({
     defaultMessage: "Published by",
     id: "r8/SYA4y+s",
     description: "History table column header for the member who published a release",
-  },
-  columnTranslations: {
-    defaultMessage: "Translations changed",
-    id: "hzcxuNoXI6",
-    description: "History table column header for how many translations a release changed",
   },
   columnLocales: {
     defaultMessage: "Languages changed",
@@ -90,11 +80,6 @@ export const releaseHistoryMessages = defineMessages({
     defaultMessage: "{changed, number} of {total, number}",
     id: "3V3peJg9rU",
     description: "How many of the locales in a release changed, for example 3 of 6",
-  },
-  viewChanges: {
-    defaultMessage: "View changes",
-    id: "8BRM5T//4q",
-    description: "Button that opens the comparison of a release with the one before it",
   },
   viewChangesLabel: {
     defaultMessage: "View changes in release {sequence, number}",
@@ -170,12 +155,6 @@ export const releaseHistoryMessages = defineMessages({
     defaultMessage: "Unnamed member",
     id: "xskyrgV/Ks",
     description: "Shown for a member who has not set a name",
-  },
-  backToHistory: {
-    defaultMessage: "{name} / History",
-    id: "LkTsne+Ti8",
-    description:
-      "Button that goes back from a release to the history of the distribution called name",
   },
   publishedByLine: {
     defaultMessage: "Published by {name}",
@@ -316,9 +295,37 @@ export const releaseHistoryMessages = defineMessages({
     id: "DxjeW46tvS",
     description: "Description when a link points to a release that does not exist",
   },
+  columnStatus: {
+    defaultMessage: "Status",
+    id: "pesEK1OTA+",
+    description: "Column of the release history: whether apps get this release",
+  },
+  replaced: {
+    defaultMessage: "Replaced",
+    id: "ov/hJHRtBM",
+    description:
+      "Status of a release that worked, but which apps no longer get because another one is live",
+  },
+  columnTranslations: {
+    defaultMessage: "Changes",
+    id: "xe5sCbCkmp",
+    description: "History table column header for how many translations a release changed",
+  },
+  historyTitle: {
+    defaultMessage: "Releases",
+    id: "kQkHkU0Eo0",
+    description: "Heading above the list of releases of a distribution",
+  },
   backToHistoryShort: {
-    defaultMessage: "Back to history",
-    id: "zMvwdjN+hy",
-    description: "Button that returns to the release history",
+    defaultMessage: "Show all releases",
+    id: "Ft3xPKtEET",
+    description:
+      "Button that goes from a release that is gone to the distribution with its releases",
+  },
+  releasePage: {
+    defaultMessage: "Release changes",
+    id: "xPYq0LIT5D",
+    description:
+      "Name of the page that compares a release with the one before it, in the path above it",
   },
 });

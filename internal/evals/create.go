@@ -35,6 +35,9 @@ type TestSetInput struct {
 
 // CreateTestSet takes a random sample of the project's translations that a person approved, each
 // source text once. The set keeps its own copy, so that later edits do not change old results.
+//
+// AI drafts that a person approved unchanged stay in the sample: without them it would hold only the
+// strings that the model of the drafts got wrong. referenceFromAI keeps their text from the judge.
 func CreateTestSet(ctx context.Context, pool interface {
 	Begin(ctx context.Context) (pgx.Tx, error)
 }, input TestSetInput,
@@ -49,7 +52,7 @@ values ($1::uuid, $2, $3, $4, $5, 0, $6::uuid) returning id::text`,
 		tag, err := tx.Exec(ctx, `
 with approved as (
   select distinct on (k.normalized_source_text)
-    k.key, k.source_text, k.normalized_source_text, t.text,
+    k.key, k.source_text, k.normalized_source_text, t.text, t.origin,
     lower(coalesce(substring(f.source_path from '\.[^./]+$'), '')) as extension
   from project_translations t
   join project_translation_keys k on k.id = t.translation_key_id
@@ -63,8 +66,8 @@ with approved as (
 ), sampled as (
   select * from approved order by random() limit $6
 )
-insert into eval_test_strings (test_set_id, ordinal, key, source_extension, source_text, normalized_source_text, reference_text)
-select $1::uuid, row_number() over () - 1, key, extension, source_text, normalized_source_text, text from sampled`,
+insert into eval_test_strings (test_set_id, ordinal, key, source_extension, source_text, normalized_source_text, reference_text, reference_origin)
+select $1::uuid, row_number() over () - 1, key, extension, source_text, normalized_source_text, text, origin from sampled`,
 			id, input.OrganizationID, input.ProjectID, input.TargetLocale, maxTestTextLength, input.Size)
 		if err != nil {
 			return fmt.Errorf("sample translations: %w", err)
@@ -80,6 +83,11 @@ select $1::uuid, row_number() over () - 1, key, extension, source_text, normaliz
 	})
 	return id, count, err
 }
+
+// referenceFromAI is true for a string whose approved text is an AI draft that nobody changed. It
+// shows how the model of the draft writes, not what a person prefers. Sets made before the origin was
+// kept may hold such drafts too.
+const referenceFromAI = `coalesce(t.reference_origin, 'machine') = 'machine'`
 
 // EstimateCalls is how many model calls a run needs when no answer is sent back or tried again.
 func EstimateCalls(strings int) int { return strings * CallsPerString }
@@ -101,8 +109,16 @@ func DefaultJudge(baselineModel, candidateModel string) string {
 	return judges[0]
 }
 
-// IndependentJudge reports whether the judge's provider differs from both versions'.
+// IndependentJudge reports whether the judge comes from another company than both versions.
 func IndependentJudge(judge, baselineModel, candidateModel string) bool {
-	provider := ModelProvider(judge)
-	return provider != ModelProvider(baselineModel) && provider != ModelProvider(candidateModel)
+	company := modelCompany(judge)
+	return company != modelCompany(baselineModel) && company != modelCompany(candidateModel)
+}
+
+// modelCompany is a model's provider, with Google Translate as Google's.
+func modelCompany(model string) string {
+	if model == googleTranslate {
+		return "google"
+	}
+	return ModelProvider(model)
 }

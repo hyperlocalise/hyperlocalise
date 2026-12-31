@@ -457,7 +457,7 @@ describe("githubInstallationRoutes", () => {
           settings: {
             workflows: {
               pushSource: { enabled: true },
-              pullTranslations: { enabled: false },
+              pullTranslations: { enabled: false, commitMessage: "WEB-12 Texts" },
               validation: { enabled: false },
             },
             statusCheck: { enabled: true, mode: "blocking" },
@@ -479,6 +479,7 @@ describe("githubInstallationRoutes", () => {
         settings: {
           workflows: {
             pushSource: { enabled: true },
+            pullTranslations: { enabled: false, commitMessage: "WEB-12 Texts" },
           },
           statusCheck: { enabled: true, mode: "blocking" },
           trigger: {

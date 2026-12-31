@@ -25,12 +25,6 @@ export const translationActionsMessages = defineMessages({
     id: "/entAaFkYZ",
     description: "Secondary action to save the current translation without approving it",
   },
-  useAiSuggestion: {
-    defaultMessage: "Use AI suggestion",
-    id: "CGYIg0J4PD",
-    description:
-      "Menu item on a content editor string that puts the generated AI suggestion into the translation",
-  },
   draftAction: {
     defaultMessage: "Save draft",
     id: "4FiXJbyF1T",

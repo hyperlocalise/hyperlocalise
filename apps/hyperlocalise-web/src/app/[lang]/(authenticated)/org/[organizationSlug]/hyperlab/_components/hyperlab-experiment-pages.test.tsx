@@ -52,6 +52,9 @@ const mocks = vi.hoisted(() => {
 });
 
 // Only the React build that Next bundles has this; the one the tests run on does not.
+vi.mock("@/components/app-shell/store/use-app-shell-breadcrumb", () => ({
+  useAppShellBreadcrumbAppend: () => undefined,
+}));
 vi.mock("react", async (importOriginal) => ({
   ...(await importOriginal<typeof import("react")>()),
   addTransitionType: vi.fn(),
@@ -153,10 +156,10 @@ describe("HyperlabExperimentsPage", () => {
     expect(screen.queryByRole("link", { name: "New experiment" })).toBeNull();
 
     await user.click(screen.getByText("Archived"));
-    expect(await screen.findByText("No experiments match")).toBeTruthy();
+    expect(await screen.findByText("No experiments match your filters")).toBeTruthy();
     expect(window.location.search).toBe("?view=archived");
 
-    await user.click(screen.getByRole("button", { name: "Show all" }));
+    await user.click(screen.getByRole("button", { name: "Clear filters" }));
     expect(await screen.findByRole("link", { name: experiment.name })).toBeTruthy();
     expect(window.location.search).toBe("");
   });
@@ -172,7 +175,7 @@ describe("HyperlabExperimentsPage", () => {
 describe("HyperlabCreateExperimentPage", () => {
   async function fillFlagOnly(user: ReturnType<typeof userEvent.setup>) {
     renderPage(<HyperlabCreateExperimentPage organizationSlug="acme" />);
-    await user.type(screen.getByLabelText("Name"), "Banner");
+    await user.type(screen.getByRole("textbox", { name: "Name" }), "Banner");
     await user.click(screen.getByRole("button", { name: "New flag" }));
     await user.type(screen.getByPlaceholderText("japan-checkout-cta"), "banner");
   }
@@ -201,11 +204,13 @@ describe("HyperlabCreateExperimentPage", () => {
     await user.click(screen.getByRole("button", { name: "Continue" }));
     expect(screen.getByText("Give the experiment a name.")).toBeTruthy();
 
-    await user.type(screen.getByLabelText("Name"), "Banner");
+    await user.type(screen.getByRole("textbox", { name: "Name" }), "Banner");
     await user.click(screen.getByRole("button", { name: "Continue" }));
-    expect(screen.queryByLabelText("Name")).toBeNull();
+    expect(screen.queryByRole("textbox", { name: "Name" })).toBeNull();
     await user.click(screen.getByRole("button", { name: "Back" }));
-    expect((screen.getByLabelText("Name") as HTMLInputElement).value).toBe("Banner");
+    expect((screen.getByRole("textbox", { name: "Name" }) as HTMLInputElement).value).toBe(
+      "Banner",
+    );
   });
 
   it("leaves a draft instead of starting when the server finds a conflict", async () => {

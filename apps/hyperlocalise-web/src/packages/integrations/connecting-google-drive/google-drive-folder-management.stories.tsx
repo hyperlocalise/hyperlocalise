@@ -13,6 +13,8 @@
 import type { Meta, StoryObj } from "@storybook/nextjs-vite";
 import { expect, fn, userEvent, waitFor } from "storybook/test";
 
+import { ViewOnlyFields } from "@/components/ui/view-only-fields";
+
 import { GoogleDriveFolderManagement } from "./google-drive-folder-management";
 import { GoogleDriveFolderTree } from "./google-drive-folder-tree";
 import {
@@ -71,7 +73,21 @@ export const AddFolder: Story = {
 
 export const NothingConnected: Story = { args: { folders: [] } };
 
-export const ReadOnly: Story = { args: { disabled: true } };
+/** Someone who may not change it sees what is connected, and nothing to choose from. */
+export const ReadOnly: Story = {
+  decorators: [
+    (Story) => (
+      <ViewOnlyFields>
+        <Story />
+      </ViewOnlyFields>
+    ),
+  ],
+  play: async ({ canvas }) => {
+    await expect(canvas.getByText("My Drive/Docs")).toBeVisible();
+    await expect(canvas.queryByRole("button")).not.toBeInTheDocument();
+    await expect(canvas.queryByText("Browse folders")).not.toBeInTheDocument();
+  },
+};
 
 export const Loading: Story = { args: { folders: [], isLoading: true } };
 

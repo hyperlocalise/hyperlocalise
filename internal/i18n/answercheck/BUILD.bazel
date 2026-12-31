@@ -1,0 +1,20 @@
+load("@rules_go//go:def.bzl", "go_library", "go_test")
+
+go_library(
+    name = "answercheck",
+    srcs = [
+        "answercheck.go",
+        "log.go",
+    ],
+    importpath = "github.com/hyperlocalise/hyperlocalise/internal/i18n/answercheck",
+    visibility = ["//:__subpackages__"],
+    deps = ["@org_golang_x_text//language"],
+)
+
+go_test(
+    name = "answercheck_test",
+    srcs = ["answercheck_test.go"],
+    data = glob(["testdata/**"]),
+    embed = [":answercheck"],
+    deps = ["@com_github_stretchr_testify//require"],
+)

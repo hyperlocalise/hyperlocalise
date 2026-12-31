@@ -1,0 +1,21 @@
+{
+  "blocked": {
+    "errorCode": "crawl_blocked",
+    "errorMessage": "This domain blocked the audit browser, so the last run could not score it. Allow ordinary browser traffic to public pages through your firewall, CDN, bot protection, or login wall, then start a new audit."
+  },
+  "cases": [
+    { "name": "a page loaded", "status": "succeeded", "report": { "pages": [{ "status": 403 }, { "status": 200 }] }, "published": "succeeded" },
+    { "name": "the lowest success status", "status": "succeeded", "report": { "pages": [{ "status": 200 }] }, "published": "succeeded" },
+    { "name": "the highest success status", "status": "succeeded", "report": { "pages": [{ "status": 299 }] }, "published": "succeeded" },
+    { "name": "just below success", "status": "succeeded", "report": { "pages": [{ "status": 199 }] }, "published": "blocked" },
+    { "name": "just above success", "status": "succeeded", "report": { "pages": [{ "status": 300 }] }, "published": "blocked" },
+    { "name": "every page was refused", "status": "succeeded", "report": { "pages": [{ "status": 403 }, { "status": 503 }] }, "published": "blocked" },
+    { "name": "no answer at all", "status": "succeeded", "report": { "pages": [{ "status": 0 }] }, "published": "blocked" },
+    { "name": "no pages", "status": "succeeded", "report": { "pages": [] }, "published": "blocked" },
+    { "name": "a report without a page list", "status": "succeeded", "report": { "score": 80 }, "published": "blocked" },
+    { "name": "a null page list", "status": "succeeded", "report": { "pages": null }, "published": "blocked" },
+    { "name": "no report", "status": "succeeded", "report": null, "published": "succeeded" },
+    { "name": "a new run that keeps the old refused report", "status": "running", "report": { "pages": [{ "status": 403 }] }, "published": "running" },
+    { "name": "failed without a report", "status": "failed", "report": null, "published": "failed" }
+  ]
+}

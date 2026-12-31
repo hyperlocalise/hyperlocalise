@@ -34,6 +34,7 @@ import {
   TableStateRow,
 } from "@/components/ui/table";
 import { Text } from "@/components/ui/typography";
+import { NothingFound } from "@/components/ui/nothing-found";
 
 import { PAGE_NAMES } from "../showing-markets/page-names";
 import {
@@ -159,12 +160,24 @@ export function ReportProblems({
         </TableHeader>
         <TableBody>
           {shown.length === 0 ? (
-            <TableStateRow
-              colSpan={COLUMN_COUNT}
-              title={
-                <FormattedMessage {...(ranked.length ? messages.noMatch : messages.nothingFound)} />
-              }
-            />
+            ranked.length > 0 ? (
+              <TableStateRow colSpan={COLUMN_COUNT}>
+                <NothingFound
+                  things="problems"
+                  size="compact"
+                  isFiltered
+                  onClearFilters={() => {
+                    setMarketId(ALL);
+                    setDevice(ALL);
+                  }}
+                />
+              </TableStateRow>
+            ) : (
+              <TableStateRow
+                colSpan={COLUMN_COUNT}
+                title={<FormattedMessage {...messages.nothingFound} />}
+              />
+            )
           ) : (
             shown.map(({ finding, market }) => {
               const priority = priorityOf(finding);

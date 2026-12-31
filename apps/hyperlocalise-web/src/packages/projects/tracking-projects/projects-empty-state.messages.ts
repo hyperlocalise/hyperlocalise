@@ -40,8 +40,8 @@ export const projectsEmptyStateMessages = defineMessages({
     description: "Title of the second point about what a project does",
   },
   languagesDescription: {
-    defaultMessage: "Pick the language you write in and the ones you translate into.",
-    id: "rp9WWI3A0I",
+    defaultMessage: "Choose the language you write in and the ones you translate into.",
+    id: "2l7btvR8eh",
     description: "Description of the second point about what a project does",
   },
   workTitle: {

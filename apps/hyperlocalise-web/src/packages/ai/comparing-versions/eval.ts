@@ -44,12 +44,24 @@ export type EvalUsage = {
   milliseconds: number;
 };
 
+/** What the AI judge found wrong with the translation that lost. */
+export type EvalProblem = "meaning" | "terminology" | "style" | "fluency" | "formatting";
+
 export type EvalVersionSummary = {
   wins: number;
   /** Translations that failed the checks of a file translation job. */
   broken: number;
-  /** From 0 to 100: how close the translations are to the approved ones. */
+  /** From 0 to 100: how close the translations are to the approved ones (`references`). */
   similarity: number;
+  /**
+   * From 0 to 100: how much of the text a translator would have had to change to get to the
+   * approved translations (`references`). Left out by older evals.
+   */
+  editEffort?: number;
+  /** How many of those strings needed no change. */
+  unedited?: number;
+  /** Why the judge picked the other version, and how often. Left out by older evals. */
+  problems?: Partial<Record<EvalProblem, number>>;
   usage: EvalUsage;
 };
 
@@ -60,6 +72,11 @@ export type EvalSummary = {
   strings: number;
   compared: number;
   ties: number;
+  /**
+   * How many of the compared strings have an approved translation that a person wrote or changed.
+   * Closeness rests on them. Left out by older evals, whose closeness rests on every string.
+   */
+  references?: number;
   baseline: EvalVersionSummary;
   candidate: EvalVersionSummary;
   judge: EvalUsage;
@@ -80,6 +97,10 @@ export type EvalRun = {
   candidateVersionId: string;
   judgeModel: string;
   status: EvalRunStatus;
+  /** It is preparing, but its turn hasn't come: the workspace has enough evals at work. */
+  waiting?: boolean;
+  /** The evals of other languages that it was started with. */
+  batchId?: string | null;
   failureCode: string | null;
   callLimit: number;
   callsUsed: number;
@@ -95,8 +116,19 @@ export type EvalJudgeCheck = {
   status: "unchecked" | "trusted" | "not_trusted";
   choices: number;
   agreement: number;
+  /** Strings that a person finds equal don't count. */
   choicesNeeded: number;
+  /** False when the judge named a winner for too few strings to be checked on them. */
+  possible?: boolean;
+  /** How many people compared strings. */
+  people?: number;
 };
+
+/**
+ * US dollars for 1,000 words with each version's model, from the workspace's own past jobs. Null
+ * for a model without any.
+ */
+export type EvalCosts = { baseline: number | null; candidate: number | null };
 
 /** An eval with the names that its page shows. */
 export type NamedEvalRun = {
@@ -104,6 +136,9 @@ export type NamedEvalRun = {
   baseline: EvalVersion;
   candidate: EvalVersion;
   testSet: EvalTestSet;
+  judgeCheck?: EvalJudgeCheck;
+  /** Null while the eval works, and when both versions have the same model. */
+  costs?: EvalCosts | null;
 };
 
 export type EvalAnswer = {
@@ -123,15 +158,22 @@ export type EvalStringResult = {
   key: string;
   sourceText: string;
   referenceText: string;
+  /** The approved translation is an AI draft that nobody changed. */
+  referenceFromAI?: boolean;
   baseline: EvalAnswer | null;
   candidate: EvalAnswer | null;
   winner: EvalWinner | null;
   decidedBy: "checks" | "identical" | "judge" | null;
+  problem?: EvalProblem | null;
+  /** One English sentence of the judge about the translation that lost. */
+  reason?: string | null;
   failureCode: string | null;
 };
 
 export type BlindPair = {
   stringId: string;
+  /** Tells people what they are looking at. */
+  key?: string;
   sourceText: string;
   first: string;
   second: string;
@@ -144,11 +186,26 @@ export type NewEvalVersion = Pick<
   "name" | "model" | "basePrompt" | "instructions" | "exampleCount"
 >;
 
+/** Evals of the same two versions in several languages, started together. */
+export type EvalBatch = {
+  id: string;
+  projectId: string;
+  /** Languages that people chose, but with too few approved translations. */
+  skippedLocales: string[];
+  createdAt: string;
+};
+
 /** What `NewEvalDialog` starts: things that exist by their ID, and new ones to create first. */
 export type NewEval = {
+  /** A new one is made for each of the languages, and each gets a result of its own. */
   testSet:
     | { id: string }
-    | { id: null; projectId: string; name: string; targetLocale: string; size: number };
+    | {
+        id: null;
+        projectId: string;
+        languages: { targetLocale: string; name: string }[];
+        size: number;
+      };
   baseline: { id: string } | ({ id: null } & NewEvalVersion);
   candidate: { id: string } | ({ id: null } & NewEvalVersion);
 };
@@ -159,6 +216,33 @@ export const EVAL_PROMPT_MAX_LENGTH = 20_000;
 
 /** Each string is translated by both versions, and the judge is asked twice. */
 export const EVAL_CALLS_PER_STRING = 4;
+
+/** The least share of the strings that both versions must have translated for a result. */
+const EVAL_MIN_COMPARED_SHARE = 0.9;
+
+/** Whether an eval has no result because strings failed, not because few had a winner. */
+export const isMissingStrings = ({
+  compared,
+  strings,
+}: Pick<EvalSummary, "compared" | "strings">) => compared < EVAL_MIN_COMPARED_SHARE * strings;
+
+const ENGINE_PROVIDERS: ReadonlySet<string> = new Set(["lara", "deepl", "google_translate"]);
+
+/** Whether a model is a translation engine, which gets the text alone: no prompt and no examples. */
+export const isTranslationEngine = (model: string) =>
+  ENGINE_PROVIDERS.has(model.slice(0, model.indexOf("/")));
+
+/** Whether the new version won, and people haven't found the AI judge unreliable. */
+const hasWon = ({ run, judgeCheck }: NamedEvalRun) =>
+  run.status === "done" &&
+  run.summary?.outcome === "better" &&
+  judgeCheck?.status !== "not_trusted";
+
+export const isWinningModel = (evalRun: NamedEvalRun) =>
+  hasWon(evalRun) && evalRun.candidate.model !== evalRun.baseline.model;
+
+export const isWinningPrompt = (evalRun: NamedEvalRun) =>
+  hasWon(evalRun) && evalRun.candidate.model === evalRun.baseline.model;
 
 export const isEvalWorking = (run: Pick<EvalRun, "status">) =>
   run.status === "preparing" || run.status === "running";

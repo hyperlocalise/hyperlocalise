@@ -75,14 +75,14 @@ export const releaseReviewDialogMessages = defineMessages({
   },
   blockedNoEnabledLocales: {
     defaultMessage:
-      "Every language in this release is turned off. Turn one on in the Delivery tab before releasing.",
-    id: "RONj4rFXqs",
+      "Every language in this release is turned off. Turn one on in the distribution's Languages before releasing.",
+    id: "cgp3HBqRHZ",
     description: "Why a release cannot be published: apps would get no language",
   },
   blockedMappingTarget: {
     defaultMessage:
-      "A language mapping points to a language this distribution no longer has. Change or remove it in the Delivery tab before releasing.",
-    id: "TFZAUNJL85",
+      "A language mapping points to a language this distribution no longer has. Change or remove it in Language mapping before releasing.",
+    id: "netei4QbU8",
     description: "Why a release cannot be published: a mapping rule has no target",
   },
   blockedTitle: {
@@ -182,15 +182,10 @@ export const releaseReviewDialogMessages = defineMessages({
     id: "r23gxqRZv5",
     description: "Placeholder of the release review search field",
   },
-  noMatches: {
-    defaultMessage: "No changes match these filters.",
-    id: "/M8n76MvyG",
-    description: "Shown when the filters hide every change",
-  },
-  clearFilters: {
-    defaultMessage: "Clear filters",
-    id: "ob8jdWFSOD",
-    description: "Button that clears the release review filters",
+  noChanges: {
+    defaultMessage: "No changes.",
+    id: "cvwKe7U1Lm",
+    description: "Shown in place of the list of changes when a release has none",
   },
   truncated: {
     defaultMessage:
@@ -249,8 +244,8 @@ export const releaseReviewDialogMessages = defineMessages({
     description: "Why a live string is removed: its locale is no longer selected",
   },
   reasonUntranslated: {
-    defaultMessage: "Not translated",
-    id: "k/mnFyw214",
+    defaultMessage: "Untranslated",
+    id: "KjnnBDmWNy",
     description: "Why a string is left out: it has no translation",
   },
   reasonNotApproved: {
@@ -259,8 +254,8 @@ export const releaseReviewDialogMessages = defineMessages({
     description: "Why a string is left out: its translation is not approved",
   },
   reasonWaitingForReviews: {
-    defaultMessage: "Waiting for review jobs",
-    id: "NV6N3wz+Wk",
+    defaultMessage: "Waiting for proofread jobs",
+    id: "hyeoIJJLEd",
     description:
       "Why a string is left out: it is approved, but the project also asks for finished review jobs",
   },

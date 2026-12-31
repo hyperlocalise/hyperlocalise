@@ -107,12 +107,15 @@ export function RetryJobButton({
   prominent = false,
   pending = false,
   disabled = false,
+  languageCount = 0,
   onRetry,
 }: {
   /** The one filled button of the page, as on a failed job. */
   prominent?: boolean;
   pending?: boolean;
   disabled?: boolean;
+  /** How many languages it retries, when that is not the whole job. */
+  languageCount?: number;
   onRetry: () => void;
 }) {
   return (
@@ -125,14 +128,18 @@ export function RetryJobButton({
       onClick={onRetry}
     >
       <ArrowClockwiseIcon data-icon="inline-start" />
-      <FormattedMessage {...messages.retryJob} />
+      {languageCount > 0 ? (
+        <FormattedMessage {...messages.retryLanguages} values={{ count: languageCount }} />
+      ) : (
+        <FormattedMessage {...messages.retryJob} />
+      )}
     </Button>
   );
 }
 
 /**
  * The buttons at the top of a job's page. Each one shows when it is given something to do.
- * Cancelling and marking as failed are rare, so they sit in the menu at the end.
+ * Cancelling, undoing and marking as failed are rare, so they sit in the menu at the end.
  */
 export function JobActions({
   external,
@@ -147,6 +154,7 @@ export function JobActions({
   onMarkDone,
   onReopen,
   onCancel,
+  onUndoTranslations,
   onMarkFailed,
 }: Omit<JobStatusChanges, "onRetry"> & {
   /** The job in the TMS that it came from. */
@@ -165,6 +173,8 @@ export function JobActions({
   onAct?: () => void;
   onClaim?: () => void;
   onRelease?: () => void;
+  /** Asks before the translations that the job saved are undone. */
+  onUndoTranslations?: () => void;
 }) {
   const intl = useIntl();
   const isPhone = useIsPhone();
@@ -188,7 +198,7 @@ export function JobActions({
     </Button>
   ) : null;
   const menu =
-    onCancel || onMarkFailed ? (
+    onCancel || onUndoTranslations || onMarkFailed ? (
       <DropdownMenu>
         <DropdownMenuTrigger
           render={
@@ -208,6 +218,12 @@ export function JobActions({
             <DropdownMenuItem onClick={onCancel}>
               <CancelledIcon />
               <FormattedMessage {...jobStatusDialogsMessages.cancelJob} />
+            </DropdownMenuItem>
+          ) : null}
+          {onUndoTranslations ? (
+            <DropdownMenuItem onClick={onUndoTranslations}>
+              <ArrowUUpLeftIcon />
+              <FormattedMessage {...messages.undoTranslations} />
             </DropdownMenuItem>
           ) : null}
           {onMarkFailed ? (

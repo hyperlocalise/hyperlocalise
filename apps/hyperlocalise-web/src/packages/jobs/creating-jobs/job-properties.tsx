@@ -24,7 +24,13 @@ import { type MessageDescriptor, useIntl } from "react-intl";
 
 import { JobsIcon, NeedsReviewIcon, QueuedIcon, TeamsIcon } from "@/components/ui/app-icons";
 import { PersonAvatar } from "@/components/ui/person-avatar";
-import { PropertyMenu, type PropertyMenuOption } from "@/components/ui/property-menu";
+import { PropertyMenu } from "@/components/ui/property-menu";
+import {
+  peopleGroups,
+  teamsGroup,
+  withTeams,
+} from "@/packages/workspace/choosing-people/people-options";
+import type { PersonChoice, TeamChoice } from "@/packages/workspace/choosing-people/person-choice";
 
 import { jobPropertiesMessages as messages } from "./job-properties.messages";
 import type { JobStringScope } from "./job-plan";
@@ -167,20 +173,11 @@ export function SplitProperty(props: FieldProps<"files" | "words">) {
   );
 }
 
-export type JobReviewer = {
-  id: string;
-  name: string;
-  description?: string;
-  /** Below both, such as a badge that says they are away. */
-  note?: ReactNode;
-  userId?: string | null;
-  avatarUrl?: string | null;
-  isTeam?: boolean;
-};
-
 /** Whether a proofread step follows the translation, and who does it. */
 export function ReviewerProperty({
   reviewers,
+  teams,
+  locales,
   withReviewStep,
   reviewerId,
   onChange,
@@ -188,7 +185,11 @@ export function ReviewerProperty({
   loading,
   disabled,
 }: {
-  reviewers: readonly JobReviewer[];
+  reviewers: readonly PersonChoice[];
+  /** Teams that can review: the first of them to claim it does it. */
+  teams: readonly TeamChoice[];
+  /** The languages of the job. */
+  locales?: readonly string[];
   withReviewStep: boolean;
   /** Null while nobody is assigned to the step. */
   reviewerId: string | null;
@@ -200,22 +201,29 @@ export function ReviewerProperty({
   const intl = useIntl();
   const stepLabel = intl.formatMessage(messages.reviewStepLabel);
   const stepIcon = <JobsIcon className={withReviewStep ? "text-category-2" : undefined} />;
-  const chosen = withReviewStep ? reviewers.find(({ id }) => id === reviewerId) : undefined;
-  const reviewerIcon = (reviewer: JobReviewer) =>
-    reviewer.isTeam ? (
-      <TeamsIcon />
-    ) : (
-      <PersonAvatar
-        name={reviewer.name}
-        userId={reviewer.userId}
-        avatarUrl={reviewer.avatarUrl}
-        size="xs"
-      />
-    );
+  const chosenId = withReviewStep ? reviewerId : null;
+  const person = reviewers.find(({ id }) => id === chosenId);
+  const team = teams.find(({ id }) => id === chosenId);
+  const chosen = person ?? team;
+  const choose = (id: string) => onChange({ withReviewStep: true, reviewerId: id });
   return (
     <PropertyMenu
       name={intl.formatMessage(messages.reviewerLabel)}
-      icon={chosen ? reviewerIcon(chosen) : stepIcon}
+      width="xl"
+      icon={
+        person ? (
+          <PersonAvatar
+            name={person.name}
+            userId={person.userId}
+            avatarUrl={person.avatarUrl}
+            size="xs"
+          />
+        ) : team ? (
+          <TeamsIcon />
+        ) : (
+          stepIcon
+        )
+      }
       empty={!withReviewStep}
       value={chosen ? intl.formatMessage(messages.reviewBy, { name: chosen.name }) : stepLabel}
       searchPlaceholder={intl.formatMessage(messages.searchReviewers)}
@@ -244,19 +252,20 @@ export function ReviewerProperty({
             },
           ],
         },
-        {
-          id: "reviewers",
-          options: reviewers.map((reviewer): PropertyMenuOption => ({
-            value: reviewer.id,
-            label: reviewer.name,
-            description: reviewer.description,
-            note: reviewer.note,
-            keywords: reviewer.description ? [reviewer.description] : undefined,
-            icon: reviewerIcon(reviewer),
-            checked: reviewer.id === chosen?.id,
-            onSelect: () => onChange({ withReviewStep: true, reviewerId: reviewer.id }),
-          })),
-        },
+        ...withTeams(
+          peopleGroups(intl, {
+            people: reviewers,
+            locales,
+            isChecked: (id) => id === person?.id,
+            onSelect: choose,
+          }),
+          teamsGroup(intl, {
+            teams,
+            locales,
+            isChecked: (id) => id === team?.id,
+            onSelect: choose,
+          }),
+        ),
       ]}
     />
   );

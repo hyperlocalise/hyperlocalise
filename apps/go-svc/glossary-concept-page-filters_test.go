@@ -138,7 +138,8 @@ func TestGlossaryConceptSearchWhere(t *testing.T) {
 
 func TestGlossaryConceptPageCursorRoundTrip(t *testing.T) {
 	filters := glossaryConceptDefaultFilters()
-	encoded := encodeGlossaryConceptPageCursor(filters, "2026-01-01T00:00:00.000000Z", testGlossaryID)
+	updated := "2026-01-01T00:00:00.000000Z"
+	encoded := encodeGlossaryConceptPageCursor(filters, &updated, testGlossaryID)
 	payload, err := decodeGlossaryConceptPageCursor(encoded, filters)
 	require.NoError(t, err)
 	require.Equal(t, "updated_at", payload.Sort)

@@ -32,7 +32,6 @@ const meta = {
     store: new GlossaryImportStore(),
     glossaryName: "Product terminology",
     conceptCount: 12,
-    backLink: <a href="/org/acme/glossaries/glossary-1" />,
     canManage: true,
     tmsGlossaries: {
       provider: "Crowdin",

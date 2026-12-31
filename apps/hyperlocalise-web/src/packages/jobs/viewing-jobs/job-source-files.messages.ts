@@ -40,15 +40,16 @@ export const jobSourceFilesMessages = defineMessages({
     id: "TEq2I50sMG",
     description: "Fallback error when source files fail to load",
   },
-  contentEditorWorkspaceHintWithLocale: {
-    defaultMessage: "Double-click a file or use Open editor to edit {targetLocale}.",
-    id: "JsJ2gJVtsz",
-    description: "Hint explaining how to open the Content Editor for the selected file and locale",
+  opensInLanguage: {
+    defaultMessage: "Click a file to translate it into {language}.",
+    id: "fqxrZ+5waE",
+    description:
+      "Below the heading of the files of a job. A click opens a file in the Content Editor in that language",
   },
-  openEditor: {
-    defaultMessage: "Open editor",
-    id: "1zuIUDatLY",
-    description: "Button to open the selected source file in the Content Editor",
+  loading: {
+    defaultMessage: "Loading source files…",
+    id: "+9v5sjD/Rl",
+    description: "Read out by screen readers while the files of a job load",
   },
   jobSourceFilesAriaLabel: {
     defaultMessage: "Job source files",

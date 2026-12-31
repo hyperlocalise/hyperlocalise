@@ -10,7 +10,8 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
-import { hasIndexedDb, ownerRange } from "./indexed-db-replica";
+import { hasIndexedDb } from "./browser-database";
+import { ownerRange } from "./indexed-db-replica";
 import type { Owner } from "./replica";
 import { openSavedLists, SAVED_LISTS_DATABASE, SAVED_LISTS_STORE } from "./saved-lists-database";
 import { hasSignedOut } from "./saved-rows";
@@ -61,6 +62,7 @@ export class SavedLists<List extends object> {
         request.onerror = () => reject(request.error);
       });
     } catch {
+      this.close();
       return undefined;
     }
   }
@@ -101,7 +103,14 @@ export class SavedLists<List extends object> {
         change(tx.objectStore(SAVED_LISTS_STORE));
       });
     } catch {
-      // The list still loads from the server.
+      // The list still loads from the server. The browser can have cleared its storage, so the next
+      // one opens the database again.
+      this.close();
     }
+  }
+
+  private close() {
+    void this.database?.then((db) => db.close()).catch(() => {});
+    this.database = undefined;
   }
 }

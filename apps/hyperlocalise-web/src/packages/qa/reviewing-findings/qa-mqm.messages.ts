@@ -83,9 +83,9 @@ export const qaMqmMessages = defineMessages({
     id: "+ar4usMDEu",
   },
   commentPlaceholder: {
-    defaultMessage: "Optional: what is wrong, or a better wording",
+    defaultMessage: "Add what is wrong, or a better wording",
+    id: "LpRLiR9ipo",
     description: "QA review: placeholder of the comment on a marked MQM error",
-    id: "Bw7aqMqP17",
   },
   marking: {
     defaultMessage: "Marking",
@@ -144,9 +144,9 @@ export const qaMqmMessages = defineMessages({
     id: "EtckD7Ws2X",
   },
   moreActions: {
-    defaultMessage: "More actions for this finding",
+    defaultMessage: "More actions for this issue",
+    id: "rMidU9cbzu",
     description: "QA review: accessible label of a finding's actions menu",
-    id: "KZDkAG0zXs",
   },
   originAi: {
     defaultMessage: "AI review",

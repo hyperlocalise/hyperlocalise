@@ -26,6 +26,8 @@ export const evalQueryKeys = {
   runs: (organizationSlug: string) => ["evals", organizationSlug, "runs"] as const,
   run: (organizationSlug: string, runId: string) =>
     ["evals", organizationSlug, "run", runId] as const,
+  batch: (organizationSlug: string, batchId: string) =>
+    ["evals", organizationSlug, "batch", batchId] as const,
 };
 
 /** How often a page asks how far an eval is. */
@@ -52,8 +54,11 @@ export function useEvalRunsQuery(organizationSlug: string) {
   return useQuery({
     queryKey: evalQueryKeys.runs(organizationSlug),
     queryFn: async () => {
-      const { runs, ...parts } = await client.evals.listRuns(organizationSlug);
-      return nameEvalRuns(runs, parts);
+      const { runs, judgeChecks, ...parts } = await client.evals.listRuns(organizationSlug);
+      return nameEvalRuns(runs, parts).map((named) => ({
+        ...named,
+        judgeCheck: judgeChecks?.[named.run.id],
+      }));
     },
     enabled: !loading,
     refetchInterval: ({ state }) =>
@@ -61,17 +66,44 @@ export function useEvalRunsQuery(organizationSlug: string) {
   });
 }
 
-export function useEvalRunQuery(organizationSlug: string, runId: string) {
+/** The evals of several languages that were started together. */
+export function useEvalBatchQuery(organizationSlug: string, batchId: string) {
+  const { client, loading } = useGoSvcClient();
+  return useQuery({
+    queryKey: evalQueryKeys.batch(organizationSlug, batchId),
+    queryFn: async () => {
+      const { batch, runs, judgeChecks, ...parts } = await client.evals.getBatch(
+        organizationSlug,
+        batchId,
+      );
+      return {
+        skippedLocales: batch.skippedLocales,
+        evals: nameEvalRuns(runs, parts).map((named) => ({
+          ...named,
+          judgeCheck: judgeChecks[named.run.id],
+        })),
+      };
+    },
+    enabled: !loading,
+    refetchInterval: ({ state }) =>
+      state.data?.evals.some(({ run }) => isEvalWorking(run)) ? LIST_REFRESH_MS : false,
+  });
+}
+
+export function useEvalRunQuery(organizationSlug: string, runId: string, enabled = true) {
   const { client, loading } = useGoSvcClient();
   return useQuery({
     queryKey: evalQueryKeys.run(organizationSlug, runId),
     queryFn: async () => {
-      const { run, judgeCheck, ...parts } = await client.evals.getRun(organizationSlug, runId);
+      const { run, judgeCheck, costs, ...parts } = await client.evals.getRun(
+        organizationSlug,
+        runId,
+      );
       const [named] = nameEvalRuns([run], parts);
       if (!named) throw new Error("eval_parts_missing");
-      return { ...named, judgeCheck };
+      return { ...named, judgeCheck, costs };
     },
-    enabled: !loading,
+    enabled: enabled && !loading,
     refetchInterval: ({ state }) =>
       state.data && isEvalWorking(state.data.run) ? REPORT_REFRESH_MS : false,
   });

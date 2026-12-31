@@ -66,6 +66,8 @@ export type GlossaryImportSkippedRow = {
 export type GlossaryImportPreview = {
   rows: readonly GlossaryImportPreviewRow[];
   skipped: readonly GlossaryImportSkippedRow[];
+  /** Pictures the import leaves out. An older preview doesn't say. */
+  pictures?: readonly GlossaryImportSkippedRow[];
   /** The import has more changes or skipped rows than are listed. */
   truncated: boolean;
   /** Replace all refuses this file because some of its rows have errors. */

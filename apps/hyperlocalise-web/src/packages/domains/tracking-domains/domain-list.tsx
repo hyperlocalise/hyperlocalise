@@ -12,31 +12,39 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { LanguageList } from "@/components/ui/language";
+import { RowMenuButton } from "@/components/ui/row-menu";
+import { DropdownMenuItem } from "@/components/ui/dropdown-menu";
+import { matchesWords, wordsMatcher } from "@/components/ui/search-match-ranges";
+import { SearchMatch, SearchMatchProvider } from "@/components/ui/search-match";
+import { NothingFound } from "@/components/ui/nothing-found";
+import { ViewToolbarViews } from "@/components/ui/view-toolbar";
+import { ListToolbar } from "@/components/ui/list-toolbar";
 import { NoValue } from "@/components/ui/no-value";
-import type { ReactElement, ReactNode } from "react";
-import { PlusIcon } from "@phosphor-icons/react";
+import { useState, type ReactElement, type ReactNode } from "react";
+import { PlusIcon, TranslateIcon } from "@phosphor-icons/react";
 import { FormattedMessage, useIntl } from "react-intl";
 
-import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Box } from "@/components/ui/layout/box";
-import { Row } from "@/components/ui/layout/row";
-import {
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-  TableRowHeader,
-} from "@/components/ui/table";
+import { ListTable, type GroupedTableColumn } from "@/components/ui/grouped-table";
+import { RowName } from "@/components/ui/row-name";
+import { TableColumnsMenu } from "@/components/ui/table-columns-menu";
 import { Text } from "@/components/ui/typography";
+import { useTableLayout } from "@/components/ui/use-table-layout";
 import { DomainResearchEmpty } from "@/packages/domains/researching-domains/domain-research-empty";
 
 import { domainListMessages as messages } from "./domain-list.messages";
-import { DomainPageHeader } from "./domain-page-header";
-import { DomainStatusBadge } from "./domain-status-badge";
-import type { TrackedDomain } from "./tracked-domain";
+import { domainStatusMessages } from "./domain-status-badge.messages";
+import { DomainStatusBadge, domainStatusSortValue } from "./domain-status-badge";
+import { DomainTile } from "./domain-tile";
+import type { DomainStatus, TrackedDomain } from "./tracked-domain";
+
+const VIEW_MESSAGES = {
+  all: messages.viewAll,
+  verified: domainStatusMessages.statusVerified,
+  pending_verification: domainStatusMessages.statusPending,
+} as const;
 
 /** Draws the app's link to a domain. */
 export type RenderDomainLink = (link: {
@@ -63,6 +71,12 @@ export function DomainList({
   renderLink: RenderDomainLink;
 }) {
   const intl = useIntl();
+  const [view, setView] = useState<DomainStatus | "all">("all");
+  const [search, setSearch] = useState("");
+  const shown = (domains ?? []).filter(
+    ({ domainKey, status }) =>
+      (view === "all" || status === view) && matchesWords(search, [domainKey]),
+  );
   const hasDomains = domains !== null && domains.length > 0;
   const addDomainAction = onAddDomain ? (
     <Button type="button" size="sm" onClick={onAddDomain}>
@@ -71,103 +85,145 @@ export function DomainList({
     </Button>
   ) : undefined;
 
+  const table = useTableLayout("domains");
+  const columns: GroupedTableColumn<TrackedDomain>[] = [
+    {
+      id: "name",
+      label: intl.formatMessage(messages.columnDomain),
+      primary: true,
+      sortValue: (domain) => domain.domainKey,
+      cell: (domain) => (
+        <RowName
+          leading={<DomainTile domainKey={domain.domainKey} />}
+          name={renderLink({
+            domainId: domain.id,
+            children: <SearchMatch text={domain.domainKey} />,
+          })}
+          fullName={domain.domainKey}
+        />
+      ),
+    },
+    {
+      id: "status",
+      label: intl.formatMessage(messages.columnStatus),
+      kind: "status",
+      width: "medium",
+      sortValue: (domain) => domainStatusSortValue(domain.status),
+      cell: (domain) => <DomainStatusBadge status={domain.status} />,
+    },
+    {
+      id: "locales",
+      label: intl.formatMessage(messages.columnLocales),
+      kind: "number",
+      width: "text",
+      minRem: 9,
+      sortValue: (domain) => domain.locales.length,
+      cell: (domain) => (
+        <LanguageList locales={domain.locales.map(({ locale }) => locale)} show="code" />
+      ),
+    },
+    {
+      id: "score",
+      label: intl.formatMessage(messages.columnScore),
+      numeric: true,
+      width: "narrow",
+      sortValue: (domain) => domain.score,
+      cell: (domain) =>
+        domain.score ?? <NoValue label={intl.formatMessage(messages.scoreUnavailable)} />,
+    },
+  ];
+  if (onEditLocales) {
+    columns.push({
+      id: "actions",
+      label: intl.formatMessage(messages.columnActions),
+      hideLabel: true,
+      actions: true,
+      width: "icon",
+      align: "end",
+      cell: () => <RowMenuButton />,
+    });
+  }
+
   return (
     <>
-      <DomainPageHeader
-        titleVisibility="visible"
-        title={<FormattedMessage {...messages.pageTitle} />}
+      <ListToolbar
+        title={intl.formatMessage(messages.pageTitle)}
+        views={
+          hasDomains ? (
+            <ViewToolbarViews
+              views={(["all", "verified", "pending_verification"] as const).map((id) => ({
+                id,
+                kind: "system",
+                label: intl.formatMessage(messages.viewCount, {
+                  label: intl.formatMessage(VIEW_MESSAGES[id]),
+                  count: intl.formatNumber(
+                    domains.filter(({ status }) => id === "all" || status === id).length,
+                  ),
+                }),
+              }))}
+              selectedViewId={view}
+              onSelectView={(id) => setView(id as DomainStatus | "all")}
+            />
+          ) : undefined
+        }
+        search={
+          hasDomains
+            ? {
+                value: search,
+                onChange: setSearch,
+                placeholder: intl.formatMessage(messages.searchPlaceholder),
+              }
+            : undefined
+        }
+        controls={hasDomains ? <TableColumnsMenu columns={columns} table={table} /> : null}
         actions={hasDomains ? addDomainAction : null}
       />
 
-      {hasDomains ? (
-        <Table
-          frame="card"
-          density="comfortable"
-          stackBelow="medium"
-          rowHover
-          aria-label={intl.formatMessage(messages.pageTitle)}
-        >
-          <TableHeader background="muted">
-            <TableRow>
-              <TableHead>
-                <FormattedMessage {...messages.columnDomain} />
-              </TableHead>
-              <TableHead>
-                <FormattedMessage {...messages.columnLocales} />
-              </TableHead>
-              <TableHead numeric>
-                <FormattedMessage {...messages.columnScore} />
-              </TableHead>
-              <TableHead>
-                <FormattedMessage {...messages.columnStatus} />
-              </TableHead>
-              <TableHead hideLabel>
-                <FormattedMessage {...messages.columnActions} />
-              </TableHead>
-            </TableRow>
-          </TableHeader>
-          <TableBody>
-            {domains.map((domain) => (
-              <TableRow key={domain.id}>
-                <TableRowHeader overflow="anywhere">
-                  {renderLink({
-                    domainId: domain.id,
-                    className: "font-medium text-foreground underline-offset-4 hover:underline",
-                    children: domain.domainKey,
-                  })}
-                </TableRowHeader>
-                <TableCell label={<FormattedMessage {...messages.columnLocales} />}>
-                  <Row spacing="1u" wrap="wrap" constrainChildren={false} width="auto">
-                    {domain.locales.map((locale) => (
-                      <Badge key={locale.id} variant="secondary">
-                        {locale.label}
-                      </Badge>
-                    ))}
-                  </Row>
-                </TableCell>
-                <TableCell
-                  numeric
-                  tone="subtle"
-                  label={<FormattedMessage {...messages.columnScore} />}
-                >
-                  {domain.score ?? (
-                    <NoValue label={intl.formatMessage(messages.scoreUnavailable)} />
-                  )}
-                </TableCell>
-                <TableCell label={<FormattedMessage {...messages.columnStatus} />}>
-                  <DomainStatusBadge status={domain.status} />
-                </TableCell>
-                <TableCell>
-                  <Row spacing="1u" alignX="end" wrap="wrap" constrainChildren={false} width="auto">
-                    {onEditLocales && domain.status === "verified" ? (
-                      <Button
-                        size="sm"
-                        variant="outline"
-                        type="button"
-                        onClick={() => onEditLocales(domain.id)}
-                      >
-                        <FormattedMessage {...messages.editLocales} />
-                      </Button>
-                    ) : null}
-                    <Button
-                      size="sm"
-                      variant="outline"
-                      render={renderLink({ domainId: domain.id })}
-                    >
-                      <FormattedMessage {...messages.openDomain} />
-                    </Button>
-                  </Row>
-                </TableCell>
-              </TableRow>
-            ))}
-          </TableBody>
-        </Table>
+      {hasDomains && shown.length === 0 ? (
+        <NothingFound
+          things="domains"
+          query={search}
+          isFiltered={view !== "all"}
+          onClearSearch={() => setSearch("")}
+          onClearFilters={() => setView("all")}
+        />
+      ) : hasDomains || isLoading ? (
+        <SearchMatchProvider matcher={wordsMatcher(search)}>
+          <ListTable
+            ariaLabel={intl.formatMessage(messages.pageTitle)}
+            columns={columns}
+            table={table}
+            isLoading={isLoading}
+            rows={shown}
+            things="domains"
+            resetKey={`${view}:${search}`}
+            getRowId={(domain) => domain.id}
+            rowMenu={
+              onEditLocales
+                ? (domain) =>
+                    domain.status === "verified"
+                      ? {
+                          label: intl.formatMessage(messages.actionsForDomain, {
+                            domain: domain.domainKey,
+                          }),
+                          items: (
+                            <DropdownMenuItem onClick={() => onEditLocales(domain.id)}>
+                              <TranslateIcon />
+                              <FormattedMessage {...messages.editLocales} />
+                            </DropdownMenuItem>
+                          ),
+                        }
+                      : null
+                : undefined
+            }
+          />
+        </SearchMatchProvider>
       ) : (
         <Box overflow="hidden" borderRadius="medium" border="standard" background="surface">
-          {isLoading || !domains ? (
+          {!domains ? (
             <Box paddingX="2u" paddingY="3u">
               <Text size="small" tone="subtle">
-                <FormattedMessage {...(isLoading ? messages.loading : messages.loadError)} />
+                <FormattedMessage {...messages.loadError} />
               </Text>
             </Box>
           ) : (

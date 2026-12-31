@@ -21,7 +21,7 @@ import { deleteGlossaryDialogMessages } from "@/packages/glossaries/editing-glos
 import { glossaryDetailPageContentMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/glossaries/[glossaryId]/_components/glossary-detail-page-content.messages";
 import { glossariesPageContentMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/glossaries/_components/glossaries-page-content.messages";
 import { glossariesPageViewMessages } from "@/packages/glossaries/browsing-glossaries/glossaries-page-view.messages";
-import { workspaceListHeaderMessages } from "@/components/workspace-list-header.messages";
+import { listToolbarMessages } from "@/components/ui/list-toolbar.messages";
 
 import { e2eUrl, organizationPath } from "../constants";
 import {
@@ -120,9 +120,9 @@ function nameField(page: Page) {
  * search button renders before the page hydrates, so it clicks until the search box opens.
  */
 async function searchLibrary(page: Page, organizationSlug: string, query: string) {
-  const box = page.getByRole("searchbox", { name: uiText(workspaceListHeaderMessages.search) });
+  const box = page.getByRole("searchbox", { name: uiText(listToolbarMessages.search) });
   const open = page.getByTestId("page-glossaries").getByRole("button", {
-    name: uiText(workspaceListHeaderMessages.search),
+    name: uiText(listToolbarMessages.search),
     exact: true,
   });
   for (let attempt = 0; attempt < 3 && !(await box.isVisible()); attempt += 1) {

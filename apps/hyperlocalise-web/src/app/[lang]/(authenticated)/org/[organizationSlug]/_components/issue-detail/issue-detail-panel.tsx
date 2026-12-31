@@ -12,6 +12,7 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { OrgNavLink } from "@/components/app-shell/org-nav-link";
 import { useDoneMark } from "@/components/ui/done-mark";
 import { useFailureNotice } from "@/components/ui/failure-notice";
 import { VisuallyHidden } from "@/components/ui/visually-hidden";
@@ -341,6 +342,9 @@ const IssueDetailPanelView = observer(
       issue,
       projectQuery.data?.targetLocales,
     );
+    const contentEditorLink = contentEditorHref ? (
+      <OrgNavLink href={contentEditorHref} />
+    ) : undefined;
     const priority = typeof issue.values.priority === "string" ? issue.values.priority : "";
     const confirmDelete = () => {
       cancelPending();
@@ -391,6 +395,7 @@ const IssueDetailPanelView = observer(
           />
         }
         contentEditorHref={contentEditorHref}
+        contentEditorLink={contentEditorLink}
         discussion={
           <>
             <WorkspaceIssueWatchControl
@@ -413,6 +418,7 @@ const IssueDetailPanelView = observer(
             projectId={projectId}
             issue={issue}
             contentEditorHref={contentEditorHref}
+            contentEditorLink={contentEditorLink}
             relationshipRows={
               <WorkspaceIssueRelationshipRows
                 organizationSlug={organizationSlug}

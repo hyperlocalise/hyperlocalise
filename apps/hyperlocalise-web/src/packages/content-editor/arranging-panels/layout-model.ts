@@ -105,6 +105,7 @@ const KNOWN_VIEW_IDS: ReadonlySet<string> = new Set(CONTENT_EDITOR_VIEWS.map((vi
  */
 export const CONTENT_EDITOR_LAYOUT_RIGHT_SIDEBAR_VIEWS = [
   "tm",
+  "how-translated",
   "key",
   "qa",
   "comments",

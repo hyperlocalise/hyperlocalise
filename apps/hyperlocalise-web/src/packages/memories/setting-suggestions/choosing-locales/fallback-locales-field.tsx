@@ -39,18 +39,20 @@ import { memorySettingsMessages as messages } from "../memory-settings.messages"
 export function FallbackLocalesField({
   value,
   locales,
-  disabled,
   invalid,
   onValueChange,
+  onDone,
 }: {
   value: string[];
   locales: string[];
-  disabled: boolean;
   invalid: boolean;
   onValueChange: (locales: string[]) => void;
+  /** The list closed, or a language was taken out without it. */
+  onDone: () => void;
 }) {
   const intl = useIntl();
   const [query, setQuery] = useState("");
+  const [open, setOpen] = useState(false);
   const options = useMemo(() => [...new Set([...locales, ...value])], [locales, value]);
   return (
     <Field density="compact">
@@ -64,12 +66,17 @@ export function FallbackLocalesField({
         onValueChange={(next) => {
           onValueChange(next);
           setQuery("");
+          if (!open) onDone();
+        }}
+        open={open}
+        onOpenChange={(next) => {
+          setOpen(next);
+          if (!next) onDone();
         }}
         query={query}
         onQueryChange={setQuery}
         itemToValue={(locale) => locale}
         itemToLabel={(locale) => formatLocaleOptionLabel(intl, locale)}
-        disabled={disabled}
       >
         <ComboboxChips aria-invalid={invalid}>
           <ComboboxValue>
@@ -86,7 +93,6 @@ export function FallbackLocalesField({
             ))}
           </ComboboxValue>
           <ComboboxChipsInput
-            disabled={disabled}
             aria-invalid={invalid}
             placeholder={
               value.length === 0 ? intl.formatMessage(messages.fallbackSearch) : undefined

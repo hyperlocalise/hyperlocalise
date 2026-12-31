@@ -16,10 +16,11 @@ import { screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it, vi } from "vite-plus/test";
 
+import { RowMenu, RowMenuButton } from "@/components/ui/row-menu";
 import { renderWithIntl } from "@/packages/render-with-intl";
 
 import type { MemoryListRow } from "../memory-list";
-import { MemoryRowActions } from "./memory-row-actions";
+import { MemoryRowMenuItems } from "./memory-row-actions";
 import {
   createMemoryListRow,
   memoryCapabilities,
@@ -32,24 +33,41 @@ async function openMenu(overrides: Partial<MemoryListRow>) {
   const onDelete = vi.fn();
   const memory = createMemoryListRow(overrides);
   renderWithIntl(
-    <MemoryRowActions
-      links={memoryLinksFixture}
-      memory={memory}
-      onRename={onRename}
-      onDelete={onDelete}
-    />,
+    <RowMenu
+      label={`Actions for ${memory.name}`}
+      items={
+        <MemoryRowMenuItems
+          links={memoryLinksFixture}
+          memory={memory}
+          onRename={onRename}
+          onDelete={onDelete}
+        />
+      }
+    >
+      <div>
+        <RowMenuButton />
+      </div>
+    </RowMenu>,
   );
   await user.click(screen.getByRole("button", { name: `Actions for ${memory.name}` }));
   const items = await screen.findAllByRole("menuitem");
   return { user, memory, onRename, onDelete, labels: items.map((item) => item.textContent) };
 }
 
-describe("MemoryRowActions", () => {
+describe("MemoryRowMenuItems", () => {
   it("points every action at the row's memory", async () => {
     const { user, memory, onRename, labels } = await openMenu({
       capabilities: memoryCapabilities(),
     });
-    expect(labels).toEqual(["Open", "Rename", "Export", "Import history", "Delete memory"]);
+    expect(labels).toEqual([
+      "Open",
+      "Open in new tab",
+      "Copy link",
+      "Rename",
+      "Export",
+      "Import history",
+      "Delete translation memory",
+    ]);
     const href = (name: string) => screen.getByRole("menuitem", { name }).getAttribute("href");
     expect(href("Open")).toBe(`/org/acme/translation-memories/${memory.id}`);
     expect(href("Export")).toBe(`/org/acme/translation-memories/${memory.id}?open=export`);
@@ -62,7 +80,7 @@ describe("MemoryRowActions", () => {
 
   it("offers no change to people who may only read, and for memories of a TMS", async () => {
     const { labels } = await openMenu({ capabilities: memoryCapabilities({ write: false }) });
-    expect(labels).toEqual(["Open", "Export", "Import history"]);
+    expect(labels).toEqual(["Open", "Open in new tab", "Copy link", "Export", "Import history"]);
   });
 
   it("opens a memory that is read live from a TMS here and in the TMS, and changes nothing", async () => {
@@ -74,7 +92,7 @@ describe("MemoryRowActions", () => {
       externalUrl: "https://phrase.example/tm/42",
       capabilities: memoryCapabilities({ write: false }),
     });
-    expect(labels).toEqual(["Open", "Open in Phrase"]);
+    expect(labels).toEqual(["Open", "Open in new tab", "Copy link", "Open in Phrase"]);
     expect(screen.getByRole("menuitem", { name: "Open in Phrase" })).toHaveAttribute(
       "href",
       "https://phrase.example/tm/42",

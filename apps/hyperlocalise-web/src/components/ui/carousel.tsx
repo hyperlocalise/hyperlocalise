@@ -16,11 +16,11 @@ import * as React from "react";
 import useEmblaCarousel, { type UseEmblaCarouselType } from "embla-carousel-react";
 import { FormattedMessage, useIntl } from "react-intl";
 
+import { BackIcon, ForwardIcon } from "@/components/ui/app-icons";
 import { useDirection } from "@/components/ui/direction";
 import { type WithoutStyling, withoutLayoutOverrides } from "@/components/ui/layout/tokens";
 import { cn } from "@/lib/primitives/cn";
 import { Button } from "@/components/ui/button";
-import { ArrowLeftIcon, ArrowRightIcon } from "@phosphor-icons/react";
 import { carouselMessages } from "@/components/ui/carousel.messages";
 
 type CarouselApi = UseEmblaCarouselType[1];
@@ -307,7 +307,7 @@ function CarouselPrevious({
         size={size}
         shape="pill"
       >
-        <ArrowLeftIcon className="rtl:rotate-180" />
+        <BackIcon />
         <span className="sr-only">
           <FormattedMessage {...carouselMessages.previousSlide} />
         </span>
@@ -335,7 +335,7 @@ function CarouselNext({
         size={size}
         shape="pill"
       >
-        <ArrowRightIcon className="rtl:rotate-180" />
+        <ForwardIcon />
         <span className="sr-only">
           <FormattedMessage {...carouselMessages.nextSlide} />
         </span>

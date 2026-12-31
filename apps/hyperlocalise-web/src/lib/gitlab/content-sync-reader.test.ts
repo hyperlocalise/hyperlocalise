@@ -55,13 +55,16 @@ describe("createGitLabContentSyncReader", () => {
           default_branch: "develop",
         }),
       )
-      .mockResolvedValueOnce(forwardJson({ name: "develop", commit: { id: "abc" } }));
+      .mockResolvedValueOnce(
+        forwardJson({ name: "develop", commit: { id: "abc", message: "Texts\n" } }),
+      );
 
     const head = await reader().resolveBranchHead({ branch: "" });
     expect(isOk(head) && head.value).toEqual({
       branch: "develop",
       commitSha: "abc",
       parentCommitShas: [],
+      message: "Texts\n",
     });
     expect(forwardedPaths()).toEqual([
       "https://gitlab.com/api/v4/projects/acme%2Fweb",

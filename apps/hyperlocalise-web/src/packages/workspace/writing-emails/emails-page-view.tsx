@@ -19,6 +19,7 @@ import { Row } from "@/components/ui/layout/row";
 import { Rows } from "@/components/ui/layout/rows";
 import { List, ListItem } from "@/components/ui/list";
 import { LoadError } from "@/components/ui/load-error";
+import { LoadingRows } from "@/components/ui/loading-shapes";
 import { PageHeader } from "@/components/ui/page-header";
 import { Section } from "@/components/ui/section";
 import { Text } from "@/components/ui/typography";
@@ -70,9 +71,12 @@ export function EmailsPageView({ saved, isError, onRetry, ...editing }: EmailsPa
         ) : isError ? (
           <LoadError title={<FormattedMessage {...messages.loadFailed} />} onRetry={onRetry} />
         ) : (
-          <Text size="small" tone="subtle">
-            <FormattedMessage {...messages.loading} />
-          </Text>
+          <LoadingRows
+            label={<FormattedMessage {...messages.loading} />}
+            rows={8}
+            value
+            frame="outline"
+          />
         )}
       </Rows>
       {openType ? (

@@ -26,6 +26,7 @@ import { DEFAULT_APP_LOCALE, normalizeAppLocale } from "@/lib/app-i18n/locales";
 import { rejectLocalisationAuditBot } from "@/lib/localisation-audit/bot-protection";
 import { LocalisationAuditDailyQuotaExceededError } from "@/lib/localisation-audit/daily-quota";
 import { resolveDomainIdentity, isValidDomainSlug } from "@/lib/localisation-audit/domain-slug";
+import { clearLocalisationAuditReportCache } from "@/lib/localisation-audit/report-cache-clear";
 import { asPublishedLocalisationAudit } from "@/lib/localisation-audit/report-coverage";
 import { LOCALISATION_AUDIT_EMAIL_BLOCKED_MESSAGE } from "@/lib/localisation-audit/user-agent";
 import {
@@ -167,6 +168,7 @@ export function createLocalisationAuditRoutes(options: LocalisationAuditRouteOpt
         );
       }
 
+      clearLocalisationAuditReportCache(claim.audit.domainSlug);
       try {
         const enqueued = await queue.enqueue({
           auditId: claim.audit.id,
@@ -216,28 +218,6 @@ export function createLocalisationAuditRoutes(options: LocalisationAuditRouteOpt
         },
         claim.outcome === "created" ? 201 : 200,
       );
-    })
-    .get("/:domainSlug", async (c) => {
-      const domainSlug = c.req.param("domainSlug");
-      if (!isValidDomainSlug(domainSlug)) {
-        return badRequestResponse(c, "invalid_domain_slug", "Domain slug is invalid");
-      }
-
-      const found = await findLocalisationAuditBySlug(domainSlug);
-      if (!found) {
-        return notFoundResponse(c, "localisation_audit_not_found");
-      }
-
-      const audit = asPublishedLocalisationAudit(found);
-      const publicReport = audit.status === "succeeded";
-
-      return c.json({
-        audit: {
-          ...publicAuditView(audit),
-          unlocked: publicReport,
-          report: publicReport ? audit.report : null,
-        },
-      });
     })
     .post("/:domainSlug/unlock", async (c) => {
       const botRejection = await rejectLocalisationAuditBot(c);

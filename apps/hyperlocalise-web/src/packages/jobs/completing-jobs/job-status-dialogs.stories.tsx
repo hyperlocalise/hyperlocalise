@@ -97,7 +97,7 @@ export const Untranslated: Story = {
     await expect(
       await screen.findByRole("link", { name: "Show untranslated strings" }),
     ).toHaveAttribute("href", "/org/acme/editor?queueFilter=untranslated");
-    await expect(screen.queryByRole("button", { name: "Complete anyway" })).toBeNull();
+    await expect(screen.queryByRole("button", { name: "Mark done anyway" })).toBeNull();
   },
 };
 
@@ -113,7 +113,7 @@ export const UntranslatedWithoutEditor: Story = {
   play: async () => {
     const panel = within(await screen.findByRole("alertdialog"));
     await expect(panel.getByRole("button", { name: "Keep open" })).toBeInTheDocument();
-    await expect(panel.queryByRole("button", { name: "Complete anyway" })).toBeNull();
+    await expect(panel.queryByRole("button", { name: "Mark done anyway" })).toBeNull();
   },
 };
 

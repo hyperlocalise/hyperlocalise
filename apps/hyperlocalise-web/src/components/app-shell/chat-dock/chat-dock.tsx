@@ -18,25 +18,23 @@ import { ChatCircleIcon } from "@phosphor-icons/react";
 import { useQueryClient } from "@tanstack/react-query";
 import { FormattedMessage, useIntl } from "react-intl";
 
-import { createInboxApi } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/inbox/_components/inbox-api";
 import type { InboxCurrentUser } from "@/packages/inbox/following-conversations/conversation";
 import { FooterLabel } from "@/components/app-shell/footer-label";
 import { AiFeatureAction } from "@/components/billing/ai-feature-action";
 import { Button } from "@/components/ui/button";
 import { useAppShellStore } from "@/components/app-shell/store/app-shell-store-context";
-import { apiClient } from "@/lib/api-client-instance";
 import { toast } from "sonner";
 import {
   disposeChatStreamController,
   getChatStreamController,
 } from "@/components/app-shell/chat-dock/chat-stream-controllers";
 
+import { chatMessageApi } from "./ask-in-chat";
 import { chatDockMessages } from "./chat-dock.messages";
 import { ChatDockPanel } from "./chat-dock-panel";
 import { ChatDockTabBar } from "./chat-dock-tab-bar";
 
 /** Sends queued follow-ups. Sending a message is a Hono route, so no go-svc reads are needed. */
-const queuedMessageApi = createInboxApi(apiClient);
 
 /** Query flag used by `/chat` redirects to open a new dock tab once. */
 export const NEW_REQUEST_QUERY_PARAM = "newRequest";
@@ -112,7 +110,7 @@ export const ChatDockBridge = observer(function ChatDockBridge({
       }
 
       try {
-        const sent = await queuedMessageApi.sendMessage(organizationSlug, conversationId, {
+        const sent = await chatMessageApi.sendMessage(organizationSlug, conversationId, {
           text: next.text,
           files: next.files,
           ...next.options,

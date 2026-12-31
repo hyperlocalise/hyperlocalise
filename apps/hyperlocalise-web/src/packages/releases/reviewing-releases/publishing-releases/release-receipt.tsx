@@ -21,6 +21,7 @@ import { CopyButton } from "@/components/ui/copy-button";
 import { Rows } from "@/components/ui/layout/rows";
 import { Text, TypographyP } from "@/components/ui/typography";
 import { assertNever } from "@/lib/primitives/assert-never/assert-never";
+import { formatTimestamp } from "@/lib/time-zone/format-timestamp";
 
 import type { ReleaseCachePurge, ReleaseReceipt } from "../release-review";
 import { releaseReviewDialogMessages } from "../release-review-dialog.messages";
@@ -146,7 +147,7 @@ export function ReleaseReceiptView({
       >
         <ReceiptRow
           label={releaseReviewDialogMessages.receiptPublishedAt}
-          value={intl.formatDate(receipt.releasedAt, { dateStyle: "medium", timeStyle: "long" })}
+          value={formatTimestamp(receipt.releasedAt, intl, { seconds: true })}
         />
         <ReceiptRow
           label={releaseReviewDialogMessages.receiptVersion}

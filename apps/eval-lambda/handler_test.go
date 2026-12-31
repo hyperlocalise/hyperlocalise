@@ -19,6 +19,7 @@ type fakeWorker struct {
 	err      error
 	chunk    evals.ChunkResult
 	swept    evals.Swept
+	waiting  []evals.Message
 	failed   []string
 	finals   []bool
 }
@@ -38,6 +39,8 @@ func (f *fakeWorker) Chunk(_ context.Context, _, _ string, final bool) (evals.Ch
 }
 
 func (f *fakeWorker) Sweep(context.Context) (evals.Swept, error) { return f.swept, f.err }
+
+func (f *fakeWorker) StartWaiting(context.Context) ([]evals.Message, error) { return f.waiting, nil }
 
 type fakeQueue struct {
 	sent map[string][]string
@@ -113,6 +116,28 @@ func TestChunkComesBackUntilItSettles(t *testing.T) {
 	retried, _ = invoke(t, worker, &fakeQueue{}, chunkMessage, "3")
 	require.False(t, retried)
 	require.Equal(t, []bool{false, true}, worker.finals)
+}
+
+func TestWaitingRunsStartWhenARunEnds(t *testing.T) {
+	next := []evals.Message{{Kind: evals.KindPrepare, RunID: "next"}}
+	started := map[string][]string{"next": {`{"version":1,"kind":"prepare","runId":"next"}`}}
+	for name, c := range map[string]struct {
+		worker            *fakeWorker
+		message, receives string
+		sent              map[string][]string
+	}{
+		"last chunk":    {&fakeWorker{chunk: evals.ChunkResult{Settled: true, Summary: &evals.Summary{}}}, chunkMessage, "1", started},
+		"other chunk":   {&fakeWorker{chunk: evals.ChunkResult{Settled: true}}, chunkMessage, "1", nil},
+		"refused":       {&fakeWorker{refused: "ai_disabled"}, prepareMessage, "1", started},
+		"never started": {&fakeWorker{err: errors.New("database")}, prepareMessage, "3", started},
+	} {
+		t.Run(name, func(t *testing.T) {
+			queue := &fakeQueue{}
+			c.worker.waiting = next
+			invoke(t, c.worker, queue, c.message, c.receives)
+			require.Equal(t, c.sent, queue.sent)
+		})
+	}
 }
 
 func TestUnreadableMessageIsDropped(t *testing.T) {

@@ -62,7 +62,7 @@ export function GlossaryMenu({
           />
         }
       >
-        <DotsThreeIcon className="size-4" weight="bold" />
+        <DotsThreeIcon weight="bold" />
       </DropdownMenuTrigger>
       <DropdownMenuContent align="end" minWidth="xs">
         {onImport ? (

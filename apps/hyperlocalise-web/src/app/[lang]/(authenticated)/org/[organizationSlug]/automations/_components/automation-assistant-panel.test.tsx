@@ -275,7 +275,7 @@ describe("what the panel says a turn did", () => {
     const { unmount } = show(assistant({ status: "loading" }));
     expect(screen.getByText("prompt for acme (closed)")).toBeTruthy();
     // Not called empty before it is known to be.
-    expect(screen.getByRole("status", { name: "Loading" })).toBeTruthy();
+    expect(screen.getByRole("status").textContent).toBe("Loading…");
     expect(screen.queryByText(/Describe what this automation should do/)).toBeNull();
     unmount();
 

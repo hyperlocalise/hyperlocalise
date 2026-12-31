@@ -163,6 +163,9 @@ type editorCatQueueFile struct {
 	TeamName                  *string                    `json:"teamName,omitempty"`
 	ProjectTeamSlug           *string                    `json:"projectTeamSlug,omitempty"`
 	DocumentView              *editorCatDocumentView     `json:"documentView,omitempty"`
+	// FilePreview is the file and its translated copy, to look at while its strings are translated.
+	// A file with a DocumentView has them there.
+	FilePreview *editorCatFilePreview `json:"filePreview,omitempty"`
 	// LottieSourceURL is the source animation of a Lottie file, which the editor plays with the
 	// translations in it.
 	LottieSourceURL *string              `json:"lottieSourceUrl,omitempty"`
@@ -176,6 +179,8 @@ type editorCatQueueFile struct {
 
 	// sourceFileID is the queue's one file, when loading its strings looked it up.
 	sourceFileID string
+	// sourceAssetURL is the newest upload of that file, when it is a text file and was kept.
+	sourceAssetURL *string
 }
 
 type editorCatDocumentView struct {
@@ -183,6 +188,11 @@ type editorCatDocumentView struct {
 	SourceAssetURL   *string `json:"sourceAssetUrl,omitempty"`
 	TargetAssetURL   *string `json:"targetAssetUrl,omitempty"`
 	ImageVariantID   *string `json:"imageVariantId,omitempty"`
+}
+
+type editorCatFilePreview struct {
+	SourceAssetURL string `json:"sourceAssetUrl"`
+	TargetAssetURL string `json:"targetAssetUrl"`
 }
 
 type editorCatQueueQuery struct {
@@ -199,6 +209,8 @@ type editorCatQueueQuery struct {
 	// repetitionMatches are the keys whose source text repeats, when the filter asks about
 	// Repetitions. queueScope reads them.
 	repetitionMatches []pgtype.UUID
+	// memoryMatches are the keys a memory match of the asked score filled. queueScope reads them.
+	memoryMatches []pgtype.UUID
 	// nearby are the only strings a search has to look in, when pageAfter reads them for a page.
 	nearby []pgtype.UUID
 	// textCollation is the PostgreSQL collation that a sort by text follows. listKeys and
@@ -206,8 +218,10 @@ type editorCatQueueQuery struct {
 	textCollation string
 	// wholeWord leaves out a match of search inside a longer word.
 	wholeWord bool
-	offset    int
-	limit     int
+	// pattern is the search as a regular expression, when it is one. It is nil for a plain search.
+	pattern *regexp.Regexp
+	offset  int
+	limit   int
 	// afterID is the last string of the page before this one, when the reader has it. offset still
 	// says where the page starts, for the lists that cannot start at a string.
 	afterID     pgtype.UUID
@@ -257,9 +271,15 @@ func parseEditorCatQueueQuery(values url.Values) (editorCatQueueQuery, error) {
 		return editorCatQueueQuery{}, err
 	}
 	wholeWord := false
-	if advancedFilter != nil && advancedFilter.WholeWord {
-		wholeWord = search != ""
-		advancedFilter.WholeWord = false
+	var pattern *regexp.Regexp
+	if advancedFilter != nil && (advancedFilter.WholeWord || advancedFilter.Regex) {
+		wholeWord = advancedFilter.WholeWord && search != ""
+		if advancedFilter.Regex && search != "" {
+			if pattern, err = compileEditorCatFindPattern(search, false); err != nil {
+				return editorCatQueueQuery{}, err
+			}
+		}
+		advancedFilter.WholeWord, advancedFilter.Regex = false, false
 		advancedFilter = compactEditorCatAdvancedFilter(*advancedFilter)
 	}
 	if advancedFilter != nil {
@@ -287,6 +307,7 @@ func parseEditorCatQueueQuery(values url.Values) (editorCatQueueQuery, error) {
 		targetLocale:         targetLocale,
 		search:               search,
 		wholeWord:            wholeWord,
+		pattern:              pattern,
 		queueFilter:          queueFilter,
 		queueFilterQualifier: queueFilterQualifier,
 		queueSort:            queueSort,
@@ -336,6 +357,7 @@ func (api *editorCatAPI) loadQueue(r *http.Request, actor editorCatActor, projec
 		"has_after", query.afterID.Valid,
 		"has_search", query.search != "",
 		"whole_word", query.wholeWord,
+		"regex", query.pattern != nil,
 		"match_any", query.advancedFilter.matchesAny(),
 		"grouped", query.grouped,
 	)
@@ -366,9 +388,11 @@ func (api *editorCatAPI) loadQueue(r *http.Request, actor editorCatActor, projec
 					view, viewErr = api.generatedFileDocumentView(r, actor, project, query, sourceFileID)
 				} else {
 					view, viewErr = api.loadDocumentView(r, actor, project, query)
-					// A Markdown file with strings is written from them, as HTML is: File view shows
-					// the download, so a saved translation shows in the document.
-					if viewErr == nil && view != nil && isEditorCatMarkdown(query.sourcePath) {
+					// A document with strings is written from them, as HTML is: File view shows the
+					// download, so a saved translation shows in the document. An AsciiDoc file is
+					// saved as a whole, so its saved copy stays: a save has to name the copy it
+					// replaces, or it could drop someone else's text.
+					if viewErr == nil && view != nil && (view.TargetAssetURL == nil || !isEditorCatAsciiDoc(query.sourcePath)) {
 						targetURL := editorCatGeneratedDownloadPath(actor.OrganizationSlug, project.ID, query.sourcePath, query.targetLocale, query.branch)
 						view.TargetAssetURL = &targetURL
 					}
@@ -378,6 +402,8 @@ func (api *editorCatAPI) loadQueue(r *http.Request, actor editorCatActor, projec
 				}
 				queue.DocumentView = view
 			}
+		} else if err == nil && queue.sourceFileID != "" {
+			queue.FilePreview = textFilePreview(actor, project, query, queue.sourceAssetURL)
 		}
 	}
 	if err != nil {
@@ -457,8 +483,10 @@ func editorCatQueueKind(sourcePath string) string {
 func (api *editorCatAPI) loadTextFileQueue(r *http.Request, actor editorCatActor, project editorCatProject, query editorCatQueueQuery) (editorCatQueueFile, error) {
 	var messageFormat string
 	var placeholderPatterns []string
+	var storedFileID *string
 	sourceFileID, err := api.readSourceFile(r, actor, project, query.sourcePath,
-		`, message_format, `+segmentvalidate.EffectivePlaceholderPatternsSQL("placeholder_patterns", "project_id"), &messageFormat, &placeholderPatterns)
+		`, message_format, `+segmentvalidate.EffectivePlaceholderPatternsSQL("placeholder_patterns", "project_id")+`, `+editorCatLatestStoredFileSQL,
+		&messageFormat, &placeholderPatterns, &storedFileID)
 	if err != nil {
 		return editorCatQueueFile{}, err
 	}
@@ -467,12 +495,13 @@ func (api *editorCatAPI) loadTextFileQueue(r *http.Request, actor editorCatActor
 		return editorCatQueueFile{}, err
 	}
 	keys = api.rewriteHashedHTMLQueueKeys(r, actor, project, query.sourcePath, keys)
-	var lottieSourceURL *string
+	var sourceAssetURL, lottieSourceURL *string
+	if storedFileID != nil && *storedFileID != "" {
+		url := editorCatAssetPath(actor.OrganizationSlug, project.ID, *storedFileID)
+		sourceAssetURL = &url
+	}
 	if isEditorCatLottie(query.sourcePath, keys) {
-		lottieSourceURL, err = api.latestSourceAssetURL(r.Context(), actor, project, sourceFileID)
-		if err != nil {
-			return editorCatQueueFile{}, err
-		}
+		lottieSourceURL = sourceAssetURL
 	}
 	pagination := editorCatPagination{
 		Offset:         query.offset,
@@ -485,6 +514,7 @@ func (api *editorCatAPI) loadTextFileQueue(r *http.Request, actor editorCatActor
 	}
 	return editorCatQueueFile{
 		sourceFileID:           sourceFileID,
+		sourceAssetURL:         sourceAssetURL,
 		LottieSourceURL:        lottieSourceURL,
 		SourcePath:             query.sourcePath,
 		Filename:               filenameFromSourcePath(query.sourcePath),
@@ -506,7 +536,7 @@ func (api *editorCatAPI) loadTextFileQueue(r *http.Request, actor editorCatActor
 var editorCatLottieTextKey = regexp.MustCompile(`^(?:layers|assets\[\d+\]\.layers)\[\d+\]\.t\.d\.k\[\d+\]\.s\.t$`)
 
 // isEditorCatLottie reports whether a file is a Lottie animation. A .json file is one when all of
-// its strings are animation text, so plain JSON files never look up their source file.
+// its strings are animation text.
 func isEditorCatLottie(sourcePath string, segments []editorCatSegment) bool {
 	switch strings.ToLower(path.Ext(sourcePath)) {
 	case ".lottie":
@@ -520,23 +550,27 @@ func isEditorCatLottie(sourcePath string, segments []editorCatSegment) bool {
 	}
 }
 
-// latestSourceAssetURL is the path of a source file's newest version, or nil when it has none.
-func (api *editorCatAPI) latestSourceAssetURL(ctx context.Context, actor editorCatActor, project editorCatProject, sourceFileID string) (*string, error) {
-	var storedFileID *string
-	err := api.Pool.QueryRow(ctx, `
-        select v.stored_file_id
-        from repository_source_file_versions v
-        where v.organization_id=$1 and v.project_id=$2 and v.repository_source_file_id=$3
-        order by v.created_at desc, v.id desc
-        limit 1`, actor.OrganizationID, project.ID, sourceFileID).Scan(&storedFileID)
-	if errors.Is(err, pgx.ErrNoRows) || (err == nil && (storedFileID == nil || *storedFileID == "")) {
-		return nil, nil
+// editorCatLatestStoredFileSQL is the stored file of a source file's newest version, or null when
+// it has none. It is read with the source file, so opening a file does not wait for it separately.
+const editorCatLatestStoredFileSQL = `(
+            select v.stored_file_id
+            from repository_source_file_versions v
+            where v.organization_id = repository_source_files.organization_id
+                and v.project_id = repository_source_files.project_id
+                and v.repository_source_file_id = repository_source_files.id
+            order by v.created_at desc, v.id desc
+            limit 1)`
+
+// textFilePreview points File view at a string file and at the copy the web app writes from its
+// translations. It is nil when the file's upload was not kept.
+func textFilePreview(actor editorCatActor, project editorCatProject, query editorCatQueueQuery, sourceURL *string) *editorCatFilePreview {
+	if sourceURL == nil {
+		return nil
 	}
-	if err != nil {
-		return nil, err
+	return &editorCatFilePreview{
+		SourceAssetURL: *sourceURL,
+		TargetAssetURL: editorCatGeneratedDownloadPath(actor.OrganizationSlug, project.ID, query.sourcePath, query.targetLocale, query.branch),
 	}
-	url := editorCatAssetPath(actor.OrganizationSlug, project.ID, *storedFileID)
-	return &url, nil
 }
 
 func (api *editorCatAPI) loadAllFilesQueue(r *http.Request, actor editorCatActor, project editorCatProject, query editorCatQueueQuery) (editorCatQueueFile, error) {
@@ -858,8 +892,12 @@ func editorCatNFCTextSQL(textExpr string) string {
 // PostgreSQL plans that statement knowing how many there are. It cannot estimate a search well, and
 // could repeat the whole search for every file, or for every string right after an import.
 //
-// A search for whole words also reads the texts it found, and editorCatContainsWord decides.
+// A search for whole words also reads the texts it found, and editorCatContainsWord decides. A
+// regular expression is matched by searchEditorCatKeysByPattern.
 func searchEditorCatKeys(ctx context.Context, tx pgx.Tx, organizationID, projectID string, query editorCatQueueQuery, sourceFileID *string) ([]pgtype.UUID, error) {
+	if query.pattern != nil {
+		return searchEditorCatKeysByPattern(ctx, tx, organizationID, projectID, query, sourceFileID, editorCatPatternSearchTimeout)
+	}
 	// The unit separator joins the parts of the key text, so a match never spans two of them.
 	search := strings.ReplaceAll(query.search, "\x1f", "")
 	pattern := "%" + escapeEditorCatIlike(search) + "%"
@@ -898,18 +936,7 @@ func searchEditorCatKeys(ctx context.Context, tx pgx.Tx, organizationID, project
 			return matches, nil
 		}
 	}
-	args := []any{organizationID, projectID, pattern, query.targetLocale}
-	scope := `s.branch_name=$5`
-	if sourceFileID != nil {
-		scope = `s.repository_source_file_id=$5`
-		args = append(args, *sourceFileID)
-	} else {
-		args = append(args, query.branch)
-	}
-	if query.nearby != nil {
-		args = append(args, query.nearby)
-		scope += ` and s.id=any($6::uuid[])`
-	}
+	scope, args := editorCatSearchedStringsSQL(query, sourceFileID, []any{organizationID, projectID, pattern, query.targetLocale})
 	rows, err := tx.Query(ctx, `
         select s.id`+allText+`
         from project_translation_keys s
@@ -923,6 +950,24 @@ func searchEditorCatKeys(ctx context.Context, tx pgx.Tx, organizationID, project
 	}
 	matches, _, err := collectEditorCatSearchMatches(rows, word)
 	return matches, err
+}
+
+// editorCatSearchedStringsSQL holds a search that reads the queue's strings, aliased s, to its file
+// or branch, and to the strings near a page when it has them. It adds what it needs to args.
+func editorCatSearchedStringsSQL(query editorCatQueueQuery, sourceFileID *string, args []any) (string, []any) {
+	scope := `s.branch_name=$`
+	if sourceFileID != nil {
+		scope = `s.repository_source_file_id=$`
+		args = append(args, *sourceFileID)
+	} else {
+		args = append(args, query.branch)
+	}
+	scope += strconv.Itoa(len(args))
+	if query.nearby != nil {
+		args = append(args, query.nearby)
+		scope += ` and s.id=any($` + strconv.Itoa(len(args)) + `::uuid[])`
+	}
+	return scope, args
 }
 
 // collectEditorCatSearchMatches returns the ids of a search's rows and how many rows there were.
@@ -1018,6 +1063,12 @@ func (api *editorCatAPI) queueScope(ctx context.Context, tx pgx.Tx, actor editor
 	if filter := query.advancedFilter; filter != nil && filter.Repetitions != "" {
 		files := editorCatQueueFilesSQL(actor, project, query, sourceFileID, includeSourcePath)
 		if query.repetitionMatches, err = searchEditorCatRepetitions(ctx, tx, files, query.targetLocale); err != nil {
+			return editorCatQueueScope{}, err
+		}
+	}
+	if query.advancedFilter.asksForMemoryMatch() {
+		files := editorCatQueueFilesSQL(actor, project, query, sourceFileID, includeSourcePath)
+		if query.memoryMatches, err = searchEditorCatMemoryMatches(ctx, tx, files, query); err != nil {
 			return editorCatQueueScope{}, err
 		}
 	}
@@ -1117,6 +1168,8 @@ func isValidEditorCatQueueSort(sort string) bool {
 		"target_text_desc",
 		"target_length_asc",
 		"target_length_desc",
+		"inline_tags_desc",
+		"inline_tags_asc",
 		"updated_desc",
 		"updated_asc",
 		"created_desc",
@@ -1127,6 +1180,9 @@ func isValidEditorCatQueueSort(sort string) bool {
 		return false
 	}
 }
+
+// editorCatInlineTagCountSQL is the number of tags in a string's source text.
+const editorCatInlineTagCountSQL = `regexp_count(k.source_text, '` + editorCatInlineTagPattern + `')`
 
 // editorCatQueueOrder is how a queue's keys are sorted.
 type editorCatQueueOrder struct {
@@ -1229,6 +1285,10 @@ func editorCatQueueOrderSQL(query editorCatQueueQuery, includeSourcePath bool, a
 		return withTranslation(`char_length(`+targetText+`)`, `asc nulls last`)
 	case "target_length_desc":
 		return withTranslation(`char_length(`+targetText+`)`, `desc nulls last`)
+	case "inline_tags_desc":
+		return keysOnly(editorCatInlineTagCountSQL, `desc`)
+	case "inline_tags_asc":
+		return keysOnly(editorCatInlineTagCountSQL, `asc`)
 	case "updated_desc":
 		return withTranslation(updatedAt, `desc`)
 	case "updated_asc":

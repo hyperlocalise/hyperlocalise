@@ -12,7 +12,6 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
-import type { ReactElement } from "react";
 import { observer } from "mobx-react-lite";
 import { FormattedMessage, useIntl } from "react-intl";
 
@@ -49,7 +48,6 @@ export function AlignFilesPage({
   loadError,
   isRetrying,
   onRetry,
-  memoryLink,
   onAlign,
   onImport,
   store,
@@ -61,8 +59,6 @@ export function AlignFilesPage({
   loadError?: string;
   isRetrying: boolean;
   onRetry: () => void;
-  /** Back to the memory. */
-  memoryLink: ReactElement;
   /** Stories and tests can pass a store that is already in the state they show. */
   store?: AlignFilesStore;
 }) {
@@ -135,10 +131,6 @@ export function AlignFilesPage({
     >
       <PageHeader
         titleVisibility="visible"
-        back={{
-          label: <FormattedMessage {...messages.back} />,
-          link: memoryLink,
-        }}
         title={<FormattedMessage {...messages.title} />}
         description={
           memory ? (

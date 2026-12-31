@@ -31,7 +31,7 @@ export function IssueTrackerIcon({
     <SimpleBrandIcon
       icon={ICONS[tracker]}
       colored
-      className={size === "small" ? "size-3" : "size-3.5"}
+      className={size === "small" ? "size-3.5" : "size-4"}
       data-icon="inline-start"
     />
   );

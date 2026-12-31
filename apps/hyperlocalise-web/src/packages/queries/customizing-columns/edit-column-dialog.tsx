@@ -23,6 +23,7 @@ import { FormDialog, FormDialogName } from "@/components/ui/form-dialog";
 import { Box } from "@/components/ui/layout/box";
 import { Row } from "@/components/ui/layout/row";
 import { OptionInput, OptionRow } from "@/components/ui/option-row";
+import { SortableArrows, SortableHandle, SortableList } from "@/components/ui/sortable-list";
 
 import type { IssueSheetColumn } from "@/packages/queries/answering-queries/issue-sheet-column-types";
 import { projectIssueColumnEditDialogMessages as messages } from "./edit-column-dialog.messages";
@@ -144,45 +145,58 @@ export function EditColumnDialog({
           label={<FormattedMessage {...messages.choices} />}
           error={attempted ? choicesError : null}
         >
-          {choices.map((choice, index) => {
-            const number = intl.formatMessage(messages.choice, { number: index + 1 });
-            return (
-              <Row key={choice.key} spacing="0.5u" alignY="center">
-                <OptionInput
-                  label={number}
-                  width="full"
-                  autoFocus={!choice.option}
-                  value={choice.label}
-                  invalid={attempted && problems.has(choice.key)}
-                  onValueChange={(next) =>
-                    setChoices(
-                      choices.map((entry) =>
-                        entry.key === choice.key ? { ...entry, label: next } : entry,
-                      ),
-                    )
-                  }
-                  onKeyDown={(event) => {
-                    // Enter goes to a new line, as in a list. ⌘Enter saves.
-                    if (event.key !== "Enter" || event.metaKey || event.ctrlKey) return;
-                    if (isComposing(event)) return;
-                    event.preventDefault();
-                    if (choice.label.trim()) addChoice(index + 1);
-                  }}
-                />
-                <Button
-                  type="button"
-                  variant="ghost"
-                  size="icon-sm"
-                  aria-label={intl.formatMessage(messages.removeChoice, {
-                    choice: choice.label.trim() || number,
-                  })}
-                  onClick={() => setChoices(choices.filter(({ key }) => key !== choice.key))}
-                >
-                  <XIcon />
-                </Button>
-              </Row>
-            );
-          })}
+          <SortableList
+            spacing="0"
+            disabled={save.isPending}
+            items={choices}
+            keyOf={(choice) => choice.key}
+            nameOf={(choice, index) =>
+              choice.label.trim() || intl.formatMessage(messages.choice, { number: index + 1 })
+            }
+            onReorder={setChoices}
+          >
+            {(choice, index) => {
+              const number = intl.formatMessage(messages.choice, { number: index + 1 });
+              return (
+                <Row spacing="0.5u" alignY="center">
+                  <SortableHandle />
+                  <OptionInput
+                    label={number}
+                    width="full"
+                    autoFocus={!choice.option}
+                    value={choice.label}
+                    invalid={attempted && problems.has(choice.key)}
+                    onValueChange={(next) =>
+                      setChoices(
+                        choices.map((entry) =>
+                          entry.key === choice.key ? { ...entry, label: next } : entry,
+                        ),
+                      )
+                    }
+                    onKeyDown={(event) => {
+                      // Enter goes to a new line, as in a list. ⌘Enter saves.
+                      if (event.key !== "Enter" || event.metaKey || event.ctrlKey) return;
+                      if (isComposing(event)) return;
+                      event.preventDefault();
+                      if (choice.label.trim()) addChoice(index + 1);
+                    }}
+                  />
+                  <SortableArrows />
+                  <Button
+                    type="button"
+                    variant="ghost"
+                    size="icon-sm"
+                    aria-label={intl.formatMessage(messages.removeChoice, {
+                      choice: choice.label.trim() || number,
+                    })}
+                    onClick={() => setChoices(choices.filter(({ key }) => key !== choice.key))}
+                  >
+                    <XIcon />
+                  </Button>
+                </Row>
+              );
+            }}
+          </SortableList>
           <Button
             type="button"
             variant="ghost"

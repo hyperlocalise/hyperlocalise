@@ -360,6 +360,13 @@ export const WorkspaceUpdates: Story = {
           hoursAgo: 1.5,
         }),
         update("ai_credit_used_up", { title: "Acme", task: null, hoursAgo: 2 }),
+        update("auto_topup_failed", { title: "Acme Asia", task: null, hoursAgo: 2.2 }),
+        update("plan_change_requested", {
+          title: "Acme Europe",
+          task: null,
+          payload: { planFeatureId: "seats" },
+          hoursAgo: 2.5,
+        }),
         update("webhook_stopped", { title: "Release notes to Slack", task: null, hoursAgo: 3 }),
         update("content_sync_failed", {
           title: "Marketing site",
@@ -374,7 +381,7 @@ export const WorkspaceUpdates: Story = {
     },
   },
   play: async ({ canvas }) => {
-    const inbox = await openInbox(canvas, "Inbox, 18 unread");
+    const inbox = await openInbox(canvas, "Inbox, 20 unread");
     const row = async (name: string) =>
       (await inbox.findByRole("link", { name })).closest("li") as HTMLElement;
     await expect(await row("Spring launch website")).toHaveTextContent(
@@ -385,6 +392,8 @@ export const WorkspaceUpdates: Story = {
     );
     for (const [name, action, href] of [
       ["Acme", "Open billing", "/org/acme/settings/billing#plan-usage"],
+      ["Acme Asia", "Open billing", "/org/acme/settings/billing#plan-usage"],
+      ["Acme Europe", "Change plan", "/org/acme/settings/billing#available-plans"],
       ["Release notes to Slack", "Open webhooks", "/org/acme/settings/webhooks"],
       ["Marketing site", "Open sync", "/org/acme/projects/project_1/sync/sync_1"],
       ["Help center", "Open project", "/org/acme/projects/project_help"],

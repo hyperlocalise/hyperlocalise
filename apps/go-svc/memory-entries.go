@@ -200,7 +200,7 @@ func (api *memoryAPI) createMemoryEntry(r *http.Request, actor memoryActor, m me
 	defer func() { _ = tx.Rollback(ctx) }()
 	var existing string
 	// An entry with another key is a different unit, so only the one with the same key is a duplicate.
-	err = tx.QueryRow(ctx, `select id from memory_entries where memory_id=$1 and source_locale=$2 and target_locale=$3 and normalized_source_text=$4 and context_key=$5`, m.ID, sourceLocale, targetLocale, normalized, memoryinterchange.ContextKey(metadata["segmentKey"], "")).Scan(&existing)
+	err = tx.QueryRow(ctx, `select id from memory_entries where memory_id=$1 and source_locale=$2 and target_locale=$3 and normalized_source_text=$4 and context_key=$5 and review_status <> 'archived'`, m.ID, sourceLocale, targetLocale, normalized, memoryinterchange.ContextKey(metadata["segmentKey"], "")).Scan(&existing)
 	if err == nil {
 		return nil, 0, duplicateMemoryEntry()
 	}
@@ -208,9 +208,16 @@ func (api *memoryAPI) createMemoryEntry(r *http.Request, actor memoryActor, m me
 		return nil, 0, err
 	}
 	// The lookup above takes no lock, so a concurrent create can still win the
-	// race; the unique index is the source of truth.
-	entry, err := scanMemoryEntry(tx.QueryRow(ctx, `insert into memory_entries as e (memory_id, source_locale, target_locale, source_text, normalized_source_text, target_text, match_score, provenance, created_by_user_id, review_status, metadata) values ($1,$2,$3,$4,$5,$6,$7,'manual',$8,$9,$10::jsonb) returning `+memoryEntryColumns, m.ID, sourceLocale, targetLocale, sourceText, normalized, targetText, matchScore, actor.userID, reviewStatus, metadataJSON))
-	if isUniqueViolation(err) {
+	// race; the unique index is the source of truth. An archived entry in the way takes the new text:
+	// nobody sees it in the list, so it must not refuse the new one.
+	entry, err := scanMemoryEntry(tx.QueryRow(ctx, `insert into memory_entries as e (memory_id, source_locale, target_locale, source_text, normalized_source_text, target_text, match_score, provenance, created_by_user_id, review_status, metadata) values ($1,$2,$3,$4,$5,$6,$7,'manual',$8,$9,$10::jsonb)
+		on conflict (memory_id, source_locale, target_locale, normalized_source_text, context_key) do update set
+			source_text=excluded.source_text, target_text=excluded.target_text, match_score=excluded.match_score, provenance=excluded.provenance,
+			review_status=excluded.review_status, metadata=excluded.metadata, modified_by_user_id=excluded.created_by_user_id,
+			reviewed_by_user_id=null, reviewed_at=null, version=e.version+1, updated_at=now()
+		where e.review_status='archived'
+		returning `+memoryEntryColumns, m.ID, sourceLocale, targetLocale, sourceText, normalized, targetText, matchScore, actor.userID, reviewStatus, metadataJSON))
+	if errors.Is(err, pgx.ErrNoRows) || isUniqueViolation(err) {
 		return nil, 0, duplicateMemoryEntry()
 	}
 	if err != nil {

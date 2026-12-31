@@ -270,7 +270,7 @@ export function ReportEmailsDialog({
         <OptionRow label={intl.formatMessage(messages.report)}>
           <Box paddingStart="1u">
             <Row spacing="1.5u" alignY="center" wrap="wrap" width="auto">
-              <IconText icon={<ReportsIcon aria-hidden className="size-3.5 shrink-0" />}>
+              <IconText icon={<ReportsIcon aria-hidden className="size-4 shrink-0" />}>
                 {intl.formatMessage(REPORT_NAMES[report])}
               </IconText>
               <EmailFilters state={reportEmailState(report, view)} projects={projects} />

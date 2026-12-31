@@ -12,8 +12,8 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { ForwardIcon } from "@/components/ui/app-icons";
 import { IconTile } from "@/components/ui/icon-tile";
-import { ArrowRightIcon } from "@phosphor-icons/react/ssr";
 import { createElement, type ReactElement } from "react";
 import { useIntl } from "react-intl";
 
@@ -111,7 +111,7 @@ export function GlossaryProposalPanel({
                 ? messages.openGlossaryConcept
                 : messages.openGlossary,
             )}
-            <ArrowRightIcon className="size-3.5" />
+            <ForwardIcon />
           </Button>
         ) : null}
       </Box>

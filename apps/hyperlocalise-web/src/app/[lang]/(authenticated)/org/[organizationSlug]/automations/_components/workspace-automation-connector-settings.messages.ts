@@ -56,8 +56,8 @@ export const connectorSettingsMessages = defineMessages({
   },
   connectWebflowFirst: {
     defaultMessage:
-      "Connect Webflow in Integrations first, then pick the site connection to import from.",
-    id: "JwOIy/QkkJ",
+      "Connect Webflow in Integrations first, then choose the site connection to import from.",
+    id: "XHga91gAgb",
     description: "Shown in place of the Webflow connection dropdown when there is no connection",
   },
   selectWebflowConnection: {
@@ -149,8 +149,9 @@ export const connectorSettingsMessages = defineMessages({
     description: "Checkbox in the HubSpot settings of an automation",
   },
   connectStoryblokFirst: {
-    defaultMessage: "Connect Storyblok in Integrations first, then pick the space to import from.",
-    id: "kUiYFKK0th",
+    defaultMessage:
+      "Connect Storyblok in Integrations first, then choose the space to import from.",
+    id: "+ABMW3DKLL",
     description: "Shown in place of the Storyblok connection dropdown when there is no connection",
   },
   selectStoryblokConnection: {
@@ -198,8 +199,8 @@ export const connectorSettingsMessages = defineMessages({
       "Shown in place of the matching language when a project language has no match in Storyblok",
   },
   pickProjectWithTargets: {
-    defaultMessage: "Pick a project with target languages to see how they map.",
-    id: "Csy/6LfJOA",
+    defaultMessage: "Choose a project with target languages to see how they map.",
+    id: "dNduy9n92T",
     description: "Shown in place of the language list when the project has no target languages",
   },
   storyblokSourceHint: {
@@ -221,8 +222,8 @@ export const connectorSettingsMessages = defineMessages({
     description: "Explains what pushing translations to Storyblok does",
   },
   connectZendeskFirst: {
-    defaultMessage: "Connect Zendesk in Integrations first, then pick the help center here.",
-    id: "ttTnO6f3K7",
+    defaultMessage: "Connect Zendesk in Integrations first, then choose the help center here.",
+    id: "kjZiv+sItO",
     description: "Shown in place of the Zendesk connection dropdown when there is no connection",
   },
   selectZendeskConnection: {
@@ -385,8 +386,8 @@ export const connectorSettingsMessages = defineMessages({
   },
   customerIoContentHint: {
     defaultMessage:
-      "Leave everything unchecked to discover all broadcasts, campaigns, newsletters, and transactional messages. Tick a resource for all its actions, or expand it to pick individual actions. Push only updates content and never sends.",
-    id: "hh30auw9Ap",
+      "Leave everything unchecked to discover all broadcasts, campaigns, newsletters, and transactional messages. Tick a resource for all its actions, or expand it to choose individual actions. Push only updates content and never sends.",
+    id: "USogD+pbwM",
     description: "Help text below the Customer.io content tree",
   },
   existingCustomerIoTranslationsHint: {
@@ -506,8 +507,8 @@ export const connectorSettingsMessages = defineMessages({
     description: "Label of the name of the Sanity field that holds the language name",
   },
   displayNameFieldHint: {
-    defaultMessage: "Optional label shown in the locale picker (falls back to the tag).",
-    id: "3LUJ+uRTG8",
+    defaultMessage: "Shown when people choose a language. When it's empty, the tag is shown.",
+    id: "wuUIbI5qpp",
     description: "Help text below the display name field",
   },
   sanitySourceLocaleHint: {

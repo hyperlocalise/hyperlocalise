@@ -12,6 +12,15 @@
  */
 import { err, fromThrowableAsync, isErr, ok, type Result } from "@/lib/primitives/result/results";
 
+import {
+  escapeSlackText,
+  SLACK_DOTS,
+  slackButtonBlock,
+  slackFacts,
+  type SlackButton,
+  type SlackTone,
+} from "./slack-look";
+
 /** Long enough for Slack, short enough not to hold the request that caused a notification. */
 const SLACK_TIMEOUT_MS = 5_000;
 
@@ -64,12 +73,39 @@ export async function findSlackUserIdByEmail(input: {
   return ok(found.value.user?.id ?? null);
 }
 
-/** One update in a message: what happened, where it leads, and the words someone wrote. */
-export type SlackUpdate = { text: string; url?: string; quote?: string | null };
+/** One update in a message. */
+export type SlackUpdate = {
+  /** What happened, before the title: "Overdue". Without it the title is the whole update. */
+  status?: { tone: SlackTone; text: string };
+  title: string;
+  url?: string;
+  /** What to know about it, on the next line. */
+  facts?: readonly string[];
+  /** The words someone wrote. */
+  quote?: string | null;
+};
 
-/** For the notification of the operating system, where `&`, `<` and `>` start a link or a mention. */
-function escapeSlackText(text: string): string {
-  return text.replaceAll("&", "&amp;").replaceAll("<", "&lt;").replaceAll(">", "&gt;");
+type RichText = { type: "text" | "link"; text: string; url?: string; style?: { bold: true } };
+
+/** The lines of one update. A blank line keeps it apart from the next. */
+function updateElements({ status, title, url, facts = [], quote }: SlackUpdate, isLast: boolean) {
+  const bold = { bold: true } as const;
+  const line: RichText[] = [
+    ...(status
+      ? [
+          { type: "text" as const, text: `${SLACK_DOTS[status.tone]} ` },
+          { type: "text" as const, text: `${status.text}:`, style: bold },
+          { type: "text" as const, text: " " },
+        ]
+      : []),
+    url ? { type: "link", url, text: title, style: bold } : { type: "text", text: title },
+  ];
+  if (facts.length > 0) line.push({ type: "text", text: `\n${slackFacts(facts)}` });
+  if (!quote && !isLast) line.push({ type: "text", text: "\n\n" });
+  return [
+    { type: "rich_text_section", elements: line },
+    ...(quote ? [{ type: "rich_text_quote", elements: [{ type: "text", text: quote }] }] : []),
+  ];
 }
 
 /**
@@ -80,18 +116,23 @@ export async function sendSlackDirectMessage(input: {
   botToken: string;
   slackUserId: string;
   updates: readonly SlackUpdate[];
+  button?: SlackButton;
 }): Promise<Result<void, SlackCallError>> {
-  const elements = input.updates.flatMap(({ text, url, quote }) => [
-    {
-      type: "rich_text_section",
-      elements: [url ? { type: "link", url, text } : { type: "text", text }],
-    },
-    ...(quote ? [{ type: "rich_text_quote", elements: [{ type: "text", text: quote }] }] : []),
-  ]);
+  const { updates, button } = input;
+  const elements = updates.flatMap((update, index) =>
+    updateElements(update, index === updates.length - 1),
+  );
+  // What a phone or a computer shows when the message comes in.
+  const text = updates
+    .map(({ status, title }) => (status ? `${status.text}: ${title}` : title))
+    .join("\n");
   const sent = await callSlack(input.botToken, "chat.postMessage", {
     channel: input.slackUserId,
-    text: escapeSlackText(input.updates.map(({ text }) => text).join("\n")),
-    blocks: JSON.stringify([{ type: "rich_text", elements }]),
+    text: escapeSlackText(text),
+    blocks: JSON.stringify([
+      { type: "rich_text", elements },
+      ...(button ? [slackButtonBlock(button)] : []),
+    ]),
     unfurl_links: "false",
     unfurl_media: "false",
   });

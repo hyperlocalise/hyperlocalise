@@ -60,7 +60,7 @@ const POLLED = { timeout: 40_000 };
 const QUIET_MS = 20_000;
 
 const comment = (page: Page, text: string) =>
-  page.getByTestId("issue-comment").filter({ hasText: text });
+  page.locator("[data-slot=comment]").filter({ hasText: text });
 const sees = (page: Page, text: string, options = LIVE) =>
   comment(page, text).waitFor({ state: "visible", ...options });
 

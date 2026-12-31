@@ -3,9 +3,11 @@ load("@rules_go//go:def.bzl", "go_library", "go_test")
 go_library(
     name = "autumn",
     srcs = [
+        "autotopup.go",
         "check.go",
         "client.go",
         "customer.go",
+        "plans.go",
         "track.go",
     ],
     importpath = "github.com/hyperlocalise/hyperlocalise/internal/autumn",
@@ -15,6 +17,7 @@ go_library(
 go_test(
     name = "autumn_test",
     srcs = [
+        "autotopup_test.go",
         "client_benchmark_test.go",
         "client_test.go",
         "customer_test.go",

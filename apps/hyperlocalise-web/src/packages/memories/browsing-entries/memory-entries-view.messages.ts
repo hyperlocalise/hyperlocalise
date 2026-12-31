@@ -47,11 +47,6 @@ export const memoryEntriesViewMessages = defineMessages({
     id: "q7oSHUgy5r",
     description: "Live status announcing how many translation memory entries match the query",
   },
-  empty: {
-    defaultMessage: "No entries match this search.",
-    id: "UBL2U2Jzs0",
-    description: "Empty state when translation memory entry search returns no rows",
-  },
   emptyNoFilters: {
     defaultMessage: "No entries yet.",
     id: "nYl8yPSIEu",
@@ -87,6 +82,16 @@ export const memoryEntriesViewMessages = defineMessages({
     id: "KJawijx5bo",
     description: "Column header for the review state of translation memory entries",
   },
+  originColumn: {
+    defaultMessage: "Origin",
+    id: "yhxXmogJc/",
+    description: "Column header for where translation memory entries came from",
+  },
+  updatedColumn: {
+    defaultMessage: "Modified",
+    id: "uWeDr9GJ+P",
+    description: "Column header for when translation memory entries last changed",
+  },
   usedColumn: {
     defaultMessage: "Used",
     id: "qU5hxPqQ45",
@@ -112,11 +117,6 @@ export const memoryEntriesViewMessages = defineMessages({
     id: "7hdb/IRr/l",
     description: "Accessible label for selecting every visible translation memory entry",
   },
-  localePair: {
-    defaultMessage: "{sourceLocale} → {targetLocale}",
-    id: "xj2EXXNNqx",
-    description: "Locale pair shown on a translation memory entry row",
-  },
   editEntry: {
     defaultMessage: "Edit",
     id: "fnnzeRJcnZ",
@@ -126,23 +126,6 @@ export const memoryEntriesViewMessages = defineMessages({
     defaultMessage: "Delete",
     id: "4mAN6mkTxq",
     description: "Button to delete a translation memory entry",
-  },
-  showingCount: {
-    defaultMessage:
-      "Showing {shown} of {total, plural, one {# matching entry} other {# matching entries}}",
-    id: "YOh+BFQwr3",
-    description:
-      "Footer of the translation memory entry list with how many entries this page shows",
-  },
-  previousPage: {
-    defaultMessage: "Previous",
-    id: "GRBZS77KwX",
-    description: "Button to go to the previous translation memory entry page",
-  },
-  nextPage: {
-    defaultMessage: "Next",
-    id: "e+ec0C7jOE",
-    description: "Button to go to the next translation memory entry page",
   },
   approveSelected: {
     defaultMessage: "Approve",

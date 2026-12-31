@@ -30,6 +30,7 @@ import { Language } from "@/components/ui/language";
 import { useImageNaturalSize } from "@/packages/content-editor/showing-files/use-image-natural-size";
 import { ContentEditorSegmentKeyMeta } from "@/packages/strings/describing-strings/string-key";
 import { textHeadingsMessages } from "@/packages/content-editor/writing-translations/text-headings.messages";
+import { AskReviewerNote } from "./ask-reviewer-note";
 import { translatingMediaMessages } from "./media.messages";
 import { UploadMediaButton, type UploadMediaFile } from "./upload-media-file";
 import type { ContentEditorSegment } from "@/packages/strings/describing-strings/string-types";
@@ -110,7 +111,7 @@ export const ContentEditorEditorImageSourceSection = observer(
                   />
                 }
               >
-                <ImageIcon className="size-3" aria-hidden />
+                <ImageIcon aria-hidden />
                 <FormattedMessage
                   {...(treatAsImage
                     ? translatingMediaMessages.treatAsText
@@ -131,7 +132,7 @@ export const ContentEditorEditorImageSourceSection = observer(
               pending={isBusy}
               onClick={onRegenerate}
             >
-              <ArrowClockwiseIcon className="size-3" aria-hidden data-icon="inline-start" />
+              <ArrowClockwiseIcon aria-hidden data-icon="inline-start" />
               <FormattedMessage {...translatingMediaMessages.regenerateImage} />
             </Button>
           ) : null}
@@ -144,7 +145,8 @@ export const ContentEditorEditorImageSourceSection = observer(
 export const ContentEditorEditorImageTargetSection = observer(
   function ContentEditorEditorImageTargetSection({
     segment,
-    canEdit,
+    canEdit: editable,
+    needsReviewer = false,
     isBusy,
     isGenerating,
     isLoading,
@@ -153,6 +155,8 @@ export const ContentEditorEditorImageTargetSection = observer(
   }: {
     segment: ContentEditorSegment;
     canEdit: boolean;
+    /** The translation is approved, and the person cannot approve in its language. */
+    needsReviewer?: boolean;
     isBusy?: boolean;
     isGenerating?: boolean;
     isLoading?: boolean;
@@ -160,6 +164,7 @@ export const ContentEditorEditorImageTargetSection = observer(
     onRegenerate?: () => void;
   }) {
     const intl = useIntl();
+    const canEdit = editable && !needsReviewer;
     const previewSrc =
       segment.targetAssetUrl ??
       (segment.contentKind === "image_url" && /^https?:\/\//i.test(segment.targetText)
@@ -213,6 +218,7 @@ export const ContentEditorEditorImageTargetSection = observer(
           />
         )}
 
+        {editable && needsReviewer ? <AskReviewerNote /> : null}
         <Row spacing="1u" alignY="center" wrap="wrap" constrainChildren={false}>
           {onRegenerate && canEdit ? (
             <Button
@@ -222,7 +228,7 @@ export const ContentEditorEditorImageTargetSection = observer(
               pending={isBusy}
               onClick={onRegenerate}
             >
-              <ArrowClockwiseIcon className="size-3" aria-hidden data-icon="inline-start" />
+              <ArrowClockwiseIcon aria-hidden data-icon="inline-start" />
               <FormattedMessage {...translatingMediaMessages.regenerateImage} />
             </Button>
           ) : null}

@@ -10,11 +10,11 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
-import type { IntlShape } from "react-intl";
 
+import { readJobFailureDetails } from "@/lib/projects/jobs/job-failure-details";
 import { isMarkableTask } from "@/lib/projects/jobs/person-task";
+import { isClosedJobStatus } from "@/packages/jobs/tracking-jobs/job-status";
 import type { CustomFieldValues } from "@/packages/custom-fields/defining-fields/custom-field";
-import { formatTimestamp } from "@/lib/time-zone/format-timestamp";
 
 export type JobFile = {
   id: string;
@@ -162,10 +162,6 @@ export function formatJobDetailKind(job: Pick<JobDetailRecord, "kind" | "type">)
   return job.kind.replace("_", " ");
 }
 
-export function formatJobDetailDate(value: string, intl: Pick<IntlShape, "formatDate">) {
-  return formatTimestamp(value, intl);
-}
-
 export function canRunAgentOnNativeFileJob(job: JobDetailRecord) {
   return (
     !isProviderBackedJob(job) &&
@@ -177,6 +173,23 @@ export function canRunAgentOnNativeFileJob(job: JobDetailRecord) {
 
 export function canRetryJob(job: JobDetailRecord) {
   return job.kind === "translation" && (job.status === "queued" || job.status === "failed");
+}
+
+/**
+ * How many languages a file job finished without, when they can be retried on their own. 0 when a
+ * follow-up job goes on with them. go-svc's `requeueJob` has the same rule.
+ */
+export function retryableLanguageCount(job: JobDetailRecord) {
+  if (
+    isProviderBackedJob(job) ||
+    job.kind !== "translation" ||
+    job.type !== "file" ||
+    job.status !== "succeeded"
+  ) {
+    return 0;
+  }
+  const { failedLocales, followUpJobId } = readJobFailureDetails(job);
+  return followUpJobId ? 0 : failedLocales.length;
 }
 
 function isNativeActiveJob(job: JobDetailRecord) {
@@ -204,6 +217,16 @@ export function canReopenTask(job: JobDetailRecord) {
     !isProviderBackedJob(job) &&
     job.status === "succeeded" &&
     isMarkableTask({ ...job, status: "waiting_for_review" })
+  );
+}
+
+/** An ended native job of the agent, which may have saved translations to undo, also if it failed. */
+export function canUndoTranslations(job: JobDetailRecord) {
+  return (
+    !isProviderBackedJob(job) &&
+    (job.kind === "translation" || job.kind === "review") &&
+    job.assigneeType !== "user" &&
+    (job.status === "failed" || isClosedJobStatus(job.status))
   );
 }
 

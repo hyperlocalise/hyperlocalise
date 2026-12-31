@@ -21,8 +21,8 @@ export const addMemoryEntryDialogMessages = defineMessages({
     description: "Title for the dialog that adds a translation memory entry",
   },
   addEntryDialogDescription: {
-    defaultMessage: "Save an aligned source and target example to this memory.",
-    id: "F9qtJj6l6D",
+    defaultMessage: "Save an aligned source and target example to this TM.",
+    id: "p8YkL1tmre",
     description: "Description for the dialog that adds a translation memory entry",
   },
   addEntry: {
@@ -56,14 +56,14 @@ export const addMemoryEntryDialogMessages = defineMessages({
     description: "Label for the target text field on a translation memory entry form",
   },
   sourceLocaleHint: {
-    defaultMessage: "Set from the entries this memory already has.",
-    id: "Z7zaH/LyGB",
+    defaultMessage: "Set from the entries this TM already has.",
+    id: "Blj86uOXDW",
     description:
       "Explains where the preselected source locale of a new translation memory entry comes from",
   },
   sourceLocaleProjectHint: {
-    defaultMessage: "Set from a project that uses this memory.",
-    id: "bS9cCepglY",
+    defaultMessage: "Set from a project that uses this TM.",
+    id: "Q9HTsCxEGW",
     description:
       "Explains that the source locale of a new translation memory entry comes from an attached project",
   },
@@ -73,9 +73,8 @@ export const addMemoryEntryDialogMessages = defineMessages({
     description: "Label of the optional string key field of a new translation memory entry",
   },
   keyHint: {
-    defaultMessage:
-      "Optional. A string with the same source text and key gets this entry as its best match.",
-    id: "Z+/iFLgg9o",
+    defaultMessage: "A string with the same source text and key gets this entry as its best match.",
+    id: "DFhAywE/fu",
     description: "Explains what the optional key of a new translation memory entry does",
   },
   sourceLocalePlaceholder: {
@@ -88,9 +87,24 @@ export const addMemoryEntryDialogMessages = defineMessages({
     id: "94HPYbDku0",
     description: "Shown in the Add entry dialog while the translation has no locale",
   },
-  textsMissing: {
-    defaultMessage: "Enter both texts and their languages",
-    id: "NTI2QLl+pK",
-    description: "Beside the disabled Add entry button: what is still missing",
+  sourceLocaleRequired: {
+    defaultMessage: "Choose the source language.",
+    id: "A8d7hjNEVU",
+    description: "Error when an entry is added to a translation memory without a source language",
+  },
+  targetLocaleRequired: {
+    defaultMessage: "Choose the target language.",
+    id: "y5JWJWwD42",
+    description: "Error when an entry is added to a translation memory without a target language",
+  },
+  sourceTextRequired: {
+    defaultMessage: "Enter the source text.",
+    id: "PKreNWC50I",
+    description: "Error when an entry is added to a translation memory without a source text",
+  },
+  targetTextRequired: {
+    defaultMessage: "Enter the translation.",
+    id: "OmopkQxOvn",
+    description: "Error when an entry is added to a translation memory without a translation",
   },
 });

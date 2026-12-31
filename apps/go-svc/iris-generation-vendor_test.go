@@ -74,6 +74,7 @@ func TestIrisCompositeProviderUsesElevenLabs(t *testing.T) {
 	})
 	require.NoError(t, err)
 	require.Equal(t, []byte("native-mp3"), outputs[0].Bytes)
+	require.Equal(t, "elevenlabs:eleven_v4", outputs[0].MeterModel)
 	require.Equal(t, "eleven_v4", payload["model_id"])
 }
 
@@ -211,6 +212,7 @@ func TestIrisCompositeProviderFalUsesReferenceEndpoint(t *testing.T) {
 		Inputs: []irisProviderInput{{Role: "image", Bytes: []byte("frame"), ContentType: "image/png"}},
 	})
 	require.NoError(t, err)
+	require.Equal(t, "fal:"+model.FalRefID, outputs[0].MeterModel, "the endpoint that ran, not the default one")
 	require.Equal(t, []byte("mp4"), outputs[0].Bytes)
 	require.Equal(t, "/fal-ai/kling-video/v3/pro/image-to-video", endpoint)
 	require.Equal(t, "data:image/png;base64,"+base64.StdEncoding.EncodeToString([]byte("frame")), submitted["image_url"])
@@ -405,7 +407,7 @@ func TestNewIrisGenerationProviderReadsEnv(t *testing.T) {
 	t.Setenv("OPENAI_API_KEY", "")
 	t.Setenv("ELEVENLABS_API_KEY", "")
 	t.Setenv("FAL_KEY", "")
-	empty, ok := newIrisGenerationProvider().(*irisCompositeProvider)
+	empty, ok := newIrisGenerationProvider(irisProviderKeysFromEnv()).(*irisCompositeProvider)
 	require.True(t, ok)
 	require.Nil(t, empty.gateway)
 	require.Nil(t, empty.openai)
@@ -418,7 +420,7 @@ func TestNewIrisGenerationProviderReadsEnv(t *testing.T) {
 	require.ErrorContains(t, err, "OPENAI_API_KEY")
 
 	t.Setenv("OPENAI_API_KEY", "sk-test")
-	withOpenAI := newIrisGenerationProvider().(*irisCompositeProvider)
+	withOpenAI := newIrisGenerationProvider(irisProviderKeysFromEnv()).(*irisCompositeProvider)
 	require.Nil(t, withOpenAI.gateway)
 	require.NotNil(t, withOpenAI.openai)
 	openai, ok := withOpenAI.openai.(*irisGatewayProvider)
@@ -440,7 +442,7 @@ func TestNewIrisGenerationProviderReadsEnv(t *testing.T) {
 	require.ErrorContains(t, err, "nano-banana-2.1")
 
 	t.Setenv("AI_GATEWAY_API_KEY", "gw-test")
-	withGateway := newIrisGenerationProvider().(*irisCompositeProvider)
+	withGateway := newIrisGenerationProvider(irisProviderKeysFromEnv()).(*irisCompositeProvider)
 	require.NotNil(t, withGateway.gateway)
 	require.NotNil(t, withGateway.openai)
 	gateway, ok := withGateway.gateway.(*irisGatewayProvider)
@@ -451,7 +453,7 @@ func TestNewIrisGenerationProviderReadsEnv(t *testing.T) {
 	t.Setenv("AI_GATEWAY_API_KEY", "")
 	t.Setenv("OPENAI_API_KEY", "")
 	t.Setenv("ELEVENLABS_API_KEY", "xi")
-	provider := newIrisGenerationProvider()
+	provider := newIrisGenerationProvider(irisProviderKeysFromEnv())
 	composite, ok := provider.(*irisCompositeProvider)
 	require.True(t, ok)
 	require.NotNil(t, composite.elevenlabs)

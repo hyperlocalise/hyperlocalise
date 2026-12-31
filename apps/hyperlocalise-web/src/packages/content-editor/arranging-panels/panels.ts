@@ -35,6 +35,8 @@ import {
 } from "@/components/ui/app-icons";
 import type { MessageDescriptor } from "react-intl";
 
+import { UnicornIcon } from "@/components/unicorn-icon/unicorn-icon";
+
 import type { ContentEditorFileViewFamily } from "@/packages/content-editor/showing-files/file-family";
 import type { ContentEditorDetailsSectionId } from "@/packages/content-editor/describing-keys/details-sections-store";
 import { contentEditorViewTitleMessages as titles } from "./panels.messages";
@@ -48,6 +50,7 @@ export type ContentEditorViewId =
   | "grid"
   | "multilingual"
   | "file-preview"
+  | "how-translated"
   | "qa"
   | "comments"
   | "queries"
@@ -76,6 +79,11 @@ export type ContentEditorViewAvailabilityContext = {
    * which keeps the Queries panel available.
    */
   hasQueries?: boolean;
+  /**
+   * Whether we know how the project's translations were made, which a connected TMS doesn't tell.
+   * Unset where the caller can't tell, which keeps the How it was translated panel available.
+   */
+  knowsHowTranslated?: boolean;
   /**
    * What the project's plan has to read beside a translation: its guidelines, or the style guide
    * alone. Unset where the caller can't tell, which keeps the Guideline panel available.
@@ -175,6 +183,15 @@ export const CONTENT_EDITOR_VIEWS = [
     icon: TranslationMemoriesIcon,
     kind: "tool",
     availableFor: always,
+    singleton: true,
+    defaultSlot: "right",
+  },
+  {
+    id: "how-translated",
+    title: titles.howTranslated,
+    icon: UnicornIcon,
+    kind: "tool",
+    availableFor: (context) => hasEditableText(context) && context.knowsHowTranslated !== false,
     singleton: true,
     defaultSlot: "right",
   },

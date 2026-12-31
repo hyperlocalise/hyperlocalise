@@ -22,6 +22,7 @@ import {
   loadXlsxWorkbook,
   MAX_COLUMN_INDEX,
   readXlsxEntries,
+  skippedXlsxSheets,
   XLSX_SHEET_SEPARATOR,
   type XlsxCell,
   type XlsxEntry,
@@ -501,7 +502,8 @@ export function patchWorksheetXml(xml: string, patch: SheetPatch): string {
  * read from.
  *
  * With `headersFooters`, translated page headers and footers replace the source ones in every
- * layout, because a sheet prints one header, not one per language.
+ * layout, because a sheet prints one header, not one per language. Sheets in `skippedSheets` are
+ * carried over as they are.
  */
 export async function applyXlsxTranslations(input: {
   template: Uint8Array;
@@ -541,7 +543,11 @@ export async function applyXlsxTranslations(input: {
   }
 
   const blankCells = countBlankCells(workbook.value.sheets);
+  const skippedSheets = skippedXlsxSheets(workbook.value, input.importOptions);
   for (const sheet of workbook.value.sheets) {
+    if (skippedSheets.has(sheet.name)) {
+      continue;
+    }
     const sourceColumn = xlsxLocaleColumn(sheet.columns, sourceLocale);
     const readSourceColumn = settingsSourceColumn ?? sourceColumn;
     let patch: SheetPatch;

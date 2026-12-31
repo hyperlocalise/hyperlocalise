@@ -15,6 +15,7 @@
 import Link from "next/link";
 
 import { buildHyperlabPath, buildProjectPath } from "@/components/app-shell/navigation-config";
+import { SearchMatch } from "@/components/ui/search-match";
 
 /**
  * Where a shared library lives: in one project's Releases, or in Hyperlab. The items are the same
@@ -43,7 +44,7 @@ export function hyperlabLinks(organizationSlug: string) {
         href={experiment(id)}
         className="font-medium break-words underline-offset-4 hover:underline"
       >
-        {name}
+        <SearchMatch text={name} />
       </Link>
     ),
     /** In a sentence about a problem, where only the underline tells that it is a link. */

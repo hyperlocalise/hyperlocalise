@@ -22,10 +22,10 @@ import { FormDialog } from "@/components/ui/form-dialog";
 import { Box } from "@/components/ui/layout/box";
 import { Rows } from "@/components/ui/layout/rows";
 import { LoadError } from "@/components/ui/load-error";
+import { LoadingRows } from "@/components/ui/loading-shapes";
 import { MiddleCutText } from "@/components/ui/middle-cut-text";
 import { PickList, PickRow } from "@/components/ui/pick-row";
 import { SearchField } from "@/components/ui/search-field";
-import { Spinner } from "@/components/ui/spinner";
 import { Text } from "@/components/ui/typography";
 
 import { automationDetailPageContentMessages as messages } from "./automation-detail-page-content.messages";
@@ -128,18 +128,12 @@ export function AutomationSourceFilesDialog({
           </PickList>
         ) : null}
         {isLoading ? (
-          <Box
-            display="flex"
-            alignY="center"
-            alignX="center"
-            spacing="1u"
-            padding="3u"
-            textSize="small"
-            textTone="subtle"
-          >
-            <Spinner />
-            <FormattedMessage {...messages.loadingSourceFiles} />
-          </Box>
+          <LoadingRows
+            label={<FormattedMessage {...messages.loadingSourceFiles} />}
+            rows={6}
+            density="compact"
+            icon
+          />
         ) : onRetry ? (
           <LoadError
             size="compact"

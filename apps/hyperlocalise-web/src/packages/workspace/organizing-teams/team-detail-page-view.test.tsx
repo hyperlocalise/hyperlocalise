@@ -33,7 +33,6 @@ function renderWithIntl(ui: ReactElement) {
 function renderTeamDetail(overrides: Partial<Parameters<typeof TeamDetailPageView>[0]> = {}) {
   const props = {
     renderMembersLink: (props: ComponentProps<"a">) => <a href="#members" {...props} />,
-    teamsLink: <a href="#teams" />,
     renderProjectLink: (projectId: string, props: ComponentProps<"a">) => (
       <a href={`#${projectId}`} {...props} />
     ),

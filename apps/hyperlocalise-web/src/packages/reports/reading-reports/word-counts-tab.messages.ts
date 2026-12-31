@@ -180,13 +180,13 @@ export const wordCountsTabMessages = defineMessages({
     description: "Switch option: words that arrived in the dates",
   },
   finished: {
-    id: "krjDqQcSBp",
-    defaultMessage: "Finished",
+    id: "8byLcGInll",
+    defaultMessage: "Done",
     description: "Switch option: words finished in the dates",
   },
   groupBy: {
-    id: "+zER5/YCnN",
     defaultMessage: "Group by",
+    id: "+zER5/YCnN",
     description: "Accessible name of the switch between grouping by project and by job",
   },
   byProject: {

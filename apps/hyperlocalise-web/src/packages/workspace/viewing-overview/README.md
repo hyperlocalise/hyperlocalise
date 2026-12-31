@@ -1,7 +1,7 @@
 # Viewing overview
 
-The first page of a workspace. It says what needs attention, or what the reader works on, then shows
-activity, projects, queries and automations.
+The first page of a workspace: its figures, what needs attention or what the reader works on, then
+projects, activity, queries and automations.
 
 - `overview-page.tsx`: `OverviewPage`
 - `overview.ts`: what the page shows, as the service sends it

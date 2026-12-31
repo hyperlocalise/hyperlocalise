@@ -17,9 +17,21 @@ import { contentLang, needsLargerText } from "@/lib/i18n/content-language";
 import { formatLockedStringReason } from "@/packages/strings/describing-strings/locked-string-reason";
 import { LockedIcon, LockedMark, LockedNote } from "@/components/ui/locked";
 import { PadlockIcon, OpenPadlockIcon } from "@/components/ui/app-icons";
+import {
+  stringOverLimit,
+  withCurrentLength,
+} from "@/packages/strings/describing-strings/length-limit";
 import { withoutSaveFailureChecks } from "@/packages/strings/describing-strings/string-types";
 import { useSplitAndJoinShortcuts } from "@/packages/content-editor/changing-strings/use-split-and-join-shortcuts";
-import { ContentEditorSideBySideAiSuggestion } from "@/packages/content-editor/suggesting-translations/row-ai-suggestion";
+import {
+  StringSuggestionButton,
+  StringSuggestionCard,
+} from "@/packages/content-editor/suggesting-translations/string-suggestion";
+import type { AiSuggestionStore } from "@/packages/content-editor/suggesting-translations/suggestion-store";
+import {
+  useStringSuggestion,
+  useStringSuggestionState,
+} from "@/packages/content-editor/suggesting-translations/use-string-suggestion";
 import { useContentEditorLiveEditing } from "@/packages/content-editor/working-together/live-editing";
 import type { ContentEditorGroupVariantsAi } from "@/packages/content-editor/translating-identical-strings/different-translations";
 import {
@@ -43,7 +55,6 @@ import { ContentEditorStringFailure } from "@/packages/content-editor/showing-fa
 import { ContentEditorStringResult } from "@/packages/content-editor/showing-results/result-notices";
 import { Column } from "@/components/ui/layout/column";
 import { contentEditorPluralFormsMessages } from "@/packages/content-editor/translating-plurals/plural-forms.messages";
-import { UnicornIcon } from "@/components/unicorn-icon/unicorn-icon";
 import { observer } from "mobx-react-lite";
 import { useMemo, useRef, useState, type ComponentProps, type ReactNode } from "react";
 import { useHotkeys } from "@/hooks/use-hotkeys";
@@ -111,6 +122,7 @@ import {
   CONTENT_EDITOR_SEGMENT_CHECKBOX_ATTRIBUTE,
   ContentEditorSegmentCheckbox,
 } from "@/packages/content-editor/changing-strings/string-checkbox";
+import { MatchPlace, useMatchPlace } from "@/packages/strings/describing-strings/match-place";
 import { ContentEditorSegmentKeyMeta } from "@/packages/strings/describing-strings/string-key";
 import { ContentEditorSegmentTags } from "@/packages/strings/describing-strings/string-tags";
 import { ContentEditorSegmentActionsMenu } from "@/packages/content-editor/changing-strings/string-actions-menu";
@@ -121,7 +133,6 @@ import { sideBySideMessages } from "./side-by-side.messages";
 import { translationActionsMessages } from "@/packages/content-editor/writing-translations/translation-actions.messages";
 import { translatingMediaMessages } from "@/packages/content-editor/translating-media/media.messages";
 import { stringTextActionsMessages } from "@/packages/content-editor/changing-strings/string-actions.messages";
-import { suggestionsMessages } from "@/packages/content-editor/suggesting-translations/suggestions.messages";
 import { contentEditorSourceReviewMessages } from "@/packages/strings/describing-strings/source-review.messages";
 import { contentEditorOutsideTaskMessages } from "@/packages/strings/describing-strings/outside-task-badge.messages";
 import { contentEditorLockedStringMessages } from "@/packages/strings/describing-strings/locked-string.messages";
@@ -138,10 +149,11 @@ import type { ContentEditorDensity } from "@/packages/content-editor/browsing-st
 
 import { ContentEditorSideBySideTmSuggestion } from "@/packages/content-editor/suggesting-translations/row-memory-suggestion";
 import { glossarySourceTermsToHighlight } from "@/packages/content-editor/using-glossaries/glossary-checks";
-import { SmallAiActionLabel } from "@/packages/ai/pricing-small-actions/small-ai-action-label";
-import { useSmallAiCost } from "@/packages/ai/pricing-small-actions/small-ai-costs";
-import { isOutOfCredit } from "@/components/ui/ai-cost";
 import { MatchScore } from "@/components/ui/match-score";
+import {
+  AiMark,
+  type AiMarkState,
+} from "@/packages/content-editor/explaining-translations/ai-mark";
 import { bestInlineTmMatch } from "@/packages/content-editor/reusing-translations/tm-match-quality";
 import { useMemoryDifference } from "@/packages/content-editor/reusing-translations/use-memory-difference";
 import {
@@ -297,17 +309,16 @@ export const ContentEditorSideBySideRow = observer(function ContentEditorSideByS
   isHovered,
   isDirty,
   canEdit,
+  needsReviewer = false,
   isTargetLoading,
   isApproving = false,
   isSavingDraft = false,
-  isAiSuggestionLoading = false,
+  aiSuggestions,
   isFormatChecksLoading = false,
   isImageBusy = false,
   isImageGenerating = false,
   canUseAiRecommendation = false,
   intelligence = null,
-  aiRecommendationError,
-  aiRecommendationCreditExhausted = false,
   formatChecks: allFormatChecks = NO_FORMAT_CHECKS,
   primaryActionLabel,
   segmentShareUrl = null,
@@ -332,6 +343,8 @@ export const ContentEditorSideBySideRow = observer(function ContentEditorSideByS
   showSegmentNumber = false,
   showTmMatch = false,
   tmMatchPercent,
+  aiMark,
+  onShowHowTranslated,
   showScreenshot = false,
   screenshot,
   showContextNote = false,
@@ -350,19 +363,20 @@ export const ContentEditorSideBySideRow = observer(function ContentEditorSideByS
   isHovered?: boolean;
   isDirty: boolean;
   canEdit: boolean;
+  /** The translation is approved, and only someone who can approve may replace its file. */
+  needsReviewer?: boolean;
   isTargetLoading: boolean;
   isApproving?: boolean;
   isSavingDraft?: boolean;
   isPostingComment?: boolean;
   isLookingUpContext?: boolean;
-  isAiSuggestionLoading?: boolean;
+  /** The AI suggestions of the open file. Without it the row keeps its own. */
+  aiSuggestions?: AiSuggestionStore;
   isFormatChecksLoading?: boolean;
   isImageBusy?: boolean;
   isImageGenerating?: boolean;
   canUseAiRecommendation?: boolean;
   intelligence?: ContentEditorSegmentIntelligence | null;
-  aiRecommendationError?: string;
-  aiRecommendationCreditExhausted?: boolean;
   formatChecks?: ContentEditorFormatCheck[];
   primaryActionLabel?: string;
   segmentShareUrl?: string | null;
@@ -393,6 +407,10 @@ export const ContentEditorSideBySideRow = observer(function ContentEditorSideByS
   showTmMatch?: boolean;
   /** This string's best translation memory match %, when it has one. */
   tmMatchPercent?: number;
+  /** Set when AI wrote this string's translation, which shows under the match %. */
+  aiMark?: AiMarkState;
+  /** Opens the panel that says how this string was translated. */
+  onShowHowTranslated?: () => void;
   /** Shows the screenshot column before the source; the header must agree. */
   showScreenshot?: boolean;
   /** Where this string appears, when it has a screenshot. */
@@ -516,6 +534,31 @@ export const ContentEditorSideBySideRow = observer(function ContentEditorSideByS
     (canUseAiRecommendation || Boolean(upgradeButton)) &&
     Boolean(intelligence) &&
     Boolean(onUseAiSuggestion);
+  // Identical strings with different translations ask for theirs above the list of versions.
+  const aiSuggestion = useStringSuggestion({
+    enabled: showAiSuggestion && !upgradeButton && !hasTranslationVariants,
+    store: aiSuggestions,
+    segment,
+    intelligence,
+    onUse: onUseAiSuggestion,
+    onGenerate: onGenerateAiRecommendation,
+    onTargetChange,
+  });
+  const aiWait = useStringSuggestionState(aiSuggestions, segment.id);
+  const aiButton = upgradeButton ? (
+    showAiSuggestion && !isCompact ? (
+      upgradeButton
+    ) : null
+  ) : aiSuggestion && (aiSuggestion.ask || aiSuggestion.text) ? (
+    <StringSuggestionButton suggestion={aiSuggestion} size={isCompact ? "icon-2xs" : "icon-sm"} />
+  ) : null;
+  const aiCard = aiSuggestion ? (
+    <StringSuggestionCard
+      suggestion={aiSuggestion}
+      placement={isCompact ? "floating" : "inline"}
+      pluralTarget={pluralSuggestionTarget}
+    />
+  ) : null;
   const bestTmMatch =
     isFocused && canEditTarget && !isAssetSegment && onUseTmMatch
       ? bestInlineTmMatch(intelligence?.translationMemoryMatches)
@@ -539,10 +582,27 @@ export const ContentEditorSideBySideRow = observer(function ContentEditorSideByS
   // A failed save has its own notice under the translation. A closed Compact row has no room for
   // it, so its QA mark turns red instead.
   const showsFailure = !isCompact || isFocused;
-  const formatChecks = useMemo(
-    () => (showsFailure ? withoutSaveFailureChecks(allFormatChecks) : allFormatChecks),
-    [allFormatChecks, showsFailure],
-  );
+  const { targetText, maxLength, messageFormat } = segment;
+  const isPluralGroup = pluralForms !== undefined;
+  const formatChecks = useMemo(() => {
+    const checks = showsFailure ? withoutSaveFailureChecks(allFormatChecks) : allFormatChecks;
+    // The checks of a plural can be about any of its forms.
+    return isPluralGroup
+      ? checks
+      : withCurrentLength(checks, { targetText, maxLength, messageFormat }, intl);
+  }, [allFormatChecks, intl, isPluralGroup, maxLength, messageFormat, showsFailure, targetText]);
+  const overLimit = isAssetSegment ? 0 : stringOverLimit({ targetText, maxLength, messageFormat });
+  // Of a plural with a string per form, the form that is the furthest over its own limit.
+  const mostOverLimit = isAssetSegment
+    ? null
+    : (pluralForms ?? [segment])
+        .map((form) => ({ over: stringOverLimit(form), maxLength: form.maxLength ?? 0 }))
+        .reduce((most, form) => (form.over > most.over ? form : most));
+  // The open row says it under its field.
+  const rowOverLimit =
+    !isFocused && mostOverLimit && mostOverLimit.over > 0
+      ? { count: mostOverLimit.maxLength + mostOverLimit.over, maxLength: mostOverLimit.maxLength }
+      : undefined;
   const qaIssues = useMemo(() => actionableFormatChecks(formatChecks), [formatChecks]);
   const firstQaIssue = isFormatChecksLoading ? undefined : qaIssues[0];
   const highlightWholeTerm = replacesQaTermAsWholeWord(firstQaIssue);
@@ -559,7 +619,7 @@ export const ContentEditorSideBySideRow = observer(function ContentEditorSideByS
   const showCollapsedQaStatus =
     (!isFocused || isCompact) &&
     !isAssetSegment &&
-    (isFormatChecksLoading || formatChecks.length > 0);
+    (isFormatChecksLoading || formatChecks.length > 0 || rowOverLimit !== undefined);
   // The QA line appears only for an issue. A clean row being checked shows its status
   // over the editor instead, so checking after each edit does not move the rows below.
   const showInlineQa = isFocused && !isCompact && !isAssetSegment && qaIssues.length > 0;
@@ -649,7 +709,7 @@ export const ContentEditorSideBySideRow = observer(function ContentEditorSideByS
             />
           }
         >
-          <ImageIcon className="size-3" aria-hidden />
+          <ImageIcon aria-hidden />
           <FormattedMessage
             {...(treatAsImage
               ? translatingMediaMessages.treatAsText
@@ -675,7 +735,7 @@ export const ContentEditorSideBySideRow = observer(function ContentEditorSideByS
             />
           }
         >
-          <VideoIcon className="size-3" aria-hidden />
+          <VideoIcon aria-hidden />
           <FormattedMessage
             {...(treatAsVideo
               ? translatingMediaMessages.treatAsText
@@ -818,7 +878,7 @@ export const ContentEditorSideBySideRow = observer(function ContentEditorSideByS
           pending={isSavingDraft}
           disabled={!canTriggerReview}
         >
-          <FloppyDiskIcon className="size-3.5" data-icon="inline-start" />
+          <FloppyDiskIcon data-icon="inline-start" />
           <FormattedMessage {...translationActionsMessages.draftAction} />
         </Button>
       ) : null}
@@ -897,34 +957,6 @@ export const ContentEditorSideBySideRow = observer(function ContentEditorSideByS
   ) : null;
   // Compact edits in the cell: Approve and a menu sit at the end of the row, and the rest of
   // the string's edits move into that menu, so the row you are on keeps its height.
-  // Compact rows offer the AI suggestion from the ⋯ menu: generate it, then use it.
-  const aiCost = useSmallAiCost("suggestion");
-  const aiSuggestionText = intelligence?.aiSuggestion?.trim() ?? "";
-  const compactAiItem =
-    isCompact && showAiSuggestion && onUseAiSuggestion && !upgradeButton ? (
-      isAiSuggestionLoading ? (
-        <DropdownMenuItem disabled>
-          <Spinner />
-          <FormattedMessage {...suggestionsMessages.generatingAiSuggestion} />
-        </DropdownMenuItem>
-      ) : aiSuggestionText ? (
-        <DropdownMenuItem disabled={isTargetLoading} onClick={onUseAiSuggestion}>
-          <UnicornIcon className="size-4" aria-hidden />
-          <FormattedMessage {...translationActionsMessages.useAiSuggestion} />
-        </DropdownMenuItem>
-      ) : onGenerateAiRecommendation ? (
-        <DropdownMenuItem
-          align="start"
-          disabled={isOutOfCredit(aiCost)}
-          onClick={onGenerateAiRecommendation}
-        >
-          <UnicornIcon className="size-4" aria-hidden />
-          <SmallAiActionLabel cost={aiCost}>
-            <FormattedMessage {...suggestionsMessages.generateAiSuggestion} />
-          </SmallAiActionLabel>
-        </DropdownMenuItem>
-      ) : null
-    ) : null;
   const stringFailure = showsFailure ? (
     <ContentEditorStringFailure
       segmentId={segment.id}
@@ -956,41 +988,36 @@ export const ContentEditorSideBySideRow = observer(function ContentEditorSideByS
             disabled={isTargetLoading}
             onClick={() => onTargetChange(segment.sourceText)}
           >
-            <CopyIcon className="size-4" aria-hidden />
+            <CopyIcon aria-hidden />
             {copySourceLabel}
           </DropdownMenuItem>
           <DropdownMenuItem
             disabled={isTargetLoading || segment.targetText.length === 0}
             onClick={() => onTargetChange("")}
           >
-            <EraserIcon className="size-4" aria-hidden />
+            <EraserIcon aria-hidden />
             {clearTargetLabel}
           </DropdownMenuItem>
         </>
       ) : null}
       {showReviewActions && onSaveDraft ? (
         <DropdownMenuItem disabled={!canTriggerReview} onClick={onSaveDraft}>
-          <FloppyDiskIcon className="size-4" aria-hidden />
+          <FloppyDiskIcon aria-hidden />
           <FormattedMessage {...translationActionsMessages.draftAction} />
         </DropdownMenuItem>
       ) : null}
-      {compactAiItem}
       {canApproveSource ? (
         <DropdownMenuItem
           disabled={isActionBlocked || sourceReview?.isPending}
           onClick={() => void sourceReview?.approve([segment.id])}
         >
-          <CheckIcon className="size-4" aria-hidden />
+          <CheckIcon aria-hidden />
           <FormattedMessage {...contentEditorSourceReviewMessages.approve} />
         </DropdownMenuItem>
       ) : null}
       {showToolbarLockToggle && onToggleLocked ? (
         <DropdownMenuItem disabled={isActionBlocked} onClick={() => void toggleLockedFromMenu()}>
-          {segment.isLocked ? (
-            <OpenPadlockIcon className="size-4" aria-hidden />
-          ) : (
-            <PadlockIcon className="size-4" aria-hidden />
-          )}
+          {segment.isLocked ? <OpenPadlockIcon aria-hidden /> : <PadlockIcon aria-hidden />}
           <FormattedMessage
             {...(segment.isLocked
               ? contentEditorLockedStringMessages.unlock
@@ -1004,8 +1031,7 @@ export const ContentEditorSideBySideRow = observer(function ContentEditorSideByS
     canApproveSource ||
     showCopyClearActions ||
     (showReviewActions && Boolean(onSaveDraft)) ||
-    showToolbarLockToggle ||
-    Boolean(compactAiItem);
+    showToolbarLockToggle;
   // An empty string that can't be translated says so, and doesn't invite a click.
   const emptyReadOnlyMessage = segment.isLocked
     ? contentEditorLockedStringMessages.locked
@@ -1036,10 +1062,15 @@ export const ContentEditorSideBySideRow = observer(function ContentEditorSideByS
         {lockReason}
       </LockedNote>
     ) : null;
+  // A Compact plural row moves Approve, the menu and the QA mark under its forms, beside the
+  // Forms/ICU switch, so each form line gets the cell's full width.
+  const hasPluralFooter =
+    isCompact &&
+    ((showPluralForms && !isLockedTextTarget) || Boolean(pluralForms && isFocused && canEdit));
   const compactEditActions = (
     <div
       data-slot="cell-actions"
-      className="flex h-(--editor-line-height) shrink-0 items-center gap-0.5"
+      className="relative flex h-(--editor-line-height) shrink-0 items-center gap-0.5"
     >
       <ContentEditorApproveSourceButton segment={segment} />
       {compactLock}
@@ -1059,11 +1090,7 @@ export const ContentEditorSideBySideRow = observer(function ContentEditorSideByS
               />
             }
           >
-            {isApproving ? (
-              <Spinner size="xs" />
-            ) : (
-              <CheckIcon className="size-3" weight="bold" aria-hidden />
-            )}
+            {isApproving ? <Spinner size="sm" /> : <CheckIcon weight="bold" aria-hidden />}
           </TooltipTrigger>
           <TooltipContent>
             {resolvedPrimaryActionLabel}
@@ -1071,6 +1098,13 @@ export const ContentEditorSideBySideRow = observer(function ContentEditorSideByS
           </TooltipContent>
         </Tooltip>
       ) : null}
+      {/* On the line of the key, where there is room: beside Approve it would make the text narrower,
+          and so some rows taller. */}
+      {hasPluralFooter ? (
+        aiButton
+      ) : (
+        <span className="absolute end-0 top-full flex">{aiButton}</span>
+      )}
       {renderActionsMenu({
         size: "icon-2xs",
         segment,
@@ -1105,21 +1139,18 @@ export const ContentEditorSideBySideRow = observer(function ContentEditorSideByS
     >
       <ContentEditorSideBySideQaStatus
         formatChecks={formatChecks}
+        overLimit={rowOverLimit}
         isLoading={isFormatChecksLoading}
         onActivate={openQa}
       />
     </div>
   );
-  // A Compact plural row moves Approve, the menu and the QA mark under its forms, beside the
-  // Forms/ICU switch, so each form line gets the cell's full width.
-  const pluralFooterActions =
-    isCompact &&
-    ((showPluralForms && !isLockedTextTarget) || (pluralForms && isFocused && canEdit)) ? (
-      <>
-        {showCompactEditActions ? compactEditActions : null}
-        {showCollapsedQaStatus ? collapsedQaStatus : null}
-      </>
-    ) : null;
+  const pluralFooterActions = hasPluralFooter ? (
+    <>
+      {showCompactEditActions ? compactEditActions : null}
+      {showCollapsedQaStatus ? collapsedQaStatus : null}
+    </>
+  ) : null;
   const lockedText = (
     <div className={cn(cellBoxClassName, !isCompact && "bg-muted-faint")}>
       {segment.targetText.trim() ? (
@@ -1136,6 +1167,7 @@ export const ContentEditorSideBySideRow = observer(function ContentEditorSideByS
             placeholderPatterns={segment.placeholderPatterns}
             companionMessage={segment.sourceText}
             source={segment.sourceText}
+            overLimit={overLimit}
           />
         </Text>
       ) : (
@@ -1177,6 +1209,9 @@ export const ContentEditorSideBySideRow = observer(function ContentEditorSideByS
   const contextNote = note ? (
     <RowContextNote note={note} lineClamp={isCompact ? 1 : isFocused ? 6 : 2} />
   ) : null;
+  const matchPlace = useMatchPlace([segment.sourceText, segment.targetText, segment.key], () =>
+    note ? {} : { context: segment.contextLabel },
+  );
   const grid = sideBySideGrid({
     compact: isCompact,
     selection: Boolean(onCheckedChange),
@@ -1245,8 +1280,12 @@ export const ContentEditorSideBySideRow = observer(function ContentEditorSideByS
         <div
           className={cn(
             sideBySideMatchAreaClassName(isCompact),
-            "h-(--editor-line-height) items-center justify-center",
-            !isCompact && "h-6",
+            // As high as the row, so that the AI mark lies inside it and adds no height. The
+            // match % keeps to the first line.
+            "relative justify-items-center self-stretch",
+            isCompact
+              ? "grid grid-rows-[var(--editor-line-height)] items-center"
+              : "grid-rows-[--spacing(6)] items-center @3xl:grid",
           )}
           data-slot="tm-match"
         >
@@ -1254,6 +1293,14 @@ export const ContentEditorSideBySideRow = observer(function ContentEditorSideByS
             // Fits the compact line box, so the one-line row keeps its height.
             <MatchScore percent={tmMatchPercent} size="xs" />
           )}
+          {aiMark ? (
+            <AiMark
+              state={aiMark}
+              place={isCompact ? "bottom" : "second-line"}
+              inTabOrder={isFocused}
+              onOpen={onShowHowTranslated}
+            />
+          ) : null}
         </div>
       ) : null}
 
@@ -1273,7 +1320,7 @@ export const ContentEditorSideBySideRow = observer(function ContentEditorSideByS
               canEdit={canEditTarget}
               isBusy={isImageBusy}
               onTreatAsVideo={onTreatAsVideo}
-              onRegenerate={onRegenerateImage}
+              onRegenerate={needsReviewer ? undefined : onRegenerateImage}
             />
           ) : showMediaSourceEditor && isImageSegment ? (
             <ContentEditorEditorImageSourceSection
@@ -1282,7 +1329,7 @@ export const ContentEditorSideBySideRow = observer(function ContentEditorSideByS
               canEdit={canEditTarget}
               isBusy={isImageBusy}
               onTreatAsImage={onTreatAsImage}
-              onRegenerate={onRegenerateImage}
+              onRegenerate={needsReviewer ? undefined : onRegenerateImage}
             />
           ) : isVideoSegment ? (
             <button
@@ -1367,6 +1414,14 @@ export const ContentEditorSideBySideRow = observer(function ContentEditorSideByS
                 sourcePath={segment.sourcePath}
                 inline
                 keyClassName="text-muted-foreground"
+                // In place of the path, because the line can't make a compact row taller.
+                detail={
+                  matchPlace ? (
+                    <Box minWidth="0" paddingStart="1u">
+                      <MatchPlace {...matchPlace} />
+                    </Box>
+                  ) : undefined
+                }
               />
             </>
           ) : (
@@ -1402,6 +1457,7 @@ export const ContentEditorSideBySideRow = observer(function ContentEditorSideByS
                   </ContentEditorChangedSource>
                 </Text>
                 {contextNote}
+                {matchPlace ? <MatchPlace {...matchPlace} /> : null}
               </Box>
               <div className={cn(CELL_FOOTER_CLASS_NAME, "@container/source-footer relative")}>
                 {sourceMeta}
@@ -1414,6 +1470,7 @@ export const ContentEditorSideBySideRow = observer(function ContentEditorSideByS
           {isAssetSegment ? (
             <>
               {contextNote}
+              {matchPlace ? <MatchPlace {...matchPlace} /> : null}
               <ContentEditorSegmentKeyMeta
                 segmentKey={segment.key}
                 sourcePath={segment.sourcePath}
@@ -1433,6 +1490,13 @@ export const ContentEditorSideBySideRow = observer(function ContentEditorSideByS
       </div>
 
       <div
+        onKeyDown={(event) => {
+          if (event.key !== "Escape" || !aiSuggestion?.isOpen) return;
+          // A menu of the row closes itself. The field always claims Escape, so that says nothing.
+          if (!event.currentTarget.contains(event.target as Node)) return;
+          event.preventDefault();
+          aiSuggestion.close();
+        }}
         className={cn(
           SIDE_BY_SIDE_TARGET_AREA_CLASS_NAME,
           "relative",
@@ -1474,8 +1538,7 @@ export const ContentEditorSideBySideRow = observer(function ContentEditorSideByS
                     onFormChange={(formId, value) => onPluralFormChange?.(formId, value)}
                   />
                   {/* TM and AI work on the form being edited: each form is its own string. */}
-                  {(bestTmMatch && onUseTmMatch) ||
-                  (!isCompact && showAiSuggestion && intelligence && onUseAiSuggestion) ? (
+                  {(bestTmMatch && onUseTmMatch) || (!isCompact && aiSuggestion?.isOpen) ? (
                     <Text size="xsmall" tone="subtle">
                       <FormattedMessage
                         {...contentEditorPluralFormsMessages.suggestionForForm}
@@ -1492,22 +1555,8 @@ export const ContentEditorSideBySideRow = observer(function ContentEditorSideByS
                       onUse={() => onUseTmMatch(bestTmMatch)}
                     />
                   ) : null}
-                  {isCompact ? null : showAiSuggestion && intelligence && onUseAiSuggestion ? (
-                    <ContentEditorSideBySideAiSuggestion
-                      locale={segment.targetLocale}
-                      upgradeButton={upgradeButton}
-                      key={segment.id}
-                      intelligence={intelligence}
-                      isLoading={isAiSuggestionLoading}
-                      error={aiRecommendationError}
-                      aiCreditExhausted={aiRecommendationCreditExhausted}
-                      onUseAiSuggestion={onUseAiSuggestion}
-                      onGenerateAiRecommendation={onGenerateAiRecommendation}
-                      renderToolbar={renderTargetToolbar}
-                    />
-                  ) : (
-                    reviewActions
-                  )}
+                  {isCompact ? null : aiCard}
+                  {renderTargetToolbar(isCompact ? null : aiButton)}
                 </Rows>
               ) : (
                 // Opens the row, like an ordinary row's preview. A list can't go inside a <button>.
@@ -1546,6 +1595,7 @@ export const ContentEditorSideBySideRow = observer(function ContentEditorSideByS
                     <ContentEditorEditorVideoTargetSection
                       segment={segment}
                       canEdit={canEditTarget}
+                      needsReviewer={needsReviewer}
                       isBusy={isImageBusy}
                       isLoading={isTargetLoading}
                       onUpload={onUploadImage}
@@ -1565,6 +1615,7 @@ export const ContentEditorSideBySideRow = observer(function ContentEditorSideByS
                     <ContentEditorEditorImageTargetSection
                       segment={segment}
                       canEdit={canEditTarget}
+                      needsReviewer={needsReviewer}
                       isBusy={isImageBusy}
                       isGenerating={isImageGenerating}
                       isLoading={isTargetLoading}
@@ -1587,9 +1638,9 @@ export const ContentEditorSideBySideRow = observer(function ContentEditorSideByS
                     intelligence && (canUseAiRecommendation || Boolean(upgradeButton))
                       ? {
                           intelligence,
-                          isLoading: Boolean(isAiSuggestionLoading),
-                          error: aiRecommendationError,
-                          aiCreditExhausted: aiRecommendationCreditExhausted,
+                          isLoading: aiWait.isWaiting,
+                          error: aiWait.failure?.message,
+                          aiCreditExhausted: aiWait.failure?.creditExhausted,
                           onGenerateAiRecommendation,
                         }
                       : undefined,
@@ -1598,7 +1649,7 @@ export const ContentEditorSideBySideRow = observer(function ContentEditorSideByS
                   compact: isCompact,
                   children: isCompact ? (
                     // Edits in the cell. QA opens from the row's status mark and the AI
-                    // suggestion from the ⋯ menu, so the row stays one string tall.
+                    // suggestion floats, so the row stays one string tall.
                     <ContentEditorPresenceField
                       segmentIds={[segment.id]}
                       targetLocale={segment.targetLocale}
@@ -1610,6 +1661,7 @@ export const ContentEditorSideBySideRow = observer(function ContentEditorSideByS
                         sourceText={segment.sourceText}
                         messageFormat={segment.messageFormat}
                         value={segment.targetText}
+                        maxLength={segment.maxLength}
                         locale={segment.targetLocale}
                         autoFocus={opensWithFocus}
                         onChange={onTargetChange}
@@ -1648,6 +1700,7 @@ export const ContentEditorSideBySideRow = observer(function ContentEditorSideByS
                             sourceText={segment.sourceText}
                             messageFormat={segment.messageFormat}
                             value={segment.targetText}
+                            maxLength={segment.maxLength}
                             locale={segment.targetLocale}
                             autoFocus={opensWithFocus}
                             onChange={onTargetChange}
@@ -1703,23 +1756,8 @@ export const ContentEditorSideBySideRow = observer(function ContentEditorSideByS
                           onUse={() => onUseTmMatch(bestTmMatch)}
                         />
                       ) : null}
-                      {showAiSuggestion && intelligence && onUseAiSuggestion ? (
-                        <ContentEditorSideBySideAiSuggestion
-                          locale={segment.targetLocale}
-                          upgradeButton={upgradeButton}
-                          key={segment.id}
-                          pluralTarget={pluralSuggestionTarget}
-                          intelligence={intelligence}
-                          isLoading={isAiSuggestionLoading}
-                          error={aiRecommendationError}
-                          aiCreditExhausted={aiRecommendationCreditExhausted}
-                          onUseAiSuggestion={onUseAiSuggestion}
-                          onGenerateAiRecommendation={onGenerateAiRecommendation}
-                          renderToolbar={renderTargetToolbar}
-                        />
-                      ) : (
-                        renderTargetToolbar(null)
-                      )}
+                      {aiCard}
+                      {renderTargetToolbar(aiButton)}
                     </Rows>
                   ),
                 })
@@ -1806,6 +1844,7 @@ export const ContentEditorSideBySideRow = observer(function ContentEditorSideByS
                         placeholderPatterns={segment.placeholderPatterns}
                         companionMessage={segment.sourceText}
                         source={segment.sourceText}
+                        overLimit={overLimit}
                         highlightTokens={highlightTokens}
                         highlightStatus={highlightStatus}
                         highlightWholeTerm={highlightWholeTerm}
@@ -1854,6 +1893,7 @@ export const ContentEditorSideBySideRow = observer(function ContentEditorSideByS
         </Row>
         {rowToolbar}
         {compactLockNote}
+        {isCompact ? aiCard : null}
         {isCompact ? stringFailure : null}
         <ContentEditorStringResult segmentId={segment.id} />
         {isDirty ? (

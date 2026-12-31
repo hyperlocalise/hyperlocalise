@@ -40,19 +40,4 @@ export const releasesStatesMessages = defineMessages({
     id: "dP+XQub+5g",
     description: "Error description for a Releases page section that failed to load",
   },
-  noMatchesTitle: {
-    defaultMessage: "No matches",
-    id: "PfIJy2GQOf",
-    description: "Title shown when the Releases page filters match nothing",
-  },
-  noMatchesDescription: {
-    defaultMessage: "Try another search or clear the filters.",
-    id: "MX0G4+cLo3",
-    description: "Description shown when the Releases page filters match nothing",
-  },
-  clearFilters: {
-    defaultMessage: "Clear filters",
-    id: "ffklsD9zc7",
-    description: "Button that resets the filters on the Releases page",
-  },
 });

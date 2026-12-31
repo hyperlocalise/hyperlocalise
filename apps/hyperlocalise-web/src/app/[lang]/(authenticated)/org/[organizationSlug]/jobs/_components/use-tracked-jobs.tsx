@@ -32,6 +32,7 @@ import {
   type JobRow,
 } from "./job-row";
 import { getJobDisplayStatusMessage, jobsPageViewMessages } from "./jobs-page-view.messages";
+import type { JobNumbersOf } from "./use-job-numbers";
 import { buildJobContentEditorHref, buildJobDetailHref, jobDueDate } from "./jobs-view-helpers";
 
 /**
@@ -56,23 +57,33 @@ function contentEditorHref(
   return buildJobContentEditorHref(organizationSlug, projectId, job);
 }
 
+/** `numbersOf` is left out where the list has no numbers. */
+export type TrackJobs = (jobs: readonly JobRow[], numbersOf?: JobNumbersOf) => TrackedJob[];
+
+type TrackedJobsOptions = {
+  buildJobDetailHref: typeof buildJobDetailHref;
+  organizationSlug: string;
+  projectId?: string;
+};
+
 /** The jobs as the list and the board show them: names, labels and links worked out. */
 export function useTrackedJobs(
   jobs: JobRow[],
-  {
-    buildJobDetailHref: buildDetailHref,
-    organizationSlug,
-    projectId,
-  }: {
-    buildJobDetailHref: typeof buildJobDetailHref;
-    organizationSlug: string;
-    projectId?: string;
-  },
+  { numbersOf, ...options }: TrackedJobsOptions & { numbersOf?: JobNumbersOf },
 ): TrackedJob[] {
+  return useTrackJobs(options)(jobs, numbersOf);
+}
+
+/** `useTrackedJobs` for jobs that come later, such as those of a download. */
+export function useTrackJobs({
+  buildJobDetailHref: buildDetailHref,
+  organizationSlug,
+  projectId,
+}: TrackedJobsOptions): TrackJobs {
   const intl = useIntl();
   const session = useOptionalAppShellSession();
 
-  return jobs.map((job) => {
+  const track = (job: JobRow, numbersOf?: JobNumbersOf) => {
     const jobProjectId = projectId ?? job.projectId;
     const failure = readJobFailureDetails(job);
     return {
@@ -102,7 +113,8 @@ export function useTrackedJobs(
       completedAt: job.completedAt,
       urgent: job.urgent,
       urgentFileCount: job.urgentFileCount,
-      assigneeNames: job.externalAssignedUsers ?? [],
+      failureSettled: job.failureSettled,
+      assigneeNames: job.externalAssignedUsers ?? (job.ownerName ? [job.ownerName] : []),
       isAgent: job.assigneeType === "agent",
       failureReason: failure.reason ? formatJobFailureReason(failure.reason) : null,
       unfinishedLocales:
@@ -111,6 +123,7 @@ export function useTrackedJobs(
               locales: formatLocaleNameList(intl, failure.failedLocales),
             })
           : null,
+      numbers: numbersOf?.(job.id),
       detailHref: buildDetailHref(organizationSlug, jobProjectId, job.id),
       editorHref: contentEditorHref(session, organizationSlug, jobProjectId, job),
       fieldValues: job.customFieldValues,
@@ -120,5 +133,6 @@ export function useTrackedJobs(
           (session?.currentUser.id !== undefined &&
             job.createdByUserId === session.currentUser.id)),
     };
-  });
+  };
+  return (jobs, numbersOf) => jobs.map((job) => track(job, numbersOf));
 }

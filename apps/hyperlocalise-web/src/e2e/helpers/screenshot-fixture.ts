@@ -20,14 +20,14 @@ import { expect, vi } from "vite-plus/test";
 import { screenshotEditorMessages as editMessages } from "@/packages/screenshots/marking-screenshots/screenshot-editor.messages";
 import { screenshotsPageMessages as messages } from "@/packages/screenshots/managing-screenshots/screenshots-page.messages";
 
-import { contextCoverageCardMessages } from "@/components/visual-context/context-coverage-card.messages";
+import { fileProgressTextMessages } from "@/components/ui/file-progress-text.messages";
 import { db, schema } from "@/lib/database/client";
 
 import { organizationPath } from "../constants";
 import { openDialog, openPage } from "../fixtures/browser";
 import { pngWithText } from "./image-file";
 import type { NativeProjectFixture } from "./issue-sheet-fixture";
-import { uiText } from "./ui-text";
+import { uiPattern, uiText } from "./ui-text";
 
 const UI_TIMEOUT_MS = 30_000;
 const MAIN = "main";
@@ -89,7 +89,7 @@ function cards(page: Page) {
   return page.getByTestId("project-screenshot");
 }
 
-/** A listed screenshot, by name. */
+/** A listed image, HTML preview or video, by name. */
 export function card(page: Page, name: string) {
   return cards(page).filter({ has: page.getByText(name, { exact: true }) });
 }
@@ -110,15 +110,20 @@ export async function expectListed(page: Page, names: string[], { anyOrder = fal
   );
 }
 
+/** The list that says how each upload went. */
+export function uploadQueue(page: Page) {
+  return page.getByRole("region", { name: uiText(messages.uploadQueueTitle), exact: true });
+}
+
 type UploadOptions = {
   /** Whether to look for the project's strings on each screenshot once it is uploaded. */
   match?: boolean;
 };
 
-/** Picks files in the upload dialog, and returns the list that says how each upload went. */
+/** Picks files, by content or by path, in the upload dialog, and returns the list that says how each upload went. */
 export async function pickFiles(
   page: Page,
-  files: UploadFile[],
+  files: UploadFile[] | string,
   { match = false }: UploadOptions = {},
 ) {
   const dialog = await openDialog(
@@ -131,7 +136,7 @@ export async function pickFiles(
   }
   await dialog.locator('input[type="file"]').setInputFiles(files);
   await dialog.waitFor({ state: "hidden", timeout: UI_TIMEOUT_MS });
-  return page.getByRole("region", { name: uiText(messages.uploadQueueTitle), exact: true });
+  return uploadQueue(page);
 }
 
 export async function expectUpload(queue: Locator, filename: string, status: MessageDescriptor) {
@@ -139,6 +144,15 @@ export async function expectUpload(queue: Locator, filename: string, status: Mes
     .getByRole("listitem")
     .filter({ hasText: filename })
     .getByText(uiText(status), { exact: true })
+    .waitFor({ timeout: UI_TIMEOUT_MS });
+}
+
+/** Waits until the list of uploads says that this file is uploaded, after its size. */
+export async function expectUploaded(queue: Locator, filename: string) {
+  await queue
+    .getByRole("listitem")
+    .filter({ hasText: filename })
+    .getByText(uiPattern(fileProgressTextMessages.done))
     .waitFor({ timeout: UI_TIMEOUT_MS });
 }
 
@@ -151,12 +165,47 @@ export async function clearUploads(queue: Locator) {
 /** Uploads files on the open Screenshots page, to the branch it shows. */
 export async function uploadScreenshots(page: Page, files: UploadFile[], options?: UploadOptions) {
   const queue = await pickFiles(page, files, options);
-  for (const { name } of files) await expectUpload(queue, name, messages.uploadDone);
+  for (const { name } of files) await expectUploaded(queue, name);
   await clearUploads(queue);
 }
 
+/** Opens the menu of a listed item, and picks a choice. */
+export async function chooseCardAction(page: Page, name: string, action: MessageDescriptor) {
+  await button(card(page, name), messages.actionsFor, { name }).click({ timeout: UI_TIMEOUT_MS });
+  await page.getByRole("menuitem", { name: uiText(action), exact: true }).click();
+}
+
+/** Opens the details of a listed item beside the gallery, unless they are open. */
+export async function openDetails(page: Page, name: string) {
+  const details = page.getByRole("complementary", { name, exact: true });
+  if (!(await details.isVisible())) {
+    await button(card(page, name), messages.openViewer, { name }).click({ timeout: UI_TIMEOUT_MS });
+  }
+  await details.waitFor({ timeout: UI_TIMEOUT_MS });
+  return details;
+}
+
+/** Waits until the details of a preview or a video show this version, and the strings on it. */
+export async function expectDetails(
+  page: Page,
+  name: string,
+  { version, strings }: { version: number; strings: number },
+) {
+  const details = await openDetails(page, name);
+  await details
+    .getByText(uiText(messages.panelVersion, { version }))
+    .waitFor({ timeout: UI_TIMEOUT_MS });
+  await details
+    .getByText(uiText(messages.stringCount, { count: strings }), { exact: true })
+    .waitFor({ timeout: UI_TIMEOUT_MS });
+  return details;
+}
+
 export async function openEditMode(page: Page, name: string) {
-  return openDialog(page, button(card(page, name), messages.openEditMode, { name }), name);
+  await chooseCardAction(page, name, messages.tagStrings);
+  const dialog = page.getByRole("dialog", { name });
+  await dialog.waitFor({ timeout: UI_TIMEOUT_MS });
+  return dialog;
 }
 
 /** Goes back from a screenshot to the page. */
@@ -222,10 +271,10 @@ export function link(
   return { key, screenshot, branch, source, box, missing };
 }
 
-/** Expects this count of covered strings on the open Screenshots page. */
+/** Expects this count of strings with a picture on the open Screenshots page. */
 export async function expectCoverage(page: Page, covered: number, total: number) {
   await page
-    .getByText(uiText(contextCoverageCardMessages.screenshotSummary, { covered, total }), {
+    .getByText(uiText(messages.figureCoveredDetail, { covered, total }), {
       exact: true,
     })
     .waitFor({ timeout: UI_TIMEOUT_MS });

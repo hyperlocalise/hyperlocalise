@@ -10,6 +10,8 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { hashKey } from "@tanstack/react-query";
+
 import type { GoSvcJobApi, GoSvcJobListQuery } from "@/lib/go-svc/go-svc-job-api";
 import type { FieldFilter } from "@/packages/custom-fields/listing-by-fields/field-list";
 import {
@@ -23,7 +25,7 @@ import { loadTmsLiveList } from "@/lib/providers/jobs/tms-provider-list-fetch";
 
 import type { ApiJob, JobRow, JobsScope, JobsStatusFilter } from "./job-row";
 
-/** Narrows and sorts native jobs by the workspace's own fields. */
+/** Narrows native jobs by the workspace's own fields, and sorts them by a field or a column. */
 export type JobFieldQuery = { filters: readonly FieldFilter[]; sort: FieldSort | null };
 
 export const fieldQueryParams = (fields: JobFieldQuery | undefined) => ({
@@ -33,11 +35,11 @@ export const fieldQueryParams = (fields: JobFieldQuery | undefined) => ({
   ...(fields?.sort ? { sortField: writeFieldSort(fields.sort) } : {}),
 });
 
-/** The languages, people and due dates of native jobs, as the service takes them. */
-export type JobPlanQuery = Pick<GoSvcJobListQuery, "locale" | "assignee" | "due">;
+/** The languages, people, due dates and progress of native jobs, as the service takes them. */
+export type JobPlanQuery = Pick<GoSvcJobListQuery, "locale" | "assignee" | "due" | "progress">;
 
 export function planQueryParams(
-  { locales, assignees, due }: JobPlanFilter,
+  { locales, assignees, due, progress }: JobPlanFilter,
   now: number,
   timeZone: string,
 ): JobPlanQuery {
@@ -45,6 +47,7 @@ export function planQueryParams(
     ...(locales.length > 0 ? { locale: [...locales] } : {}),
     ...(assignees.length > 0 ? { assignee: [...assignees] } : {}),
     ...(due.length > 0 ? { due: dueQueryValues(due, now, timeZone) } : {}),
+    ...(progress.length > 0 ? { progress: [...progress] } : {}),
   };
 }
 
@@ -68,9 +71,21 @@ export function nativeJobsQueryKey(
     input.statusFilter,
     input.projectId ?? "workspace",
     input.availableOnly ? "available" : "all",
-    ...(input.fields?.filters.length || input.fields?.sort ? [input.fields] : []),
+    ...(input.fields?.filters.length ? [{ filters: input.fields.filters }] : []),
     ...(input.plan && Object.keys(input.plan).length > 0 ? [input.plan] : []),
+    ...(input.fields?.sort ? [{ sort: input.fields.sort }] : []),
   ] as const;
+}
+
+const withoutSort = (key: readonly unknown[]) =>
+  hashKey(key.filter((part) => !(typeof part === "object" && part !== null && "sort" in part)));
+
+/** Whether two keys are of the same jobs in another order. The list can then stay in view. */
+export function sameJobsInAnotherOrder(
+  key: readonly unknown[] | undefined,
+  other: readonly unknown[],
+) {
+  return key !== undefined && withoutSort(key) === withoutSort(other);
 }
 
 export function tmsJobsQueryKey(
@@ -103,20 +118,27 @@ export function toNativeJobRows(jobs: JobRow[]): JobRow[] {
 export const NATIVE_JOBS_LIMIT = 100;
 
 /**
- * The person's unfinished assignments, or the unfinished jobs they created, failed ones included.
+ * Unfinished jobs, failed ones included: the person's assignments, the ones they created, or all
+ * those of the workspace or a project.
  * Finished work is left out by the service, so it cannot push an older open job past the limit.
  */
 export async function fetchUnfinishedJobs(
   jobApi: GoSvcJobApi,
   organizationSlug: string,
-  relationship: "assigned" | "created",
+  relationship?: "assigned" | "created",
   plan?: JobPlanQuery,
+  projectId?: string,
 ) {
-  const query = { ...plan, limit: NATIVE_JOBS_LIMIT, relationship } as const;
-  const [open, failed] = await Promise.all([
-    jobApi.list<JobListResponse>(organizationSlug, { ...query, open: true }),
-    jobApi.list<JobListResponse>(organizationSlug, { ...query, status: "failed" }),
-  ]);
+  const query = {
+    ...plan,
+    limit: NATIVE_JOBS_LIMIT,
+    ...(relationship ? { relationship } : {}),
+  } as const;
+  const list = (state: { open: true } | { status: "failed" }) =>
+    projectId
+      ? jobApi.listProject<JobListResponse>(organizationSlug, projectId, { ...query, ...state })
+      : jobApi.list<JobListResponse>(organizationSlug, { ...query, ...state });
+  const [open, failed] = await Promise.all([list({ open: true }), list({ status: "failed" })]);
   // A job can change status between the two reads.
   const jobs = new Map([...open.jobs, ...failed.jobs].map((job) => [job.id, job]));
   return {
@@ -158,9 +180,11 @@ export async function fetchNativeWorkspaceJobs(
   relationship?: "assigned" | "created" | "available",
   fields?: JobFieldQuery,
   plan?: JobPlanQuery,
+  after?: string,
 ) {
   const body = await jobApi.list<JobListResponse>(organizationSlug, {
     ...plan,
+    ...(after === undefined ? {} : { after }),
     limit: NATIVE_JOBS_LIMIT,
     ...fieldQueryParams(fields),
     ...(relationship ? { relationship } : {}),

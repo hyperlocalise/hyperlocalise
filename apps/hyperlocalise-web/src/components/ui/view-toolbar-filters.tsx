@@ -13,9 +13,7 @@
  * Version 2.0 or later.
  */
 import {
-  ArrowLeftIcon,
   CaretDownIcon,
-  CaretRightIcon,
   CheckIcon,
   FunnelSimpleIcon,
   MagnifyingGlassIcon,
@@ -37,8 +35,10 @@ import {
 } from "react";
 import { FormattedMessage, useIntl } from "react-intl";
 
+import { BackIcon, NextIcon } from "@/components/ui/app-icons";
 import { Button } from "@/components/ui/button";
 import { LoadError } from "@/components/ui/load-error";
+import { LoadingRows } from "@/components/ui/loading-shapes";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { Shortcut, ShortcutHint } from "@/components/ui/shortcuts/shortcut";
@@ -122,12 +122,8 @@ function FilterSearch({
   );
 }
 
-function EmptyRow({ children, busy }: { children: ReactNode; busy?: boolean }) {
-  return (
-    <div aria-busy={busy} className="px-2.5 py-4 text-center text-sm text-muted-foreground">
-      {children}
-    </div>
-  );
+function EmptyRow({ children }: { children: ReactNode }) {
+  return <div className="px-2.5 py-4 text-center text-sm text-muted-foreground">{children}</div>;
 }
 
 /** One value. Several can be ticked, unless the field takes one, which shows a check at the end. */
@@ -168,7 +164,7 @@ function OptionRow({
                 : "border-input bg-background",
             )}
           >
-            {checked ? <CheckIcon className="size-3" weight="bold" aria-hidden /> : null}
+            {checked ? <CheckIcon className="size-3.5" weight="bold" aria-hidden /> : null}
           </span>
         )}
         {option.icon ? <span className="shrink-0">{option.icon}</span> : null}
@@ -262,7 +258,12 @@ function OptionList<TField extends string>({
           </div>
         ) : null}
         {category.loading ? (
-          <EmptyRow busy>{intl.formatMessage(viewToolbarMessages.loadingOptions)}</EmptyRow>
+          <LoadingRows
+            label={intl.formatMessage(viewToolbarMessages.loadingOptions)}
+            rows={4}
+            density="compact"
+            icon
+          />
         ) : options.length === 0 && !category.footer && !loadError ? (
           <EmptyRow>
             {category.emptyLabel ?? intl.formatMessage(viewToolbarMessages.noMatchingOptions)}
@@ -342,10 +343,7 @@ function CategoryRow<TField extends string>({
       >
         {summary}
       </span>
-      <CaretRightIcon
-        className="size-3 shrink-0 text-muted-foreground rtl:rotate-180"
-        aria-hidden
-      />
+      <NextIcon className="size-4 shrink-0 text-muted-foreground" aria-hidden />
     </button>
   );
 }
@@ -493,7 +491,7 @@ const FilterMenuPanel = observer(function FilterMenuPanel<TField extends string>
           onClick={leaveCategory}
           aria-label={intl.formatMessage(viewToolbarMessages.backToCategories)}
         >
-          <ArrowLeftIcon data-icon="inline-start" className="rtl:rotate-180" aria-hidden />
+          <BackIcon data-icon="inline-start" aria-hidden />
           {active.label}
         </Button>
         {values(active)}
@@ -687,7 +685,6 @@ export const ViewToolbarFilterMenu = observer(function ViewToolbarFilterMenu<
                   data-active={activeCount > 0 ? "" : undefined}
                   onClick={() => ui.markOpenedByPointer()}
                   shape="pill"
-                  iconSize="large"
                 />
               }
             />
@@ -871,7 +868,7 @@ function FilterChip<TField extends string>({
         onClick={() => onRemove(filter.field)}
         className="relative inline-flex size-6 shrink-0 items-center justify-center rounded-full transition-colors duration-feedback ease-out-quint outline-none pointer-coarse:after:absolute pointer-coarse:after:inset-x-0 pointer-coarse:after:-inset-y-2.5 focus-visible:ring-2 focus-visible:ring-ring [@media(hover:hover)_and_(pointer:fine)]:hover:bg-background"
       >
-        <XIcon className="size-3" aria-hidden />
+        <XIcon className="size-3.5" aria-hidden />
       </button>
     </span>
   );

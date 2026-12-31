@@ -25,21 +25,6 @@ export const activityLogsPageContentMessages = defineMessages({
     id: "1WDstyLi9d",
     description: "Description beneath the activity logs page title",
   },
-  activityHeading: {
-    defaultMessage: "Activity",
-    id: "+Q/7CMzBwx",
-    description: "Heading above the workspace activity feed",
-  },
-  loadedEvents: {
-    defaultMessage: "{count, plural, one {# event loaded} other {# events loaded}}",
-    id: "2EajxuD3uM",
-    description: "Count of activity events loaded in the feed so far",
-  },
-  viewSettings: {
-    defaultMessage: "View settings",
-    id: "cktE0Q3Py7",
-    description: "Accessible label for the activity feed view options",
-  },
   listView: {
     defaultMessage: "List",
     id: "W7qIk0Iy6F",
@@ -312,8 +297,8 @@ export const activityLogsPageContentMessages = defineMessages({
     description: "Activity log event type label for a job sent back to the queue",
   },
   jobCompletedEventType: {
-    defaultMessage: "Job Completed",
-    id: "d0zROLTglv",
+    defaultMessage: "Job Done",
+    id: "FnhULiYIKg",
     description: "Activity log event type label for a job marked done",
   },
   jobClaimedEventType: {
@@ -361,13 +346,13 @@ export const activityLogsPageContentMessages = defineMessages({
     description: "Activity log event type label for automation runs",
   },
   automationEnabledEventType: {
-    defaultMessage: "Automation Enabled",
-    id: "ejzfGTXY46",
+    defaultMessage: "Automation Turned On",
+    id: "aczR5R9zCc",
     description: "Activity log event type label for enabling automations",
   },
   automationDisabledEventType: {
-    defaultMessage: "Automation Disabled",
-    id: "uIkNdFV4AX",
+    defaultMessage: "Automation Turned Off",
+    id: "/3ESGHDZFW",
     description: "Activity log event type label for disabling automations",
   },
   automationCreatedEventType: {
@@ -396,13 +381,13 @@ export const activityLogsPageContentMessages = defineMessages({
     description: "Activity log event type label for publishing visual workflows",
   },
   visualWorkflowEnabledEventType: {
-    defaultMessage: "Visual Workflow Enabled",
-    id: "lkRSWA3RCX",
+    defaultMessage: "Visual Workflow Turned On",
+    id: "Oj1pYdufKV",
     description: "Activity log event type label for enabling visual workflows",
   },
   visualWorkflowDisabledEventType: {
-    defaultMessage: "Visual Workflow Disabled",
-    id: "s2nhkcZKAr",
+    defaultMessage: "Visual Workflow Turned Off",
+    id: "zA3iLhTdFG",
     description: "Activity log event type label for disabling visual workflows",
   },
   visualWorkflowRunStartedEventType: {
@@ -494,6 +479,11 @@ export const activityLogsPageContentMessages = defineMessages({
     defaultMessage: "String Commented",
     id: "o2Y08elyIM",
     description: "Activity log event type label for string comments",
+  },
+  stringSegmentCommentsDeletedEventType: {
+    defaultMessage: "String Comments Deleted",
+    id: "r8E8CfpEAE",
+    description: "Activity log event type label for deleting the comments on strings",
   },
   stringSegmentQaFindingIgnoredEventType: {
     defaultMessage: "QA Issue Ignored",
@@ -670,14 +660,9 @@ export const activityLogsPageContentMessages = defineMessages({
     id: "DsCAD1RMQU",
     description: "Label for the activity log actor filter",
   },
-  allActors: {
-    defaultMessage: "All actors",
-    id: "lx599Z7rNo",
-    description: "Option for showing activity from every actor",
-  },
   selectedActor: {
-    defaultMessage: "Selected user",
-    id: "8wYoCh75Yk",
+    defaultMessage: "Selected member",
+    id: "/xTdcZI0Vn",
     description: "Fallback label for a selected user absent from the current activity page",
   },
   systemActor: {
@@ -715,11 +700,6 @@ export const activityLogsPageContentMessages = defineMessages({
     id: "GjSV4h+zSK",
     description: "Activity log range option for the last 30 days",
   },
-  rangeAll: {
-    defaultMessage: "All time",
-    id: "z3rfJZn/iw",
-    description: "Activity log range option for all time",
-  },
   activityListLabel: {
     defaultMessage: "Workspace activity",
     id: "RVgaLGNH6a",
@@ -754,11 +734,6 @@ export const activityLogsPageContentMessages = defineMessages({
     defaultMessage: "Clear filters",
     id: "nOnn7HtqN6",
     description: "Button to clear activity log filters",
-  },
-  loadMore: {
-    defaultMessage: "Load more",
-    id: "z4rY7Y3WKu",
-    description: "Load more button for activity logs",
   },
   eventDescription: {
     defaultMessage: "{actor} {action}{target}",
@@ -1150,13 +1125,13 @@ export const activityLogsPageContentMessages = defineMessages({
     description: "Action for starting an automation run",
   },
   automationEnabledAction: {
-    defaultMessage: "enabled an automation",
-    id: "OzcJw6zkPj",
+    defaultMessage: "turned on an automation",
+    id: "IuObjOdwjU",
     description: "Action for enabling an automation",
   },
   automationDisabledAction: {
-    defaultMessage: "disabled an automation",
-    id: "MmRAbYJJub",
+    defaultMessage: "turned off an automation",
+    id: "yiErueZE3y",
     description: "Action for disabling an automation",
   },
   automationCreatedAction: {
@@ -1185,13 +1160,13 @@ export const activityLogsPageContentMessages = defineMessages({
     description: "Action for publishing a visual workflow",
   },
   visualWorkflowEnabledAction: {
-    defaultMessage: "enabled a visual workflow",
-    id: "Cz30wjZvqz",
+    defaultMessage: "turned on a visual workflow",
+    id: "nG+eUDlB/4",
     description: "Action for enabling a visual workflow",
   },
   visualWorkflowDisabledAction: {
-    defaultMessage: "disabled a visual workflow",
-    id: "du6Z5VSDjw",
+    defaultMessage: "turned off a visual workflow",
+    id: "cP1t/Kbbv0",
     description: "Action for disabling a visual workflow",
   },
   visualWorkflowRunStartedAction: {
@@ -1299,6 +1274,11 @@ export const activityLogsPageContentMessages = defineMessages({
     defaultMessage: "commented on a string",
     id: "UKiNYTCKL8",
     description: "Action for a string comment activity",
+  },
+  stringSegmentCommentsDeletedAction: {
+    defaultMessage: "deleted comments on strings",
+    id: "YYnkhMFO9O",
+    description: "Action for an activity of deleting the comments on one or several strings",
   },
   stringSegmentQaFindingIgnoredAction: {
     defaultMessage: "ignored a QA issue on a string",
@@ -1824,6 +1804,16 @@ export const activityLogsPageContentMessages = defineMessages({
     defaultMessage: "synced a branch",
     id: "MedaYcnkyH",
     description: "Activity log action for project branch synced",
+  },
+  translationsRevertedEventType: {
+    defaultMessage: "Translations Undone",
+    id: "M8HmUMEBR8",
+    description: "Activity log event type label for undoing the translations that a job saved",
+  },
+  translationsRevertedAction: {
+    defaultMessage: "undid the translations of a job",
+    id: "RnZG04AYSO",
+    description: "Activity log action for undoing the translations that a job saved",
   },
   projectTemplateCreatedEventType: {
     defaultMessage: "Project Template Created",

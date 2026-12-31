@@ -15,6 +15,7 @@ import { randomUUID } from "node:crypto";
 import type { Locator, Page } from "playwright";
 import { describe, expect, it, vi } from "vite-plus/test";
 
+import { nothingFoundTitles } from "@/components/ui/nothing-found.messages";
 import { projectFileTreeContextMenuMessages } from "@/packages/files/browsing-files/project-file-tree-context-menu.messages";
 import { projectFilesTreeMessages } from "@/packages/files/browsing-files/project-files-tree.messages";
 import { contentEditorViewMenuMessages } from "../../packages/content-editor/using-toolbar/view-menu.messages";
@@ -123,9 +124,13 @@ async function listedFiles(tree: Page | Locator) {
     .evaluateAll((rows) => rows.map((row) => (row as HTMLElement).dataset.sourcePath));
 }
 
+const NO_SUCH_FILE = "no-such-file";
+
 /** The message a tree shows when no file matches its search. */
 function searchEmptyMessage(page: Page) {
-  return page.getByText(uiText(projectFilesTreeMessages.searchEmpty), { exact: true });
+  return page.getByText(uiText(nothingFoundTitles.files, { query: NO_SUCH_FILE }), {
+    exact: true,
+  });
 }
 
 describe("hiding files and finding them in the tree", () => {
@@ -272,7 +277,7 @@ describe("hiding files and finding them in the tree", () => {
         }, SAVED);
         expect(await searchEmptyMessage(page).count()).toBe(0);
 
-        await search.fill("no-such-file");
+        await search.fill(NO_SUCH_FILE);
         await searchEmptyMessage(page).waitFor({ state: "visible", timeout: UI_TIMEOUT_MS });
         for (const path of [...allPaths, "mobile/", "web/"]) {
           expect(await fileRow(page, path).isVisible(), path).toBe(false);

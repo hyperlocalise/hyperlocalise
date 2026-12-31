@@ -36,11 +36,14 @@ type Charge = { amountUsd: string | null; credentialSource?: "gateway" | "byok" 
 
 async function jobWith({
   models = [],
+  metered = [],
   lara = [],
   estimatedAiCostUsd = null,
   asDeveloper = false,
 }: {
   models?: Charge[];
+  /** Models that the billing service charges, with what it has charged so far. */
+  metered?: Array<string | null>;
   lara?: Array<string | null>;
   estimatedAiCostUsd?: string | null;
   asDeveloper?: boolean;
@@ -67,6 +70,28 @@ async function jobWith({
         amountUsd,
         credentialSource,
         source: "translation_job_complete",
+      })),
+    );
+  }
+  if (metered.length > 0) {
+    const keys = metered.map((_, index) => `job:${jobId}:translation_jobs:ai_tokens:${index}`);
+    await db.insert(schema.usageEvents).values(
+      keys.map((operationKey) => ({
+        organizationId: organization.id,
+        jobId,
+        featureId: "ai_tokens" as const,
+        status: "tracking_succeeded" as const,
+        operationKey,
+        credentialSource: "gateway" as const,
+        source: "translation_job_complete",
+      })),
+    );
+    await db.insert(schema.usageOutbox).values(
+      keys.map((operationKey, index) => ({
+        organizationId: organization.id,
+        operationKey,
+        payload: {},
+        amountUsd: metered[index],
       })),
     );
   }
@@ -128,6 +153,17 @@ describe("what a job used of the AI credit", () => {
       settled: false,
     });
     expect(await jobWith({ lara: ["1", null] })).toMatchObject({ usedUsd: 1, settled: false });
+  });
+
+  it("reads what the billing service charged for models", async () => {
+    expect(await jobWith({ metered: ["1.25", "0.25"] })).toMatchObject({
+      usedUsd: 1.5,
+      settled: true,
+    });
+    expect(await jobWith({ metered: ["1.25", null] })).toMatchObject({
+      usedUsd: 1.25,
+      settled: false,
+    });
   });
 
   it("says nothing for a job on the workspace's own key", async () => {

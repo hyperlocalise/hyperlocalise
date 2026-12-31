@@ -13,10 +13,11 @@
  * Version 2.0 or later.
  */
 import type { Meta, StoryObj } from "@storybook/nextjs-vite";
-import { fn } from "storybook/test";
+import { fn, within } from "storybook/test";
 
 import type { ContentEditorSegment } from "@/packages/strings/describing-strings/string-types";
 
+import { OfficeFilePages } from "./office-file-pages";
 import { ContentEditorOfficeFileViewerPane } from "./office-file-viewer";
 import { ContentEditorOfficeSegmentFieldsPane } from "./office-segment-fields-pane";
 import {
@@ -91,4 +92,32 @@ export const StringFields: Story = {
       />
     </div>
   ),
+};
+
+/** A Word file to look at, not to edit, with everything that is in it. */
+export const Pages: Story = {
+  render: () => (
+    <div className="relative h-screen">
+      <OfficeFilePages
+        kind="docx"
+        src={CAT_STORY_OFFICE_DOCX_SOURCE_URL}
+        emptyLabel="No translated file yet"
+      />
+    </div>
+  ),
+};
+
+export const PagesThatCantBeDrawn: Story = {
+  render: () => (
+    <div className="relative h-screen">
+      <OfficeFilePages
+        kind="xlsx"
+        src="data:application/octet-stream,not%20a%20workbook"
+        emptyLabel="No translated file yet"
+      />
+    </div>
+  ),
+  play: async ({ canvasElement }) => {
+    await within(canvasElement).findByText("Couldn't show this file");
+  },
 };

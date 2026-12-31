@@ -14,8 +14,9 @@
  */
 import { FormattedMessage, useIntl, type MessageDescriptor } from "react-intl";
 import { useState } from "react";
-import { CaretRightIcon, FileIcon, FolderIcon } from "@phosphor-icons/react";
+import { FileIcon, FolderIcon } from "@phosphor-icons/react";
 
+import { DisclosureIcon } from "@/components/ui/app-icons";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
@@ -81,7 +82,7 @@ function HubspotContentGroup({
             name: intl.formatMessage(group.label),
           })}
         >
-          <CaretRightIcon className={cn("size-4 transition-transform", expanded && "rotate-90")} />
+          <DisclosureIcon open={expanded} />
         </Button>
         <FolderIcon className={TREE_ICON_CLASS} weight="fill" />
         <Text tagName="span" minWidth="0" lineClamp={1} size="small" weight="medium">

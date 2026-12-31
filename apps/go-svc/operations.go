@@ -91,13 +91,21 @@ func branchOperationRequest(r *http.Request, actor projectActor, projectID strin
 	asked = operations.Asked(r)
 	key := ""
 	if asked {
-		key = r.Header.Get("Idempotency-Key")
-	}
-	if key != "" && !operations.ValidIdempotencyKey(key) {
-		return branchops.Request{}, false, projectFailure(http.StatusBadRequest, "invalid_idempotency_key", "Idempotency-Key must be 1 to 255 printable ASCII characters")
+		if key, err = idempotencyKey(r); err != nil {
+			return branchops.Request{}, false, err
+		}
 	}
 	return branchops.Request{
 		OrganizationID: actor.organizationID, ProjectID: projectID, IdempotencyKey: key,
 		Actor: branchops.Actor{UserID: actor.userID, CredentialID: actor.credentialID, CredentialKind: actor.credentialKind},
 	}, asked, nil
+}
+
+// idempotencyKey reads the request's Idempotency-Key, which may be left out.
+func idempotencyKey(r *http.Request) (string, error) {
+	key := r.Header.Get("Idempotency-Key")
+	if key != "" && !operations.ValidIdempotencyKey(key) {
+		return "", projectFailure(http.StatusBadRequest, "invalid_idempotency_key", "Idempotency-Key must be 1 to 255 printable ASCII characters")
+	}
+	return key, nil
 }

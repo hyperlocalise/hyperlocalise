@@ -106,6 +106,78 @@ export const Default: Story = {
   },
 };
 
+/**
+ * The button can always be pressed. Every field that is empty or wrong then says what to enter, and
+ * people start at the first one.
+ */
+export const FieldsToFix: Story = {
+  args: { missing: ["Choose a project."] },
+  render: function CreateWithRequired({ missing, ...args }) {
+    const [name, setName] = useState("");
+    const [description, setDescription] = useState("");
+    return (
+      <FormDialog {...args} missing={missing}>
+        <FormDialogName
+          label="Name"
+          placeholder="Glossary name"
+          required="Enter a name."
+          value={name}
+          onValueChange={setName}
+        />
+        <FormDialogText
+          label="Description"
+          placeholder="What is it for?"
+          required="Say what it is for."
+          value={description}
+          onValueChange={setDescription}
+        />
+      </FormDialog>
+    );
+  },
+  play: async ({ args }) => {
+    const dialog = within(await screen.findByRole("dialog", { name: "Create glossary" }));
+    const name = dialog.getByRole("textbox", { name: "Name" });
+    await waitFor(() => expect(name).toHaveFocus());
+    await expect(dialog.queryByRole("alert")).not.toBeInTheDocument();
+    await userEvent.click(dialog.getByRole("button", { name: "Create glossary" }));
+    await waitFor(() => expect(dialog.getByText("3 fields to fix")).toBeVisible());
+    await expect(name).toHaveFocus();
+    await expect(name).toBeInvalid();
+    await userEvent.type(name, "Terms");
+    await expect(dialog.queryByText("Enter a name.")).not.toBeInTheDocument();
+    await waitFor(() => expect(dialog.getByText("2 fields to fix")).toBeVisible());
+    await expect(args.onSubmit).not.toHaveBeenCalled();
+  },
+};
+
+/** Closing asks first once something is typed. Nothing is asked when it is as it was before. */
+export const AsksBeforeClosing: Story = {
+  tags: ["!autodocs"],
+  play: async ({ args }) => {
+    const dialog = within(await screen.findByRole("dialog", { name: "Create glossary" }));
+    const name = dialog.getByRole("textbox", { name: "Name" });
+    await waitFor(() => expect(name).toHaveFocus());
+    await userEvent.type(name, "Terms");
+    await userEvent.keyboard("{Escape}");
+    await expect(args.onOpenChange).not.toHaveBeenCalled();
+    const question = within(
+      await screen.findByRole("alertdialog", { name: "Discard your changes?" }),
+    );
+    await userEvent.click(question.getByRole("button", { name: "Keep editing" }));
+    await waitFor(() => expect(screen.queryByRole("alertdialog")).not.toBeInTheDocument());
+    await expect(name).toHaveValue("Terms");
+
+    await userEvent.click(dialog.getByRole("button", { name: "Cancel" }));
+    await userEvent.click(await screen.findByRole("button", { name: "Discard" }));
+    await expect(args.onOpenChange).toHaveBeenCalledExactlyOnceWith(false);
+
+    await waitFor(() => expect(screen.queryByRole("alertdialog")).not.toBeInTheDocument());
+    await userEvent.clear(name);
+    await userEvent.click(dialog.getByRole("button", { name: "Cancel" }));
+    await expect(args.onOpenChange).toHaveBeenCalledTimes(2);
+  },
+};
+
 /** A pasted name becomes one line, and keeps wrapping. */
 export const PastedName: Story = {
   play: async () => {
@@ -203,7 +275,7 @@ const AI_CREDIT = {
   leftUsd: 14.3,
   grantedUsd: 50,
   resetAt: Date.UTC(2027, 0, 1, 12),
-  changePlanHref: "/org/acme/settings/billing/plans",
+  wayOut: { can: "change", href: "/org/acme/settings/billing/plans" },
 } as const;
 
 /** A dialog that starts AI work says what it costs and what is left. */

@@ -484,7 +484,7 @@ function LayoutCheckNotice({
       ) : null}
       {warnings.length > 0 ? (
         <div className="flex items-start gap-2 border-t border-warning-border bg-warning-muted px-3 py-2 text-xs leading-relaxed text-foreground">
-          <WarningIcon className="mt-0.5 size-4 shrink-0 text-warning" aria-hidden />
+          <WarningIcon className="mt-0.5 size-3.5 shrink-0 text-warning" aria-hidden />
           <Column alignY="start">
             {warnings.map((line) => (
               <Text size="inherit" key={line.message.id}>

@@ -67,10 +67,16 @@ describe("importBilingualDocumentTranslations", () => {
         { key: "trados", target: "Trados", confirmed: true, locked: true },
         { key: "bread", target: "Pain", confirmed: false, locked: false },
         { key: "cheese", target: "", confirmed: false, locked: true },
+        { key: "gone", target: "Parti", confirmed: true, locked: false },
+        { key: "lost", target: "Perdu", confirmed: false, locked: false },
       ],
     });
 
-    expect(result).toMatchObject({ matched: 2, imported: 2, skipped: 0 });
+    expect(result).toMatchObject({
+      matched: 2,
+      imported: 2,
+      skippedKeys: { unmatched: ["gone", "lost"] },
+    });
     const translations = await db
       .select({
         key: schema.projectTranslationKeys.key,

@@ -48,6 +48,9 @@ const mocks = vi.hoisted(() => ({
 }));
 
 // Only the React build that Next bundles has this; the one the tests run on does not.
+vi.mock("@/components/app-shell/store/use-app-shell-breadcrumb", () => ({
+  useAppShellBreadcrumbAppend: () => undefined,
+}));
 vi.mock("react", async (importOriginal) => ({
   ...(await importOriginal<typeof import("react")>()),
   addTransitionType: vi.fn(),
@@ -183,7 +186,7 @@ describe("shared libraries", () => {
 describe("audience editor", () => {
   const renderAudience = (audienceId: string | null = hyperlabJapanAudience.id) =>
     renderPage(<HyperlabAudienceDetail organizationSlug="acme" audienceId={audienceId} canWrite />);
-  const findName = () => screen.findByLabelText("Name");
+  const findName = () => screen.findByRole("textbox", { name: "Name" });
 
   it("marks a rule that cannot be saved, then creates the audience", async () => {
     const user = userEvent.setup();
@@ -206,9 +209,7 @@ describe("audience editor", () => {
   it("tests a visitor against the rules on screen", async () => {
     const user = userEvent.setup();
     renderAudience();
-    const sample = await screen.findByLabelText("Country", {
-      selector: "#hyperlab-sample-country",
-    });
+    const sample = await screen.findByRole("textbox", { name: "Country" });
     await user.type(sample, "FR");
     await user.click(button("Run test"));
     expect(screen.getByText("Does not match this audience")).toBeInTheDocument();
@@ -344,7 +345,7 @@ describe("flag editor", () => {
 
   it("offers no changes to a member who can only read", async () => {
     renderFlag(hyperlabCheckoutFlag.id, false);
-    expect(await screen.findByText("Description")).toBeVisible();
+    expect(await screen.findByRole("group", { name: /^Description/ })).toBeVisible();
     expect(screen.queryByRole("textbox")).toBeNull();
     expect(screen.queryByRole("button", { name: /Delete|Edit|Remove|Save|Add/ })).toBeNull();
   });
@@ -354,11 +355,12 @@ describe("flag editor", () => {
     renderFlag(hyperlabThemeFlag.id);
     const editor = await screen.findByRole("textbox", { name: "JSON value" });
     fireEvent.change(editor, { target: { value: '{"a":1,"a":2}' } });
+    fireEvent.click(button("Save changes"));
     expect(screen.getByText(/The key a appears twice/)).toBeInTheDocument();
-    expect(button("Save changes")).toBeDisabled();
     fireEvent.change(editor, { target: { value: "{" } });
+    fireEvent.click(button("Save changes"));
     expect(screen.getByText(/not valid JSON/)).toBeInTheDocument();
-    expect(button("Save changes")).toBeDisabled();
+    expect(mocks.flag.putConfig).not.toHaveBeenCalled();
   });
 
   it("keeps the value a failed save did not store, and retries only that", async () => {
@@ -370,7 +372,7 @@ describe("flag editor", () => {
     renderFlag(hyperlabThemeFlag.id);
     const editor = await screen.findByRole("textbox", { name: "JSON value" });
     fireEvent.change(editor, { target: { value: '{"palette":"sea"}' } });
-    await user.type(screen.getByLabelText("Description"), " v2");
+    await user.type(screen.getByRole("textbox", { name: "Description" }), " v2");
     await user.click(button("Save changes"));
 
     expect(await screen.findByText("You cannot change this flag.")).toBeInTheDocument();

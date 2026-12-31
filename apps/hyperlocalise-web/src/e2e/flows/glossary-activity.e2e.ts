@@ -42,6 +42,7 @@ import {
 } from "../fixtures/browser";
 import type { EmulatorIdentity, PersonName } from "../helpers/emulator-identity";
 import { readTermIds } from "../helpers/glossary-bulk-fixture";
+import { pickDeleteConcept } from "../helpers/glossary-concept-fixture";
 import { importCsvInApp } from "../helpers/glossary-interchange-fixture";
 import { localIds, seedGlossary, waitForPathId } from "../helpers/library-fixture";
 import { uiPattern, uiText } from "../helpers/ui-text";
@@ -199,7 +200,7 @@ function expectSameIds(received: string[], stored: HistoryEvent[]) {
 }
 
 function historyEvents(page: Page) {
-  return page.getByRole("article");
+  return page.locator('[data-slot="timeline-entry"]');
 }
 
 async function waitForEventCount(page: Page, count: number) {
@@ -248,7 +249,7 @@ function searchBox(page: Page) {
 }
 
 function emptyHistory(page: Page) {
-  return page.getByText(uiText(activityMessages.noMatches), { exact: true });
+  return page.locator('[data-nothing-found="activity"]');
 }
 
 /** The Definition field of the concept page. */
@@ -351,9 +352,7 @@ describe("glossary activity", () => {
 
       const stopAccepting = acceptDialogs(page);
       try {
-        await page
-          .getByRole("button", { name: uiText(detailMessages.deleteConcept), exact: true })
-          .click();
+        await pickDeleteConcept(page);
         await page
           .getByRole("alertdialog", { name: uiPattern(detailMessages.confirmDeleteConceptTitle) })
           .getByRole("button", { name: uiText(detailMessages.deleteConcept), exact: true })
@@ -431,9 +430,6 @@ describe("glossary activity", () => {
           concept: sourceTerm,
         });
         expect(await update.innerText()).toContain(displayName(editor.name));
-        await update
-          .getByRole("button", { name: uiText(activityMessages.showDetails), exact: true })
-          .click();
         await update.getByText(definition).waitFor({ state: "visible" });
 
         // No duplicates or gaps, and nothing from the other glossary.
@@ -498,9 +494,6 @@ describe("glossary activity", () => {
         // By a distinctive detail.
         await searchBox(page).fill(marker);
         await waitForEventCount(page, 1);
-        await historyEvents(page)
-          .getByRole("button", { name: uiText(activityMessages.showDetails), exact: true })
-          .click();
         await historyEvents(page).filter({ hasText: marker }).waitFor({ state: "visible" });
         // Another glossary's event is not found here.
         await searchBox(page).fill(otherMarker);

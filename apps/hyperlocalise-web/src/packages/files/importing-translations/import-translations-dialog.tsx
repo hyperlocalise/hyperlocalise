@@ -391,7 +391,7 @@ function ImportFileRowItem({
               )
             }
             empty={!row.sourcePath}
-            icon={<ArrowElbowDownRightIcon />}
+            icon={<ArrowElbowDownRightIcon className="rtl:-scale-x-100" />}
             showCaret
             width="2xl"
             disabled={disabled}

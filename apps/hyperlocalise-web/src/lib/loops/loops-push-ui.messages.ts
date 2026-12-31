@@ -47,13 +47,13 @@ export const loopsPushUiMessages = defineMessages({
     description: "Explains the selected automation overwrites newer Loops locales on push",
   },
   pushPolicyKeepRemote: {
-    id: "2Dmlj5N1gP",
-    defaultMessage: "Keep Loops locales that teammates edited after the last push.",
+    id: "sWAie/7Lzz",
+    defaultMessage: "Keep Loops locales that people edited after the last push.",
     description: "Explains the selected automation keeps newer Loops locales",
   },
   searchItemsLabel: {
-    id: "uM6itDTUoJ",
     defaultMessage: "Search emails",
+    id: "uM6itDTUoJ",
     description: "Accessible label for the Loops email search field",
   },
   loadingItems: {

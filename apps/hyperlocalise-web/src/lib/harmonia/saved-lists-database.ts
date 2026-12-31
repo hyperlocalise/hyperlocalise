@@ -10,7 +10,8 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
-import { hasIndexedDb, rowsOfOthers } from "./indexed-db-replica";
+import { deleteIndexedDb, hasIndexedDb } from "./browser-database";
+import { rowsOfOthers } from "./indexed-db-replica";
 import type { Owner } from "./replica";
 
 /** Where the browser keeps the lists that a person opened: the editor's, and what REST answered. */
@@ -38,12 +39,14 @@ export function openSavedLists(): Promise<IDBDatabase> {
 }
 
 /**
- * Drops the saved lists of everyone, or of everyone else, from every store there is: a tab that
- * runs an older version of the app must clear what a newer one saved. Every store has the owner
- * first in its keys.
+ * Deletes the saved lists of everyone with their database, or drops those of everyone else from
+ * every store there is: a tab that runs an older version of the app must clear what a newer one
+ * saved. Every store has the owner first in its keys.
  */
 export async function clearSavedLists(except?: Owner) {
   if (!(await hasIndexedDb(SAVED_LISTS_DATABASE))) return;
+  // Firefox and Safari leave lists that are only cleared in their files.
+  if (!except) return deleteIndexedDb(SAVED_LISTS_DATABASE);
   const db = await openSavedLists();
   try {
     const stores = [...db.objectStoreNames];
@@ -54,8 +57,7 @@ export async function clearSavedLists(except?: Owner) {
       tx.onabort = () => reject(tx.error);
       for (const name of stores) {
         const store = tx.objectStore(name);
-        if (!except) store.clear();
-        else for (const range of rowsOfOthers(except)) store.delete(range);
+        for (const range of rowsOfOthers(except)) store.delete(range);
       }
     });
   } finally {

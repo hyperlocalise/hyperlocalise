@@ -241,6 +241,11 @@
               "who": "System"
             },
             {
+              "id": "translate.file.early",
+              "title": "Finished strings show in the project while AI works on the rest",
+              "who": "Translator"
+            },
+            {
               "id": "translate.file.numbers",
               "title": "A match with other numbers or tags gets the string's own",
               "who": "System"
@@ -253,6 +258,11 @@
             {
               "id": "translate.file.rules",
               "title": "A broken placeholder, limit or term is tried once more",
+              "who": "System"
+            },
+            {
+              "id": "translate.file.answer",
+              "title": "An answer that is not a translation is refused, and AI is asked again",
               "who": "System"
             },
             {
@@ -306,6 +316,11 @@
           "id": "translate.busy",
           "title": "The AI service is busy, and the job goes on later",
           "who": "System"
+        },
+        {
+          "id": "translate.incomplete",
+          "title": "A few strings fail, and the file can still be downloaded, with only those tried again",
+          "who": "Manager"
         },
         {
           "id": "translate.language",

@@ -13,6 +13,7 @@
 import type { PptxPresentation, PptxScrollViewer, PptxSelectionContext } from "@silurus/ooxml/pptx";
 
 export type ContentEditorPptxSlideViewerHandle = {
+  isEmpty: boolean;
   dispose: () => void;
 };
 
@@ -60,6 +61,7 @@ export async function mountPptxSlideViewer(
   }
 
   return {
+    isEmpty: viewer.slideCount === 0,
     dispose: () => {
       viewer.destroy();
     },

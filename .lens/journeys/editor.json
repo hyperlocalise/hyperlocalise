@@ -21,6 +21,11 @@
             },
             { "id": "editor.open.link", "title": "Open a link to one string", "who": "Anyone" },
             {
+              "id": "editor.open.projects",
+              "title": "Keep several projects open at once, each in its own browser tab",
+              "who": "Translator"
+            },
+            {
               "id": "editor.open.last",
               "title": "Come back to the string that was open last, after a reload or another day",
               "who": "Translator"
@@ -51,6 +56,11 @@
               "id": "editor.open.first",
               "title": "Learn on the first real strings, with four steps instead of a tour",
               "who": "Translator"
+            },
+            {
+              "id": "editor.open.progress",
+              "title": "See how far each language is when you switch to it",
+              "who": "Translator"
             }
           ]
         },
@@ -67,6 +77,16 @@
                 {
                   "id": "editor.find.search.word",
                   "title": "Search for a whole word only",
+                  "who": "Translator"
+                },
+                {
+                  "id": "editor.find.search.regex",
+                  "title": "Search with a regular expression",
+                  "who": "Translator"
+                },
+                {
+                  "id": "editor.find.search.marked",
+                  "title": "See the found words marked, also when they are in the context or key",
                   "who": "Translator"
                 }
               ]
@@ -90,6 +110,11 @@
                 {
                   "id": "editor.find.sort.length",
                   "title": "Sort by the length of the translation",
+                  "who": "Translator"
+                },
+                {
+                  "id": "editor.find.sort.inline-tags",
+                  "title": "Sort by the number of tags inside the text, such as bold or links",
                   "who": "Translator"
                 }
               ]
@@ -151,6 +176,16 @@
             {
               "id": "editor.find.numbers",
               "title": "Show only the strings that are just numbers, or leave them out",
+              "who": "Translator"
+            },
+            {
+              "id": "editor.find.inline-tags",
+              "title": "Show only the strings with tags inside the text, or leave them out",
+              "who": "Translator"
+            },
+            {
+              "id": "editor.find.memory-match",
+              "title": "Show only the strings filled from a memory match of some score",
               "who": "Translator"
             },
             {
@@ -283,6 +318,16 @@
                   "id": "editor.suggest.memory.lookup",
                   "title": "Look up a word in the memory, glossary and project",
                   "who": "Translator"
+                },
+                {
+                  "id": "editor.suggest.memory.provenance",
+                  "title": "See who approved a match, its project and when it changed",
+                  "who": "Translator"
+                },
+                {
+                  "id": "editor.suggest.memory.details",
+                  "title": "Choose which details of a memory match are shown",
+                  "who": "Translator"
                 }
               ]
             },
@@ -294,7 +339,19 @@
             {
               "id": "editor.suggest.ai",
               "title": "From AI, or ask the AI chat about the string",
-              "who": "Translator"
+              "who": "Translator",
+              "steps": [
+                {
+                  "id": "editor.suggest.ai.how",
+                  "title": "See which terms, matches and context AI used for a translation",
+                  "who": "Translator"
+                },
+                {
+                  "id": "editor.suggest.ai.check",
+                  "title": "See which AI translations need a check, and why",
+                  "who": "Reviewer"
+                }
+              ]
             },
             {
               "id": "editor.suggest.term",
@@ -304,6 +361,11 @@
                 {
                   "id": "editor.suggest.term.note",
                   "title": "Read the notes of a term beside the string",
+                  "who": "Translator"
+                },
+                {
+                  "id": "editor.suggest.term.picture",
+                  "title": "See the picture of a term beside the string",
                   "who": "Translator"
                 },
                 {
@@ -360,7 +422,23 @@
             }
           ]
         },
-        { "id": "editor.limit", "title": "Stay within the character limit", "who": "Translator" },
+        {
+          "id": "editor.limit",
+          "title": "Stay within the character limit",
+          "who": "Translator",
+          "steps": [
+            {
+              "id": "editor.limit.many",
+              "title": "Set one character limit for several strings together",
+              "who": "Manager"
+            },
+            {
+              "id": "editor.limit.left",
+              "title": "See how many characters are left, and which letters are over the limit",
+              "who": "Translator"
+            }
+          ]
+        },
         {
           "id": "editor.split",
           "title": "Split a segment or join two",
@@ -508,7 +586,40 @@
             }
           ]
         },
-        { "id": "editor.history", "title": "See who changed what in the file", "who": "Reviewer" }
+        {
+          "id": "editor.history",
+          "title": "See who changed what in the file",
+          "who": "Reviewer",
+          "steps": [
+            {
+              "id": "editor.history.versions",
+              "title": "See what each version of the source file changed, and download it",
+              "who": "Manager"
+            }
+          ]
+        },
+        {
+          "id": "editor.menu",
+          "title": "Right-click one or several strings to change them",
+          "who": "Translator"
+        },
+        {
+          "id": "editor.copy-all",
+          "title": "Copy the whole translation of a file at once",
+          "who": "Translator",
+          "steps": [
+            {
+              "id": "editor.copy-all.document",
+              "title": "With the links and code of a document",
+              "who": "Translator"
+            },
+            {
+              "id": "editor.copy-all.branch",
+              "title": "On a branch, only its strings",
+              "who": "Translator"
+            }
+          ]
+        }
       ]
     },
     {
@@ -538,6 +649,11 @@
             {
               "id": "editor.live.new",
               "title": "New strings arrive while the file is open",
+              "who": "Translator"
+            },
+            {
+              "id": "editor.live.large",
+              "title": "In a file with more than 50,000 strings",
               "who": "Translator"
             },
             {

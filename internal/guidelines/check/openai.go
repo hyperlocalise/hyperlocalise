@@ -73,6 +73,11 @@ func (m *OpenAIModel) Complete(ctx context.Context, system, user string) (Comple
 		Text:         text,
 		InputTokens:  int(resp.Usage.PromptTokens),
 		OutputTokens: int(resp.Usage.CompletionTokens),
+		Details: TokenDetails{
+			CachedTokens:    int(resp.Usage.PromptTokensDetails.CachedTokens),
+			ReasoningTokens: int(resp.Usage.CompletionTokensDetails.ReasoningTokens),
+			ResponseID:      resp.ID,
+		},
 	}, nil
 }
 

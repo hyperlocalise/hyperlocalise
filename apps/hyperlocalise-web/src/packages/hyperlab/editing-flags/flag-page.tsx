@@ -13,29 +13,29 @@
  * Version 2.0 or later.
  */
 import { observer } from "mobx-react-lite";
-import { useRef, type ReactElement } from "react";
+import { useRef } from "react";
 import { FormattedMessage, useIntl } from "react-intl";
 
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
 import { CopyButton } from "@/components/ui/copy-button";
 import { useDoneMark } from "@/components/ui/done-mark";
 import { doneMarkMessages } from "@/components/ui/done-mark.messages";
-import { Field, FieldLabel } from "@/components/ui/field";
-import { Input } from "@/components/ui/input";
 import { Box } from "@/components/ui/layout/box";
 import { Row } from "@/components/ui/layout/row";
 import { Rows } from "@/components/ui/layout/rows";
+import { LoadingFields } from "@/components/ui/loading-shapes";
 import { LockedNote } from "@/components/ui/locked";
-import { Title, TypographyP } from "@/components/ui/typography";
+import { OptionInput, OptionRow } from "@/components/ui/option-row";
+import { SaveForm } from "@/components/ui/save-form";
+import { Text, Title, TypographyP } from "@/components/ui/typography";
+import { UnsavedMark } from "@/components/ui/unsaved-mark";
 import { ViewOnlyFields } from "@/components/ui/view-only-fields";
 import { useAction } from "@/hooks/use-action";
 import { SaveErrorAlert } from "@/packages/hyperlab/explaining-failures/save-error-alert";
 import type { RenderExperimentLink } from "@/packages/hyperlab/running-experiments/experiment-issues";
 import { HyperlabLoadError } from "@/packages/hyperlab/showing-pages/load-error";
 import type { Loaded } from "@/packages/hyperlab/showing-pages/loaded";
-import { HyperlabLoadingRows } from "@/packages/hyperlab/showing-pages/loading-rows";
 import { HyperlabPageShell } from "@/packages/hyperlab/showing-pages/page-shell";
 import { DeleteSharedItem } from "@/packages/hyperlab/tracking-usage/delete-shared-item";
 import {
@@ -70,7 +70,6 @@ export const HyperlabFlagPage = observer(function HyperlabFlagPage({
   onReloadAssignments,
   renderAssignmentDialog,
   renderIssueLink,
-  listLink,
   renderExperimentLink,
 }: {
   /** The unsaved description and value. */
@@ -90,8 +89,6 @@ export const HyperlabFlagPage = observer(function HyperlabFlagPage({
   renderAssignmentDialog: RenderAssignmentDialog;
   /** Links to an experiment in a sentence about a problem. */
   renderIssueLink: RenderExperimentLink;
-  /** A link without content, back to the list. */
-  listLink: ReactElement;
   renderExperimentLink: RenderUsageLink;
 }) {
   const intl = useIntl();
@@ -124,145 +121,140 @@ export const HyperlabFlagPage = observer(function HyperlabFlagPage({
     onFail: () => void onReload(),
   });
 
+  const descriptionLabel = intl.formatMessage(createFlagDialogMessages.description);
   const isInvalid = flag?.kind === "config" && store.configDirty && !store.config.ok;
 
   return (
     <HyperlabPageShell
       testId="page-hyperlab-flag-detail"
+      isDetail
       title={flag?.key ?? intl.formatMessage(messages.flagsTitle)}
-      backLink={listLink}
       controls={
         <Badge variant="outline">
           <FormattedMessage {...messages.workspaceBadge} />
         </Badge>
       }
-      actions={
-        canWrite && flag ? (
-          <>
-            <Button
-              type="button"
-              variant="outline"
-              disabled={!store.isDirty || saving.isPending}
-              onClick={() => {
-                store.discard();
-                saving.clearError();
-              }}
-            >
-              <FormattedMessage {...messages.cancel} />
-            </Button>
-            <Button
-              type="button"
-              pending={saving.isPending}
-              pendingLabel={<FormattedMessage {...messages.saving} />}
-              done={done.labelAt()}
-              disabled={!store.isDirty || isInvalid}
-              onClick={() => saving.start()}
-            >
-              <FormattedMessage {...messages.saveChanges} />
-            </Button>
-          </>
-        ) : null
-      }
     >
       {detail.error ? <HyperlabLoadError error={detail.error} onRetry={detail.onRetry} /> : null}
-      {detail.isPending ? <HyperlabLoadingRows /> : null}
+      {detail.isPending ? <LoadingFields /> : null}
       {flag ? (
-        <Rows spacing="3u">
-          {canWrite ? null : (
-            <LockedNote kind="viewOnly">
-              <FormattedMessage {...messages.viewOnly} />
-            </LockedNote>
-          )}
-          <Row spacing="1u" alignY="center" wrap="wrap" constrainChildren={false}>
-            <FlagKindBadge kind={flag.kind} />
-            <code className="font-mono text-xs wrap-anywhere">{flag.key}</code>
-            <CopyButton value={flag.key} label={intl.formatMessage(messages.copyKey)} />
-            {store.isDirty ? (
-              <Badge variant="secondary">
-                <FormattedMessage {...messages.unsaved} />
-              </Badge>
-            ) : null}
-          </Row>
-          {saving.error ? <SaveErrorAlert error={saving.error} /> : null}
-          <ViewOnlyFields when={!canWrite}>
-            <Box maxWidth="form">
-              <Field>
-                <FieldLabel htmlFor="hyperlab-flag-description">
-                  <FormattedMessage {...createFlagDialogMessages.description} />
-                </FieldLabel>
-                <Input
-                  id="hyperlab-flag-description"
-                  value={store.description}
-                  onChange={(event) => store.setDescription(event.target.value)}
-                />
-              </Field>
-            </Box>
-          </ViewOnlyFields>
-          {flag.kind === "config" ? (
-            <Rows tagName="section" spacing="1.5u">
-              <Title tagName="h2" typographyRole="section-title" id="hyperlab-flag-config-label">
-                <FormattedMessage {...messages.jsonTitle} />
-              </Title>
-              <Alert intent="warning" announce="static">
-                <AlertDescription>
-                  <FormattedMessage {...messages.configNotice} />
-                </AlertDescription>
-              </Alert>
+        <Box maxWidth="article">
+          <SaveForm
+            spacing="4u"
+            changes={store.changeCount}
+            isWrong={isInvalid}
+            onSave={() => saving.start()}
+            onDiscard={() => {
+              store.discard();
+              saving.clearError();
+            }}
+            pending={saving.isPending}
+            done={done.labelAt()}
+            failure={saving.error ? <SaveErrorAlert error={saving.error} /> : null}
+          >
+            {canWrite ? null : (
+              <LockedNote kind="viewOnly">
+                <FormattedMessage {...messages.viewOnly} />
+              </LockedNote>
+            )}
+            <Rows spacing="1u">
+              <OptionRow label={<FormattedMessage {...createFlagDialogMessages.columnFlag} />}>
+                <Box display="flex" alignY="center" spacing="0.5u" paddingStart="1u" minWidth="0">
+                  <Text font="mono" size="xsmall" breakBehavior="anywhere">
+                    {flag.key}
+                  </Text>
+                  <CopyButton value={flag.key} label={intl.formatMessage(messages.copyKey)} />
+                </Box>
+              </OptionRow>
+              <OptionRow label={<FormattedMessage {...createFlagDialogMessages.filterKind} />}>
+                <Box paddingStart="1u">
+                  <FlagKindBadge kind={flag.kind} />
+                </Box>
+              </OptionRow>
               <ViewOnlyFields when={!canWrite}>
-                <HyperlabJsonEditor
-                  id="hyperlab-flag-config"
-                  labelledBy="hyperlab-flag-config-label"
-                  value={store.configText}
-                  result={store.config}
-                  onChange={(text) => store.setConfigText(text)}
-                  onFormat={() => store.formatConfig()}
-                />
-              </ViewOnlyFields>
-              {store.configDirty ? (
-                <TypographyP size="xsmall" tone="subtle" breakBehavior="anywhere">
-                  <FormattedMessage
-                    {...messages.currentValue}
-                    values={{
-                      value: (
-                        <code className="font-mono">
-                          {JSON.stringify(detail.data?.config.value ?? null)}
-                        </code>
-                      ),
-                    }}
+                <OptionRow label={descriptionLabel} optional unsaved={store.descriptionDirty}>
+                  <OptionInput
+                    label={descriptionLabel}
+                    width="full"
+                    value={store.description}
+                    onValueChange={(description) => store.setDescription(description)}
                   />
-                </TypographyP>
-              ) : null}
+                </OptionRow>
+              </ViewOnlyFields>
             </Rows>
-          ) : (
-            <div ref={assignments} tabIndex={-1} className="scroll-mt-4 outline-none">
-              <HyperlabFlagAssignments
-                flag={flag}
-                usage={usage}
-                canWrite={canWrite}
-                onRemove={onRemoveAssignment}
-                onReload={onReloadAssignments}
-                renderAssignmentDialog={renderAssignmentDialog}
-                renderIssueLink={renderIssueLink}
+            {flag.kind === "config" ? (
+              <Rows tagName="section" spacing="1.5u">
+                <Row spacing="1u" alignY="center" constrainChildren={false}>
+                  <Title
+                    tagName="h2"
+                    typographyRole="section-title"
+                    id="hyperlab-flag-config-label"
+                  >
+                    <FormattedMessage {...messages.jsonTitle} />
+                  </Title>
+                  {store.configDirty ? <UnsavedMark /> : null}
+                </Row>
+                <Alert intent="warning" announce="static">
+                  <AlertDescription>
+                    <FormattedMessage {...messages.configNotice} />
+                  </AlertDescription>
+                </Alert>
+                <ViewOnlyFields when={!canWrite}>
+                  <HyperlabJsonEditor
+                    id="hyperlab-flag-config"
+                    labelledBy="hyperlab-flag-config-label"
+                    value={store.configText}
+                    result={store.config}
+                    onChange={(text) => store.setConfigText(text)}
+                    onFormat={() => store.formatConfig()}
+                  />
+                </ViewOnlyFields>
+                {store.configDirty ? (
+                  <TypographyP size="xsmall" tone="subtle" breakBehavior="anywhere">
+                    <FormattedMessage
+                      {...messages.currentValue}
+                      values={{
+                        value: (
+                          <code className="font-mono">
+                            {JSON.stringify(detail.data?.config.value ?? null)}
+                          </code>
+                        ),
+                      }}
+                    />
+                  </TypographyP>
+                ) : null}
+              </Rows>
+            ) : (
+              <div ref={assignments} tabIndex={-1} className="scroll-mt-4 outline-none">
+                <HyperlabFlagAssignments
+                  flag={flag}
+                  usage={usage}
+                  canWrite={canWrite}
+                  onRemove={onRemoveAssignment}
+                  onReload={onReloadAssignments}
+                  renderAssignmentDialog={renderAssignmentDialog}
+                  renderIssueLink={renderIssueLink}
+                  renderExperimentLink={renderExperimentLink}
+                />
+              </div>
+            )}
+            {canWrite ? (
+              <DeleteSharedItem
                 renderExperimentLink={renderExperimentLink}
+                kind={flag.kind === "config" ? "config" : "flag"}
+                name={flag.key}
+                usage={usage}
+                onUsage={onUsageChange}
+                onReview={() => {
+                  assignments.current?.scrollIntoView({ block: "start" });
+                  assignments.current?.focus({ preventScroll: true });
+                }}
+                onDelete={onDelete}
+                onDeleted={onDeleted}
               />
-            </div>
-          )}
-          {canWrite ? (
-            <DeleteSharedItem
-              renderExperimentLink={renderExperimentLink}
-              kind={flag.kind === "config" ? "config" : "flag"}
-              name={flag.key}
-              usage={usage}
-              onUsage={onUsageChange}
-              onReview={() => {
-                assignments.current?.scrollIntoView({ block: "start" });
-                assignments.current?.focus({ preventScroll: true });
-              }}
-              onDelete={onDelete}
-              onDeleted={onDeleted}
-            />
-          ) : null}
-        </Rows>
+            ) : null}
+          </SaveForm>
+        </Box>
       ) : null}
     </HyperlabPageShell>
   );

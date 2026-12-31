@@ -16,6 +16,7 @@ import { stripMarkdown } from "@/lib/markdown/strip-markdown";
 import { inboxBellMessages } from "@/packages/inbox/following-updates/inbox-bell.messages";
 import {
   formatNewDueDate,
+  formatPlanRequested,
   formatSyncFailed,
   formatUrgent,
 } from "@/packages/inbox/following-updates/inbox-update-row";
@@ -24,6 +25,7 @@ import {
   isStringComment,
   type ApprovalStatus,
 } from "@/packages/inbox/following-updates/inbox-updates";
+import { formatDayAndTime } from "@/lib/time-zone/format-timestamp";
 
 import type { InboxIssueNotification } from "./inbox-notification";
 import { inboxNotificationsMessages } from "./inbox-notifications.messages";
@@ -90,12 +92,7 @@ export function approvalSummary(notification: InboxIssueNotification, intl: Intl
   return status !== "pending"
     ? intl.formatMessage(APPROVAL_OUTCOMES[status])
     : intl.formatMessage(inboxNotificationsMessages.approvalWaiting, {
-        dueAt: intl.formatDate(notification.payload.dueAt ?? undefined, {
-          month: "short",
-          day: "numeric",
-          hour: "numeric",
-          minute: "2-digit",
-        }),
+        dueAt: formatDayAndTime(notification.payload.dueAt ?? "", intl),
       });
 }
 
@@ -160,12 +157,7 @@ export function notificationPreviewText(
             : inboxNotificationsMessages.jobOverdue,
         {
           actor: actorName,
-          dueAt: intl.formatDate(notification.payload.dueAt, {
-            month: "short",
-            day: "numeric",
-            hour: "numeric",
-            minute: "2-digit",
-          }),
+          dueAt: formatDayAndTime(notification.payload.dueAt, intl),
         },
       );
     case "sent_back":
@@ -204,12 +196,7 @@ export function notificationPreviewText(
           ? inboxNotificationsMessages.projectDueSummary
           : inboxNotificationsMessages.projectOverdueSummary,
         {
-          dueAt: intl.formatDate(notification.payload.dueAt ?? undefined, {
-            month: "short",
-            day: "numeric",
-            hour: "numeric",
-            minute: "2-digit",
-          }),
+          dueAt: formatDayAndTime(notification.payload.dueAt ?? "", intl),
           count: notification.payload.openJobCount ?? 1,
         },
       );
@@ -217,6 +204,10 @@ export function notificationPreviewText(
       return intl.formatMessage(inboxBellMessages.aiCreditLow);
     case "ai_credit_used_up":
       return intl.formatMessage(inboxBellMessages.aiCreditUsedUp);
+    case "auto_topup_failed":
+      return intl.formatMessage(inboxBellMessages.autoTopupFailed);
+    case "plan_change_requested":
+      return formatPlanRequested(notification, intl);
     case "webhook_stopped":
       return intl.formatMessage(inboxBellMessages.webhookStopped);
     case "content_sync_failed":

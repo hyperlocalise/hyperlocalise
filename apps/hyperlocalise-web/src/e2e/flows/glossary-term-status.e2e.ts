@@ -11,6 +11,7 @@
  * Version 2.0 or later.
  */
 import { doneMarkMessages } from "@/components/ui/done-mark.messages";
+import { nothingFoundFilterTitles } from "@/components/ui/nothing-found.messages";
 import { waitForDone } from "../helpers/done-mark";
 import type { Page, Route } from "playwright";
 import { describe, expect, it, vi } from "vite-plus/test";
@@ -259,7 +260,7 @@ describe("glossary term review and usage status", () => {
       const row = conceptRow(page, CHECKOUT);
       await row
         .filter({ hasText: FRENCH_TERM })
-        .getByText(draftTitle, { exact: true })
+        .getByRole("img", { name: draftTitle, exact: true })
         .waitFor({ state: "visible", timeout: 30_000 });
       // The Review column shows the concept's own review, which a term's review leaves alone.
       await row
@@ -282,7 +283,9 @@ describe("glossary term review and usage status", () => {
       await openGlossary(page, fixture);
       await vi.waitFor(async () => {
         expect(
-          await conceptRow(page, CHECKOUT).getByText(draftTitle, { exact: true }).count(),
+          await conceptRow(page, CHECKOUT)
+            .getByRole("img", { name: draftTitle, exact: true })
+            .count(),
         ).toBe(0);
       }, SETTLED);
       await conceptRow(page, CHECKOUT)
@@ -345,7 +348,7 @@ describe("glossary term review and usage status", () => {
       await expectControlsKept(fixture);
       await expectFrenchStatusResults(page, fixture, "forbidden", []);
       await page
-        .getByText(uiText(tableMessages.noConcepts), { exact: true })
+        .getByText(uiText(nothingFoundFilterTitles.concepts), { exact: true })
         .waitFor({ state: "visible", timeout: 30_000 });
       await expectFrenchStatusResults(page, fixture, "preferred", [CHECKOUT, PAYMENT]);
       await expectFrenchStatusResults(page, fixture, "admitted", []);

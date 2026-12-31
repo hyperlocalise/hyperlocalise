@@ -62,6 +62,17 @@ export type WorkspaceAutomationTriggerMode =
   | "web_chat"
   | "google_drive";
 
+/** The parts of the form that say for themselves that they aren't saved. */
+export type WorkspaceAutomationFormPart =
+  | "name"
+  | "status"
+  | "project"
+  | "model"
+  | "trigger"
+  | "instructions"
+  | "skills"
+  | "tools";
+
 export type WorkspaceAutomationFormState = {
   kind: WorkspaceAutomationKind;
   name: string;

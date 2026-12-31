@@ -6,6 +6,7 @@ import (
 	"testing"
 	"time"
 
+	"github.com/hyperlocalise/hyperlocalise/internal/filetranslation/promptctx"
 	"github.com/hyperlocalise/hyperlocalise/internal/testenv"
 	"github.com/jackc/pgx/v5/pgxpool"
 )
@@ -142,6 +143,55 @@ func TestSettleWritesAnswersOnceAndRequestsFinishOnTheLastChunk(t *testing.T) {
 	}
 	if err := pool.QueryRow(ctx, `select origin from file_translation_segments where job_id = $1 and key = 'b'`, job.jobID).Scan(&origin); err != nil || origin != "source" {
 		t.Fatalf("held origin: %q %v", origin, err)
+	}
+}
+
+func TestSettleAsksToSaveOnlyWhatAProjectCanTake(t *testing.T) {
+	pool := integrationPool(t)
+	for plan, want := range map[string]bool{`{}`: false, `{"repositorySourcePath":"en.json"}`: true} {
+		job := seedJob(t, pool)
+		store := &postgresStore{pool: pool}
+		mustExec(t, pool, `update file_translation_runs set plan = $2::jsonb where job_id = $1`, job.jobID, plan)
+		settle := func(chunkID string, decisions ...segmentDecision) settleResult {
+			t.Helper()
+			result, err := store.Settle(context.Background(), chunkOutcome{JobID: job.jobID, ChunkID: chunkID, Locale: "fr-FR", RunID: job.runID, Decisions: decisions, Final: true})
+			if err != nil {
+				t.Fatal(err)
+			}
+			return result
+		}
+		if got := settle(job.chunkA, accepted("a", "Bonjour")); got.SaveRequested != want || got.FinishRequested {
+			t.Fatalf("plan %s: %+v", plan, got)
+		}
+		// The last chunk asks for the finish, which saves the rest.
+		if got := settle(job.chunkB, accepted("b", "Au revoir")); got.SaveRequested || !got.FinishRequested {
+			t.Fatalf("plan %s, last chunk: %+v", plan, got)
+		}
+	}
+}
+
+// Strings that were translated before the job have no segment. They count as translated.
+func TestSettleCountsTheStringsThatWereAlreadyTranslated(t *testing.T) {
+	pool := integrationPool(t)
+	job := seedJob(t, pool)
+	mustExec(t, pool, `update file_translation_runs set string_count = 10 where job_id = $1`, job.jobID)
+	mustExec(t, pool, `insert into file_translation_segments (job_id, locale, key, status) values ($1, 'fr-FR', 'c', 'held')`, job.jobID)
+	store := &postgresStore{pool: pool}
+	for _, chunk := range []struct{ id, key string }{{job.chunkA, "a"}, {job.chunkB, "b"}} {
+		_, err := store.Settle(context.Background(), chunkOutcome{
+			JobID: job.jobID, ChunkID: chunk.id, Locale: "fr-FR", RunID: job.runID, Final: true, Decisions: []segmentDecision{accepted(chunk.key, "Bonjour")},
+		})
+		if err != nil {
+			t.Fatal(err)
+		}
+	}
+	var progress string
+	if err := pool.QueryRow(context.Background(), `select string_agg(payload->>'translatedCount' || '+' || (payload->>'heldCount') || '/' || (payload->>'totalCount'), ' ' order by payload->>'translatedCount')
+from job_events where job_id = $1 and type = 'locale_progress'`, job.jobID).Scan(&progress); err != nil {
+		t.Fatal(err)
+	}
+	if progress != "8+1/10 9+1/10" {
+		t.Fatalf("progress = %q", progress)
 	}
 }
 
@@ -344,5 +394,28 @@ func TestChunkFindsExamplesOnlyWhenItsProjectAsksForThem(t *testing.T) {
 		if err != nil || len(examples) != 1 || len(examples[0]) != 1 || examples[0][0].Target != "Bonjour toi" {
 			t.Fatalf("examples: %+v %v", examples, err)
 		}
+	}
+
+	work, _, err := store.LoadChunk(ctx, job.chunkA)
+	if err != nil {
+		t.Fatal(err)
+	}
+	items, err := store.PendingStrings(ctx, work)
+	if err != nil || len(items) == 0 {
+		t.Fatalf("pending strings: %+v %v", items, err)
+	}
+	items[0].Examples = []promptctx.TranslationExample{{Source: "Hello you", Target: "Bonjour toi", Score: 82}}
+	if err := store.SaveExamples(ctx, work, items); err != nil {
+		t.Fatal(err)
+	}
+	var kept, others string
+	if err := pool.QueryRow(ctx, `select
+		(select examples::text from file_translation_segments where job_id = $1 and locale = $2 and key = $3),
+		(select count(examples)::text from file_translation_segments where job_id = $1)`,
+		job.jobID, work.Locale, items[0].Key).Scan(&kept, &others); err != nil {
+		t.Fatal(err)
+	}
+	if kept != `[{"score": 82, "source": "Hello you", "target": "Bonjour toi"}]` || others != "1" {
+		t.Fatalf("kept %s on %s strings", kept, others)
 	}
 }

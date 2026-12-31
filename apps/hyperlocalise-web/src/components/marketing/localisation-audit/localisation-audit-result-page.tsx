@@ -13,16 +13,13 @@
 import { MarketingFooter } from "@/components/marketing/marketing-footer";
 import { footerColumns } from "@/components/marketing/marketing-page-content";
 import type { LocalisationAuditRelatedScore } from "@/lib/localisation-audit/related-scores";
-import type { LocalisationAuditStanding } from "@/lib/localisation-audit/store";
-import type {
-  LocalisationAuditProgressSnapshot,
-  LocalisationAuditProgressStage,
-  LocalisationAuditReport,
-  LocalisationAuditTeaser,
-} from "@/lib/localisation-audit/types";
+import type { LocalisationAuditStanding } from "@/lib/localisation-audit/scores";
 import { Box } from "@/components/ui/layout/box";
 
-import { LocalisationAuditResult } from "./localisation-audit-result";
+import {
+  LocalisationAuditResult,
+  type LocalisationAuditPayload,
+} from "./localisation-audit-result";
 import { LocalisationAuditResultErrorBoundary } from "./localisation-audit-result-error-boundary";
 
 type LocalisationAuditResultPageProps = {
@@ -30,26 +27,8 @@ type LocalisationAuditResultPageProps = {
   domainSlug: string;
   standing: LocalisationAuditStanding | null;
   relatedScores?: LocalisationAuditRelatedScore[];
-  audit: {
-    id: string;
-    domainKey: string;
-    domainSlug: string;
-    sourceUrl: string;
-    status: string;
-    attemptNumber?: number;
-    progressStage?: LocalisationAuditProgressStage | null;
-    progressSnapshot?: LocalisationAuditProgressSnapshot | null;
-    score: number | null;
-    teaser: LocalisationAuditTeaser | null;
-    report: LocalisationAuditReport | null;
-    unlocked: boolean;
-    retryable?: boolean;
-    rerunnable?: boolean;
-    rerunAvailableAt?: string | null;
-    errorCode: string | null;
-    errorMessage?: string | null;
-    completedAt?: string | null;
-  };
+  audit: LocalisationAuditPayload;
+  readAudit: (domainSlug: string) => Promise<LocalisationAuditPayload | null>;
 };
 
 export function LocalisationAuditResultPage({
@@ -58,6 +37,7 @@ export function LocalisationAuditResultPage({
   standing,
   relatedScores = [],
   audit,
+  readAudit,
 }: LocalisationAuditResultPageProps) {
   return (
     <Box minHeight="screen" background="canvas" textColor="foreground">
@@ -70,6 +50,7 @@ export function LocalisationAuditResultPage({
             locale={locale}
             domainSlug={domainSlug}
             initialAudit={audit}
+            readAudit={readAudit}
             standing={standing}
             relatedScores={relatedScores}
           />

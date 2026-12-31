@@ -302,6 +302,11 @@
               "id": "flow.chat.several",
               "title": "Have several chats at once, and open an older one",
               "who": "Anyone"
+            },
+            {
+              "id": "flow.chat.react",
+              "title": "The agent reacts to your message, and shows the flags of the languages it takes on",
+              "who": "Anyone"
             }
           ]
         }

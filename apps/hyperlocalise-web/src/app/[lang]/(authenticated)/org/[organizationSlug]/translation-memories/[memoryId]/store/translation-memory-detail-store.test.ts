@@ -14,7 +14,6 @@
 
 import { describe, expect, it } from "vite-plus/test";
 
-import { tmEntryCursorStackStorageKey } from "./tm-entry-list-state";
 import {
   emptyTmEntryForm,
   newTmEntryLocales,
@@ -91,29 +90,6 @@ describe("TranslationMemoryDetailStore", () => {
 
     store.clearCleanupRequest();
     expect(store.cleanupRequest).toBeNull();
-  });
-
-  it("pushes and pops cursor pages against session storage", () => {
-    const store = new TranslationMemoryDetailStore();
-    const cursorStackKey = tmEntryCursorStackStorageKey("mem_1", {
-      search: "",
-      sort: "created_at",
-      sortDir: "desc",
-    });
-
-    store.pushCursor(cursorStackKey, "");
-    store.pushCursor(cursorStackKey, "cursor_1");
-    expect(store.cursorStack).toEqual(["", "cursor_1"]);
-
-    expect(store.popCursor(cursorStackKey)).toBe("cursor_1");
-    expect(store.cursorStack).toEqual([""]);
-
-    store.resetCursorStack(cursorStackKey);
-    expect(store.cursorStack).toEqual([]);
-
-    store.pushCursor(cursorStackKey, "cursor_2");
-    store.loadCursorStack(cursorStackKey);
-    expect(store.cursorStack).toEqual(["cursor_2"]);
   });
 
   it("opens an entry in edit mode and clears that flag on close", () => {

@@ -233,7 +233,7 @@ describe("Reports page", () => {
       ["Proofread (logged)", "8 h 00 m", "3 people"],
       ["Translation job runs", "6 h 12 m", "212 runs"],
       ["Job runs: Preparing", "0 h 30 m", ""],
-      ["Job runs: Reusing memory", "0 h 05 m", ""],
+      ["Job runs: Reusing TM", "0 h 05 m", ""],
       ["Job runs: Translating", "5 h 00 m", ""],
       ["Job runs: Finishing", "0 h 25 m", ""],
       ["Job runs: Other", "0 h 12 m", ""],
@@ -319,7 +319,7 @@ describe("Reports page", () => {
     const rows = within(table).getAllByRole("row");
     // Initials stand in for the pictures nobody has here.
     expect(rows.map((row) => row.textContent)).toEqual([
-      "PersonLanguagesFinishedKept unchangedHeavily editedTime loggedPaid",
+      "PersonLanguagesDoneKept unchangedHeavily editedTime loggedPaid",
       "MPMina Park🇩🇪de-DEGerman (Germany)🇯🇵ja-JPJapanese (Japan)6,2002,1001,1004 h 00 m$512.40",
       "TWTom Weber🇩🇪de-DEGerman (Germany)1,40004001 h 30 m$168.00",
     ]);

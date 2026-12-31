@@ -194,7 +194,6 @@ export const ConceptList: Story = {
     await expect(
       await canvas.findByRole("heading", { name: "Product terminology" }),
     ).toBeInTheDocument();
-    await expect(await canvas.findByRole("link", { name: "Glossaries" })).toBeInTheDocument();
     await expect(await canvas.findByRole("link", { name: "Activity" })).toHaveAttribute(
       "href",
       `/org/acme/glossaries/${glossaryId}?tab=activity`,
@@ -456,23 +455,15 @@ export const ConceptDetail: Story = {
     },
   },
   play: async ({ canvas }) => {
-    const primaryTermInput = await canvas.findByRole("textbox", { name: "Primary term" });
-    await expect(primaryTermInput).toHaveValue("Agency");
-    await expect(primaryTermInput).toHaveAttribute("readonly");
+    await expect(await canvas.findByRole("heading", { name: "Agency" })).toBeVisible();
     // The languages load after the concept.
-    const sourceTermInput = await waitFor(() => {
-      const input = canvas
-        .getAllByDisplayValue("Agency")
-        .find((element) => element !== primaryTermInput);
-      if (!input) throw new Error("Source term input not found");
-      return input;
-    });
+    const sourceTermInput = await canvas.findByDisplayValue("Agency");
     await userEvent.clear(sourceTermInput);
     await userEvent.type(sourceTermInput, "Agency updated");
-    await expect(primaryTermInput).toHaveValue("Agency updated");
+    await expect(canvas.getByRole("heading", { name: "Agency updated" })).toBeVisible();
     await expect(await canvas.findByDisplayValue("Đại lý")).toBeInTheDocument();
     await expect(await canvas.findAllByText("vi-VN")).not.toHaveLength(0);
-    await expect(await canvas.findByText("SOURCE")).toBeInTheDocument();
+    await expect(await canvas.findByText("Source")).toBeInTheDocument();
     await expect(await canvas.findAllByText("Draft")).not.toHaveLength(0);
     const addTermButtons = await canvas.findAllByRole("button", { name: "Add term" });
     await expect(addTermButtons.length).toBeGreaterThan(0);
@@ -531,10 +522,8 @@ export const ConceptCreationWithTerms: Story = {
   },
   play: async ({ canvas }) => {
     await expect(await canvas.findByRole("heading", { name: "Add term" })).toBeInTheDocument();
-    const primaryTermInput = await canvas.findByRole("textbox", { name: "Primary term" });
     const sourceTermInput = (await canvas.findAllByPlaceholderText("Term"))[0]!;
     await userEvent.type(sourceTermInput, "Checkout");
-    await expect(primaryTermInput).toHaveValue("Checkout");
     // The first one adds a language; the ones below it add a term to their own language.
     const addTermButton = (await canvas.findAllByRole("button", { name: "Add term" }))[0]!;
     await expect(addTermButton).toBeEnabled();
@@ -687,10 +676,9 @@ export const SavedViews: Story = {
     await expect(
       await canvas.findByRole("button", { name: "Terms to replace", pressed: true }),
     ).toBeInTheDocument();
-    await expect(canvas.getByRole("button", { name: /^Deprecated/ })).toHaveAttribute(
-      "aria-pressed",
-      "true",
-    );
+    await expect(
+      canvas.getByRole("button", { name: /^Usage: Deprecated\. Change/ }),
+    ).toBeInTheDocument();
     await expect(canvas.queryByRole("button", { name: "Welsh" })).toBeNull();
   },
 };
@@ -823,7 +811,7 @@ export const Proposals: Story = {
     await expect(
       await canvas.findByText("Add to “Shipping label” as Preferred"),
     ).toBeInTheDocument();
-    await expect(canvas.getByRole("link", { name: /^Proposals\s*3$/ })).toHaveAttribute(
+    await expect(canvas.getByRole("link", { name: /^Suggestions\s*3$/ })).toHaveAttribute(
       "aria-current",
       "page",
     );
@@ -842,7 +830,7 @@ export const Proposals: Story = {
     );
     await waitFor(() => expect(canvas.getByText("Rejected")).toBeVisible());
     await waitFor(() => expect(canvas.queryByText("Revendeur")).not.toBeInTheDocument());
-    await userEvent.click(canvas.getByRole("checkbox", { name: "Select all proposals" }));
+    await userEvent.click(canvas.getByRole("checkbox", { name: "Select all suggestions" }));
     await userEvent.click(canvas.getByRole("button", { name: "Approve" }));
     await waitFor(() =>
       expect(onReview).toHaveBeenLastCalledWith({
@@ -1022,6 +1010,9 @@ function historyEvent(
   };
 }
 
+const timelineRows = (canvasElement: HTMLElement) =>
+  canvasElement.querySelectorAll('[data-slot="timeline-entry"]');
+
 const historyFixture = [
   historyEvent("event-status", {
     category: "status",
@@ -1058,7 +1049,7 @@ export const Activity: Story = {
     { historyEvents: historyFixture },
     "activity",
   ),
-  play: async ({ canvas }) => {
+  play: async ({ canvas, canvasElement }) => {
     await expect(
       await canvas.findByText("imported terms.csv: 12 added, 3 updated"),
     ).toBeInTheDocument();
@@ -1070,9 +1061,9 @@ export const Activity: Story = {
     const page = within(document.body);
     await userEvent.click(await page.findByRole("menuitem", { name: "Type" }));
     await userEvent.click(await page.findByRole("menuitemcheckbox", { name: "Status changes" }));
-    await waitFor(() => expect(canvas.getAllByRole("article")).toHaveLength(1));
+    await waitFor(() => expect(timelineRows(canvasElement)).toHaveLength(1));
     await userEvent.click(await canvas.findByRole("button", { name: "Clear" }));
-    await waitFor(() => expect(canvas.getAllByRole("article")).toHaveLength(8));
+    await waitFor(() => expect(timelineRows(canvasElement)).toHaveLength(8));
   },
 };
 
@@ -1097,10 +1088,7 @@ export const ConceptHistory: Story = {
   }),
   play: async ({ canvas }) => {
     onRestore.mockClear();
-    await expect(
-      await canvas.findByRole("button", { name: "Show 4 more changes" }),
-    ).toBeInTheDocument();
-    await userEvent.click(canvas.getAllByRole("button", { name: /^Restore/ })[0]!);
+    await userEvent.click((await canvas.findAllByRole("button", { name: "Undo" }))[0]!);
     await waitFor(() => expect(onRestore).toHaveBeenCalledWith("event-status"));
     await userEvent.click(canvas.getByRole("button", { name: "Compare versions" }));
     const dialog = await within(document.body).findByRole("dialog", { name: "Compare versions" });
@@ -1121,17 +1109,19 @@ export const VersionNotRestored: Story = {
     ),
   ),
   play: async ({ canvas }) => {
-    await userEvent.click((await canvas.findAllByRole("button", { name: /^Restore/ }))[0]!);
+    const [undo] = await canvas.findAllByRole("button", { name: "Undo" });
+    await userEvent.click(undo!);
     const failure = await canvas.findByRole("alert");
     await expect(failure).toHaveTextContent("Couldn't restore this version");
-    await expect(canvas.getAllByRole("article")[0]).toContainElement(failure);
+    await expect(undo!.closest("li")).toContainElement(failure);
   },
 };
 
 export const DeleteConcept: Story = {
   ...ConceptDetail,
   play: async ({ canvas }) => {
-    await userEvent.click(await canvas.findByRole("button", { name: "Delete concept" }));
+    await userEvent.click(await canvas.findByRole("button", { name: /^More actions for / }));
+    await userEvent.click(await screen.findByRole("menuitem", { name: "Delete concept" }));
     const dialog = within(await screen.findByRole("alertdialog", { name: "Delete Agency?" }));
     await expect(dialog.getByRole("button", { name: "Delete concept" })).toBeEnabled();
   },

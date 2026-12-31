@@ -17,6 +17,7 @@ export type GlossaryConceptSummary = {
   definition: string;
   reviewStatus: string;
   termCount: number;
+  updatedAt: string;
   terms: { id: string; locale: string; term: string; status: string; forbidden: boolean }[];
 };
 

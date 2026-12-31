@@ -125,16 +125,6 @@ export const glossaryDetailPageContentMessages = defineMessages({
     id: "NZeEWnotlt",
     description: "Empty state when a glossary cannot be found",
   },
-  backToList: {
-    defaultMessage: "Glossaries",
-    id: "a4IAS0WZRR",
-    description: "Back link from glossary detail to the list page",
-  },
-  backToGlossary: {
-    defaultMessage: "Back to glossary",
-    id: "rZcCh1J3Qx",
-    description: "Back link from a concept detail page to its glossary",
-  },
   sourceWorkspace: {
     defaultMessage: "Workspace",
     id: "5orwY/wNVx",

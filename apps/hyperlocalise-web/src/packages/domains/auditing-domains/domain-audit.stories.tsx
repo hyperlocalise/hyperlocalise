@@ -38,6 +38,7 @@ const meta = {
         detail={storyAuditDetail}
         comparesRuns={run.previousRunId !== null}
         filter={ALL_AUDIT_FINDINGS}
+        onShowMore={() => {}}
         onFilterChange={() => {}}
       />
     ),

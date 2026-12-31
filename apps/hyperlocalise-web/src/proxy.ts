@@ -19,6 +19,7 @@ import {
   getAppLocaleFromRequest,
   normalizeAppLocale,
 } from "@/lib/app-i18n/locales";
+import { isPostHogConfigured, POSTHOG_INGEST_PATH } from "@/lib/analytics/posthog-config";
 import { REQUEST_URL_HEADER } from "@/lib/workos/request-url-header";
 
 const workosProxy = authkitProxy();
@@ -182,6 +183,23 @@ export function isUnsupportedLocalePath(pathname: string): boolean {
   return true;
 }
 
+/** Browser analytics, which `next.config.ts` rewrites to PostHog. */
+function isAnalyticsPath(pathname: string): boolean {
+  return isPostHogConfigured() && pathname.startsWith(`${POSTHOG_INGEST_PATH}/`);
+}
+
+/**
+ * Let an analytics request go on to PostHog without AuthKit. The rewrite forwards the request
+ * headers, so the cookies are taken out: PostHog keeps its own IDs in the request body, and our
+ * session must stay on our servers.
+ */
+function forwardAnalytics(request: NextRequest): NextResponse {
+  const headers = new Headers(request.headers);
+  headers.delete("cookie");
+  headers.delete("authorization");
+  return NextResponse.next({ request: { headers } });
+}
+
 const APP_LOCALE_COOKIE_MAX_AGE_SECONDS = 60 * 60 * 24 * 365;
 
 function applyLocaleToResponse(response: WorkosProxyResult, locale: string): WorkosProxyResult {
@@ -228,6 +246,10 @@ function ensureRequestLocaleHeader(response: NextResponse, locale: string): Next
 export default async function proxy(request: NextRequest, event: NextFetchEvent) {
   const { pathname } = request.nextUrl;
 
+  if (isAnalyticsPath(pathname)) {
+    return forwardAnalytics(request);
+  }
+
   if (isUnsupportedLocalePath(pathname)) {
     return new NextResponse(null, { status: 404 });
   }
@@ -256,9 +278,11 @@ export const config = {
     // Exclude /llms.txt and /llms-full.txt so coding agents can read them without locale 404s.
     // Exclude /api and /mcp from the locale matcher; re-include them below so AuthKit
     // still runs. /mcp/callback and /mcp/consent call withAuth() and throw if skipped.
+    // Exclude the flag font that globals.css loads. Only that file: a missing file under /fonts
+    // would reach /[lang], where withAuth() throws without AuthKit.
     // favicon.ico skips AuthKit; serve it from public/favicon.ico so the request never
     // falls through to /[lang] and root layout withAuth() (AuthKit "not covered" error).
-    "/((?!_next/static|_next/image|favicon.ico|images|api|mcp|auth\\.md|llms\\.txt|llms-full\\.txt|\\.well-known|install|sitemap\\.xml|robots\\.txt|[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}).*)",
+    "/((?!_next/static|_next/image|favicon.ico|fonts/twemoji-country-flags\\.woff2$|images|api|mcp|auth\\.md|llms\\.txt|llms-full\\.txt|\\.well-known|install|sitemap\\.xml|robots\\.txt|[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}).*)",
     "/api/:path*",
     "/mcp/:path*",
   ],

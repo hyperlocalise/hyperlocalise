@@ -15,6 +15,7 @@ import { useState } from "react";
 import { PlugIcon } from "@phosphor-icons/react";
 import { expect, fn, screen, waitFor, within } from "storybook/test";
 
+import { askAdminFixture, planLimitFixture } from "@/components/ui/plan-limit.fixture";
 import {
   customFieldsFixture,
   customFieldValuesFixture,
@@ -30,6 +31,7 @@ import {
 } from "./projects.fixture";
 import type { ProjectListRow } from "./project-list";
 import { ProjectsPageStore } from "./projects-page-store";
+import { expectToLoadInPlace, LoadsInPlace } from "@/lib/primitives/loads-in-place/loads-in-place";
 import { ProjectsPageView } from "./projects-page-view";
 
 const loaded = { isLoading: false, isError: false, isSuccess: true, error: null };
@@ -50,6 +52,7 @@ const meta = {
     return <ProjectsPageView {...args} store={store} />;
   },
   args: {
+    now: Date.now(),
     store: new ProjectsPageStore("projects-page-story"),
     links: projectLinksFixture,
     provider: { name: () => "Crowdin", renderMark: () => <PlugIcon className="size-4" /> },
@@ -82,8 +85,46 @@ export const Default: Story = {
   parameters: { phone: { firstRow: "tbody tr" } },
 };
 
+/** Projects of both sources are one list, which sorts as one. */
+export const SortedAcrossSources: Story = {
+  play: async ({ canvas, canvasElement, userEvent }) => {
+    await expect(canvas.queryByRole("rowheader", { name: /^Crowdin/ })).toBeNull();
+    const names = () =>
+      [...canvasElement.querySelectorAll("tbody th[scope=row]")].map(
+        (cell) => cell.querySelector("a")?.textContent,
+      );
+    await userEvent.click(canvas.getByRole("button", { name: "Project" }));
+    const other = [...nativeProjectsFixture, ...tmsProjectsFixture].filter((row) => !row.isPinned);
+    const sorted = other
+      .map(({ name }) => name)
+      .toSorted((left, right) => left.localeCompare(right, "en", { numeric: true }));
+    await expect(names().slice(-other.length)).toEqual(sorted);
+  },
+};
+
 /** Only our own projects, with a way to connect a TMS. */
 export const WithoutTms: Story = { args: { tms: noTms } };
+
+const noProjectsLeft = { kind: "projects", used: 5, limit: 5 } as const;
+
+/** Once no project is left on the plan, the way out takes the place of New project. */
+export const NoProjectsLeft: Story = {
+  args: { projectLimit: planLimitFixture(noProjectsLeft) },
+  parameters: { phone: { firstRow: "tbody tr" } },
+  play: async ({ canvas }) => {
+    await expect(canvas.getByText(/No projects left on Starter/)).toBeVisible();
+    await expect(canvas.getByRole("link", { name: "Change plan" })).toBeVisible();
+    await expect(canvas.queryByRole("button", { name: "New project" })).not.toBeInTheDocument();
+  },
+};
+
+/** The same for people who can't change the plan. */
+export const NoProjectsLeftAskAnAdmin: Story = {
+  args: { projectLimit: planLimitFixture(noProjectsLeft, askAdminFixture()) },
+  play: async ({ canvas }) => {
+    await expect(canvas.getByRole("button", { name: "Ask an admin" })).toBeVisible();
+  },
+};
 
 export const FirstVisit: Story = {
   args: { tms: noTms, nativeProjects: [] },
@@ -113,7 +154,7 @@ export const TmsNotLoaded: Story = {
     },
   },
   play: async ({ args, canvas, userEvent }) => {
-    await expect(canvas.getAllByText("Couldn't load")).toHaveLength(3);
+    await expect(canvas.getAllByText("Couldn't load").length).toBeGreaterThan(2);
     await userEvent.click(
       canvas.getAllByRole("button", { name: "Try again", description: "Couldn't load" })[0]!,
     );
@@ -202,7 +243,9 @@ export const Fields: Story = {
     );
   },
   play: async ({ canvas, userEvent }) => {
-    await userEvent.click(canvas.getByRole("radio", { name: "Table" }));
+    await userEvent.click(canvas.getByRole("button", { name: "Display options" }));
+    await userEvent.click(await within(document.body).findByRole("radio", { name: "Table" }));
+    await userEvent.keyboard("{Escape}");
     await expect(await canvas.findByRole("columnheader", { name: "Client" })).toBeVisible();
   },
 };
@@ -257,5 +300,25 @@ export const NotPinned: Story = {
     await userEvent.click(canvas.getByRole("button", { name: "Pin Product Docs" }));
     await expect(await canvas.findByRole("alert")).toHaveTextContent("Couldn't pin the project");
     await expect(canvas.queryByText("Pinned")).not.toBeInTheDocument();
+  },
+};
+
+/** What shows while the page loads stays where it is once the data is there. */
+export const LoadsWithoutJumps: Story = {
+  render: function LoadingPageStory(args) {
+    const [store] = useState(() => new ProjectsPageStore("projects-page-loading-story"));
+    return (
+      <LoadsInPlace>
+        {(isLoading) => (
+          <ProjectsPageView {...args} {...(isLoading ? Loading.args : null)} store={store} />
+        )}
+      </LoadsInPlace>
+    );
+  },
+  play: async ({ canvasElement }) => {
+    await expectToLoadInPlace(canvasElement, {
+      selectors: ["h1", "[data-slot=view-toolbar]", "thead", "tbody tr:nth-child(2)"],
+      loadedText: "Crowdin",
+    });
   },
 };

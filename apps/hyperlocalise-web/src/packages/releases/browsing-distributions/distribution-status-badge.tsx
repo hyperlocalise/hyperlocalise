@@ -14,7 +14,7 @@
 
 import { FormattedMessage, type MessageDescriptor } from "react-intl";
 
-import { StatusBadge, type StatusKind } from "@/components/ui/status-badge";
+import { StatusBadge, statusSortValue, type StatusKind } from "@/components/ui/status-badge";
 
 import type { DistributionStatus } from "./distribution";
 import { distributionsMessages as messages } from "./distributions.messages";
@@ -32,6 +32,9 @@ const STATUS_KINDS = {
   draft: "queued",
   revoked: "stopped",
 } as const satisfies Record<DistributionStatus, StatusKind>;
+
+export const distributionStatusSortValue = (status: DistributionStatus) =>
+  statusSortValue(STATUS_KINDS[status]);
 
 export function DistributionStatusBadge({ status }: { status: DistributionStatus }) {
   return (

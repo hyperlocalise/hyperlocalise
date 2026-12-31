@@ -22,6 +22,9 @@ const (
 	defaultMaxReceives = 2
 	// giveUpTimeout bounds failing the job on the last delivery, after the work itself ran out.
 	giveUpTimeout = 60 * time.Second
+	// saveBudget bounds saving while a job still translates, so that a large job does not keep other
+	// jobs waiting. What is left is saved with the job's next message, or when the job finishes.
+	saveBudget = 60 * time.Second
 )
 
 type batchItemFailure struct {
@@ -33,16 +36,13 @@ type batchResponse struct {
 }
 
 type finishHandler struct {
-	logger  *slog.Logger
-	store   finishStore
-	results resultStore
-	files   fileStore
-	jobs    jobStore
-	// prepare is the prepare queue, sent a follow-up job's first message.
-	prepare     pipeline.Queue
+	logger      *slog.Logger
+	store       finishStore
+	results     resultStore
+	files       fileStore
+	jobs        jobStore
 	maxReceives int
 	now         func() time.Time
-	newRunID    func() string
 }
 
 func (h *finishHandler) Handle(ctx context.Context, event events.SQSEvent) (batchResponse, error) {
@@ -58,7 +58,8 @@ func (h *finishHandler) Handle(ctx context.Context, event events.SQSEvent) (batc
 	return batchResponse{BatchItemFailures: failed}, nil
 }
 
-// handleRecord finishes one job. The result says whether the message should be delivered again.
+// handleRecord saves what a job has finished so far or, once all its chunks have settled, finishes
+// the job. The result says whether the message should be delivered again.
 func (h *finishHandler) handleRecord(ctx context.Context, record events.SQSMessage) lambdalog.Result {
 	message, err := pipeline.DecodeFinish(record.Body)
 	if err != nil {
@@ -68,19 +69,69 @@ func (h *finishHandler) handleRecord(ctx context.Context, record events.SQSMessa
 	servicelog.Identify(ctx, "job_id", message.JobID, "run_id", message.RunID)
 	final := lambdalog.ReceiveCount(record) >= h.maxReceives
 
+	var saved saveResult
+	for deadline := h.now().Add(saveBudget); ; {
+		result, translating := h.handleMessage(ctx, message, final, deadline, &saved)
+		if !translating {
+			return result
+		}
+		// Messages that came while this one held the lock were dropped. The lock is free now, so look
+		// once more for what they were about: the job's end, or strings finished since.
+		again, err := h.moreToDo(ctx, message, saved.Err == nil && h.now().Before(deadline))
+		if err != nil {
+			return finishFailed("load", err, saved.fields()...).AgainUnless(final)
+		}
+		if again {
+			if saved.Err != nil {
+				h.logger.WarnContext(ctx, "file_translation.finish.save_failed",
+					append([]any{"phase", phaseOf(saved.Err), "error_code", errorCode(saved.Err)}, servicelog.ErrorAttrs(saved.Err)...)...)
+			}
+			continue
+		}
+		if saved.Err != nil {
+			// The strings are saved with the job's next message, or when it finishes.
+			return finishFailed(phaseOf(saved.Err), saved.Err, saved.fields()...)
+		}
+		return lambdalog.Completed("file_translation.finish.saved", saved.fields()...)
+	}
+}
+
+// moreToDo is whether the run is ready to finish or, with save, has more strings to save.
+func (h *finishHandler) moreToDo(ctx context.Context, message pipeline.FinishMessage, save bool) (bool, error) {
+	run, found, err := h.store.LoadRun(ctx, message.JobID)
+	if err != nil || !found || run.RunID != message.RunID {
+		return false, err
+	}
+	if holdsLease(run, pipeline.RunFinishing) {
+		return true, nil
+	}
+	if !save || !holdsLease(run, pipeline.RunTranslating) {
+		return false, nil
+	}
+	locales, err := h.store.UnsavedLocales(ctx, run.JobID)
+	return len(locales) > 0, err
+}
+
+func holdsLease(run runState, status string) bool {
+	return pipeline.HoldsLease(run.RunID, run.Status, run.JobStatus, run.JobRunID, run.RunID, status)
+}
+
+// handleMessage does what the job's run is ready for, holding the job's lock. translating is true
+// when the job still translates: it then saved what is finished, and added that to saved.
+func (h *finishHandler) handleMessage(ctx context.Context, message pipeline.FinishMessage, final bool, deadline time.Time, saved *saveResult) (result lambdalog.Result, translating bool) {
 	unlock, acquired, err := h.store.Lock(ctx, message.JobID)
 	if err != nil {
-		return finishFailed("lock", err).AgainUnless(final)
+		return finishFailed("lock", err).AgainUnless(final), false
 	}
 	if !acquired {
 		// Another delivery is finishing the job. If it dies, the sweeper sends the message again.
-		return finishSkipped("in_progress")
+		return finishSkipped("in_progress"), false
 	}
 	defer unlock()
 
 	run, found, err := h.store.LoadRun(ctx, message.JobID)
 	if err != nil {
-		return finishFailed("load", err).AgainUnless(final)
+		return finishFailed("load", err).AgainUnless(final), false
 	}
 	servicelog.Identify(ctx,
 		"organization_id", run.OrganizationID,
@@ -89,37 +140,41 @@ func (h *finishHandler) handleRecord(ctx context.Context, record events.SQSMessa
 		"source_file_id", run.Plan.RepositorySourceFileID,
 	)
 	if !found || run.RunID != message.RunID {
-		return finishSkipped("stale_run")
+		return finishSkipped("stale_run"), false
 	}
 	switch run.Status {
 	case pipeline.RunDone, pipeline.RunFailed, pipeline.RunCancelled:
-		return finishSkipped("already_finished", "run_status", run.Status)
+		return finishSkipped("already_finished", "run_status", run.Status), false
 	}
 	cancelled, err := h.jobs.IsCancelled(ctx, run.JobID)
 	if err != nil {
-		return finishFailed("load", err).AgainUnless(final)
+		return finishFailed("load", err).AgainUnless(final), false
 	}
 	if cancelled {
 		if err := h.store.MarkRun(ctx, run.JobID, run.RunID, pipeline.RunCancelled); err != nil {
-			return finishFailed("mark_run", err).AgainUnless(final)
+			return finishFailed("mark_run", err).AgainUnless(final), false
 		}
-		return finishSkipped("cancelled")
+		return finishSkipped("cancelled"), false
 	}
-	if !pipeline.HoldsLease(run.RunID, run.Status, run.JobStatus, run.JobRunID, message.RunID, pipeline.RunFinishing) {
-		return h.skipStale(ctx, run, final)
+	if holdsLease(run, pipeline.RunTranslating) {
+		h.saveFinished(ctx, run, deadline, saved)
+		return result, true
+	}
+	if !holdsLease(run, pipeline.RunFinishing) {
+		return h.skipStale(ctx, run, final), false
 	}
 
-	result, err := h.finish(ctx, h.logger, run, final)
+	outcome, err := h.finish(ctx, h.logger, run)
 	if err != nil {
-		if final && !result.Settled {
-			result = h.giveUp(ctx, run, result)
+		if final && !outcome.Settled {
+			outcome = h.giveUp(ctx, run, outcome)
 		}
-		return finishFailed(phaseOf(err), err, result.fields()...).AgainUnless(final)
+		return finishFailed(phaseOf(err), err, outcome.fields()...).AgainUnless(final), false
 	}
-	if result.Outcome == outcomeNotOwned {
-		return finishSkipped("not_owned", result.fields()...)
+	if outcome.Outcome == outcomeNotOwned {
+		return finishSkipped("not_owned", outcome.fields()...), false
 	}
-	return lambdalog.Completed("file_translation.finish.completed", result.fields()...)
+	return lambdalog.Completed("file_translation.finish.completed", outcome.fields()...), false
 }
 
 func finishSkipped(reason string, attrs ...any) lambdalog.Result {
@@ -154,8 +209,7 @@ func (h *finishHandler) skipStale(ctx context.Context, run runState, final bool)
 }
 
 // giveUp fails a job whose finish failed on its last delivery, so it does not wait hours for the
-// sweeper. Like the web app's workflow, its locales get a follow-up job. It returns result with
-// what it did.
+// sweeper. It returns result with what it did.
 func (h *finishHandler) giveUp(ctx context.Context, run runState, result finishResult) finishResult {
 	ctx, cancel := context.WithTimeout(context.WithoutCancel(ctx), giveUpTimeout)
 	defer cancel()
@@ -168,17 +222,13 @@ func (h *finishHandler) giveUp(ctx context.Context, run runState, result finishR
 		result.Outcome = outcomeNotOwned
 		return result
 	}
-	targets := run.Plan.TargetLocales
-	followUpJobID, _ := h.followUp(ctx, h.logger, run, targets, true)
-	result.FollowUp = followUpJobID != ""
 	err = h.jobs.Fail(ctx, joblifecycle.FailInput{
 		JobID:         run.JobID,
 		ProjectID:     projectIDOf(run),
 		WorkflowRunID: run.RunID,
 		Code:          codeFinishFailed,
 		Message:       genericFailureReason,
-		FailedLocales: joblifecycle.RemainingLocales(targets, nil),
-		FollowUpJobID: followUpJobID,
+		FailedLocales: joblifecycle.UniqueLocales(run.Plan.TargetLocales),
 	})
 	switch {
 	case errors.Is(err, joblifecycle.ErrNotOwned):

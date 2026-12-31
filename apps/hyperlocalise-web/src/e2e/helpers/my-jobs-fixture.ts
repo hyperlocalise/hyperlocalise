@@ -144,8 +144,8 @@ export async function expectSections(page: Page, intents: readonly MyJobsIntent[
     .toEqual([...intents]);
 }
 
-/** A tab's name ends with its number of active jobs, when it has any. */
+/** A view's name ends with its number of active jobs, when it has any. */
 export function myJobsTab(page: Page, tab: "assigned" | "created") {
   const label = uiText(tab === "assigned" ? myJobsMessages.assignedTab : myJobsMessages.createdTab);
-  return page.getByRole("tab", { name: new RegExp(`^${label}`) });
+  return page.getByRole("button", { name: new RegExp(`^${label}`) });
 }

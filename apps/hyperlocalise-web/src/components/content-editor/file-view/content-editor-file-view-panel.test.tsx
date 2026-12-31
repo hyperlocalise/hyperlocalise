@@ -12,7 +12,7 @@
  */
 // @vitest-environment happy-dom
 
-import type { ReactNode } from "react";
+import type { ComponentProps, ReactNode } from "react";
 import { render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test";
@@ -34,6 +34,10 @@ import { ContentEditorFileViewPanel } from "./content-editor-file-view-panel";
 import { writeCatFileViewSourcePaneVisible } from "@/packages/content-editor/showing-files/file-view-source-pane";
 
 // Presence animation is checked in the browser; these tests verify panel state.
+vi.mock("@/lib/go-svc/use-go-svc-client", () => ({
+  useGoSvcClient: () => ({ client: {}, loading: true }),
+}));
+
 vi.mock("motion/react", async (importOriginal) => ({
   ...(await importOriginal<typeof import("motion/react")>()),
   AnimatePresence: ({ children }: { children: ReactNode }) => children,
@@ -92,6 +96,28 @@ describe("ContentEditorFileViewPanel", () => {
     expect(screen.getByText("Grace Hopper is on this string")).toBeInTheDocument();
     expect(screen.queryByText("Ada Lovelace is on this string")).not.toBeInTheDocument();
   });
+
+  it.each(["image", "video", "docx"] as const)(
+    "asks for a reviewer once at an approved %s, without the buttons that replace it",
+    (viewerId) => {
+      render(
+        <ContentEditorTestProviders>
+          <ContentEditorFileViewPanel
+            segment={imageSegment({ status: "reviewed" })}
+            viewerId={viewerId}
+            canEdit={false}
+            canApprove={false}
+            needsReviewer
+            onUpload={vi.fn()}
+            onRegenerate={vi.fn()}
+            onEditImage={vi.fn()}
+          />
+        </ContentEditorTestProviders>,
+      );
+      expect(screen.getAllByText(/Ask a reviewer to change it/)).toHaveLength(1);
+      expect(screen.queryByRole("button", { name: /upload|regenerate|localise/i })).toBeNull();
+    },
+  );
 
   it("shows everyone in a document edited as a whole", () => {
     vi.stubGlobal(
@@ -575,5 +601,111 @@ describe("ContentEditorFileViewPanel", () => {
     expect(
       screen.getByRole("heading", { name: /(?:Source \(en\)|Original · English)/i }),
     ).toBeInTheDocument();
+  });
+
+  describe("a file made of strings", () => {
+    const csv = (fr: string) => `key,text\nday_pass,${fr}\n`;
+    const files = (saved = "Billet") =>
+      vi.fn(async (url: string) =>
+        url.startsWith("/target") ? new Response(csv(saved)) : new Response(csv("Day pass")),
+      );
+    const panel = (props: Partial<ComponentProps<typeof ContentEditorFileViewPanel>> = {}) => (
+      <ContentEditorTestProviders>
+        <ContentEditorFileViewPanel
+          segment={imageSegment({
+            id: "day_pass",
+            key: "day_pass",
+            sourcePath: "tickets.csv",
+            contentKind: undefined,
+            sourceAssetUrl: undefined,
+            targetAssetUrl: undefined,
+          })}
+          viewerId={null}
+          filename="tickets.csv"
+          stringFile={{ sourceAssetUrl: "/source.csv", targetAssetUrl: "/target?locale=de" }}
+          {...props}
+        />
+      </ContentEditorTestProviders>
+    );
+
+    it("shows the file beside its translated copy", async () => {
+      vi.stubGlobal("fetch", files());
+      render(panel());
+      expect(await screen.findByRole("cell", { name: "Day pass" })).toBeInTheDocument();
+      expect(await screen.findByRole("cell", { name: "Billet" })).toBeInTheDocument();
+
+      await userEvent.click(screen.getByRole("button", { name: "Hide source" }));
+      expect(screen.queryByRole("cell", { name: "Day pass" })).not.toBeInTheDocument();
+    });
+
+    it("loads the translated copy again after a save, and keeps the old one until then", async () => {
+      const fetchMock = files();
+      vi.stubGlobal("fetch", fetchMock);
+      const { rerender } = render(panel());
+      await screen.findByRole("cell", { name: "Billet" });
+
+      vi.stubGlobal("fetch", files("Billet journée"));
+      rerender(panel({ savedTranslationsRevision: "2" }));
+      expect(screen.getByRole("cell", { name: "Billet" })).toBeInTheDocument();
+      expect(await screen.findByRole("cell", { name: "Billet journée" })).toBeInTheDocument();
+      expect(fetch).toHaveBeenCalledWith("/target?locale=de&revision=2", expect.anything());
+    });
+
+    it("selects the string of the cell that is clicked", async () => {
+      vi.stubGlobal("fetch", files());
+      const onDocumentBlockClick = vi.fn();
+      render(panel({ onDocumentBlockClick }));
+      await userEvent.click(await screen.findByRole("cell", { name: "Billet" }));
+      expect(onDocumentBlockClick).toHaveBeenCalledWith(
+        expect.objectContaining({ text: "Billet" }),
+      );
+    });
+
+    it("says so when there is no translated copy, and offers to try again when it fails", async () => {
+      vi.stubGlobal(
+        "fetch",
+        vi.fn(async (url: string) =>
+          url.startsWith("/target")
+            ? new Response(null, { status: 404 })
+            : new Response(null, { status: 500 }),
+        ),
+      );
+      render(panel());
+      expect(await screen.findByText("No translated file yet")).toBeInTheDocument();
+      expect(await screen.findByText("Couldn't show this file")).toBeInTheDocument();
+
+      vi.stubGlobal("fetch", files());
+      await userEvent.click(screen.getByRole("button", { name: "Try again" }));
+      expect(await screen.findByRole("cell", { name: "Day pass" })).toBeInTheDocument();
+    });
+
+    it("shows no status, which would be that of one string", () => {
+      vi.stubGlobal("fetch", files());
+      render(panel());
+      expect(screen.queryByText("Needs review")).not.toBeInTheDocument();
+    });
+  });
+
+  it("opens an Office file with fields on the translated copy, and switches to the source", async () => {
+    render(
+      <ContentEditorTestProviders>
+        <ContentEditorFileViewPanel
+          segment={imageSegment({ sourcePath: "guide.docx", contentKind: "document" })}
+          viewerId="docx"
+          officeSegments={{
+            segments: [],
+            dirtySegmentIds: new Set(),
+            canEdit: true,
+            hasMore: false,
+            onChange: vi.fn(),
+            onSaveDrafts: vi.fn(),
+          }}
+        />
+      </ContentEditorTestProviders>,
+    );
+    expect(screen.getByRole("heading", { name: /^Translated/ })).toBeInTheDocument();
+    await userEvent.click(screen.getByRole("button", { name: "Show source" }));
+    expect(screen.getByRole("heading", { name: /^Source/ })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Show translation" })).toBeInTheDocument();
   });
 });

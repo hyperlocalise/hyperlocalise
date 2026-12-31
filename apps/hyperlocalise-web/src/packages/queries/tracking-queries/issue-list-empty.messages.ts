@@ -23,9 +23,4 @@ export const issueListEmptyMessages = defineMessages({
     id: "hgZuLMOesO",
     description: "Empty queries list description when nothing is open and no filter is on",
   },
-  noMatches: {
-    defaultMessage: "No queries match this view.",
-    id: "aLSK55Ff4C",
-    description: "Empty queries list text when a view, search or filter hides everything",
-  },
 });

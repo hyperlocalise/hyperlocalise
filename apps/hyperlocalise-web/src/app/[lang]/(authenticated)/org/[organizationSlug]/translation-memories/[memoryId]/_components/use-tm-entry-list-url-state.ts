@@ -16,7 +16,6 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 
 import {
-  applyTmEntryListStatePatch,
   buildTmEntryListHref,
   clearTmEntryListFilters,
   parseTmEntryListSearchParams,
@@ -61,24 +60,25 @@ export function useTmEntryListUrlState() {
   useEffect(() => {
     const timeout = window.setTimeout(() => {
       setState((current) =>
-        current.search === searchDraft
-          ? current
-          : applyTmEntryListStatePatch(current, { search: searchDraft }),
+        current.search === searchDraft ? current : { ...current, search: searchDraft },
       );
     }, TM_ENTRY_SEARCH_DEBOUNCE_MS);
     return () => window.clearTimeout(timeout);
   }, [searchDraft]);
 
   const updateState = useCallback((patch: Partial<TmEntryListUrlState>) => {
-    setState((current) => applyTmEntryListStatePatch(current, patch));
+    setState((current) => ({ ...current, ...patch }));
   }, []);
 
-  const clearFilters = useCallback(() => {
-    setState((current) => clearTmEntryListFilters(current));
-    setSearchDraft("");
+  const clearFilters = useCallback(({ keepSearch = false } = {}) => {
+    setState((current) => ({
+      ...clearTmEntryListFilters(current),
+      ...(keepSearch ? { search: current.search } : {}),
+    }));
+    if (!keepSearch) setSearchDraft("");
   }, []);
 
-  /** Shows a saved view's filters from the first page. An open entry stays open. */
+  /** Shows a saved view's filters. An open entry stays open. */
   const openView = useCallback((view: TmEntryListUrlState) => {
     setState((current) => ({ ...view, entry: current.entry }));
     setSearchDraft(view.search);

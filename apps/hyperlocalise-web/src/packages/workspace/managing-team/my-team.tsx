@@ -12,6 +12,7 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { LoadingRows } from "@/components/ui/loading-shapes";
 import { PersonAvatar } from "@/components/ui/person-avatar";
 import { LoadError } from "@/components/ui/load-error";
 import { useState } from "react";
@@ -29,7 +30,6 @@ import { Row } from "@/components/ui/layout/row";
 import { List } from "@/components/ui/list";
 import { PageHeader } from "@/components/ui/page-header";
 import { PageShell } from "@/components/ui/page-shell";
-import { Spinner } from "@/components/ui/spinner";
 import { Text, TypographyP } from "@/components/ui/typography";
 import { useAction } from "@/hooks/use-action";
 import { useRemovedRow } from "@/hooks/use-removed-row";
@@ -113,9 +113,7 @@ export function MyTeam({
       </PageHeader>
 
       {!team && loadError === undefined ? (
-        <Box display="flex" alignX="center" paddingY="5u">
-          <Spinner />
-        </Box>
+        <LoadingRows rows={4} density="two-lines" icon value frame="outline" />
       ) : loadError !== undefined ? (
         <LoadError
           title={intl.formatMessage(messages.loadFailed)}

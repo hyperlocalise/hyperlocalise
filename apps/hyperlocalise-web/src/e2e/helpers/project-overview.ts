@@ -106,9 +106,13 @@ export async function readLanguageOrder(page: Page) {
     .filter({ has: page.getByRole("meter") })
     .all();
   return Promise.all(
-    // Without the flag before the name.
+    // The name is between the flag and the code of the language.
     rows.map(async (row) =>
-      (await row.getByRole("rowheader").innerText()).split("\n").at(-1)!.trim(),
+      (await row.getByRole("rowheader").innerText())
+        .split("\n")
+        .filter((line) => line.trim())
+        .at(-2)!
+        .trim(),
     ),
   );
 }
@@ -126,14 +130,14 @@ export async function expectLanguageRow(
     uiText(projectOverviewLanguagesMessages.percent, { percent: value });
   const cells = languageRow(page, locale).getByRole("cell");
   await vi.waitFor(async () => {
-    // Progress bar, translated, approved, status, action. The language is the row's header.
+    // Status, progress bar, translated, approved, action. The language is the row's header.
     const texts = await cells.allInnerTexts();
-    expect({ translated: texts[1]?.trim(), approved: texts[2]?.trim() }).toEqual({
+    expect({ translated: texts[2]?.trim(), approved: texts[3]?.trim() }).toEqual({
       translated: percent(expected.translated),
       approved: percent(expected.approved),
     });
     if (expected.status !== undefined) {
-      expect(texts[3]?.trim()).toBe(expected.status);
+      expect(texts[0]?.trim()).toBe(expected.status);
     }
   }, timing);
 }

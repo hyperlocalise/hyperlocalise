@@ -15,7 +15,6 @@
 import { useState, type ReactNode } from "react";
 import {
   ArrowCounterClockwiseIcon,
-  ArrowLeftIcon,
   FloppyDiskIcon,
   InfoIcon,
   PlusIcon,
@@ -49,6 +48,7 @@ import {
   TableRow,
   TableRowHeader,
 } from "@/components/ui/table";
+import { PageHeader } from "@/components/ui/page-header";
 import { Text, Title, TypographyP } from "@/components/ui/typography";
 import { useAction } from "@/hooks/use-action";
 import { useRemovedRow } from "@/hooks/use-removed-row";
@@ -77,7 +77,6 @@ function canRestore(delivery: LanguageDelivery, target: string) {
 export function LanguageMapping({
   delivery,
   canEdit,
-  onBack,
   onOpenSettings,
   onReview,
   onSaveRule,
@@ -85,7 +84,6 @@ export function LanguageMapping({
 }: {
   delivery: LanguageDelivery;
   canEdit: boolean;
-  onBack: () => void;
   onOpenSettings: () => void;
   onReview: () => void;
   /** Resolves with the rules as they are now. Rejects with the reason. */
@@ -189,30 +187,12 @@ export function LanguageMapping({
       spacing="3u"
       aria-label={intl.formatMessage(messages.openMapping)}
     >
-      <Box display="grid" spacing="1u">
-        <Row
-          spacing="1u"
-          alignX="spaceBetween"
-          alignY="center"
-          wrap="wrap"
-          constrainChildren={false}
-          width="auto"
-        >
-          <Row spacing="0.5u" alignY="center" width="auto">
-            <Button
-              type="button"
-              size="icon-sm"
-              variant="ghost"
-              aria-label={intl.formatMessage(messages.back)}
-              onClick={onBack}
-            >
-              <ArrowLeftIcon className="rtl:rotate-180" />
-            </Button>
-            <Title tagName="h3" typographyRole="group-title">
-              <FormattedMessage {...messages.openMapping} />
-            </Title>
-          </Row>
-          {canEdit ? (
+      <PageHeader
+        titleVisibility="visible"
+        title={<FormattedMessage {...messages.openMapping} />}
+        description={<FormattedMessage {...messages.mappingHelp} />}
+        actions={
+          canEdit ? (
             <Button
               type="button"
               size="sm"
@@ -222,12 +202,9 @@ export function LanguageMapping({
               <PlusIcon data-icon="inline-start" />
               <FormattedMessage {...messages.addMapping} />
             </Button>
-          ) : null}
-        </Row>
-        <TypographyP size="small" tone="subtle">
-          <FormattedMessage {...messages.mappingHelp} />
-        </TypographyP>
-      </Box>
+          ) : null
+        }
+      />
 
       {pendingCount > 0 ? (
         <Alert announce="static" intent="info">
@@ -723,7 +700,7 @@ function LocaleTester({ delivery }: { delivery: LanguageDelivery }) {
       aria-label={intl.formatMessage(messages.testTitle)}
     >
       <Box display="grid" spacing="0.5u">
-        <Title tagName="h3" typographyRole="group-title">
+        <Title tagName="h2" typographyRole="group-title">
           <FormattedMessage {...messages.testTitle} />
         </Title>
         <TypographyP size="small" tone="subtle">

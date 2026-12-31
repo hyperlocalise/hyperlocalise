@@ -12,6 +12,7 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import type { AiMarkState } from "@/packages/content-editor/explaining-translations/ai-mark";
 import type { UploadMediaFile } from "@/packages/content-editor/translating-media/upload-media-file";
 import {
   EDITOR_LIST_PREFETCH_ROWS,
@@ -76,6 +77,7 @@ import {
   groupSideBySidePluralForms,
   sideBySideListItemSegmentIds,
 } from "@/packages/content-editor/translating-plurals/plural-rows";
+import type { AiSuggestionStore } from "@/packages/content-editor/suggesting-translations/suggestion-store";
 
 const NO_FORMAT_CHECKS: ContentEditorFormatCheck[] = [];
 
@@ -118,6 +120,7 @@ type SideBySideRowActionProps = {
   ) => ReturnType<UploadMediaFile>;
   onToggleLocked?: (segmentId: string) => void | Promise<void>;
   onToggleSegmentChecked?: ContentEditorSegmentCheckHandler;
+  onShowHowTranslated?: (segmentId: string) => void;
 };
 
 type SideBySideRowActions = ReturnType<typeof createSideBySideRowActions>;
@@ -148,6 +151,7 @@ function createSideBySideRowActions(latest: { readonly current: SideBySideRowAct
     toggleLocked: (segmentId: string) => latest.current.onToggleLocked?.(segmentId),
     toggleChecked: (segmentId: string, checked: boolean, extendRange: boolean) =>
       latest.current.onToggleSegmentChecked?.(segmentId, checked, extendRange),
+    showHowTranslated: (segmentId: string) => latest.current.onShowHowTranslated?.(segmentId),
   };
 }
 
@@ -170,7 +174,7 @@ type SideBySideAvailableActions = {
 function useAvailableRowActions(
   handlers: Omit<
     SideBySideRowActionProps,
-    "onFocusSegment" | "onTargetChange" | "onToggleSegmentChecked"
+    "onFocusSegment" | "onTargetChange" | "onToggleSegmentChecked" | "onShowHowTranslated"
   >,
 ): SideBySideAvailableActions {
   const approve = Boolean(handlers.onApprove);
@@ -253,6 +257,7 @@ type SideBySideVirtualRowProps = Omit<
   | "onCheckedChange"
   | "onPluralFormFocus"
   | "onPluralFormChange"
+  | "onShowHowTranslated"
 > & {
   selectable: boolean;
   actions: SideBySideRowActions;
@@ -279,6 +284,7 @@ const SideBySideVirtualRow = observer(function SideBySideVirtualRow({
     onTargetChange: (value) => actions.targetChange(id, value),
     onPluralFormFocus: (formId) => actions.focus(formId),
     onPluralFormChange: (formId, value) => actions.targetChange(formId, value),
+    onShowHowTranslated: () => actions.showHowTranslated(id),
     onApprove: available.approve
       ? () =>
           rowProps.pluralForms
@@ -322,20 +328,19 @@ export const ContentEditorSideBySideVirtualList = observer(
     focusedSegmentId,
     dirtySegmentIds,
     canEdit,
+    focusedNeedsReviewer = false,
     loadingSegmentIds,
     isApproving = false,
     isSavingDraft = false,
     isPostingComment = false,
     isLookingUpContext = false,
-    isAiSuggestionLoading = false,
+    aiSuggestions,
     isFormatChecksLoading = false,
     isImageBusy = false,
     isImageGenerating = false,
     generatingImageSegmentId,
     canUseAiRecommendation = false,
     focusedIntelligence = null,
-    aiRecommendationError,
-    aiRecommendationCreditExhausted = false,
     formatChecks = [],
     segmentFormatChecks,
     formatCheckLoadingSegmentIds,
@@ -370,6 +375,8 @@ export const ContentEditorSideBySideVirtualList = observer(
     showSegmentNumbers = false,
     showTmMatchColumn = false,
     tmMatchPercentBySegmentId,
+    aiMarkBySegmentId,
+    onShowHowTranslated,
     showScreenshotColumn = false,
     screenshotBySegmentId,
     showContextNotes = false,
@@ -382,20 +389,21 @@ export const ContentEditorSideBySideVirtualList = observer(
     focusedSegmentId: string;
     dirtySegmentIds?: ReadonlySet<string>;
     canEdit: boolean;
+    /** The focused string is approved, and the person cannot approve in its language. */
+    focusedNeedsReviewer?: boolean;
     loadingSegmentIds?: ReadonlySet<string>;
     isApproving?: boolean;
     isSavingDraft?: boolean;
     isPostingComment?: boolean;
     isLookingUpContext?: boolean;
-    isAiSuggestionLoading?: boolean;
+    /** The AI suggestions of the open file, each with its own string. */
+    aiSuggestions?: AiSuggestionStore;
     isFormatChecksLoading?: boolean;
     isImageBusy?: boolean;
     isImageGenerating?: boolean;
     generatingImageSegmentId?: string;
     canUseAiRecommendation?: boolean;
     focusedIntelligence?: ContentEditorSegmentIntelligence | null;
-    aiRecommendationError?: string;
-    aiRecommendationCreditExhausted?: boolean;
     formatChecks?: ContentEditorFormatCheck[];
     segmentFormatChecks?: Record<string, ContentEditorFormatCheck[]>;
     formatCheckLoadingSegmentIds?: ReadonlySet<string>;
@@ -442,6 +450,10 @@ export const ContentEditorSideBySideVirtualList = observer(
     showTmMatchColumn?: boolean;
     /** Best translation memory match % per segment ID. */
     tmMatchPercentBySegmentId?: ReadonlyMap<string, number>;
+    /** The strings AI translated, marked in the Match % column. */
+    aiMarkBySegmentId?: ReadonlyMap<string, AiMarkState>;
+    /** Opens the panel that says how a string was translated. */
+    onShowHowTranslated?: (segmentId: string) => void;
     /** Rows show a small screenshot before the source. */
     showScreenshotColumn?: boolean;
     /** Where each string appears, per segment ID. Strings without a screenshot are left out. */
@@ -479,6 +491,7 @@ export const ContentEditorSideBySideVirtualList = observer(
         onUploadImage,
         onToggleLocked,
         onToggleSegmentChecked,
+        onShowHowTranslated,
       };
     });
     const [rowActions] = useState(() => createSideBySideRowActions(latestActions));
@@ -498,9 +511,9 @@ export const ContentEditorSideBySideVirtualList = observer(
     });
     const rowMenuSelection = useContentEditorRowMenuSelection();
     const [rowMenu] = useState(() => createDropdownMenuController<string>());
-    const latestRowMenuInputs = useRef({ items, focusedSegmentId, segmentShareUrl, canEdit });
+    const latestRowMenuInputs = useRef({ items, focusedSegmentId, canEdit });
     useLayoutEffect(() => {
-      latestRowMenuInputs.current = { items, focusedSegmentId, segmentShareUrl, canEdit };
+      latestRowMenuInputs.current = { items, focusedSegmentId, canEdit };
     });
     const [rowMenuStringActions] = useState<ContentEditorRowMenuStringActions>(() => ({
       findSegment: (segmentId) => {
@@ -527,10 +540,7 @@ export const ContentEditorSideBySideVirtualList = observer(
         if (latestRowMenuInputs.current.canEdit) rowActions.targetChange(segmentId, value);
       },
       addToIssueSheet: (segmentId) => rowActions.addToIssueSheet(segmentId),
-      shareUrlFor: (segmentId) =>
-        latestRowMenuInputs.current.focusedSegmentId === segmentId
-          ? latestRowMenuInputs.current.segmentShareUrl
-          : null,
+      isOpen: (segmentId) => latestRowMenuInputs.current.focusedSegmentId === segmentId,
     }));
     const rowMenuStrings = useMemo<ContentEditorRowMenuStringActions>(
       () => ({
@@ -688,7 +698,7 @@ export const ContentEditorSideBySideVirtualList = observer(
                 ref={virtualizer.measureElement}
                 data-index={virtualRow.index}
                 // Why a string is locked, a failure or a result floats from its row over the rows after it.
-                className="absolute top-0 start-0 w-full has-data-[slot=locked-note]:z-10 has-data-[slot=string-failure]:z-20 has-data-[slot=string-result]:z-30"
+                className="absolute top-0 start-0 w-full has-data-[slot=locked-note]:z-10 has-data-[slot=string-suggestion]:z-10 has-data-[slot=string-failure]:z-20 has-data-[slot=string-result]:z-30"
                 style={{ transform: `translateY(${virtualRow.start}px)` }}
                 onMouseDown={
                   onRowSelectGesture
@@ -730,12 +740,13 @@ export const ContentEditorSideBySideVirtualList = observer(
                     }
                     pluralForms={pluralForms}
                     canEdit={canEdit}
+                    needsReviewer={isFocused && focusedNeedsReviewer}
                     isTargetLoading={loadingSegmentIds?.has(segment.id) ?? false}
                     isApproving={isApproving && isFocused}
                     isSavingDraft={isSavingDraft && isFocused}
                     isPostingComment={isPostingComment}
                     isLookingUpContext={isLookingUpContext}
-                    isAiSuggestionLoading={isAiSuggestionLoading && isFocused}
+                    aiSuggestions={aiSuggestions}
                     isFormatChecksLoading={
                       (formatCheckLoadingSegmentIds?.has(segment.id) ?? false) ||
                       (isFormatChecksLoading && isFocused)
@@ -749,8 +760,6 @@ export const ContentEditorSideBySideVirtualList = observer(
                     })}
                     canUseAiRecommendation={canUseAiRecommendation}
                     intelligence={isFocused ? focusedIntelligence : null}
-                    aiRecommendationError={isFocused ? aiRecommendationError : undefined}
-                    aiRecommendationCreditExhausted={isFocused && aiRecommendationCreditExhausted}
                     formatChecks={
                       segmentFormatChecks?.[segment.id] ??
                       (isFocused ? formatChecks : NO_FORMAT_CHECKS)
@@ -763,6 +772,7 @@ export const ContentEditorSideBySideVirtualList = observer(
                     showSegmentNumber={showSegmentNumbers}
                     showTmMatch={showTmMatchColumn}
                     tmMatchPercent={tmMatchPercentBySegmentId?.get(segment.id)}
+                    aiMark={aiMarkBySegmentId?.get(segment.id)}
                     showScreenshot={showScreenshotColumn}
                     screenshot={screenshotOfRow(screenshotBySegmentId, segment, pluralForms)}
                     showContextNote={showContextNotes}

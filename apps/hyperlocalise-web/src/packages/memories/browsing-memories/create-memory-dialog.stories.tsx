@@ -58,7 +58,7 @@ export const FilledIn: Story = {
 
 export const MissingFields: Story = {
   play: async ({ userEvent }) => {
-    await userEvent.click(await screen.findByRole("button", { name: "Create memory" }));
+    await userEvent.click(await screen.findByRole("button", { name: "Create translation memory" }));
     await screen.findByText("Choose a source language.");
   },
 };
@@ -71,7 +71,9 @@ export const NotCreated: Story = {
   },
   play: async (context) => {
     await FilledIn.play?.(context);
-    await context.userEvent.click(await screen.findByRole("button", { name: "Create memory" }));
+    await context.userEvent.click(
+      await screen.findByRole("button", { name: "Create translation memory" }),
+    );
     await screen.findByText("A memory with this name already exists.");
   },
 };

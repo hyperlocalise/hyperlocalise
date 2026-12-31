@@ -577,6 +577,8 @@ func TestEditorCatQueueSortOptions(t *testing.T) {
 		"target_text_desc",
 		"target_length_asc",
 		"target_length_desc",
+		"inline_tags_desc",
+		"inline_tags_asc",
 		"updated_desc",
 		"updated_asc",
 		"created_desc",
@@ -639,7 +641,7 @@ func TestEditorCatQueueSortOptions(t *testing.T) {
 	checkOrder("qa_issues_desc", false, []string{"select count(*) from translation_qa_findings q", "q.target_locale=$3", "desc, k.position, k.key, k.id"}, true)
 }
 
-func TestRenderEditorCatMarkdownWritesStringsIntoTheSource(t *testing.T) {
+func TestRenderEditorCatDocumentWritesStringsIntoTheSource(t *testing.T) {
 	for _, filename := range []string{"guide.md", "guide.mdx"} {
 		source := []byte("# Welcome\n\nRead the guide first.\n")
 		entries, err := translationfileparser.NewDefaultStrategy().Parse(filename, source)
@@ -652,7 +654,7 @@ func TestRenderEditorCatMarkdownWritesStringsIntoTheSource(t *testing.T) {
 		}
 		require.Len(t, values, 1, filename)
 
-		out, err := renderEditorCatMarkdown(filename, source, values, "fr-FR")
+		out, err := renderEditorCatDocument(filename, source, values, "fr-FR")
 		require.NoError(t, err, filename)
 		// The untranslated paragraph keeps its source text.
 		require.Equal(t, "# Bienvenue\n\nRead the guide first.\n", string(out), filename)

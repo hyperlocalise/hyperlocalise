@@ -390,6 +390,8 @@ func exportSelection(options []byte) ([]string, *memoryentries.Filters, error) {
 	var selection struct {
 		EntryIDs *[]string          `json:"entryIds"`
 		Filters  *map[string]string `json:"filters"`
+		// Named by memoryinterchange.ExportOptionHideProvenance.
+		HideProvenance bool `json:"hideProvenance"`
 	}
 	if err := json.Unmarshal(options, &selection); err != nil {
 		return nil, nil, err
@@ -408,6 +410,7 @@ func exportSelection(options []byte) ([]string, *memoryentries.Filters, error) {
 		query.Set(key, value)
 	}
 	filters, err := memoryentries.ParseFilters(query)
+	filters.HideProvenance = selection.HideProvenance
 	return ids, &filters, err
 }
 

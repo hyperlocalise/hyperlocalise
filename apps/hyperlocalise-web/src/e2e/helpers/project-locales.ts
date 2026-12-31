@@ -61,7 +61,6 @@ export async function toggleTargetLocale(
 export async function addTargetLocale(page: Page, project: NativeProjectFixture, locale: string) {
   const before = (await readTargetLocales(project.projectId)) ?? [];
   await toggleTargetLocale(page, project, locale);
-  await saveLocalesButton(page).click();
   await waitForLocalesSaved(page);
   expect(await readTargetLocales(project.projectId)).toEqual([...before, locale].toSorted());
 }
@@ -73,14 +72,6 @@ export async function readTargetLocales(projectId: string) {
     .from(schema.projects)
     .where(eq(schema.projects.id, projectId));
   return project?.targetLocales;
-}
-
-/** The button that saves the locale settings. */
-export function saveLocalesButton(page: Page) {
-  return page.getByRole("button", {
-    name: uiText(projectSettingsPageContentMessages.saveLocalesSettings),
-    exact: true,
-  });
 }
 
 /** Waits for the message that the locales are saved. Until then, leaving the page asks first. */

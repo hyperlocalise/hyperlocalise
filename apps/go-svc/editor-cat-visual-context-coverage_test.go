@@ -85,6 +85,17 @@ func TestEditorCatQueueFiltersByScreenshotCoverage(t *testing.T) {
 	mustLibraryBinding(t, scope, shot, mixed, "auto")
 	mustLibraryBinding(t, scope, other, mixed, "manual")
 
+	// Only what a capture's latest working revision shows is covered by it.
+	captured := mustEditorCatKey(t, scope, file, "a.captured", "Captured")
+	dropped := mustEditorCatKey(t, scope, file, "a.dropped", "Dropped")
+	capture := visualContextTestCapture{
+		screenID: "home", content: "v1", occurrences: `{"key":"a.captured","nodeId":"a"},{"key":"a.dropped","nodeId":"b"}`,
+	}
+	readyVisualContextTestRevision(t, api, scope, capture)
+	capture.content = "v2"
+	capture.occurrences = `{"key":"a.captured","nodeId":"a"}`
+	readyVisualContextTestRevision(t, api, scope, capture)
+
 	queueIDs := func(state string) []string {
 		t.Helper()
 		path := "/files/detail/cat/queue?sourcePath=locales/a.json&targetLocale=fr&queueAdvanced=" +
@@ -107,9 +118,18 @@ func TestEditorCatQueueFiltersByScreenshotCoverage(t *testing.T) {
 		return ids
 	}
 
-	require.Equal(t, sorted(covered, mixed), queueIDs("with"))
-	require.Equal(t, sorted(none), queueIDs("without"))
+	require.Equal(t, sorted(covered, mixed, captured), queueIDs("with"))
+	require.Equal(t, sorted(none, dropped), queueIDs("without"))
 	require.Equal(t, sorted(pending), queueIDs("auto_only"))
+
+	// The coverage figures count the same strings the queue lists.
+	rec := editorCatRequestScope(api, scope, http.MethodGet, editorCatPathFor(scope, "/files/detail/cat/visual-context/coverage"), "")
+	require.Equal(t, http.StatusOK, rec.Code, rec.Body.String())
+	var body visualContextCoverageResponse
+	require.NoError(t, json.Unmarshal(rec.Body.Bytes(), &body))
+	require.Equal(t, editorCatVisualContextCoverageCounts{
+		TotalStrings: 6, CoveredStrings: 3, PendingStrings: 1, UncoveredStrings: 2,
+	}, body.Coverage.editorCatVisualContextCoverageCounts)
 }
 
 func TestParseEditorCatAdvancedFilterScreenshots(t *testing.T) {

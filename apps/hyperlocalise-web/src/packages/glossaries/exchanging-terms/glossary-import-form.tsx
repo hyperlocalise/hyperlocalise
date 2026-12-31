@@ -10,7 +10,7 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
-import { useState, type ReactElement, type ReactNode } from "react";
+import { useState, type ReactNode } from "react";
 import { observer } from "mobx-react-lite";
 import { FormattedMessage, useIntl } from "react-intl";
 
@@ -23,10 +23,10 @@ import { Label } from "@/components/ui/label";
 import { Box } from "@/components/ui/layout/box";
 import { Row } from "@/components/ui/layout/row";
 import { LoadError } from "@/components/ui/load-error";
+import { LoadingFields } from "@/components/ui/loading-shapes";
 import { OperationProgress, OperationSlowHint } from "@/components/ui/operation-progress";
 import { PageHeader } from "@/components/ui/page-header";
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
-import { Spinner } from "@/components/ui/spinner";
 import { Text, Title } from "@/components/ui/typography";
 import { getLocaleLabel } from "@/lib/i18n/locales";
 
@@ -73,7 +73,6 @@ export const GlossaryImportForm = observer(function GlossaryImportForm({
   store,
   glossaryName,
   conceptCount,
-  backLink,
   canManage,
   tmsGlossaries,
   tmsLoadError,
@@ -86,7 +85,6 @@ export const GlossaryImportForm = observer(function GlossaryImportForm({
   store: GlossaryImportStore;
   glossaryName: string;
   conceptCount: number;
-  backLink: ReactElement;
   canManage: boolean;
   /** The glossaries of the connected TMS, once they are loaded. */
   tmsGlossaries?: TmsGlossaries;
@@ -157,10 +155,6 @@ export const GlossaryImportForm = observer(function GlossaryImportForm({
     >
       <PageHeader
         titleVisibility="visible"
-        back={{
-          label: <FormattedMessage {...messages.backToGlossary} />,
-          link: backLink,
-        }}
         title={<FormattedMessage {...messages.title} />}
         description={glossaryName}
       />
@@ -462,20 +456,7 @@ const TmsStep = observer(function TmsStep({
     return <LoadError size="compact" title={error} onRetry={onRetry} />;
   }
   if (!data) {
-    return (
-      <Row
-        tagName="p"
-        spacing="1u"
-        alignY="center"
-        textSize="small"
-        textTone="subtle"
-        width="auto"
-        aria-live="polite"
-      >
-        <Spinner />
-        <FormattedMessage {...messages.tmsLoading} />
-      </Row>
-    );
+    return <LoadingFields label={<FormattedMessage {...messages.tmsLoading} />} fields={1} />;
   }
   if (!data.provider || data.glossaries.length === 0) {
     return (

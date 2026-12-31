@@ -12,10 +12,11 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { LoadingFields } from "@/components/ui/loading-shapes";
 import { contentLang } from "@/lib/i18n/content-language";
 import { MessageText } from "@/packages/strings/showing-messages/message-text";
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
-import { FormattedDate, FormattedMessage, useIntl } from "react-intl";
+import { FormattedMessage, useIntl } from "react-intl";
 import { useDoneMark } from "@/components/ui/done-mark";
 import { doneMarkMessages } from "@/components/ui/done-mark.messages";
 
@@ -66,6 +67,8 @@ import { MemoryEntryLocaleField } from "./memory-entry-locale-field";
 import { memoryEntrySheetMessages as messages } from "./memory-entry-sheet.messages";
 import { MemoryEntryHistory } from "./tracing-changes/memory-entry-history";
 import { FloppyDiskIcon, PencilSimpleIcon } from "@phosphor-icons/react";
+import { formatFullDay } from "@/lib/time-zone/format-timestamp";
+import { ExactTime } from "@/components/ui/relative-time";
 
 type EntryForm = {
   sourceLocale: string;
@@ -111,6 +114,7 @@ function DetailRow({ label, children }: { label: ReactNode; children: ReactNode 
 
 /** How often the entry was suggested. Nothing while nobody counts. */
 function EntryUsage({ detail }: { detail: MemoryEntryDetails }) {
+  const intl = useIntl();
   const { usage, memoryEntry } = detail;
   if (!usage) return null;
   const count = memoryEntry.suggestedCount ?? 0;
@@ -127,7 +131,7 @@ function EntryUsage({ detail }: { detail: MemoryEntryDetails }) {
             {" · "}
             <FormattedMessage
               {...messages.usageLast}
-              values={{ when: <RelativeTime value={memoryEntry.lastSuggestedAt} /> }}
+              values={{ when: <RelativeTime inSentence value={memoryEntry.lastSuggestedAt} /> }}
             />
           </>
         ) : (
@@ -138,7 +142,7 @@ function EntryUsage({ detail }: { detail: MemoryEntryDetails }) {
         <TypographyP size="xsmall" tone="subtle">
           <FormattedMessage
             {...messages.usageSince}
-            values={{ date: <FormattedDate value={since} dateStyle="medium" /> }}
+            values={{ date: formatFullDay(since, intl) }}
           />
         </TypographyP>
       ) : null}
@@ -178,14 +182,7 @@ function ProvenanceRow({
         {actor.at ? (
           <>
             {" · "}
-            <FormattedDate
-              value={actor.at}
-              year="numeric"
-              month="short"
-              day="numeric"
-              hour="numeric"
-              minute="2-digit"
-            />
+            <ExactTime value={actor.at} />
           </>
         ) : null}
       </TypographyP>
@@ -352,9 +349,7 @@ export function MemoryEntrySheet({
         <SheetBody>
           <Box display="grid" spacing="3u">
             {isLoading ? (
-              <TypographyP size="small" tone="subtle">
-                <FormattedMessage {...messages.loading} />
-              </TypographyP>
+              <LoadingFields label={<FormattedMessage {...messages.loading} />} fields={4} tall />
             ) : null}
 
             {isError ? (

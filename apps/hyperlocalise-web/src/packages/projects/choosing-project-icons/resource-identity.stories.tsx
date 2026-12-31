@@ -24,7 +24,7 @@ const meta = {
   argTypes: {
     name: { control: "text" },
     description: { control: "text" },
-    children: { control: false },
+    mark: { control: false },
   },
   args: { id: "glossary-42", kind: "glossary", name: "Product terms" },
 } satisfies Meta<typeof ResourceIdentity>;

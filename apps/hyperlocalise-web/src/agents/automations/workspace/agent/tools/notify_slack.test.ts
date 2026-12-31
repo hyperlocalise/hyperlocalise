@@ -31,6 +31,16 @@ vi.mock("@/lib/agents/workspace-automation/notification-tools", () => ({
     mocks.runWorkspaceAutomationSlackNotificationTool(...args),
 }));
 
+vi.mock("../run-message-context", () => ({
+  loadRunMessageContext: async () => ({
+    workspaceName: "Acme",
+    automationUrl: "https://app.example.com/org/acme/automations/automation-1",
+    projectName: null,
+    sourceFilename: null,
+  }),
+  publicAppOrigin: () => "https://app.example.com",
+}));
+
 vi.mock("../summary-message", () => ({
   buildOrchestratorRunSummaryMessage: (...args: unknown[]) =>
     mocks.buildOrchestratorRunSummaryMessage(...args),
@@ -151,6 +161,7 @@ describe("createNotifySlackTool", () => {
     expect(mocks.runWorkspaceAutomationSlackNotificationTool).toHaveBeenCalledWith(
       expect.objectContaining({
         message: "**Localisation digest** SUCCEEDED",
+        button: expect.objectContaining({ text: "Open the automation" }),
       }),
     );
   });

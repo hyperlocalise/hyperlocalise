@@ -22,6 +22,7 @@ export const AUTHENTICATED_PAGE_KEYS = [
   "connectCanva",
   "connectCanvaOauth",
   "connectFigmaOauth",
+  "connectMcpOauth",
   "dashboard",
   "dictionaries",
   "dictionaryDetail",
@@ -113,6 +114,8 @@ export const AUTHENTICATED_PAGE_KEYS = [
   "translationMemoryDetail",
   "translationMemoryImport",
   "translationMemoryAlign",
+  "translationMemoryCleanUp",
+  "translationMemoryOrphans",
   "translationMemorySettings",
   "translationMemoryAnalysis",
   "visualWorkflowDetail",
@@ -233,6 +236,18 @@ const AUTHENTICATED_ROUTE_COPY = {
       defaultMessage: "Finish connecting the Figma plugin.",
       id: "rI1EK4tB8M",
       description: "Document description for the Figma OAuth consent page",
+    },
+  },
+  connectMcpOauth: {
+    title: {
+      defaultMessage: "App authorization",
+      id: "WmPLjykHWQ",
+      description: "Document title for the MCP consent page",
+    },
+    description: {
+      defaultMessage: "Choose the workspace an app can work in.",
+      id: "KJGW0Vte7v",
+      description: "Document description for the MCP consent page",
     },
   },
   dashboard: {
@@ -398,8 +413,8 @@ const AUTHENTICATED_ROUTE_COPY = {
       description: "Document title for the page where people compare two translations",
     },
     description: {
-      defaultMessage: "Pick the better of two translations.",
-      id: "dvXpH1SEOy",
+      defaultMessage: "Choose the better of two translations.",
+      id: "+RPpLCYKU5",
       description: "Document description for the page where people compare two translations",
     },
   },
@@ -1306,8 +1321,8 @@ const AUTHENTICATED_ROUTE_COPY = {
   },
   translationMemoryImport: {
     title: {
-      defaultMessage: "Memory import",
-      id: "UK3GM6VD0o",
+      defaultMessage: "Translation memory import",
+      id: "aeR/CUJRSk",
       description: "Document title for a translation memory import page",
     },
     description: {
@@ -1329,10 +1344,36 @@ const AUTHENTICATED_ROUTE_COPY = {
         "Document description for the page that makes memory entries from translated files",
     },
   },
+  translationMemoryCleanUp: {
+    title: {
+      defaultMessage: "Same text, different translations",
+      id: "cU8pTm3XzK",
+      description: "Document title for the page that cleans up texts with several translations",
+    },
+    description: {
+      defaultMessage: "Choose which translation of a text a translation memory suggests.",
+      id: "dK2wNq7VbE",
+      description:
+        "Document description for the page that cleans up texts with several translations",
+    },
+  },
+  translationMemoryOrphans: {
+    title: {
+      defaultMessage: "No longer in a project",
+      id: "hT4vR9sLwY",
+      description: "Document title for the page with memory entries whose text no project has",
+    },
+    description: {
+      defaultMessage: "Delete translation memory entries whose text is no longer in a project.",
+      id: "n8JcZ2mXqD",
+      description:
+        "Document description for the page with memory entries whose text no project has",
+    },
+  },
   translationMemorySettings: {
     title: {
-      defaultMessage: "Memory settings",
-      id: "TmS41ttlQ7",
+      defaultMessage: "Translation memory settings",
+      id: "p2WRN+atOZ",
       description: "Document title for the settings page of a translation memory",
     },
     description: {

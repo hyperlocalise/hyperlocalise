@@ -12,52 +12,35 @@
  */
 "use client";
 
-import type { ReactNode } from "react";
-import {
-  ArrowsLeftRightIcon,
-  CaretRightIcon,
-  FlaskIcon,
-  GearIcon,
-  KeyIcon,
-  PlusIcon,
-  ProhibitIcon,
-  WarningIcon,
-  type Icon,
-} from "@phosphor-icons/react";
+import type { ReactElement, ReactNode } from "react";
 import { FormattedMessage, useIntl, type IntlShape, type MessageDescriptor } from "react-intl";
 
-import { ReleasesIcon } from "@/components/ui/app-icons";
 import { Button } from "@/components/ui/button";
-import { IconTile } from "@/components/ui/icon-tile";
+import { ChangedText } from "@/components/ui/changed-text";
 import { Box } from "@/components/ui/layout/box";
-import { Row } from "@/components/ui/layout/row";
 import { Rows } from "@/components/ui/layout/rows";
-import { SegmentedControl, SegmentedControlItem } from "@/components/ui/segmented-control";
-import { Text, Title, TypographyP } from "@/components/ui/typography";
+import { ListToolbar } from "@/components/ui/list-toolbar";
+import { Timeline, TimelineEntry, type TimelineAction } from "@/components/ui/timeline";
+import { Text, TypographyP } from "@/components/ui/typography";
 import {
-  ViewToolbar,
   ViewToolbarActiveFilters,
-  ViewToolbarControls,
   ViewToolbarFilterMenu,
   type ViewToolbarActiveFilter,
 } from "@/components/ui/view-toolbar";
 import { personFilterOption } from "@/components/ui/view-toolbar-person-option";
+import { NothingFound } from "@/components/ui/nothing-found";
 import { assertNever } from "@/lib/primitives/assert-never/assert-never";
-import { calendarDay } from "@/lib/time-zone/calendar-day";
+import { displayTimeZone } from "@/lib/time-zone/calendar-day";
 import { distributionsMessages } from "@/packages/releases/browsing-distributions/distributions.messages";
-import {
-  ReleasesFirstUse,
-  ReleasesNoMatches,
-} from "@/packages/releases/browsing-distributions/releases-states";
+import { ReleasesFirstUse } from "@/packages/releases/browsing-distributions/releases-states";
 import {
   DateRangeFilter,
   formatDateRange,
 } from "@/packages/releases/comparing-releases/date-range-filter";
 import type { ReleasePersonInfo } from "@/packages/releases/comparing-releases/release-comparisons";
 import { releaseHistoryMessages } from "@/packages/releases/comparing-releases/release-history.messages";
-import { ReleasePerson, personName } from "@/packages/releases/comparing-releases/release-person";
+import { personName } from "@/packages/releases/comparing-releases/release-person";
 
-import { groupByDay } from "./group-by-day";
 import {
   EMPTY_ACTIVITY_FILTERS,
   type DistributionField,
@@ -69,19 +52,21 @@ import { releasesActivityMessages as messages } from "./releases-activity.messag
 type DistributionEntry = Extract<ReleaseActivityEntry, { category: "distributions" }>;
 
 const CATEGORY_MESSAGES = {
-  all: messages.categoryAll,
   publishing: messages.categoryPublishing,
   distributions: messages.categoryDistributions,
   experiments: messages.categoryExperiments,
-} as const satisfies Record<ReleaseActivityFilters["category"], MessageDescriptor>;
+} as const satisfies Record<ReleaseActivityEntry["category"], MessageDescriptor>;
 
 const DISTRIBUTION_EVENTS = {
-  created: { message: messages.activityCreated, icon: PlusIcon },
-  updated: { message: messages.activityUpdated, icon: GearIcon },
-  moved: { message: messages.activityMoved, icon: ArrowsLeftRightIcon },
-  rotated: { message: messages.activityRotated, icon: KeyIcon },
-  revoked: { message: messages.activityRevoked, icon: ProhibitIcon },
-} as const satisfies Record<DistributionEntry["kind"], { message: MessageDescriptor; icon: Icon }>;
+  created: { message: messages.distributionCreated, action: "add" },
+  updated: { message: messages.distributionUpdated, action: "edit" },
+  moved: { message: messages.distributionMoved, action: "edit" },
+  rotated: { message: messages.distributionRotated, action: "edit" },
+  revoked: { message: messages.distributionRevoked, action: "remove" },
+} as const satisfies Record<
+  DistributionEntry["kind"],
+  { message: MessageDescriptor; action: TimelineAction }
+>;
 
 const FIELD_MESSAGES = {
   name: messages.fieldName,
@@ -101,20 +86,21 @@ const EXPERIMENT_PART_MESSAGES: Partial<Record<string, MessageDescriptor>> = {
   flags: messages.partFlags,
 };
 
-const EXPERIMENT_STATUS_MESSAGES: Partial<Record<string, MessageDescriptor>> = {
-  active: messages.experimentActivated,
-  archived: messages.experimentArchived,
-  draft: messages.experimentDrafted,
+const EXPERIMENT_STATUSES: Partial<
+  Record<string, { message: MessageDescriptor; action: TimelineAction }>
+> = {
+  active: { message: messages.experimentTurnedOn, action: "done" },
+  archived: { message: messages.experimentPutAway, action: "hide" },
+  draft: { message: messages.experimentBackToDraft, action: "send_back" },
 };
 
-/** What a link to an entry needs, for the app to add where it goes. */
-export type ActivityLink = {
-  entry: ReleaseActivityEntry;
-  className: string;
-  children: ReactNode;
-};
+const LINK_MESSAGES = {
+  publishing: messages.viewRelease,
+  distributions: messages.viewDistribution,
+  experiments: messages.viewExperiment,
+} as const satisfies Record<ReleaseActivityEntry["category"], MessageDescriptor>;
 
-type FilterField = "distributionId" | "actorId" | "dates";
+type FilterField = "category" | "distributionId" | "actorId" | "dates";
 
 /** What happened to this project's releases, newest first, with links to each thing. */
 export function ReleaseActivity({
@@ -123,11 +109,13 @@ export function ReleaseActivity({
   distributions,
   showsExperiments,
   filters,
-  timeZone,
   isRefreshing,
   older,
-  renderEntryLink,
+  entryLink,
   onFiltersChange,
+  views,
+  instead,
+  now,
 }: {
   entries: readonly ReleaseActivityEntry[];
   /** Everyone in the activity, for the filter. */
@@ -137,19 +125,24 @@ export function ReleaseActivity({
   /** False when this member can't read experiment activity, so no filter offers it. */
   showsExperiments: boolean;
   filters: ReleaseActivityFilters;
-  timeZone: string;
   /** Whether entries for new filters are on their way, while these still show. */
   isRefreshing: boolean;
   /** Entries from before these. Null at the end. */
   older: { isLoading: boolean; hasFailed: boolean; onLoad: () => void } | null;
-  /** Opens what an entry is about. */
-  renderEntryLink: (link: ActivityLink) => ReactNode;
+  /** An empty link to what an entry is about, which the feed fills. */
+  entryLink: (entry: ReleaseActivityEntry) => ReactElement;
   onFiltersChange: (filters: ReleaseActivityFilters) => void;
+  /** The views of the Releases page, which start the line above the activity. */
+  views?: ReactNode;
+  /** Takes the place of the activity while there is none, such as while it loads. */
+  instead?: ReactNode;
+  /** Fixes today, for stories and tests. */
+  now?: number;
 }) {
   const intl = useIntl();
-  const categories = (
-    Object.keys(CATEGORY_MESSAGES) as ReleaseActivityFilters["category"][]
-  ).filter((category) => category !== "experiments" || showsExperiments);
+  const categories = (Object.keys(CATEGORY_MESSAGES) as ReleaseActivityEntry["category"][]).filter(
+    (category) => category !== "experiments" || showsExperiments,
+  );
 
   const updateFilters = (next: Partial<ReleaseActivityFilters>) =>
     onFiltersChange({ ...filters, ...next });
@@ -161,6 +154,16 @@ export function ReleaseActivity({
     personFilterOption({ userId: person.id, name: personName(intl, person) }),
   );
   const activeFilters: ViewToolbarActiveFilter<FilterField>[] = [
+    ...(filters.category !== "all"
+      ? [
+          {
+            id: "category",
+            field: "category" as const,
+            fieldLabel: intl.formatMessage(messages.categoryLabel),
+            valueLabel: intl.formatMessage(CATEGORY_MESSAGES[filters.category]),
+          },
+        ]
+      : []),
     ...(filters.distributionId
       ? [
           {
@@ -198,181 +201,148 @@ export function ReleaseActivity({
         ]
       : []),
   ];
-  const isFiltered = filters.category !== "all" || activeFilters.length > 0;
+  const isFiltered = activeFilters.length > 0;
 
-  if (entries.length === 0 && !isFiltered) {
-    return (
-      <ReleasesFirstUse
-        title={<FormattedMessage {...messages.activityEmptyTitle} />}
-        description={<FormattedMessage {...messages.activityEmptyDescription} />}
-      />
-    );
-  }
+  const isShown = !instead && (entries.length > 0 || isFiltered);
 
   return (
     <Rows spacing="2u">
-      <Box>
-        <ViewToolbar variant="page">
-          <SegmentedControl<ReleaseActivityFilters["category"]>
-            variant="pill"
-            value={filters.category}
-            aria-label={intl.formatMessage(messages.categoryLabel)}
-            onValueChange={(category) => updateFilters({ category })}
-          >
-            {categories.map((category) => (
-              <SegmentedControlItem key={category} value={category}>
-                <FormattedMessage {...CATEGORY_MESSAGES[category]} />
-              </SegmentedControlItem>
-            ))}
-          </SegmentedControl>
-          <ViewToolbarControls>
-            <DateRangeFilter value={filters.dates} onChange={(dates) => updateFilters({ dates })} />
-            <ViewToolbarFilterMenu<"distributionId" | "actorId">
-              categories={[
-                {
-                  id: "distributionId",
-                  label: distributionLabel,
-                  options: (distributions ?? []).map((item) => ({
-                    value: item.id,
-                    label: item.name,
-                  })),
-                },
-                {
-                  id: "actorId",
-                  label: personLabel,
-                  options: personOptions,
-                },
-              ]}
-              selectedValues={{
-                ...(filters.distributionId ? { distributionId: [filters.distributionId] } : {}),
-                ...(filters.actorId ? { actorId: [filters.actorId] } : {}),
-              }}
-              onToggleValue={(field, value) =>
-                updateFilters({ [field]: filters[field] === value ? null : value })
-              }
-              activeCount={(filters.distributionId ? 1 : 0) + (filters.actorId ? 1 : 0)}
-              ariaLabel={intl.formatMessage(releaseHistoryMessages.filterLabel)}
-            />
-          </ViewToolbarControls>
-        </ViewToolbar>
+      <ListToolbar
+        views={views}
+        controls={
+          isShown ? (
+            <>
+              <DateRangeFilter
+                value={filters.dates}
+                onChange={(dates) => updateFilters({ dates })}
+              />
+              <ViewToolbarFilterMenu<"category" | "distributionId" | "actorId">
+                categories={[
+                  {
+                    id: "category",
+                    label: intl.formatMessage(messages.categoryLabel),
+                    options: categories.map((category) => ({
+                      value: category,
+                      label: intl.formatMessage(CATEGORY_MESSAGES[category]),
+                    })),
+                  },
+                  {
+                    id: "distributionId",
+                    label: distributionLabel,
+                    options: (distributions ?? []).map((item) => ({
+                      value: item.id,
+                      label: item.name,
+                    })),
+                  },
+                  { id: "actorId", label: personLabel, options: personOptions },
+                ]}
+                selectedValues={{
+                  ...(filters.category !== "all" ? { category: [filters.category] } : {}),
+                  ...(filters.distributionId ? { distributionId: [filters.distributionId] } : {}),
+                  ...(filters.actorId ? { actorId: [filters.actorId] } : {}),
+                }}
+                onToggleValue={(field, value) =>
+                  updateFilters({
+                    [field]: filters[field] === value ? EMPTY_ACTIVITY_FILTERS[field] : value,
+                  })
+                }
+                activeCount={
+                  (filters.category !== "all" ? 1 : 0) +
+                  (filters.distributionId ? 1 : 0) +
+                  (filters.actorId ? 1 : 0)
+                }
+                ariaLabel={intl.formatMessage(releaseHistoryMessages.filterLabel)}
+              />
+            </>
+          ) : null
+        }
+      >
         <ViewToolbarActiveFilters
           variant="page"
           filters={activeFilters}
           onRemove={(field) => updateFilters({ [field]: EMPTY_ACTIVITY_FILTERS[field] })}
-          onClearAll={() =>
-            updateFilters({ ...EMPTY_ACTIVITY_FILTERS, category: filters.category })
-          }
+          onClearAll={() => updateFilters(EMPTY_ACTIVITY_FILTERS)}
         />
-      </Box>
+      </ListToolbar>
 
-      {entries.length === 0 ? (
-        <ReleasesNoMatches onClear={() => onFiltersChange(EMPTY_ACTIVITY_FILTERS)} />
-      ) : (
-        <Box display="flex" flexDirection="column" spacing="2u" pending={isRefreshing}>
-          {groupByDay(entries, timeZone).map((group, index) => (
-            <Box tagName="section" key={group.day} display="grid" spacing="1u">
-              <Row
-                spacing="1u"
-                alignX="spaceBetween"
-                alignY="baseline"
-                wrap="wrap"
-                constrainChildren={false}
-                width="auto"
-              >
-                <Title tagName="h2" typographyRole="group-title">
-                  <DayHeading day={group.day} timeZone={timeZone} />
-                </Title>
-                {index === 0 ? (
-                  <TypographyP size="small" tone="subtle">
-                    <FormattedMessage {...messages.timeZone} values={{ timeZone }} />
-                  </TypographyP>
-                ) : null}
-              </Row>
-              <Box border="standard" borderRadius="panel" overflow="hidden">
-                <Rows tagName="ol" role="list" spacing="0" dividers>
-                  {group.entries.map((entry) => (
-                    <ActivityRow
-                      key={`${entry.category}:${entry.id}`}
-                      entry={entry}
-                      renderEntryLink={renderEntryLink}
-                      timeZone={timeZone}
-                    />
-                  ))}
-                </Rows>
-              </Box>
-            </Box>
-          ))}
-          {older?.hasFailed ? (
-            <TypographyP size="small" tone="subtle" role="alert">
-              <FormattedMessage {...messages.loadOlderFailed} />
+      {instead ??
+        (!isShown ? (
+          <ReleasesFirstUse
+            title={<FormattedMessage {...messages.activityEmptyTitle} />}
+            description={<FormattedMessage {...messages.activityEmptyDescription} />}
+          />
+        ) : entries.length === 0 ? (
+          <NothingFound
+            things="activity"
+            isFiltered
+            onClearFilters={() => onFiltersChange(EMPTY_ACTIVITY_FILTERS)}
+          />
+        ) : (
+          <Box display="flex" flexDirection="column" spacing="2u" pending={isRefreshing}>
+            <TypographyP size="small" tone="subtle">
+              <FormattedMessage
+                {...messages.timeZone}
+                values={{ timeZone: displayTimeZone(intl) }}
+              />
             </TypographyP>
-          ) : null}
-          {older ? (
-            <Button
-              type="button"
-              size="sm"
-              variant="outline"
-              selfAlign="center"
-              pending={older.isLoading}
-              disabled={isRefreshing}
-              onClick={older.onLoad}
+            <Timeline
+              items={entries}
+              keyOf={(entry) => `${entry.category}:${entry.id}`}
+              timeOf={(entry) => entry.at}
+              now={now}
             >
-              <FormattedMessage {...messages.loadOlder} />
-            </Button>
-          ) : (
-            <TypographyP alignment="center" size="small" tone="subtle">
-              <FormattedMessage {...messages.endOfActivity} />
-            </TypographyP>
-          )}
-        </Box>
-      )}
+              {(entry) => <ActivityRow entry={entry} link={entryLink(entry)} />}
+            </Timeline>
+            {older?.hasFailed ? (
+              <TypographyP size="small" tone="subtle" role="alert">
+                <FormattedMessage {...messages.loadOlderFailed} />
+              </TypographyP>
+            ) : null}
+            {older ? (
+              <Button
+                type="button"
+                size="sm"
+                variant="outline"
+                selfAlign="center"
+                pending={older.isLoading}
+                disabled={isRefreshing}
+                onClick={older.onLoad}
+              >
+                <FormattedMessage {...messages.loadOlder} />
+              </Button>
+            ) : (
+              <TypographyP alignment="center" size="small" tone="subtle">
+                <FormattedMessage {...messages.endOfActivity} />
+              </TypographyP>
+            )}
+          </Box>
+        ))}
     </Rows>
   );
 }
 
-function DayHeading({ day, timeZone }: { day: string; timeZone: string }) {
-  const intl = useIntl();
-  const now = new Date();
-  const today = calendarDay(now, timeZone);
-  // Calendar arithmetic in UTC, so a day with a clock change is still one day.
-  const yesterday = new Date(Date.parse(`${today}T00:00:00Z`) - 86_400_000)
-    .toISOString()
-    .slice(0, 10);
-  const sameYear = day.slice(0, 4) === today.slice(0, 4);
-  const date = intl.formatDate(`${day}T00:00:00Z`, {
-    timeZone: "UTC",
-    month: "short",
-    day: "numeric",
-    ...(sameYear ? {} : { year: "numeric" }),
-  });
-  if (day === today) {
-    return <FormattedMessage {...messages.today} values={{ date }} />;
-  }
-  return day === yesterday ? <FormattedMessage {...messages.yesterday} values={{ date }} /> : date;
-}
-
-type ActivityView = { icon: Icon; title: ReactNode; detail: string | null };
+type ActivityView = {
+  action: TimelineAction;
+  message: MessageDescriptor;
+  /** What it happened to. */
+  name: string;
+  sequence?: number;
+  details?: string | null;
+  change?: ReactNode;
+};
 
 function describeEntry(intl: IntlShape, entry: ReleaseActivityEntry): ActivityView {
-  const strong = (name: string) => (
-    <Text tagName="span" weight="medium" size="inherit">
-      {name}
-    </Text>
-  );
   switch (entry.category) {
     case "publishing": {
       const { release, distribution } = entry;
       const { changes } = release;
       const published = release.status === "success";
       return {
-        icon: published ? ReleasesIcon : WarningIcon,
-        title: (
-          <FormattedMessage
-            {...(published ? messages.activityReleased : messages.activityReleaseFailed)}
-            values={{ sequence: release.sequence, name: strong(distribution.name) }}
-          />
-        ),
-        detail:
+        action: published ? "release" : "fail",
+        message: published ? messages.releasePublished : messages.releaseFailed,
+        name: distribution.name,
+        sequence: release.sequence,
+        details:
           published && changes
             ? [
                 intl.formatMessage(messages.translationCount, {
@@ -385,26 +355,27 @@ function describeEntry(intl: IntlShape, entry: ReleaseActivityEntry): ActivityVi
             : null,
       };
     }
-    case "distributions": {
-      const { message, icon } = DISTRIBUTION_EVENTS[entry.kind];
+    case "distributions":
       return {
-        icon,
-        title: <FormattedMessage {...message} values={{ name: strong(entry.distribution.name) }} />,
-        detail: distributionEventDetail(intl, entry.details),
+        ...DISTRIBUTION_EVENTS[entry.kind],
+        name: entry.distribution.name,
+        details: changedFields(intl, entry.details),
+        change: entry.kind === "moved" ? <DestinationChange details={entry.details} /> : null,
       };
-    }
     case "experiments": {
-      const message =
-        entry.eventType === "hyperlab_experiment_created"
-          ? messages.experimentCreated
-          : ((entry.eventType === "hyperlab_experiment_status_changed"
-              ? EXPERIMENT_STATUS_MESSAGES[entry.status ?? ""]
-              : undefined) ?? messages.experimentUpdated);
       const part = EXPERIMENT_PART_MESSAGES[entry.part ?? ""];
+      const status =
+        entry.eventType === "hyperlab_experiment_status_changed"
+          ? EXPERIMENT_STATUSES[entry.status ?? ""]
+          : undefined;
+      const view =
+        entry.eventType === "hyperlab_experiment_created"
+          ? { message: messages.experimentAdded, action: "add" as const }
+          : (status ?? { message: messages.experimentChanged, action: "edit" as const });
       return {
-        icon: FlaskIcon,
-        title: <FormattedMessage {...message} values={{ name: strong(entry.experiment.name) }} />,
-        detail: part ? intl.formatMessage(part) : null,
+        ...view,
+        name: entry.experiment.name,
+        details: part ? intl.formatMessage(part) : null,
       };
     }
     default:
@@ -412,73 +383,55 @@ function describeEntry(intl: IntlShape, entry: ReleaseActivityEntry): ActivityVi
   }
 }
 
-function distributionEventDetail(
-  intl: IntlShape,
-  details: Extract<ReleaseActivityEntry, { category: "distributions" }>["details"],
-): string | null {
-  if (details.changedFields && details.changedFields.length > 0) {
-    return intl.formatMessage(messages.activityChangedFields, {
-      fields: intl.formatList(
-        details.changedFields.map((field) => intl.formatMessage(FIELD_MESSAGES[field])),
-      ),
-    });
-  }
-  // Null is the hosted CDN. Only a move has destinations.
-  const destination = (name: string | null) =>
-    name ?? intl.formatMessage(distributionsMessages.hostedCdn);
-  if (details.fromDestination === undefined || details.toDestination === undefined) {
-    return null;
-  }
-  return intl.formatMessage(messages.activityMovedFromTo, {
-    from: destination(details.fromDestination),
-    to: destination(details.toDestination),
+function changedFields(intl: IntlShape, { changedFields: fields }: DistributionEntry["details"]) {
+  if (!fields || fields.length === 0) return null;
+  return intl.formatMessage(messages.activityChangedFields, {
+    fields: intl.formatList(fields.map((field) => intl.formatMessage(FIELD_MESSAGES[field]))),
   });
 }
 
-function ActivityRow({
-  entry,
-  renderEntryLink,
-  timeZone,
-}: {
-  entry: ReleaseActivityEntry;
-  renderEntryLink: (link: ActivityLink) => ReactNode;
-  timeZone: string;
-}) {
+/** Where a distribution was and where it is now. Only a move has destinations. */
+function DestinationChange({ details }: { details: DistributionEntry["details"] }) {
   const intl = useIntl();
-  const { icon: IconComponent, title, detail } = describeEntry(intl, entry);
+  if (details.fromDestination === undefined || details.toDestination === undefined) return null;
+  // Null is the hosted CDN.
+  const name = (destination: string | null) =>
+    destination ?? intl.formatMessage(distributionsMessages.hostedCdn);
   return (
-    <Box tagName="li">
-      {renderEntryLink({
-        entry,
-        className:
-          "flex items-center gap-3 px-4 py-3 text-sm outline-none hover:bg-accent-muted focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset",
-        children: (
-          <>
-            <IconTile shape="circle">
-              <IconComponent aria-hidden className="size-4" />
-            </IconTile>
-            <Row tagName="span" spacing="2u" spacingY="0.5u" alignY="center" collapseBelow="small">
-              <Box tagName="span" display="grid" minWidth="0" flexSize="grow">
-                <Text tagName="span" breakBehavior="word" size="inherit">
-                  {title}
-                </Text>
-                {detail ? (
-                  <Text tagName="span" size="xsmall" tone="subtle">
-                    {detail}
-                  </Text>
-                ) : null}
-              </Box>
-              <Text tagName="span" size="xsmall">
-                <ReleasePerson person={entry.actor} />
+    <ChangedText before={name(details.fromDestination)} after={name(details.toDestination)} whole />
+  );
+}
+
+function ActivityRow({ entry, link }: { entry: ReleaseActivityEntry; link: ReactElement }) {
+  const intl = useIntl();
+  const { action, message, name, sequence, details, change } = describeEntry(intl, entry);
+  return (
+    <TimelineEntry
+      actor={{ kind: "user", name: personName(intl, entry.actor), userId: entry.actor?.id }}
+      action={action}
+      at={entry.at}
+      title={(actor) => (
+        <FormattedMessage
+          {...message}
+          values={{
+            actor,
+            sequence,
+            name: (
+              <Text tagName="span" weight="medium" size="inherit">
+                {name}
               </Text>
-              <time dateTime={entry.at} className="text-xs text-muted-foreground tabular-nums">
-                {intl.formatTime(entry.at, { timeStyle: "short", timeZone })}
-              </time>
-            </Row>
-            <CaretRightIcon aria-hidden className="size-4 shrink-0 rtl:rotate-180" />
-          </>
-        ),
-      })}
-    </Box>
+            ),
+          }}
+        />
+      )}
+      details={details}
+      actions={
+        <Button render={link} variant="outline" size="xs">
+          <FormattedMessage {...LINK_MESSAGES[entry.category]} />
+        </Button>
+      }
+    >
+      {change}
+    </TimelineEntry>
   );
 }

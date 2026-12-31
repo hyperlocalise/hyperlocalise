@@ -12,6 +12,7 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { LoadingFields } from "@/components/ui/loading-shapes";
 import { contentLang } from "@/lib/i18n/content-language";
 import { DeleteDialog } from "@/components/ui/delete-dialog";
 import { FailureNotice, useFailureNotice } from "@/components/ui/failure-notice";
@@ -31,7 +32,6 @@ import { LoadError } from "@/components/ui/load-error";
 import { LocaleMenu } from "@/components/locale-menu/locale-menu";
 import { Box } from "@/components/ui/layout/box";
 import { Grid } from "@/components/ui/layout/grid";
-import { Spinner } from "@/components/ui/spinner";
 import { Language } from "@/components/ui/language";
 import { localeDirection } from "@/lib/i18n/locales";
 import { formatLocaleDisplayName } from "@/lib/i18n/locale-display-names.messages";
@@ -114,7 +114,7 @@ export function ContentEditorEditTmSegmentButton({
         aria-label={intl.formatMessage(editTmSegmentMessages.editTmSegment)}
         onClick={() => setOpen(true)}
       >
-        <PencilSimpleIcon className="size-4" />
+        <PencilSimpleIcon />
       </Button>
       {open
         ? renderDialog({ match, segmentRef: match.segmentRef, onOpenChange: setOpen, onMutated })
@@ -276,9 +276,7 @@ export const ContentEditorEditTmSegmentDialog = observer(function ContentEditorE
             }}
           />
         ) : !segment ? (
-          <Box display="flex" alignX="center" paddingY="4u">
-            <Spinner size="lg" />
-          </Box>
+          <LoadingFields fields={2} tall />
         ) : (
           <Grid columns={{ small: pickedRecord ? 2 : 1, base: 1 }} spacing="1.5u">
             <FormDialogTextFrame

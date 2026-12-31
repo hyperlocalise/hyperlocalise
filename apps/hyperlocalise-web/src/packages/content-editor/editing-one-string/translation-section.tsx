@@ -134,7 +134,7 @@ export const ContentEditorEditorTargetSection = observer(function ContentEditorE
                 onClick={onCopySource}
                 disabled={isLoading}
               >
-                <CopyIcon className="size-3" aria-hidden />
+                <CopyIcon aria-hidden />
                 <FormattedMessage {...stringTextActionsMessages.copySource} />
                 <ContentEditorShortcutHint shortcut="copySource" />
               </Button>
@@ -145,7 +145,7 @@ export const ContentEditorEditorTargetSection = observer(function ContentEditorE
                 onClick={onClearTarget}
                 disabled={isLoading || segment.targetText.length === 0}
               >
-                <EraserIcon className="size-3" aria-hidden />
+                <EraserIcon aria-hidden />
                 <FormattedMessage {...stringTextActionsMessages.clearTarget} />
                 <ContentEditorShortcutHint shortcut="clearTarget" />
               </Button>
@@ -173,6 +173,7 @@ export const ContentEditorEditorTargetSection = observer(function ContentEditorE
             sourceText={segment.sourceText}
             messageFormat={segment.messageFormat}
             value={segment.targetText}
+            maxLength={segment.maxLength}
             locale={segment.targetLocale}
             disabled={!canEditTarget}
             onChange={onTargetChange}

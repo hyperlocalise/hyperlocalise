@@ -49,7 +49,13 @@ import {
   typeTranslation,
   type SeededString,
 } from "../helpers/content-editor-fixture";
-import { commentThread, openPanel, postComment, replyAndResolve } from "../helpers/editor-actions";
+import {
+  commentThread,
+  openPanel,
+  openResolvedThread,
+  postComment,
+  replyAndResolve,
+} from "../helpers/editor-actions";
 import { controlConnection } from "../helpers/harmonia-connection";
 import { uiText } from "../helpers/ui-text";
 import { enableWorkspaceFlag } from "../helpers/workspace-flags";
@@ -203,7 +209,9 @@ describe("working without a connection", () => {
         // Tess sees all of it without a reload.
         await shows(tess, PAY, "Régler");
         await openRow(editorRow(tess, TITLE));
-        const thread = commentThread(tess, "Yes, on every page");
+        const thread = commentThread(tess, "Is this the page title?");
+        await openResolvedThread(thread);
+        await visible(thread.getByText("Yes, on every page"));
         await visible(button(thread, threadMessages.reopen));
         await openRow(editorRow(tess, HELP));
         await visible(commentThread(tess, "Too short for the button?"));

@@ -14,6 +14,7 @@ import (
 	"strings"
 	"time"
 
+	"github.com/hyperlocalise/hyperlocalise/internal/i18n/translationfileparser"
 	"github.com/hyperlocalise/hyperlocalise/internal/nativeproject"
 	"github.com/hyperlocalise/hyperlocalise/internal/objectstore"
 	"github.com/workos/workos-go/v11"
@@ -152,11 +153,14 @@ func (api *editorCatAPI) register(mux *http.ServeMux, verifier SessionVerifier) 
 	// Questions about a string, which are queries. A person here sees only the ones they asked.
 	taskRoute("GET "+cat+"/segments/{externalStringId}/questions", editorScopeQuery, api.listSegmentQuestions)
 	taskRoute("POST "+cat+"/segments/{externalStringId}/questions", editorScopeBody, api.askSegmentQuestion)
+	taskRoute("GET "+cat+"/segments/{externalStringId}/how-translated", editorScopeQuery, api.getHowTranslated)
+	taskRoute("POST "+cat+"/how-translated", editorScopeTargets, api.listHowTranslated)
 	taskRoute("GET "+cat+"/segments/{externalStringId}/revisions", editorScopeQuery, api.listSegmentRevisions)
 	taskRoute("POST "+cat+"/segments/{externalStringId}/revisions/{revisionId}/restore", editorScopeBody, api.restoreSegmentRevision)
 	// Undo names the replace's file and language in the query; the handler also holds every
 	// string the operation wrote to the task.
 	taskRoute("POST "+cat+"/operations/{operationId}/undo", editorScopeQuery, api.undoOperation)
+	route("GET "+cat+"/operations/{operationId}", api.getOperation)
 	taskRoute("POST "+cat+"/translations", editorScopeBody, api.saveTranslation)
 	taskRouteWithLimits("POST "+cat+"/dictation", editorCatDictationBodyLimit, editorCatDictationTimeout, editorScopeBody, api.dictateTranslation)
 	taskRoute("POST "+cat+"/replace/preview", editorScopeBody, api.previewReplace)
@@ -168,6 +172,8 @@ func (api *editorCatAPI) register(mux *http.ServeMux, verifier SessionVerifier) 
 	taskRoute("POST "+cat+"/comments", editorScopeBody, api.saveComment)
 	// The file and language are in the query, so the request is held to them before its picture is read.
 	taskRouteWithLimits("POST "+cat+"/comments/images", orgEditorImageUploadMaxRequest, editorCatRequestTimeout, editorScopeQuery, api.uploadCommentImage)
+	taskRoute("PATCH "+cat+"/comments/{commentId}", editorScopeQuery, api.editComment)
+	taskRoute("DELETE "+cat+"/comments/{commentId}", editorScopeQuery, api.deleteComment)
 	taskRoute("PUT "+cat+"/comments/{commentId}/follow", editorScopeQuery, api.setThreadFollowed(true))
 	taskRoute("DELETE "+cat+"/comments/{commentId}/follow", editorScopeQuery, api.setThreadFollowed(false))
 	route("PATCH "+cat+"/comments/{commentId}/resolve", api.resolveComment)
@@ -181,6 +187,7 @@ func (api *editorCatAPI) register(mux *http.ServeMux, verifier SessionVerifier) 
 	taskRoute("POST "+cat+"/visual-context", editorScopeBodyFile, api.loadVisualContext)
 	taskRoute("POST "+cat+"/visual-context/strings", editorScopeBodyFile, api.loadStringScreenshots)
 	route("GET "+cat+"/visual-context/coverage", api.getVisualContextCoverage)
+	route("GET "+cat+"/visual-context/library", api.listVisualContextGallery)
 	route("GET "+cat+"/visual-context/screenshots", api.listProjectVisualContextScreenshots)
 	route("POST "+cat+"/visual-context/screenshots", api.createVisualContextScreenshot)
 	route("POST "+cat+"/visual-context/screenshots/download", api.downloadVisualContextScreenshots)
@@ -219,6 +226,8 @@ func (api *editorCatAPI) register(mux *http.ServeMux, verifier SessionVerifier) 
 	route("POST "+cat+"/strings/source-approved", api.setSourceApproved)
 	route("POST "+cat+"/strings/locked", api.setLocked)
 	route("POST "+cat+"/segments/{externalStringId}/max-length", api.setMaxLength)
+	route("POST "+cat+"/strings/max-length", api.setMaxLengths)
+	route("POST "+cat+"/strings/comments/delete", api.deleteCommentsOfStrings)
 	route("POST "+cat+"/strings/tags", api.setTags)
 	route("POST "+cat+"/segments/{externalStringId}/design-url", api.setDesignURL)
 	route("POST "+cat+"/segments/{externalStringId}/context", api.setKeyContext)
@@ -518,9 +527,12 @@ func editorCatSourceKind(sourcePath string) editorCatFileKind {
 		return editorCatKindVideo
 	case ".docx", ".xlsx", ".xls", ".pptx":
 		return editorCatKindOffice
-	case ".html", ".htm", ".md", ".mdx", ".adoc", ".asciidoc", ".asc", ".txt":
+	case ".html", ".htm", ".adoc", ".asciidoc", ".asc", ".txt":
 		return editorCatKindDocument
 	default:
+		if isEditorCatMarkdown(sourcePath) {
+			return editorCatKindDocument
+		}
 		return editorCatKindText
 	}
 }
@@ -558,8 +570,16 @@ func isEditorCatHtml(sourcePath string) bool {
 }
 
 func isEditorCatMarkdown(sourcePath string) bool {
-	lower := strings.ToLower(sourcePath)
-	return strings.HasSuffix(lower, ".md") || strings.HasSuffix(lower, ".mdx")
+	return translationfileparser.IsMarkdownDocumentExtension(sourcePath)
+}
+
+func isEditorCatAsciiDoc(sourcePath string) bool {
+	switch strings.ToLower(path.Ext(sourcePath)) {
+	case ".adoc", ".asciidoc", ".asc":
+		return true
+	default:
+		return false
+	}
 }
 
 func isEditorCatWholeFile(sourcePath string) bool {

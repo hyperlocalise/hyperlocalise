@@ -38,6 +38,8 @@ export type ContentEditorEditorPanelProps = {
   isImageBusy?: boolean;
   isImageGenerating?: boolean;
   canApprove?: boolean;
+  /** The translation is approved, and only someone who can approve may replace its file. */
+  needsReviewer?: boolean;
   canAddComment?: boolean;
   canEditTranslations?: boolean;
   canLookupContext?: boolean;

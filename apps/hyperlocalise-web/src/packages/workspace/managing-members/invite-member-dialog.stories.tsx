@@ -15,6 +15,7 @@ import { expect, fn, screen, userEvent, waitFor } from "storybook/test";
 
 import type { InviteTeam } from "./members";
 
+import { askAdminFixture, planLimitFixture } from "@/components/ui/plan-limit.fixture";
 import { InviteMemberDialog, type InviteMemberInput } from "./invite-member-dialog";
 
 function createTeam(id: string, name: string): InviteTeam {
@@ -138,5 +139,39 @@ export const TeamsFailToLoad: Story = {
   play: async () => {
     await expect(await screen.findByText("Couldn't load teams.")).toBeInTheDocument();
     await expect(screen.getByRole("button", { name: "Send invitation" })).toBeDisabled();
+  },
+};
+
+export const MorePeopleThanSeats: Story = {
+  args: { seats: planLimitFixture() },
+  play: async () => {
+    await expect(await screen.findByText("1 of 5 seats left")).toBeInTheDocument();
+    await userEvent.type(await emails(), "mina@example.com, otto@example.com");
+    await expect(
+      screen.getByText("Only 1 of these 2 people fits in the plan. The others stay in this box."),
+    ).toBeInTheDocument();
+  },
+};
+
+export const NoSeatsLeft: Story = {
+  args: { seats: planLimitFixture({ used: 5 }) },
+  play: async ({ args }) => {
+    await expect(await screen.findByText("No seats left on Starter")).toBeInTheDocument();
+    await expect(screen.getByRole("link", { name: "Change plan" })).toBeInTheDocument();
+    await userEvent.type(await emails(), "mina@example.com{Control>}{Enter}{/Control}");
+    await expect(args.onInvite).not.toHaveBeenCalled();
+  },
+};
+
+export const AnAdminWasAsked: Story = {
+  args: {
+    seats: planLimitFixture(
+      { used: 5 },
+      askAdminFixture({ askedAt: new Date(Date.now() - 2 * 60_000).toISOString() }),
+    ),
+  },
+  play: async () => {
+    await expect(await screen.findByText(/Mina Chen was asked/)).toBeInTheDocument();
+    await expect(screen.queryByRole("button", { name: "Cancel" })).not.toBeInTheDocument();
   },
 };

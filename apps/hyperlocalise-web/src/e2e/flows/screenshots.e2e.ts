@@ -12,11 +12,10 @@
  */
 import { and, asc, eq } from "drizzle-orm";
 import JSZip from "jszip";
-import type { Locator, Page } from "playwright";
+import type { Page } from "playwright";
 import type { MessageDescriptor } from "react-intl";
 import { describe, expect, it, vi } from "vite-plus/test";
 
-import { branchesPageMessages } from "@/packages/projects/managing-branches/branches-page.messages";
 import { screenshotEditorMessages as editMessages } from "@/packages/screenshots/marking-screenshots/screenshot-editor.messages";
 import { screenshotsPageMessages as messages } from "@/packages/screenshots/managing-screenshots/screenshots-page.messages";
 import { contentEditorVisualContextPanelMessages } from "../../packages/content-editor/previewing-strings/visual-context-panel.messages";
@@ -53,6 +52,7 @@ import {
   closeEditMode,
   expectListed,
   expectUpload,
+  expectUploaded,
   openEditMode,
   openScreenshotsPage,
   pickFiles,
@@ -159,7 +159,7 @@ async function linkString(page: Page, name: string, key: StringKey, keyId: strin
   await button(dialog, editMessages.removeLabel, { key }).waitFor({ timeout: UI_TIMEOUT_MS });
   await closeEditMode(dialog);
   await card(page, name)
-    .getByText(uiText(messages.manualCount, { count: 1 }), { exact: true })
+    .getByText(uiText(messages.stringCount, { count: 1 }), { exact: true })
     .waitFor({ timeout: UI_TIMEOUT_MS });
 }
 
@@ -523,7 +523,7 @@ describe("project Screenshots page", () => {
         pdf,
       ]);
       for (const name of ["Cart.png", "Pay.jpg", "Receipt.webp"]) {
-        await expectUpload(queue, name, messages.uploadDone);
+        await expectUploaded(queue, name);
       }
       await expectUpload(queue, tooLarge.name, messages.uploadTooLarge);
       await expectUpload(queue, pdf.name, messages.uploadInvalidType);
@@ -564,7 +564,7 @@ describe("project Screenshots page", () => {
       await button(card(page, "Cart page"), messages.actionsFor, { name: "Cart page" }).click();
       const item = (message: MessageDescriptor) =>
         page.getByRole("menuitem", { name: uiText(message), exact: true });
-      await item(messages.openImage).waitFor({ timeout: UI_TIMEOUT_MS });
+      await item(messages.openDetails).waitFor({ timeout: UI_TIMEOUT_MS });
       expect(await item(messages.rename).count()).toBe(0);
       expect(await item(messages.deleteOne).count()).toBe(0);
 
@@ -650,7 +650,7 @@ describe("screenshots on a version branch", () => {
         changed: 0,
         conflicted: 0,
       });
-      await confirmMerge(page, dialog, BRANCH, branchesPageMessages.mergeUseBranch);
+      await confirmMerge(page, dialog, BRANCH, "use_branch");
 
       await expectSaved(project.projectId, [
         savedPng("New cart", { strings: ["checkout.cart"] }),

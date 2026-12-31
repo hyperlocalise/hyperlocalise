@@ -17,11 +17,12 @@ import { fireEvent, render, screen, waitFor, within } from "@testing-library/rea
 import userEvent from "@testing-library/user-event";
 import type { ReactNode } from "react";
 import { IntlProvider } from "react-intl";
-import { describe, expect, it, vi } from "vite-plus/test";
+import { beforeEach, describe, expect, it, vi } from "vite-plus/test";
 
 import type { QaFindingRow } from "@/packages/qa/reviewing-findings/qa-findings-table";
 
-const { explain, annotate, devTools, review, reviewMany } = vi.hoisted(() => ({
+const { explain, annotate, devTools, list, review, reviewMany } = vi.hoisted(() => ({
+  list: vi.fn(),
   explain: vi.fn(),
   annotate: vi.fn(),
   review: vi.fn(),
@@ -46,6 +47,10 @@ vi.mock("next/link", () => ({
   ),
 }));
 
+vi.mock("next/navigation", () => ({
+  useSearchParams: () => new URLSearchParams(window.location.search),
+}));
+
 vi.mock("@/lib/go-svc/use-go-svc-client", () => ({
   useGoSvcClient: () => ({
     loading: false,
@@ -55,6 +60,7 @@ vi.mock("@/lib/go-svc/use-go-svc-client", () => ({
         findings: {
           explain,
           annotate,
+          list,
           review,
           reviewMany,
         },
@@ -115,6 +121,8 @@ async function openRow(user: ReturnType<typeof userEvent.setup>, key: string) {
   await user.click(screen.getByRole("button", { name: new RegExp(` ${key}$`) }));
 }
 
+beforeEach(() => window.history.replaceState(null, "", "/"));
+
 describe("WorkspaceQaFindingsTable grouping", () => {
   const token = (id: string) =>
     `${String.fromCharCode(0x1e)}HLMDPH_${id}${String.fromCharCode(0x1f)}`;
@@ -158,7 +166,7 @@ describe("WorkspaceQaFindingsTable grouping", () => {
     renderTable(["a", "b"].map((key) => finding({ id: key, key, checkType: "spelling" })));
 
     await user.click(screen.getByRole("button", { name: "Warning Spelling a" }));
-    const details = () => screen.getByRole("complementary", { name: "Finding details" });
+    const details = () => screen.getByRole("complementary", { name: "QA issue details" });
     expect(within(details()).getByText("1 of 2")).toBeInTheDocument();
     await user.keyboard("j");
     expect(within(details()).getByText("2 of 2")).toBeInTheDocument();
@@ -171,6 +179,34 @@ describe("WorkspaceQaFindingsTable grouping", () => {
     await user.keyboard("{Escape}");
     expect(screen.queryByRole("complementary")).not.toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Warning Spelling a" })).toHaveFocus();
+  });
+
+  it("opens the finding of a link, also when the loaded rows don't have it", async () => {
+    window.history.replaceState(null, "", "?finding=b");
+    const row = (key: string) => finding({ id: key, key, checkType: "spelling" });
+    const { unmount } = renderTable([row("a"), row("b")]);
+    expect(screen.getByRole("button", { name: "Warning Spelling b" })).toHaveAttribute(
+      "aria-expanded",
+      "true",
+    );
+    expect(list).not.toHaveBeenCalled();
+    unmount();
+
+    list.mockResolvedValueOnce({ findings: [row("b")] });
+    const second = renderTable([row("a")]);
+    expect(await screen.findByRole("button", { name: "Warning Spelling b" })).toHaveAttribute(
+      "aria-expanded",
+      "true",
+    );
+    expect(list).toHaveBeenLastCalledWith(
+      "acme",
+      expect.objectContaining({ projectId: "project-1", status: "all", search: "b" }),
+    );
+    second.unmount();
+
+    list.mockReset().mockResolvedValueOnce({ findings: [] });
+    renderTable([row("a")]);
+    expect(await screen.findByText(/The QA issue in this link is gone/)).toBeInTheDocument();
   });
 
   it("opens the next finding after one is ignored, and offers to undo it", async () => {
@@ -222,7 +258,7 @@ describe("WorkspaceQaFindingsTable grouping", () => {
     );
 
     await openRow(user, "scored.key");
-    await user.click(screen.getByRole("button", { name: "More actions for this finding" }));
+    await user.click(screen.getByRole("button", { name: "More actions for this issue" }));
     await user.click(await screen.findByRole("menuitem", { name: "Mark an error" }));
     const form = screen.getByRole("form", { name: "Mark an error in this translation" });
     expect(within(form).queryByText("Bonjour le monde")).not.toBeInTheDocument();
@@ -400,7 +436,7 @@ describe("WorkspaceQaFindingsTable whitespace findings", () => {
 
     expect(screen.getByText(/New scans no longer flag this/)).toBeInTheDocument();
     await openRow(user, "credit");
-    await user.click(screen.getByRole("button", { name: "More actions for this finding" }));
+    await user.click(screen.getByRole("button", { name: "More actions for this issue" }));
     expect(await screen.findByRole("menuitem", { name: "Hide spaces" })).toBeInTheDocument();
   });
 

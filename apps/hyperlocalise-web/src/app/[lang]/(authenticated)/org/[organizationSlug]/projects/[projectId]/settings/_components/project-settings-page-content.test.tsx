@@ -88,12 +88,24 @@ vi.mock("@/lib/go-svc/use-go-svc-client", () => ({
 }));
 
 // Stands in for the panel, which keeps its own draft and only reports whether it has changes.
-vi.mock("./project-issue-templates-panel", () => ({
-  ProjectIssueTemplatesPanel: ({ onDirtyChange }: { onDirtyChange?: (dirty: boolean) => void }) => (
+vi.mock("./project-placeholder-patterns-settings", () => ({
+  ProjectPlaceholderPatternsSettings: ({
+    onDirtyChange,
+  }: {
+    onDirtyChange?: (dirty: boolean) => void;
+  }) => (
     <button type="button" onClick={() => onDirtyChange?.(true)}>
-      Change issue template
+      Change patterns
     </button>
   ),
+}));
+
+vi.mock("./project-issue-templates-panel", () => ({
+  ProjectIssueTemplatesPanel: () => null,
+}));
+
+vi.mock("./project-pretranslation-settings", () => ({
+  ProjectPretranslationSettings: () => null,
 }));
 
 vi.mock("@/packages/projects/editing-project-settings/project-native-connect-cli-panel", () => ({
@@ -230,14 +242,13 @@ beforeEach(() => {
   });
 });
 
-/** The Save button of a section says "Saved" itself, under the same name. */
-function expectSaved(button: string) {
-  expect(
-    screen.getByRole("button", { name: button }).querySelector("[data-slot=button-done]"),
-  ).toHaveTextContent("Saved");
+/** "Saved" shows beside the setting, whose buttons are gone. */
+function expectSaved() {
+  expect(document.querySelector("[data-slot=done-mark]")).toHaveTextContent("Saved");
+  expect(screen.queryByRole("button", { name: /^Save / })).not.toBeInTheDocument();
 }
 
-/** Ticks or unticks a target locale in the list of the open locales section. */
+/** Ticks or unticks a target locale and closes the list, which saves it. */
 async function toggleTargetLocale(user: ReturnType<typeof userEvent.setup>, locale: string) {
   await user.click(await screen.findByRole("button", { name: /^Target languages:/ }));
   await user.click(await screen.findByRole("option", { name: new RegExp(locale) }));
@@ -260,7 +271,7 @@ describe("ProjectSettingsPageContent", () => {
 
     expect(await screen.findByRole("heading", { name: "General" })).toBeInTheDocument();
     expect(screen.getByLabelText("Description")).toHaveValue("Ops notes");
-    expect(screen.getByRole("button", { name: "Save general settings" })).toBeDisabled();
+    expect(screen.queryByRole("button", { name: /^Save / })).not.toBeInTheDocument();
 
     await openSection(user, "Style guide");
     expect(screen.getByLabelText("Style guide")).toHaveValue("Keep product names in English.");
@@ -274,23 +285,21 @@ describe("ProjectSettingsPageContent", () => {
     expect(screen.queryByRole("heading", { name: "General" })).not.toBeInTheDocument();
   });
 
-  it("shows one section at a time and keeps save actions disabled until dirty", async () => {
+  it("shows one section at a time, without Save until something changes", async () => {
     const user = userEvent.setup();
     renderSettings();
 
-    expect(await screen.findByRole("button", { name: "Save general settings" })).toBeDisabled();
-    expect(screen.queryByRole("button", { name: "Save settings" })).not.toBeInTheDocument();
-    expect(screen.getByRole("heading", { name: "General" })).toBeInTheDocument();
+    expect(await screen.findByRole("heading", { name: "General" })).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: /^Save / })).not.toBeInTheDocument();
     expect(screen.queryByRole("heading", { name: "Languages" })).not.toBeInTheDocument();
 
     await openSection(user, "Style guide");
     expect(screen.getByRole("heading", { name: "Style guide" })).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: "Save style guide" })).toBeDisabled();
+    expect(screen.queryByRole("button", { name: /^Save / })).not.toBeInTheDocument();
     expect(screen.queryByRole("heading", { name: "General" })).not.toBeInTheDocument();
 
     await openSection(user, "Languages");
     expect(screen.getByRole("heading", { name: "Languages" })).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: "Save languages" })).toBeDisabled();
     expect(new URL(window.location.href).searchParams.get("section")).toBe("locales");
   });
 
@@ -313,7 +322,7 @@ describe("ProjectSettingsPageContent", () => {
     expect(screen.getByLabelText("Identifier")).toHaveValue("TMX");
   });
 
-  it("saves an updated identifier from the general section only", async () => {
+  it("saves an identifier by itself", async () => {
     const user = userEvent.setup();
     renderSettings();
 
@@ -321,36 +330,27 @@ describe("ProjectSettingsPageContent", () => {
     await user.clear(identifier);
     await user.type(identifier, "new");
 
-    expect(screen.getByRole("button", { name: "Save general settings" })).toBeEnabled();
-
-    await user.click(screen.getByRole("button", { name: "Save general settings" }));
+    await user.click(screen.getByRole("button", { name: "Save Identifier" }));
 
     await waitFor(() => expect(updateMock).toHaveBeenCalled());
-    expect(updateMock).toHaveBeenCalledWith("acme", "project_1", {
-      name: "Tourmatic",
-      description: "",
-      identifier: "NEW",
-    });
+    expect(updateMock).toHaveBeenCalledWith("acme", "project_1", { identifier: "NEW" });
     expect(patchMock).not.toHaveBeenCalled();
-    await waitFor(() => expectSaved("Save general settings"));
+    await waitFor(() => expectSaved());
   });
 
-  it("saves locale changes from the locales section", async () => {
+  it("saves the target locales once their list closes", async () => {
     const user = userEvent.setup();
     renderSettings();
 
     await openSection(user, "Languages");
     await toggleTargetLocale(user, "ja-JP");
-    expect(screen.getByRole("button", { name: "Save languages" })).toBeEnabled();
-
-    await user.click(screen.getByRole("button", { name: "Save languages" }));
 
     await waitFor(() => expect(updateMock).toHaveBeenCalled());
     expect(updateMock).toHaveBeenCalledWith("acme", "project_1", {
       sourceLocale: "en-US",
       targetLocales: ["de-DE", "fr-FR", "ja-JP"],
     });
-    await waitFor(() => expectSaved("Save languages"));
+    await waitFor(() => expectSaved());
   });
 
   it("takes a new source locale out of the target locales", async () => {
@@ -360,7 +360,6 @@ describe("ProjectSettingsPageContent", () => {
     await openSection(user, "Languages");
     await user.click(await screen.findByRole("button", { name: /^Source language:/ }));
     await user.click(await screen.findByRole("option", { name: /fr-FR/ }));
-    await user.click(screen.getByRole("button", { name: "Save languages" }));
     await user.click(await screen.findByRole("button", { name: "Remove and save" }));
 
     await waitFor(() =>
@@ -382,7 +381,6 @@ describe("ProjectSettingsPageContent", () => {
     await user.click(screen.getByRole("button", { name: /^Source language:/ }));
     await user.click(await screen.findByRole("option", { name: /en-US/ }));
     await toggleTargetLocale(user, "fr-FR");
-    await user.click(screen.getByRole("button", { name: "Save languages" }));
 
     await waitFor(() =>
       expect(updateMock).toHaveBeenCalledWith("acme", "project_1", {
@@ -392,13 +390,12 @@ describe("ProjectSettingsPageContent", () => {
     );
   });
 
-  it("asks before saving locales that remove a target locale", async () => {
+  it("asks before it removes a target locale", async () => {
     const user = userEvent.setup();
     renderSettings();
 
     await openSection(user, "Languages");
     await toggleTargetLocale(user, "fr-FR");
-    await user.click(screen.getByRole("button", { name: "Save languages" }));
 
     const dialog = await screen.findByRole("alertdialog");
     expect(dialog).toHaveTextContent("Remove 1 target language?");
@@ -408,8 +405,11 @@ describe("ProjectSettingsPageContent", () => {
     await user.click(screen.getByRole("button", { name: "Cancel" }));
     await waitFor(() => expect(screen.queryByRole("alertdialog")).not.toBeInTheDocument());
     expect(updateMock).not.toHaveBeenCalled();
+    // Nothing changed, so the language is listed again and nothing waits to be saved.
+    expect(screen.getByText("French (France)")).toBeInTheDocument();
 
-    await user.click(screen.getByRole("button", { name: "Save languages" }));
+    await toggleTargetLocale(user, "fr-FR");
+
     await user.click(await screen.findByRole("button", { name: "Remove and save" }));
 
     await waitFor(() => expect(updateMock).toHaveBeenCalled());
@@ -417,7 +417,7 @@ describe("ProjectSettingsPageContent", () => {
       sourceLocale: "en-US",
       targetLocales: ["de-DE"],
     });
-    await waitFor(() => expectSaved("Save languages"));
+    await waitFor(() => expectSaved());
   });
 
   it("says why the source locale is fixed once the project has content", async () => {
@@ -448,13 +448,13 @@ describe("ProjectSettingsPageContent", () => {
     await user.clear(identifier);
     await user.type(identifier, "123");
 
-    await user.click(screen.getByRole("button", { name: "Save general settings" }));
+    await user.click(screen.getByRole("button", { name: "Save Identifier" }));
 
     await waitFor(() => expect(identifier).toHaveFocus());
     expect(updateMock).not.toHaveBeenCalled();
     expect(patchMock).not.toHaveBeenCalled();
     expect(
-      screen.getByText("Use 1–10 letters or numbers, starting with a letter (e.g. HL)."),
+      screen.getByText("Use 1 to 10 letters or numbers, starting with a letter, such as HL."),
     ).toBeInTheDocument();
   });
 
@@ -464,7 +464,7 @@ describe("ProjectSettingsPageContent", () => {
     renderSettings();
 
     await user.type(await screen.findByLabelText("Identifier"), "2");
-    await user.click(screen.getByRole("button", { name: "Save general settings" }));
+    await user.click(screen.getByRole("button", { name: "Save Identifier" }));
 
     expect(await screen.findByRole("alert")).toHaveTextContent(
       "Couldn't save the project settings",
@@ -536,13 +536,13 @@ describe("ProjectSettingsPageContent", () => {
     );
 
     expect(await screen.findByLabelText("Identifier")).toHaveValue("EDIT");
-    expect(screen.getByRole("button", { name: "Save general settings" })).toBeEnabled();
+    expect(screen.getByRole("button", { name: "Save Identifier" })).toBeEnabled();
 
     await openSection(user, "Languages");
-    expect(screen.getByRole("button", { name: "Save languages" })).toBeDisabled();
+    expect(screen.getByText("Korean (South Korea)")).toBeInTheDocument();
   });
 
-  it("hides section save actions while the project is still loading", () => {
+  it("shows no fields while the project is still loading", () => {
     mockProjectQuery(undefined, { isLoading: true });
     const queryClient = new QueryClient({
       defaultOptions: { queries: { retry: false }, mutations: { retry: false } },
@@ -563,9 +563,8 @@ describe("ProjectSettingsPageContent", () => {
       </QueryClientProvider>,
     );
 
-    expect(screen.queryByRole("button", { name: "Save general settings" })).not.toBeInTheDocument();
-    expect(screen.queryByRole("button", { name: "Save languages" })).not.toBeInTheDocument();
-    expect(screen.getByText("Loading project settings...")).toBeInTheDocument();
+    expect(screen.queryByRole("textbox")).not.toBeInTheDocument();
+    expect(screen.getByRole("main")).toHaveAttribute("aria-busy", "true");
   });
 
   it("saves markdown style guide content as translation context", async () => {
@@ -578,16 +577,16 @@ describe("ProjectSettingsPageContent", () => {
     await user.clear(styleGuide);
     await user.type(styleGuide, "Keep product names in English.");
 
-    await user.click(screen.getByRole("button", { name: "Save style guide" }));
+    await user.click(screen.getByRole("button", { name: "Save Style guide" }));
 
     await waitFor(() => expect(updateMock).toHaveBeenCalled());
     expect(updateMock).toHaveBeenCalledWith("acme", "project_1", {
       translationContext: "Keep product names in English.",
     });
-    await waitFor(() => expectSaved("Save style guide"));
+    await waitFor(() => expectSaved());
   });
 
-  it("keeps a pending general save locked while another section saves", async () => {
+  it("keeps a pending identifier locked while the languages save", async () => {
     const user = userEvent.setup();
     let resolveGeneral!: (value: unknown) => void;
     let resolveLocales!: (value: unknown) => void;
@@ -611,27 +610,26 @@ describe("ProjectSettingsPageContent", () => {
     const identifier = await screen.findByLabelText("Identifier");
     await user.clear(identifier);
     await user.type(identifier, "new");
-    await user.click(screen.getByRole("button", { name: "Save general settings" }));
+    await user.click(screen.getByRole("button", { name: "Save Identifier" }));
 
-    expect(identifier).toBeDisabled();
+    expect(identifier).toHaveAttribute("readonly");
 
     await openSection(user, "Languages");
     await toggleTargetLocale(user, "ja-JP");
-    await user.click(screen.getByRole("button", { name: "Save languages" }));
 
     expect(updateMock).toHaveBeenCalledTimes(2);
 
     resolveLocales({
       project: createProject({ identifier: "NEW", targetLocales: ["de-DE", "fr-FR", "ja-JP"] }),
     });
-    await waitFor(() => expectSaved("Save languages"));
+    await waitFor(() => expectSaved());
     await openSection(user, "General");
-    expect(screen.getByLabelText("Identifier")).toBeDisabled();
+    expect(screen.getByLabelText("Identifier")).toHaveAttribute("readonly");
     expect(screen.getByLabelText("Identifier")).toHaveValue("NEW");
 
     resolveGeneral({ project: createProject({ identifier: "NEW" }) });
-    await waitFor(() => expectSaved("Save general settings"));
-    expect(screen.getByLabelText("Identifier")).toBeEnabled();
+    await waitFor(() => expectSaved());
+    expect(screen.getByLabelText("Identifier")).not.toHaveAttribute("readonly");
     expect(screen.getByLabelText("Identifier")).toHaveValue("NEW");
   });
 
@@ -651,7 +649,7 @@ describe("ProjectSettingsPageContent", () => {
     const nav = screen.getByRole("navigation", { name: "Project settings sections" });
     expect(within(nav).queryByRole("button", { name: "Style guide" })).not.toBeInTheDocument();
     expect(within(nav).queryByRole("button", { name: "CLI & CI" })).not.toBeInTheDocument();
-    await user.click(screen.getByRole("button", { name: "Save general settings" }));
+    await user.click(screen.getByRole("button", { name: "Save Identifier" }));
 
     await waitFor(() => expect(patchMock).toHaveBeenCalled());
     expect(patchMock).toHaveBeenCalledWith({
@@ -702,12 +700,16 @@ describe("ProjectSettingsPageContent leave guard", () => {
     expect(await screen.findByText("Leave without saving?")).toBeInTheDocument();
   });
 
-  it("asks when only the issue templates have unsaved changes", async () => {
+  it("keeps unsaved placeholder patterns while another section is on screen", async () => {
+    const user = userEvent.setup();
     renderSettings();
     await screen.findByRole("heading", { name: "General" });
 
-    // The panel stays mounted but hidden while another section is on screen.
-    fireEvent.click(screen.getByRole("button", { name: "Change issue template", hidden: true }));
+    await openSection(user, "Content editor");
+    await user.click(screen.getByRole("button", { name: "Change patterns" }));
+    await openSection(user, "General");
+
+    expect(screen.getByRole("button", { name: "Change patterns", hidden: true })).not.toBeVisible();
 
     expect(fireEvent.click(screen.getByRole("link", { name: "Projects" }))).toBe(false);
     expect(await screen.findByText("Leave without saving?")).toBeInTheDocument();
@@ -729,9 +731,9 @@ describe("ProjectSettingsPageContent leave guard", () => {
     await openSection(user, "General");
     expect(window.location.search).toBe("?section=general");
 
-    await user.click(screen.getByRole("button", { name: "Save general settings" }));
+    await user.click(screen.getByRole("button", { name: "Save Description" }));
     await waitFor(() => {
-      expect(screen.getByRole("button", { name: "Save general settings" })).toBeDisabled();
+      expectSaved();
     });
 
     expect(`${window.location.pathname}${window.location.search}`).toBe(
@@ -746,9 +748,9 @@ describe("ProjectSettingsPageContent leave guard", () => {
     renderSettings();
 
     await user.type(await screen.findByLabelText("Description"), "Ops notes");
-    await user.click(screen.getByRole("button", { name: "Save general settings" }));
+    await user.click(screen.getByRole("button", { name: "Save Description" }));
     await waitFor(() => {
-      expect(screen.getByRole("button", { name: "Save general settings" })).toBeDisabled();
+      expectSaved();
     });
 
     expect(fireEvent.click(screen.getByRole("link", { name: "Projects" }))).toBe(true);

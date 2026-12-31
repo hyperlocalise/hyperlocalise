@@ -25,11 +25,6 @@ export const projectContentSyncPanelMessages = defineMessages({
     id: "gwktwVJXo1",
     description: "Title of the page that sets up a repository sync for a project",
   },
-  backToSync: {
-    defaultMessage: "Sync",
-    id: "KYvthihx85",
-    description: "Link from a repository sync back to the project's Sync page",
-  },
   errorGitHubAutomationOverlap: {
     defaultMessage:
       "This repository already syncs into the project from its Automation settings in Integrations. Turn that off first, or choose another repository.",
@@ -166,16 +161,6 @@ export const projectContentSyncPanelMessages = defineMessages({
     defaultMessage: "Next scheduled sync: {time}",
     id: "a1QYZOb8v/",
     description: "Shows when the next scheduled project sync will start",
-  },
-  save: {
-    defaultMessage: "Save",
-    id: "OawVGF0jzY",
-    description: "Button that saves the project sync settings",
-  },
-  saving: {
-    defaultMessage: "Saving…",
-    id: "qtB7+3Uye/",
-    description: "Save button text while the project sync settings are saving",
   },
   syncNow: {
     defaultMessage: "Sync now",
@@ -354,8 +339,8 @@ export const projectContentSyncPanelMessages = defineMessages({
   },
   errorRepositoryNotEnabled: {
     defaultMessage:
-      "This repository is not enabled in Integrations. Enable it there or choose another one.",
-    id: "bTTUPk+i8t",
+      "This repository is not turned on in Integrations. Turn it on there or choose another one.",
+    id: "Li+u3/wB2k",
     description:
       "Shown when the repository chosen for the project sync is not enabled in Integrations",
   },
@@ -409,8 +394,8 @@ export const projectContentSyncPanelMessages = defineMessages({
       "Shown next to GitHub or GitLab in the project Sync panel's service picker when that service isn't set up in Integrations",
   },
   noGitHubRepositories: {
-    defaultMessage: "Enable a GitHub repository in Integrations to sync from GitHub.",
-    id: "sUzlcXbcY3",
+    defaultMessage: "Turn on a GitHub repository in Integrations to sync from GitHub.",
+    id: "TXQRn4eGq2",
     description:
       "Shown in the project Sync panel when GitHub is chosen and no repository is enabled",
   },
@@ -427,8 +412,8 @@ export const projectContentSyncPanelMessages = defineMessages({
     description: "Shown in the project Sync panel when the GitLab connection lists no repositories",
   },
   repositoryPullOnly: {
-    defaultMessage: "Pull only",
-    id: "z9epmSjFAF",
+    defaultMessage: "Import only",
+    id: "sFSCEzwH2r",
     description:
       "Badge of a GitLab repository that the connection can read but not send merge requests to",
   },
@@ -446,8 +431,8 @@ export const projectContentSyncPanelMessages = defineMessages({
   },
   gitlabTokenCannotSend: {
     defaultMessage:
-      "This connection's token is read-only (no api scope), so syncs pull but can't send merge requests.",
-    id: "uhRyrKXNRS",
+      "This connection's token is read-only (no api scope), so syncs import but can't send merge requests.",
+    id: "zG08GaLaWM",
     description:
       "Shown under the repository picker when the GitLab connection's token lacks the api scope",
   },
@@ -513,6 +498,23 @@ export const projectContentSyncPanelMessages = defineMessages({
     defaultMessage: "Leave empty to read the repository's default branch.",
     id: "uPwlCtMJAb",
     description: "Help text for the branch field in the project Sync panel",
+  },
+  commitMessageLabel: {
+    defaultMessage: "Commit message",
+    id: "p/Smt2MmuS",
+    description: "Label of the field for the message of the commits a repository sync makes",
+  },
+  commitMessageHelp: {
+    defaultMessage:
+      "Also the title of new pull requests. One that is already open keeps its title.",
+    id: "biYLfBAL+Y",
+    description: "Help text for the commit message field of a GitHub or Bitbucket sync",
+  },
+  commitMessageGitLabHelp: {
+    defaultMessage:
+      "Also the title of new merge requests. One that is already open keeps its title.",
+    id: "vhWdTs823O",
+    description: "Help text for the commit message field of a GitLab sync",
   },
   pathTemplateLabel: {
     defaultMessage: "Language files",
@@ -810,26 +812,6 @@ export const projectContentSyncPanelMessages = defineMessages({
     id: "cWsR0nStCj",
     description:
       "Button that closes the dialog of a new repository sync when no service is connected",
-  },
-  discardTitle: {
-    defaultMessage: "Discard this sync?",
-    id: "b8tISts6WH",
-    description: "Title of the question before closing an unfinished new sync",
-  },
-  discardDescription: {
-    defaultMessage: "Your choices will be lost.",
-    id: "dzUozU8gsj",
-    description: "Explains that closing loses the choices made for a new sync",
-  },
-  discard: {
-    defaultMessage: "Discard",
-    id: "NthmB70zg1",
-    description: "Button that closes an unfinished new sync",
-  },
-  keepEditing: {
-    defaultMessage: "Keep editing",
-    id: "XHe4jOlaEb",
-    description: "Button that goes back to an unfinished new sync",
   },
   contentfulBehaviour: {
     defaultMessage:

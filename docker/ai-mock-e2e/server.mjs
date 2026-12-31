@@ -11,6 +11,8 @@
 // - a chat message "hello" is answered "Mock reply to: hello"
 // - a file's string that contains MOCK_AI_DROP_TAGS comes back without its inline tags, every time
 // - MOCK_AI_DROP_TAGS_ONCE does so until `hl` says the reply failed its checks
+// - a file's string that contains MOCK_AI_STRAY comes back with Chinese letters at its end, every
+//   time, and MOCK_AI_STRAY_ONCE does so until the reply is said to have failed its checks
 // - a source text or chat message that contains MOCK_AI_FAIL gets an error, as a refused call would
 // - MOCK_AI_FAIL_de-DE in a file's string fails its translation to de-DE only
 // - a source text with MOCK_AI_BUSY_2 is turned away twice with 429, then translated. Each prompt is
@@ -33,7 +35,8 @@
 //   end of the line
 // - MOCK_AI_CALL_TOOL <name> <JSON input> in a prompt makes an agent call that tool, and answer with
 //   what the tool returned. Without that tool it answers "No such tool: <name>, only <names>". Several
-//   of them, each on a line of its own, are called one after another
+//   of them, each on a line of its own, are called one after another. After `react` with a heart it
+//   answers nothing, as the tool asks
 // - the public chat of an automation answers "hello" with "<automation name> replies to: hello". When
 //   the automation has knowledge files it looks "hello" up in them first, and the answer ends with
 //   the files that had something: "(from returns.md)"
@@ -46,8 +49,8 @@
 //   too low to be sent with a translation, and from 0.5 to 1 by how many of the text's words it has
 // - a quality estimate of a translation is "excellent", 97 of 100. MOCK_AI_MQM_minor in it gives 75,
 //   MOCK_AI_MQM_major 55 and MOCK_AI_MQM_critical 25, with one mistranslation on that marker
-// - a grammar check of a QA scan finds nothing, except that the word MOCK_AI_GRAMMAR in a translation
-//   should be "corrected"
+// - a grammar check, in the editor or a QA scan, finds nothing, except that the word MOCK_AI_GRAMMAR in
+//   a translation should be "corrected", and that 以見 in a Japanese one is spelled 意見
 // - the repository agent, which finds where a string is used, searches the clone for the string's text
 //   with its own tool and names every place, such as `src/cart.tsx:3`. With no place it answers "not
 //   found". A question in a query names its string in quotes. MOCK_AI_FAIL and MOCK_AI_BUSY_2 in what
@@ -174,6 +177,8 @@ const ONE_PIXEL_PNG = Buffer.from(
 );
 const MQM_MARKER = /MOCK_AI_MQM_(minor|major|critical)/;
 const GRAMMAR_MARKER = "MOCK_AI_GRAMMAR";
+/** A wrong kanji, and the right one. */
+const JAPANESE_TYPO = { text: "以見", suggestion: "意見" };
 /** The quality level of each severity: an index in `QE_QUALITY_LEVELS` in the web app. */
 const QUALITY_LEVELS = { critical: 0, major: 1, minor: 2, none: 4 };
 /** The rating, from 1 to 5, that `hl eval` gets for a translation with this severity. */
@@ -260,17 +265,20 @@ const line = (text, label) => new RegExp(`^${label}: (.+)$`, "m").exec(text)?.[1
 // Inline tags reach the model as hidden tokens, such as \x1eHLHTPH_0123456789AB_0\x1f for HTML.
 const withoutTags = (text) => text.replace(/\x1e[^\x1f]*\x1f/g, "");
 
-/** Whether to drop the inline tags of this file string, as a careless model does. */
-function dropsTags(source, request) {
-  if (!source.includes("MOCK_AI_DROP_TAGS")) {
+/**
+ * Whether this file string asks for a mistake: `marker` for one in every reply, and the marker with
+ * _ONCE until the reply is said to have failed its checks.
+ */
+function makesMistake(marker, source, request) {
+  if (!source.includes(marker)) {
     return false;
   }
-  // `hl` adds this to the system prompt when it asks again.
+  // `hl` and the file translation worker add this to the system prompt when they ask again.
   const askedAgain = request.messages.some(
     (message) =>
       message.role === "system" && textOf(message).includes("Translation validation failed"),
   );
-  return !(source.includes("MOCK_AI_DROP_TAGS_ONCE") && askedAgain);
+  return !(source.includes(`${marker}_ONCE`) && askedAgain);
 }
 
 function refuse(message) {
@@ -340,6 +348,10 @@ function toldToolCall(prompt, request) {
   const answers = request.messages.slice(asked).filter(({ role }) => role === "tool");
   const next = calls[answers.length];
   if (!next) {
+    // The heart is the whole reply to a message that is only thanks.
+    if (calls.every(([, name, input]) => name === "react" && JSON.parse(input).emoji === "❤️")) {
+      return { content: "" };
+    }
     return { content: answers.map((answer) => `The tool returned: ${textOf(answer)}`).join("\n") };
   }
   const [, name, input] = next;
@@ -572,19 +584,35 @@ function explainQuality(prompt) {
   });
 }
 
-/** The mistakes that the grammar check of a QA scan asks for: `buildGrammarPrompt` in the web app. */
+/** The mistakes that the grammar check asks for: `buildGrammarPrompt` in the web app. */
 function findGrammarMistakes(prompt) {
   const languages = JSON.parse(prompt.slice(prompt.lastIndexOf("\n\n") + 2));
   return json({
-    mistakes: languages
-      .flatMap(({ strings }) => strings)
-      .filter(({ translation }) => translation.includes(GRAMMAR_MARKER))
-      .map(({ id }) => ({
-        id,
-        text: GRAMMAR_MARKER,
-        suggestion: "corrected",
-        explanation: "The AI mock calls this a grammar mistake.",
-      })),
+    mistakes: languages.flatMap(({ language, strings }) =>
+      strings.flatMap(({ id, translation }) => [
+        ...(translation.includes(GRAMMAR_MARKER)
+          ? [
+              {
+                id,
+                kind: "grammar",
+                text: GRAMMAR_MARKER,
+                suggestion: "corrected",
+                explanation: "The AI mock calls this a grammar mistake.",
+              },
+            ]
+          : []),
+        ...(language.startsWith("ja") && translation.includes(JAPANESE_TYPO.text)
+          ? [
+              {
+                id,
+                kind: "spelling",
+                ...JAPANESE_TYPO,
+                explanation: "The AI mock calls this a wrong kanji.",
+              },
+            ]
+          : []),
+      ]),
+    ),
   });
 }
 
@@ -1303,8 +1331,13 @@ function reply(request) {
   }
   if (fileString) {
     const ending = END_MARKER.exec(system)?.[1];
-    const translation = [translate(fileString[1], source), ending].filter(Boolean).join(" ");
-    return { content: dropsTags(source, request) ? withoutTags(translation) : translation };
+    const stray = makesMistake("MOCK_AI_STRAY", source, request) ? "再见" : undefined;
+    const translation = [translate(fileString[1], source), ending, stray].filter(Boolean).join(" ");
+    return {
+      content: makesMistake("MOCK_AI_DROP_TAGS", source, request)
+        ? withoutTags(translation)
+        : translation,
+    };
   }
   if (ownPrompt) {
     const isCareless = request.model?.includes("careless");

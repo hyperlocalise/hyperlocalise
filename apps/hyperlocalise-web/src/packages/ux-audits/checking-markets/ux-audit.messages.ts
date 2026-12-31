@@ -572,11 +572,6 @@ export const uxAuditMessages = defineMessages({
     id: "ghPP/AIYfg",
     description: "Says in which order the problems are",
   },
-  noMatch: {
-    defaultMessage: "No problems match these filters.",
-    id: "x4WsDZlRhv",
-    description: "Shown when the filters leave no problem",
-  },
   columnProblem: {
     defaultMessage: "Problem",
     id: "ZgEFJFkVJK",

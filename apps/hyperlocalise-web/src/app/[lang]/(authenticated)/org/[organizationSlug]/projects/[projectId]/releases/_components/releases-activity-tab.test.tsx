@@ -13,7 +13,7 @@
  */
 
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { render, screen } from "@testing-library/react";
+import { render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { IntlProvider } from "react-intl";
 import { afterEach, describe, expect, it, vi } from "vite-plus/test";
@@ -99,32 +99,45 @@ function renderTab() {
   );
 }
 
-const linkOf = (text: RegExp) => screen.getByRole("link", { name: text }).getAttribute("href");
+/** Where the button of the row with this text goes. */
+const linkOf = (text: string) => {
+  const row = screen.getAllByRole("listitem").find((item) => item.textContent?.includes(text));
+  return within(row!).getByRole("link").getAttribute("href");
+};
 
 afterEach(() => {
   vi.clearAllMocks();
   searchParamsMock.value = new URLSearchParams();
 });
 
+async function openKinds(user: ReturnType<typeof userEvent.setup>) {
+  await user.click(screen.getByRole("button", { name: /^Filter/ }));
+  await user.click(await screen.findByRole("menuitem", { name: /^Kind of activity/ }));
+}
+
 describe("ReleasesActivityTab", () => {
   it("shows who did what, with links to the release, distribution and experiment", async () => {
     activityMock.mockResolvedValue(page([RELEASED, MOVED, EXPERIMENT]));
     renderTab();
     expect(await screen.findByText("4 translations changed · 2 languages")).toBeTruthy();
-    expect(screen.getByText("From Hyperlocalise CDN to Own bucket")).toBeTruthy();
-    expect(screen.getByText("Unknown member")).toBeTruthy();
+    expect(screen.getByText("Hyperlocalise CDN").closest("del")).toBeTruthy();
+    expect(screen.getByText("Own bucket").closest("ins")).toBeTruthy();
     expect(screen.getByText("Times in UTC")).toBeTruthy();
     const base = "/org/acme/projects/project_1/releases?tab=distributions&distribution=dist_1";
-    expect(linkOf(/Release 2 of Web was published/)).toBe(`${base}&view=history&release=release_2`);
-    expect(linkOf(/Web moved/)).toBe(base);
-    expect(linkOf(/Checkout copy was activated/)).toBe("/org/acme/hyperlab/experiments/exp_1");
+    expect(linkOf("published release 2 of Web")).toBe(`${base}&view=history&release=release_2`);
+    expect(linkOf("Unknown member moved Web")).toBe(base);
+    expect(linkOf("turned on the experiment Checkout copy")).toBe(
+      "/org/acme/hyperlab/experiments/exp_1",
+    );
   });
 
   it("offers the experiments filter only to members who can read them", async () => {
     activityMock.mockResolvedValue(page([RELEASED], { experimentsIncluded: false }));
     renderTab();
-    expect(await screen.findByRole("radio", { name: "Publishing" })).toBeTruthy();
-    expect(screen.queryByRole("radio", { name: "Experiments" })).toBeNull();
+    await screen.findByText("4 translations changed · 2 languages");
+    await openKinds(userEvent.setup());
+    expect(await screen.findByRole("menuitemcheckbox", { name: "Publishing" })).toBeTruthy();
+    expect(screen.queryByRole("menuitemcheckbox", { name: "Experiments" })).toBeNull();
   });
 
   it("filters on the server and can clear filters that match nothing", async () => {
@@ -136,7 +149,9 @@ describe("ReleasesActivityTab", () => {
     renderTab();
     await screen.findByText("4 translations changed · 2 languages");
     expect(activityMock.mock.lastCall?.[0].query.distributionId).toBe("dist_1");
-    await user.click(screen.getByRole("radio", { name: "Distributions" }));
+    await openKinds(user);
+    await user.click(await screen.findByRole("menuitemcheckbox", { name: "Distributions" }));
+    await user.keyboard("{Escape}{Escape}");
     await user.click(await screen.findByRole("button", { name: "Clear filters" }));
     expect(await screen.findByText("4 translations changed · 2 languages")).toBeTruthy();
     expect(activityMock.mock.lastCall?.[0].query).not.toHaveProperty("distributionId");
@@ -157,7 +172,7 @@ describe("ReleasesActivityTab", () => {
     expect(screen.getByText("4 translations changed · 2 languages")).toBeTruthy();
     olderFails = false;
     await user.click(screen.getByRole("button", { name: "Load older activity" }));
-    expect(await screen.findByText("From Hyperlocalise CDN to Own bucket")).toBeTruthy();
+    expect(await screen.findByText("Own bucket")).toBeTruthy();
     expect(screen.getByText("That is all the activity.")).toBeTruthy();
   });
 

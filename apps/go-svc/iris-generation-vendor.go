@@ -3,6 +3,7 @@ package main
 import (
 	"context"
 	"encoding/base64"
+	"encoding/json"
 	"fmt"
 	"log/slog"
 	"math"
@@ -30,17 +31,34 @@ type irisCompositeProvider struct {
 	fetch      irisMediaFetcher
 }
 
-func newIrisGenerationProvider() irisGenerationProvider {
+// irisProviderKeys are the API keys of the model providers. A provider without one is not used.
+type irisProviderKeys struct {
+	gateway    string
+	openai     string
+	elevenlabs string
+	fal        string
+}
+
+func irisProviderKeysFromEnv() irisProviderKeys {
+	return irisProviderKeys{
+		gateway:    strings.TrimSpace(os.Getenv("AI_GATEWAY_API_KEY")),
+		openai:     strings.TrimSpace(os.Getenv("OPENAI_API_KEY")),
+		elevenlabs: strings.TrimSpace(os.Getenv("ELEVENLABS_API_KEY")),
+		fal:        strings.TrimSpace(os.Getenv("FAL_KEY")),
+	}
+}
+
+func newIrisGenerationProvider(keys irisProviderKeys) irisGenerationProvider {
 	provider := &irisCompositeProvider{
 		fetch: fetchHTTPS,
 	}
-	if gateway := newIrisGatewayProvider(); gateway != nil {
+	if gateway := newIrisGatewayProvider(keys.gateway); gateway != nil {
 		provider.gateway = gateway
 	}
-	if openai := newIrisOpenAIProvider(); openai != nil {
+	if openai := newIrisOpenAIProvider(keys.openai); openai != nil {
 		provider.openai = openai
 	}
-	if key := strings.TrimSpace(os.Getenv("ELEVENLABS_API_KEY")); key != "" {
+	if key := keys.elevenlabs; key != "" {
 		if client, err := elevenlabs.NewClient(elevenlabs.Config{
 			APIKey:  key,
 			BaseURL: strings.TrimSpace(os.Getenv("ELEVENLABS_BASE_URL")),
@@ -48,7 +66,7 @@ func newIrisGenerationProvider() irisGenerationProvider {
 			provider.elevenlabs = client
 		}
 	}
-	if key := strings.TrimSpace(os.Getenv("FAL_KEY")); key != "" {
+	if key := keys.fal; key != "" {
 		if client, err := fal.NewClient(fal.Config{
 			APIKey:       key,
 			QueueBaseURL: strings.TrimSpace(os.Getenv("FAL_QUEUE_URL")),
@@ -64,11 +82,13 @@ func (p *irisCompositeProvider) Generate(ctx context.Context, req irisProviderRe
 	switch req.Model.Provider {
 	case irisProviderElevenLabs:
 		if p.elevenlabs != nil {
-			return generateElevenLabs(ctx, p.elevenlabs, fetchLipsyncVideo, req)
+			outputs, err := generateElevenLabs(ctx, p.elevenlabs, fetchLipsyncVideo, req)
+			return withIrisMeterModel(outputs, "elevenlabs:"+req.Model.NativeID), err
 		}
 	case irisProviderFal:
 		if p.fal != nil {
-			return generateFal(ctx, p.fal, p.fetcher(), req)
+			outputs, err := generateFal(ctx, p.fal, p.fetcher(), req)
+			return withIrisMeterModel(outputs, "fal:"+falEndpoint(req)), err
 		}
 	}
 	// AI Gateway keeps the full catalog. OPENAI_API_KEY only covers openai/*
@@ -83,6 +103,14 @@ func (p *irisCompositeProvider) Generate(ctx context.Context, req irisProviderRe
 		return nil, fmt.Errorf("model %q requires AI_GATEWAY_API_KEY (OPENAI_API_KEY only supports OpenAI models)", req.Model.ID)
 	}
 	return nil, fmt.Errorf("generation provider is not configured (set AI_GATEWAY_API_KEY, OPENAI_API_KEY, ELEVENLABS_API_KEY, or FAL_KEY)")
+}
+
+// withIrisMeterModel names the vendor model that ran, unless the call already did.
+func withIrisMeterModel(outputs []irisProviderOutput, model string) []irisProviderOutput {
+	if len(outputs) > 0 && outputs[0].MeterModel == "" {
+		outputs[0].MeterModel = model
+	}
+	return outputs
 }
 
 func irisModelUsesOpenAI(model irisModelInfo) bool {
@@ -171,7 +199,20 @@ func generateFal(ctx context.Context, client *fal.Client, fetch irisMediaFetcher
 	if strings.TrimSpace(endpoint) == "" {
 		return nil, fmt.Errorf("fal endpoint is not configured for %s", req.Model.ID)
 	}
-	result, err := client.Run(ctx, endpoint, falInput(req))
+	result, err := runIrisProviderJob(req, irisProviderFal, endpoint, func(resume *irisProviderJob) (json.RawMessage, error) {
+		if resume != nil {
+			return client.Wait(ctx, fal.QueuedRequest{RequestID: resume.ID, StatusURL: resume.StatusURL, ResponseURL: resume.ResponseURL}, endpoint)
+		}
+		queued, err := client.Submit(ctx, endpoint, falInput(req))
+		if err != nil {
+			return nil, err
+		}
+		req.started(irisProviderJob{
+			Provider: irisProviderFal, Endpoint: endpoint, ID: queued.RequestID,
+			StatusURL: queued.StatusURL, ResponseURL: queued.ResponseURL,
+		})
+		return client.Wait(ctx, queued, endpoint)
+	})
 	if err != nil {
 		return nil, err
 	}
@@ -363,17 +404,32 @@ func falFilename(rawURL, stem, ext string, index, total int) string {
 	return fmt.Sprintf("%s-%d.%s", stem, index+1, ext)
 }
 
+// The ElevenLabs endpoints whose jobs outlive the request that started them.
+const (
+	irisDubbingEndpoint = "dubbing"
+	irisLipsyncEndpoint = "lipsync"
+)
+
 func generateDub(ctx context.Context, client *elevenlabs.Client, req irisProviderRequest) ([]irisProviderOutput, error) {
 	media, ok := firstInput(req.Inputs, "media", "video", "audio")
 	if !ok {
 		return nil, fmt.Errorf("media input is required")
 	}
-	dub, err := client.CreateDub(ctx, elevenlabs.DubRequest{
-		Media:          media.Bytes,
-		ContentType:    media.ContentType,
-		TargetLanguage: req.Fields.stringField("targetLanguage"),
-		SourceLanguage: req.Fields.stringField("sourceLanguage"),
-		Speakers:       req.Fields.intField("speakers"),
+	dub, err := runIrisProviderJob(req, irisProviderElevenLabs, irisDubbingEndpoint, func(resume *irisProviderJob) (elevenlabs.Dub, error) {
+		dubbing := elevenlabs.DubRequest{
+			Media:          media.Bytes,
+			ContentType:    media.ContentType,
+			TargetLanguage: req.Fields.stringField("targetLanguage"),
+			SourceLanguage: req.Fields.stringField("sourceLanguage"),
+			Speakers:       req.Fields.intField("speakers"),
+			Started: func(id string) {
+				req.started(irisProviderJob{Provider: irisProviderElevenLabs, Endpoint: irisDubbingEndpoint, ID: id})
+			},
+		}
+		if resume != nil {
+			dubbing.ID = resume.ID
+		}
+		return client.CreateDub(ctx, dubbing)
 	})
 	if err != nil {
 		return nil, err
@@ -409,12 +465,21 @@ func generateElevenLabsLipsync(ctx context.Context, client *elevenlabs.Client, f
 			body, _, err := fetch(ctx, signedURL)
 			return body, err
 		},
+		Started: func(id string) {
+			req.started(irisProviderJob{Provider: irisProviderElevenLabs, Endpoint: irisLipsyncEndpoint, ID: id})
+		},
 	}
 	if audio, ok := firstInput(req.Inputs, "audio"); ok {
 		lipsync.Audio = audio.Bytes
 		lipsync.AudioContentType = audio.ContentType
 	}
-	synced, err := client.CreateLipsync(ctx, lipsync)
+	synced, err := runIrisProviderJob(req, irisProviderElevenLabs, irisLipsyncEndpoint, func(resume *irisProviderJob) (elevenlabs.Lipsync, error) {
+		run := lipsync
+		if resume != nil {
+			run.ID = resume.ID
+		}
+		return client.CreateLipsync(ctx, run)
+	})
 	if err != nil {
 		return nil, err
 	}
@@ -522,6 +587,7 @@ func generateVoiceDesign(ctx context.Context, client *elevenlabs.Client, req iri
 		Filename:    "voices.json",
 		ContentType: "application/json",
 	})
+	outputs[0].Characters = utf8.RuneCountInString(text)
 	return outputs, nil
 }
 

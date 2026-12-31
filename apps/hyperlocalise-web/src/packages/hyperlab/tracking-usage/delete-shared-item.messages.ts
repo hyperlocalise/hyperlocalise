@@ -45,8 +45,8 @@ export const deleteSharedItemMessages = defineMessages({
   },
   deleteAudienceUsed: {
     defaultMessage:
-      "Experiments use this audience. Pick another audience for them before you delete it.",
-    id: "VmYv5/eD/X",
+      "Experiments use this audience. Choose another audience for them before you delete it.",
+    id: "LsEaQJc2kw",
     description: "Text beside the delete button of an audience in use",
   },
   deleteFlagUsed: {
@@ -92,8 +92,8 @@ export const deleteSharedItemMessages = defineMessages({
   },
   blockedAudience: {
     defaultMessage:
-      "Open each experiment and pick another audience, or none. Without one, everyone can enter the experiment.",
-    id: "4Vt7UGAZkY",
+      "Open each experiment and choose another audience, or none. Without one, everyone can enter the experiment.",
+    id: "cneLur3M8w",
     description: "How to free an audience so it can be deleted",
   },
   blockedFlag: {

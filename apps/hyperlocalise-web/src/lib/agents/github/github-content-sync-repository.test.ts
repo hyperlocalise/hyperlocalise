@@ -60,7 +60,15 @@ function fakeOctokit(options: { truncatedTrees?: ReadonlySet<string> } = {}) {
           if (branch !== "main") {
             throw httpError(404);
           }
-          return { data: { commit: { sha: "head-sha", parents: [{ sha: "parent-sha" }] } } };
+          return {
+            data: {
+              commit: {
+                sha: "head-sha",
+                commit: { message: "Texts" },
+                parents: [{ sha: "parent-sha" }],
+              },
+            },
+          };
         }),
         getContent: vi.fn(async () => ({ data: { type: "file", sha: "blob-other" } })),
         getCommit: vi.fn(async () => ({
@@ -130,6 +138,7 @@ describe("GitHub content sync repository", () => {
         branch: "main",
         commitSha: "head-sha",
         parentCommitShas: ["parent-sha"],
+        message: "Texts",
       });
 
       const missing = await reader.resolveBranchHead({ branch: "release" });

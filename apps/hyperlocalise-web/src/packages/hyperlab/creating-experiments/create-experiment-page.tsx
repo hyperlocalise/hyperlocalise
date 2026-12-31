@@ -66,7 +66,6 @@ export const HyperlabCreateExperimentPage = observer(function HyperlabCreateExpe
   distributions: loadedDistributions,
   audiences,
   onSave,
-  listLink,
   renderIssueLink,
   renderAudienceLink,
   renderPackComparison,
@@ -77,8 +76,6 @@ export const HyperlabCreateExperimentPage = observer(function HyperlabCreateExpe
   audiences: readonly HyperlabAudience[];
   /** Saves the draft, starts it when asked to, and leaves the page. */
   onSave: (draft: CreateExperimentStore["payload"], activate: boolean) => Promise<unknown>;
-  /** A link without content, back to the list. */
-  listLink: ReactElement;
   renderIssueLink: RenderExperimentLink;
   renderAudienceLink: (audienceId: string) => ReactElement;
   renderPackComparison: (variants: readonly ComparedVariant[]) => ReactNode;
@@ -117,112 +114,114 @@ export const HyperlabCreateExperimentPage = observer(function HyperlabCreateExpe
   return (
     <HyperlabPageShell
       testId="page-hyperlab-experiment-new"
+      isDetail
       title={intl.formatMessage(messages.createExperimentTitle)}
-      backLink={listLink}
     >
-      <Rows spacing="3u">
-        <Box tagName="nav" aria-label={intl.formatMessage(messages.stepsLabel)}>
-          <List ordered direction="row" spacing="0.5u">
-            {CREATE_EXPERIMENT_STEPS.map((step, index) => (
-              <Box tagName="li" key={step}>
-                <button
-                  type="button"
-                  aria-current={step === store.step ? "step" : undefined}
-                  onClick={() => store.goTo(step)}
-                  className={cn(
-                    "relative touch-area inline-flex h-8 items-center gap-2 rounded-full px-3 text-sm font-medium outline-none focus-visible:ring-[3px] focus-visible:ring-inset focus-visible:ring-ring/50",
-                    step === store.step
-                      ? "bg-primary-muted text-primary"
-                      : "text-muted-foreground hover:text-foreground",
-                  )}
-                >
-                  <Text tagName="span" numeric="tabular" size="inherit">
-                    {intl.formatNumber(index + 1)}
-                  </Text>
-                  <FormattedMessage {...STEP_MESSAGES[step]} />
-                </button>
-              </Box>
-            ))}
-          </List>
-        </Box>
+      <Box maxWidth="article">
+        <Rows spacing="3u">
+          <Box tagName="nav" aria-label={intl.formatMessage(messages.stepsLabel)}>
+            <List ordered direction="row" spacing="0.5u">
+              {CREATE_EXPERIMENT_STEPS.map((step, index) => (
+                <Box tagName="li" key={step}>
+                  <button
+                    type="button"
+                    aria-current={step === store.step ? "step" : undefined}
+                    onClick={() => store.goTo(step)}
+                    className={cn(
+                      "relative touch-area inline-flex h-8 items-center gap-2 rounded-full px-3 text-sm font-medium outline-none focus-visible:ring-[3px] focus-visible:ring-inset focus-visible:ring-ring/50",
+                      step === store.step
+                        ? "bg-primary-muted text-primary"
+                        : "text-muted-foreground hover:text-foreground",
+                    )}
+                  >
+                    <Text tagName="span" numeric="tabular" size="inherit">
+                      {intl.formatNumber(index + 1)}
+                    </Text>
+                    <FormattedMessage {...STEP_MESSAGES[step]} />
+                  </button>
+                </Box>
+              ))}
+            </List>
+          </Box>
 
-        {loadError ? (
-          <HyperlabLoadError
-            size="compact"
-            error={loadError}
-            onRetry={() => {
-              loadedFlags.onRetry();
-              loadedDistributions.onRetry();
-            }}
-          />
-        ) : null}
+          {loadError ? (
+            <HyperlabLoadError
+              size="compact"
+              error={loadError}
+              onRetry={() => {
+                loadedFlags.onRetry();
+                loadedDistributions.onRetry();
+              }}
+            />
+          ) : null}
 
-        {store.step === "content" ? (
-          <ContentStep
-            renderPackComparison={renderPackComparison}
-            store={store}
-            flags={flags}
-            distributions={distributions}
-          />
-        ) : null}
-        {store.step === "traffic" ? (
-          <TrafficStep
-            store={store}
-            audiences={audiences}
-            renderAudienceLink={renderAudienceLink}
-          />
-        ) : null}
-        {store.step === "review" ? (
-          <ReviewStep
-            audiences={audiences}
-            renderPackComparison={renderPackComparison}
-            store={store}
-            flags={flags}
-            distributions={distributions}
-            issues={<ExperimentIssues renderExperimentLink={renderIssueLink} issues={issues} />}
-          />
-        ) : null}
+          {store.step === "content" ? (
+            <ContentStep
+              renderPackComparison={renderPackComparison}
+              store={store}
+              flags={flags}
+              distributions={distributions}
+            />
+          ) : null}
+          {store.step === "traffic" ? (
+            <TrafficStep
+              store={store}
+              audiences={audiences}
+              renderAudienceLink={renderAudienceLink}
+            />
+          ) : null}
+          {store.step === "review" ? (
+            <ReviewStep
+              audiences={audiences}
+              renderPackComparison={renderPackComparison}
+              store={store}
+              flags={flags}
+              distributions={distributions}
+              issues={<ExperimentIssues renderExperimentLink={renderIssueLink} issues={issues} />}
+            />
+          ) : null}
 
-        {failure.notice}
-        <Row spacing="1u" align="spaceBetween" alignY="center">
-          {previousStep ? (
-            <Button type="button" variant="ghost" onClick={() => store.goTo(previousStep)}>
-              <FormattedMessage {...messages.back} />
-            </Button>
-          ) : (
-            <Text tagName="span" size="inherit" />
-          )}
-          <Row spacing="1u" alignY="center" wrap="wrap" constrainChildren={false} width="auto">
-            <Button
-              type="button"
-              variant="secondary"
-              onClick={() => submit(false)}
-              pending={isSaving && save.input === false}
-              disabled={isSaving}
-            >
-              <FormattedMessage {...messages.saveDraft} />
-            </Button>
-            {nextStep ? (
-              <Button type="button" onClick={() => store.goTo(nextStep)}>
-                <FormattedMessage {...messages.next} />
+          {failure.notice}
+          <Row spacing="1u" align="spaceBetween" alignY="center">
+            {previousStep ? (
+              <Button type="button" variant="ghost" onClick={() => store.goTo(previousStep)}>
+                <FormattedMessage {...messages.back} />
               </Button>
             ) : (
+              <Text tagName="span" size="inherit" />
+            )}
+            <Row spacing="1u" alignY="center" wrap="wrap" constrainChildren={false} width="auto">
               <Button
                 type="button"
-                onClick={() => submit(true)}
-                pending={isSaving && save.input}
-                disabled={isSaving || isBlocked || loadedDistributions.isPending}
+                variant="outline"
+                onClick={() => submit(false)}
+                pending={isSaving && save.input === false}
+                disabled={isSaving}
               >
-                <FormattedMessage
-                  {...(startsLater
-                    ? experimentWordsMessages.schedule
-                    : experimentWordsMessages.start)}
-                />
+                <FormattedMessage {...messages.saveDraft} />
               </Button>
-            )}
+              {nextStep ? (
+                <Button type="button" onClick={() => store.goTo(nextStep)}>
+                  <FormattedMessage {...messages.next} />
+                </Button>
+              ) : (
+                <Button
+                  type="button"
+                  onClick={() => submit(true)}
+                  pending={isSaving && save.input}
+                  disabled={isSaving || isBlocked || loadedDistributions.isPending}
+                >
+                  <FormattedMessage
+                    {...(startsLater
+                      ? experimentWordsMessages.schedule
+                      : experimentWordsMessages.start)}
+                  />
+                </Button>
+              )}
+            </Row>
           </Row>
-        </Row>
-      </Rows>
+        </Rows>
+      </Box>
     </HyperlabPageShell>
   );
 });

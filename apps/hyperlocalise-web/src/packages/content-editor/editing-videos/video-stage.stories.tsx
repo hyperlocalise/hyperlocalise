@@ -25,7 +25,8 @@ const meta = {
   args: {
     videoRef: createRef<HTMLVideoElement>(),
     src: SAMPLE_VIDEO_DE,
-    title: "Translated",
+    title: "Localised",
+    showsTitle: true,
     locale: "de",
     isMuted: true,
     startTime: 2,

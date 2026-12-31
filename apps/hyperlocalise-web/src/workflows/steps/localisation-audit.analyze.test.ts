@@ -15,6 +15,7 @@ import { beforeEach, describe, expect, it, vi } from "vite-plus/test";
 const {
   buildProfileMock,
   blockMock,
+  clearCacheMock,
   completeMock,
   creditsMock,
   failMock,
@@ -25,6 +26,7 @@ const {
 } = vi.hoisted(() => ({
   buildProfileMock: vi.fn(),
   blockMock: vi.fn(),
+  clearCacheMock: vi.fn(),
   completeMock: vi.fn(),
   creditsMock: vi.fn(),
   failMock: vi.fn(),
@@ -50,6 +52,10 @@ vi.mock("@/lib/localisation-audit/credits/runner", () => ({
   runLocalisationAuditCredits: creditsMock,
 }));
 
+vi.mock("@/lib/localisation-audit/report-cache-clear", () => ({
+  clearLocalisationAuditReportCache: clearCacheMock,
+}));
+
 vi.mock("@/lib/localisation-audit/store", () => ({
   blockLocalisationAudit: blockMock,
   completeLocalisationAudit: completeMock,
@@ -66,7 +72,7 @@ vi.mock("@/lib/localisation-audit/store", () => ({
 
 import { emptyCrawledPage, EMPTY_SITEMAP_SIGNAL } from "@/lib/localisation-audit/types";
 
-import { analyzeLocalisationAuditStep } from "./localisation-audit";
+import { analyzeLocalisationAuditStep, failLocalisationAuditStep } from "./localisation-audit";
 
 const inferredProfile = {
   name: "Acme",
@@ -89,7 +95,7 @@ const pages = [
 describe("analyzeLocalisationAuditStep company profile", () => {
   beforeEach(() => {
     vi.clearAllMocks();
-    blockMock.mockResolvedValue({ id: "audit-1", status: "blocked" });
+    blockMock.mockResolvedValue({ id: "audit-1", domainSlug: "acme-example", status: "blocked" });
     buildProfileMock.mockResolvedValue(inferredProfile);
     completeMock.mockResolvedValue({ id: "audit-1" });
     creditsMock.mockResolvedValue({
@@ -279,5 +285,51 @@ describe("analyzeLocalisationAuditStep company profile", () => {
     );
     expect(creditsMock).not.toHaveBeenCalled();
     expect(completeMock).not.toHaveBeenCalled();
+  });
+
+  describe("clears the kept report", () => {
+    const run = { auditId: "audit-1", attemptNumber: 2 };
+    const analyze = (input: Partial<Parameters<typeof analyzeLocalisationAuditStep>[0]> = {}) =>
+      analyzeLocalisationAuditStep({
+        ...run,
+        domainKey: "acme.example",
+        domainSlug: "acme-example",
+        sourceUrl: "https://acme.example/",
+        focusLocales: [],
+        pages,
+        sitemap: EMPTY_SITEMAP_SIGNAL,
+        ...input,
+      });
+
+    beforeEach(() => {
+      const row = { id: "audit-1", domainSlug: "acme-example" };
+      completeMock.mockResolvedValue(row);
+      failMock.mockResolvedValue(row);
+    });
+
+    it.each([
+      ["completes", completeMock, () => analyze()],
+      ["is blocked", blockMock, () => analyze({ pages: [], blockedReason: "bot_protection" })],
+      ["loads no page", failMock, () => analyze({ pages: [] })],
+      [
+        "fails",
+        failMock,
+        () => failLocalisationAuditStep({ ...run, errorCode: "x", errorMessage: "x" }),
+      ],
+    ])("after an audit %s", async (_, save, end) => {
+      await end();
+
+      expect(clearCacheMock.mock.calls).toEqual([["acme-example"]]);
+      expect(save.mock.invocationCallOrder[0]).toBeLessThan(
+        clearCacheMock.mock.invocationCallOrder[0]!,
+      );
+    });
+
+    it("but not for an attempt that a newer one replaced", async () => {
+      completeMock.mockResolvedValue(null);
+      await analyze();
+
+      expect(clearCacheMock).not.toHaveBeenCalled();
+    });
   });
 });

@@ -44,3 +44,13 @@ export type SourceFileSyncReport = {
 
 /** Enough to act on; a dropped file with thousands of keys doesn't bloat every run row. */
 export const SYNC_REPORT_KEY_LIMIT = 200;
+
+/** What a source file version did to the file's strings, compared with the version before it. */
+export type SourceFileStringChanges = {
+  /** New strings, and strings that came back after an earlier version left them out. */
+  added: number;
+  /** Strings whose source text changed. */
+  changed: number;
+  /** Strings the version no longer has, whether they were hidden or deleted. */
+  removed: number;
+};

@@ -13,6 +13,11 @@
 import { defineMessages } from "react-intl";
 
 export const audienceLibraryMessages = defineMessages({
+  tableLabel: {
+    defaultMessage: "Audiences",
+    id: "7aXR5GE17f",
+    description: "Names the list of audiences for screen readers",
+  },
   actionsColumn: {
     defaultMessage: "Actions",
     id: "EWDNm0y6Mp",
@@ -92,11 +97,6 @@ export const audienceLibraryMessages = defineMessages({
     defaultMessage: "Unused",
     id: "ZWhliAwTkR",
     description: "Shown for a shared audience that no experiment uses",
-  },
-  audienceCount: {
-    defaultMessage: "{count, plural, one {# audience} other {# audiences}}",
-    id: "5Q1yvjJHBC",
-    description: "Number of audiences in the library",
   },
   audienceNote: {
     defaultMessage: "Editing a shared audience changes targeting in every experiment that uses it.",

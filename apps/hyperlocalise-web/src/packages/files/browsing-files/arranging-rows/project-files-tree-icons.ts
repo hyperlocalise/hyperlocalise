@@ -73,7 +73,7 @@ export function projectFileMarkIcon(mark: ProjectFileMark) {
 }
 
 const folderSymbol = (name: string, path: string) =>
-  `<symbol id="${name}" viewBox="0 0 20 20"><path transform="translate(1.2 1.2) scale(.069)" fill="var(--ds-gray-600)" d="${path}"/></symbol>`;
+  `<symbol id="${name}" viewBox="0 0 20 20"><path transform="translate(1.2 1.2) scale(.069)" fill="var(--ds-blue-600)" d="${path}"/></symbol>`;
 
 const SPRITE_SHEET = [
   '<svg data-icon-sprite aria-hidden="true" width="0" height="0">',

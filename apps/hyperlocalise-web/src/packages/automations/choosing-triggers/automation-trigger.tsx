@@ -45,6 +45,7 @@ import { FieldError } from "@/components/ui/field";
 import { Box } from "@/components/ui/layout/box";
 import { Row } from "@/components/ui/layout/row";
 import { Rows } from "@/components/ui/layout/rows";
+import { UnsavedMark } from "@/components/ui/unsaved-mark";
 import { Text, Title } from "@/components/ui/typography";
 import { cn } from "@/lib/primitives/cn";
 import {
@@ -142,7 +143,7 @@ function TriggerMenuItem({
       <option.icon className={TRIGGER_MENU_ICON_CLASS} />
       <FormattedMessage {...option.label} />
       {selected ? (
-        <CheckIcon className="ms-auto size-4" />
+        <CheckIcon className="ms-auto" />
       ) : unavailable ? (
         <DropdownMenuHint>
           <FormattedMessage {...messages.connectFirstShortcut} />
@@ -208,7 +209,7 @@ function TriggerMenu({
           <Box tagName="span" flexSize="grow">
             <FormattedMessage {...group.label} />
           </Box>
-          {options.includes(selected) ? <CheckIcon className="size-4" /> : null}
+          {options.includes(selected) ? <CheckIcon /> : null}
         </DropdownMenuSubTrigger>
         <DropdownMenuSubContent width="lg">{options.map(renderItem)}</DropdownMenuSubContent>
       </DropdownMenuSub>,
@@ -232,7 +233,7 @@ function TriggerMenu({
         <Text tagName="span" lineClamp={1} size="inherit">
           <FormattedMessage {...selected.label} />
         </Text>
-        <CaretDownIcon className="size-3.5 shrink-0 text-muted-foreground" />
+        <CaretDownIcon className="shrink-0 text-muted-foreground" />
       </DropdownMenuTrigger>
       <DropdownMenuContent width="md" align="start" sideOffset={4}>
         {entries}
@@ -250,6 +251,7 @@ export function AutomationTrigger({
   cost,
   error,
   disabled,
+  unsaved = false,
   onSelect,
 }: {
   trigger: AutomationTriggerId;
@@ -263,6 +265,8 @@ export function AutomationTrigger({
   cost?: ReactNode;
   error?: string;
   disabled?: boolean;
+  /** Says "Not saved" beside the title. */
+  unsaved?: boolean;
   /** Not called for the trigger that is already chosen. */
   onSelect: (trigger: AutomationTriggerId) => void;
 }) {
@@ -270,11 +274,14 @@ export function AutomationTrigger({
 
   return (
     <Rows tagName="section" spacing="1u">
-      <Box paddingX="1u">
-        <Title tagName="h2" typographyRole="label-title" tone="subtle">
-          <FormattedMessage {...messages.triggerSection} />
-        </Title>
-      </Box>
+      <Row spacing="1u" alignY="center" constrainChildren={false}>
+        <Box paddingX="1u">
+          <Title tagName="h2" typographyRole="label-title" tone="subtle">
+            <FormattedMessage {...messages.triggerSection} />
+          </Title>
+        </Box>
+        {unsaved ? <UnsavedMark /> : null}
+      </Row>
       <Box
         display="flex"
         flexDirection="column"

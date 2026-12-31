@@ -37,11 +37,6 @@ export const automationDetailPageContentMessages = defineMessages({
     id: "TEuBdFrmvu",
     description: "Toast when the automation cannot run for selected source files",
   },
-  loading: {
-    defaultMessage: "Loading automation...",
-    id: "YGyu9mb0BB",
-    description: "Loading state while an automation detail page is fetching",
-  },
   loadFailed: {
     defaultMessage: "Couldn't load this automation.",
     id: "GIe2I6AVoV",
@@ -152,46 +147,10 @@ export const automationDetailPageContentMessages = defineMessages({
     id: "+YUbta511H",
     description: "Button to open the public web chat for this automation",
   },
-  saving: {
-    defaultMessage: "Saving...",
-    id: "4mzmyHsHW0",
-    description: "Save button label while the automation update request is pending",
-  },
-  saveChanges: {
-    defaultMessage: "Save",
-    id: "bsLwr0ECfl",
-    description: "Button to save automation detail changes",
-  },
-  discardChanges: {
-    defaultMessage: "Discard",
-    id: "xC6Oep4Mv6",
-    description: "Button that throws away the unsaved changes to an automation",
-  },
   moreActions: {
     defaultMessage: "More actions",
     id: "M0Sc0iJFfe",
     description: "Accessible label for the automation detail overflow menu",
-  },
-  discardTitle: {
-    defaultMessage: "Discard changes?",
-    id: "otc1s9Zhhk",
-    description: "Title of the dialog that confirms throwing away unsaved automation changes",
-  },
-  discardDescription: {
-    defaultMessage:
-      "The automation goes back to how it was last saved. Your unsaved changes will be lost.",
-    id: "UsLxkyzDYE",
-    description: "Body of the dialog that confirms throwing away unsaved automation changes",
-  },
-  discardCancel: {
-    defaultMessage: "Keep editing",
-    id: "aYK9Ws6gX4",
-    description: "Button that closes the discard changes dialog and keeps the unsaved changes",
-  },
-  discardConfirm: {
-    defaultMessage: "Discard changes",
-    id: "FKZ67TsL+4",
-    description: "Confirm button that throws away the unsaved changes to an automation",
   },
   backToAutomations: {
     defaultMessage: "Back to automations",

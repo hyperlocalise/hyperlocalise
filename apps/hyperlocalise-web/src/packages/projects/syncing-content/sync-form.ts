@@ -72,29 +72,52 @@ function folderIsUnsafe(folder: string) {
   );
 }
 
-function draftsEqual(a: SyncDraft, b: SyncDraft) {
-  return (
-    a.provider === b.provider &&
-    a.connectionId === b.connectionId &&
-    a.gitlabConnectionId === b.gitlabConnectionId &&
-    a.syncOnPush === b.syncOnPush &&
-    a.importExistingTranslations === b.importExistingTranslations &&
-    a.approveExistingTranslations === b.approveExistingTranslations &&
-    a.branch.trim() === b.branch.trim() &&
-    a.pathTemplate.trim() === b.pathTemplate.trim() &&
-    a.providerFolder.trim() === b.providerFolder.trim() &&
-    a.projectFolder.trim() === b.projectFolder.trim() &&
-    a.contentTypeIds.length === b.contentTypeIds.length &&
-    a.contentTypeIds.every((id) => b.contentTypeIds.includes(id)) &&
-    a.container?.id === b.container?.id &&
+const sameText = (a: string, b: string) => a.trim() === b.trim();
+
+/** The options of a sync, one for each row of its form, and whether two drafts have it the same. */
+const SAME_OPTION = {
+  provider: (a, b) => a.provider === b.provider,
+  gitlabConnection: (a, b) => a.gitlabConnectionId === b.gitlabConnectionId,
+  repository: (a, b) => a.connectionId === b.connectionId,
+  branch: (a, b) => sameText(a.branch, b.branch),
+  commitMessage: (a, b) => sameText(a.commitMessage, b.commitMessage),
+  container: (a, b) => a.container?.id === b.container?.id,
+  items: (a, b) =>
     a.items.length === b.items.length &&
-    a.items.every((item) => b.items.some((other) => isSameSyncItem(other, item))) &&
-    a.includeDrafts === b.includeDrafts &&
-    a.publishTranslations === b.publishTranslations &&
-    a.includeSubpages === b.includeSubpages &&
-    a.schedule === b.schedule
-  );
-}
+    a.items.every((item) => b.items.some((other) => isSameSyncItem(other, item))),
+  contentTypes: (a, b) =>
+    a.contentTypeIds.length === b.contentTypeIds.length &&
+    a.contentTypeIds.every((id) => b.contentTypeIds.includes(id)),
+  includeDrafts: (a, b) => a.includeDrafts === b.includeDrafts,
+  publishTranslations: (a, b) => a.publishTranslations === b.publishTranslations,
+  includeSubpages: (a, b) => a.includeSubpages === b.includeSubpages,
+  providerFolder: (a, b) => sameText(a.providerFolder, b.providerFolder),
+  pathTemplate: (a, b) => sameText(a.pathTemplate, b.pathTemplate),
+  projectFolder: (a, b) => sameText(a.projectFolder, b.projectFolder),
+  existingTranslations: (a, b) =>
+    a.importExistingTranslations === b.importExistingTranslations &&
+    a.approveExistingTranslations === b.approveExistingTranslations,
+  schedule: (a, b) => a.schedule === b.schedule,
+  syncOnPush: (a, b) => a.syncOnPush === b.syncOnPush,
+} satisfies Record<string, (a: SyncDraft, b: SyncDraft) => boolean>;
+
+export type SyncOption = keyof typeof SAME_OPTION;
+
+const SYNC_OPTIONS = Object.keys(SAME_OPTION) as SyncOption[];
+
+/** What another service can't keep from the one before. */
+const EMPTIED_WITH_SERVICE = {
+  contentTypeIds: [],
+  container: null,
+  items: [],
+  includeDrafts: false,
+  publishTranslations: false,
+  includeSubpages: false,
+  gitlabConnectionId: "",
+  syncOnPush: false,
+  importExistingTranslations: false,
+  approveExistingTranslations: false,
+} satisfies Partial<SyncDraft>;
 
 /** The connection of a service that people connect with an account of their own. */
 const OWN_ACCOUNT = "own";
@@ -253,6 +276,25 @@ export function syncForm({
   }
   if (!values.projectFolder.trim()) missing.add("projectFolder");
 
+  // Another service brings its own start, which is one change and not one for each option.
+  const hasOtherService = values.provider !== base.provider;
+  const unchanged: SyncDraft = hasOtherService
+    ? { ...base, ...startOf(values.provider), ...EMPTIED_WITH_SERVICE, provider: base.provider }
+    : base;
+  const changed = new Set<SyncOption>(
+    draft === null
+      ? []
+      : SYNC_OPTIONS.filter(
+          (option) =>
+            !SAME_OPTION[option](draft, unchanged) &&
+            !(
+              option === "projectFolder" &&
+              hasOtherService &&
+              sameText(draft.projectFolder, base.projectFolder)
+            ),
+        ),
+  );
+
   const update = (patch: Partial<SyncDraft>) => onDraftChange({ ...values, ...patch });
 
   return {
@@ -260,7 +302,9 @@ export function syncForm({
     isAvailable,
     saved,
     canManage,
-    isDirty: draft !== null && !draftsEqual(draft, base),
+    /** The options that differ from what is saved, or from what a new sync starts with. */
+    changed,
+    isDirty: changed.size > 0,
     missing,
     isComplete:
       missing.size === 0 &&
@@ -319,16 +363,7 @@ export function syncForm({
       const start = startOf(provider);
       update({
         ...start,
-        contentTypeIds: [],
-        container: null,
-        items: [],
-        includeDrafts: false,
-        publishTranslations: false,
-        includeSubpages: false,
-        gitlabConnectionId: "",
-        syncOnPush: false,
-        importExistingTranslations: false,
-        approveExistingTranslations: false,
+        ...EMPTIED_WITH_SERVICE,
         // A connected service has a folder of its own.
         projectFolder:
           !service && !isServiceSyncProvider(provider) && hasOwnProjectFolder(values)

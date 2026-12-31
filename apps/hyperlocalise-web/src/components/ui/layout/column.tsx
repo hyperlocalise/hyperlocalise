@@ -69,6 +69,8 @@ export type ColumnProps = LayoutProps & {
    * next line instead of squeezing it.
    */
   minWidth?: ColumnLength;
+  /** The widest a fluid Column gets, such as a search field in a wide toolbar. */
+  maxWidth?: ColumnLength;
   alignY?: ColumnAlignY;
 };
 
@@ -100,6 +102,7 @@ function fractionalFlexBasis(width: ColumnWidth): string | undefined {
 function Column({
   width = "fluid",
   minWidth,
+  maxWidth,
   alignY = "stretch",
   tagName = "div",
   ...props
@@ -115,14 +118,16 @@ function Column({
         ? namedWidthClassNames[width]
         : "min-w-0 shrink-0 grow-0 basis-(--layout-column-basis)",
       minWidth && "min-w-(--layout-column-min-width)",
+      maxWidth && "max-w-(--layout-column-max-width)",
       alignSelfClassNames[alignY],
       layoutTextClassNames(props),
     ),
     style:
-      flexBasis || minWidth
+      flexBasis || minWidth || maxWidth
         ? ({
             "--layout-column-basis": flexBasis,
             "--layout-column-min-width": minWidth,
+            "--layout-column-max-width": maxWidth,
           } as React.CSSProperties)
         : undefined,
   });

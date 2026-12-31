@@ -81,8 +81,8 @@ export const imageEditMessages = defineMessages({
     description: "Placeholder for the markup instruction before any stroke is drawn",
   },
   eraseInstruction: {
-    defaultMessage: "What to fill it with (optional)",
-    id: "AhUKhMQRdJ",
+    defaultMessage: "What to fill it with, or leave it empty",
+    id: "KAXHQvIyUs",
     description: "Placeholder for the optional instruction while erasing part of the image",
   },
   pinMore: {

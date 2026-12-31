@@ -52,6 +52,28 @@ export const overviewStateMessages = defineMessages({
     description:
       "Overview subtitle sentence after the open job count; date is a weekday or a calendar date",
   },
+  dismiss: {
+    defaultMessage: "Dismiss",
+    id: "HH5u0YKDKf",
+    description:
+      "Button on a failed job under Needs your attention: takes it off this list for everyone in the workspace. The job itself stays.",
+  },
+  dismissed: {
+    defaultMessage: "Dismissed",
+    id: "d0x4INjdHy",
+    description:
+      "Shown on a failed job's row after it was dismissed for the whole workspace. An Undo button stands in the same row.",
+  },
+  dismissFailed: {
+    defaultMessage: "Couldn't dismiss the failure",
+    id: "xetvaC4vm4",
+    description: "Error on a failed job's row when dismissing it did not work",
+  },
+  undoDismissFailed: {
+    defaultMessage: "Couldn't bring the failure back",
+    id: "ZaHDJRsLMo",
+    description: "Error on a dismissed job's row when Undo did not work",
+  },
   attentionSummary: {
     defaultMessage: "{count, plural, one {# item needs} other {# items need}} your attention.",
     id: "RQAWi5FJI6",
@@ -108,13 +130,13 @@ export const overviewStateMessages = defineMessages({
   },
   caughtUpSummary: {
     defaultMessage:
-      "You’re all caught up. {count, plural, one {The only language has been reviewed.} other {All # languages have been reviewed.}}",
-    id: "onQPl9vC9A",
+      "You’re all caught up. {count, plural, one {The only language is approved.} other {All # languages are approved.}}",
+    id: "aGjc+zg31J",
     description: "Overview subtitle when every project is reviewed and nothing is open",
   },
   jobsCompletedMetric: {
-    defaultMessage: "Jobs completed",
-    id: "s8NOGyJPdN",
+    defaultMessage: "Jobs done",
+    id: "gllf30OKlK",
     description: "Overview metric: jobs the person finished in the last 7 days",
   },
   wordsTranslatedMetric: {
@@ -163,8 +185,8 @@ export const overviewStateMessages = defineMessages({
     description: "Detail under the Automations metric when none is paused or failed",
   },
   allRunsSucceeded: {
-    defaultMessage: "All runs succeeded",
-    id: "yQ4iU18qg1",
+    defaultMessage: "All runs done",
+    id: "7gtQmRYlKR",
     description: "Detail under the Automations metric when every recent run worked",
   },
   noWorkflows: {
@@ -445,8 +467,8 @@ export const overviewStateMessages = defineMessages({
     description: "Setup step",
   },
   jobStepDetail: {
-    defaultMessage: "Pick the languages. AI drafts them, and people review.",
-    id: "2Cl7rHj6WX",
+    defaultMessage: "Choose the languages. AI drafts them, and people review.",
+    id: "1Brc0GMzSl",
     description: "Setup step detail",
   },
   jobStepAction: {
@@ -484,25 +506,9 @@ export const overviewStateMessages = defineMessages({
     id: "z7T9Dg32zA",
     description: "Setup step button",
   },
-  reviewedPercent: {
-    defaultMessage: "{percent}% reviewed",
-    id: "qIRmRSGGJ+",
-    description: "Share of a project that is reviewed",
-  },
-  awaitingPercent: {
-    defaultMessage: "{percent}% awaiting review",
-    id: "skXQgs2Fn5",
-    description: "Share of a project that is translated but not reviewed",
-  },
-  untranslatedPercent: {
-    defaultMessage: "{percent}% untranslated",
-    id: "2bkfmxsRMt",
-    description: "Share of a project with no translation",
-  },
   progressLabel: {
-    defaultMessage:
-      "{reviewed}% reviewed, {awaiting}% awaiting review, {untranslated}% untranslated",
-    id: "elTdBqxDVL",
+    defaultMessage: "{reviewed}% approved, {awaiting}% to review, {untranslated}% untranslated",
+    id: "8/DL1kUXzJ",
     description: "Accessible summary of a project's progress bar",
   },
   languageCount: {
@@ -510,20 +516,9 @@ export const overviewStateMessages = defineMessages({
     id: "1UowTSjECl",
     description: "How many languages a project has",
   },
-  languagesAwaiting: {
-    defaultMessage:
-      "{count, plural, one {# language awaiting review} other {# languages awaiting review}}",
-    id: "AXByHi5nRR",
-    description: "How many languages of a project wait for review",
-  },
-  updatedAgo: {
-    defaultMessage: "Updated {time}",
-    id: "Gzhr1noMVG",
-    description: "When a project last changed; time is relative, such as 12 minutes ago",
-  },
   projectReviewed: {
-    defaultMessage: "Reviewed",
-    id: "gVG/gdlgL2",
+    defaultMessage: "Approved",
+    id: "TOSxfix5/y",
     description: "Badge of a project whose translations are all reviewed",
   },
   projectAssigned: {

@@ -20,10 +20,24 @@ import { ContentEditorSourceReviewBadge } from "@/packages/strings/describing-st
 import { ContentEditorPresenceRowAvatars } from "@/packages/content-editor/working-together/presence-avatars";
 import { useNearEndPagination } from "./near-end-pagination";
 import { useVirtualizer } from "@tanstack/react-virtual";
-import { useCallback, useEffect, useMemo, useRef, type ComponentType, type ReactNode } from "react";
+import {
+  useCallback,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+  type ComponentType,
+  type ReactNode,
+} from "react";
 import { useIntl } from "react-intl";
 
+import { createDropdownMenuController } from "@/components/ui/dropdown-menu";
 import { cn } from "@/lib/primitives/cn";
+import {
+  ContentEditorRowContextMenu,
+  ContentEditorRowMenuArea,
+  useContentEditorRowMenuSelection,
+} from "@/packages/content-editor/editing-side-by-side/row-context-menu";
 import { NearbyStringRows } from "./nearby-string-rows";
 import { arrangeNearbyStrings, type NearbyStrings } from "./nearby-strings";
 import { queueRowEstimate, type ContentEditorDensity } from "./row-density";
@@ -35,6 +49,7 @@ import {
   ContentEditorSegmentCheckbox,
   type ContentEditorSegmentCheckHandler,
 } from "@/packages/content-editor/changing-strings/string-checkbox";
+import { StringMatchPlace } from "@/packages/strings/describing-strings/match-place";
 import { ContentEditorSegmentKeyMeta } from "@/packages/strings/describing-strings/string-key";
 import { stringListMessages } from "./string-list.messages";
 import type { ContentEditorSegment } from "@/packages/strings/describing-strings/string-types";
@@ -92,6 +107,8 @@ export const ContentEditorQueueVirtualList = observer(function ContentEditorQueu
   className?: string;
 }) {
   const intl = useIntl();
+  const menuSelection = useContentEditorRowMenuSelection();
+  const [rowMenu] = useState(() => createDropdownMenuController<string>());
   const parentRef = useRef<HTMLDivElement>(null);
   const nearbyOfRows = useMemo(
     () =>
@@ -167,6 +184,114 @@ export const ContentEditorQueueVirtualList = observer(function ContentEditorQueu
             density,
           };
 
+          const row = (
+            <div
+              className={cn(
+                "flex min-h-(--editor-item-min-h) w-full items-start gap-2 rounded-lg px-2 py-(--editor-item-py) transition-colors",
+                selected
+                  ? "bg-success-muted ring-1 ring-inset ring-success/25"
+                  : "hover:bg-accent-muted",
+              )}
+            >
+              {showSelection && onToggleSegmentChecked ? (
+                <ContentEditorSegmentCheckbox
+                  segmentId={segment.id}
+                  segmentKey={segment.key}
+                  checkedSegmentIds={checkedSegmentIds}
+                  onCheckedChange={(checked, extendRange) =>
+                    onToggleSegmentChecked(segment.id, checked, extendRange)
+                  }
+                />
+              ) : null}
+
+              <button
+                type="button"
+                onClick={() => onSelectSegment(segment.id)}
+                className="flex min-w-0 flex-1 items-start gap-3 text-start"
+              >
+                <span className="mt-0.5 w-5 shrink-0 font-mono text-xs text-muted-foreground">
+                  {String(segment.index).padStart(2, "0")}
+                </span>
+                <Box
+                  minWidth="0"
+                  flexSize="grow"
+                  display="flex"
+                  flexDirection="column"
+                  spacing="0.5u"
+                >
+                  <p
+                    lang={contentLang(segment.sourceLocale)}
+                    className="line-clamp-2 text-(length:--editor-font-size) leading-(--editor-line-height) text-foreground"
+                  >
+                    <MessageText
+                      text={segment.sourceText}
+                      placeholderPatterns={segment.placeholderPatterns}
+                    />
+                  </p>
+                  <ContentEditorSegmentKeyMeta
+                    segmentKey={segment.key}
+                    sourcePath={segment.sourcePath}
+                    keyClassName="text-xs"
+                    trailing={
+                      segment.isHidden ||
+                      segment.isLocked ||
+                      segment.outsideTask ||
+                      segment.sourceReviewPending ||
+                      contentEditorRepeatCount(segment) > 0 ? (
+                        <Box
+                          tagName="span"
+                          display="flex"
+                          flexSize="fixed"
+                          alignY="center"
+                          spacing="0.5u"
+                        >
+                          {contentEditorRepeatCount(segment) > 0 ? (
+                            <ContentEditorOccurrenceBadge
+                              count={contentEditorRepeatCount(segment)}
+                              divergent={isGroupTranslationDivergent(segment, segment.targetLocale)}
+                            />
+                          ) : null}
+                          {segment.isHidden ? <ContentEditorHiddenStringBadge size="sm" /> : null}
+                          {segment.isLocked ? (
+                            <ContentEditorLockedStringBadge size="sm" />
+                          ) : segment.outsideTask ? (
+                            <ContentEditorOutsideTaskBadge size="sm" />
+                          ) : null}
+                          {segment.sourceReviewPending ? (
+                            <ContentEditorSourceReviewBadge size="sm" />
+                          ) : null}
+                        </Box>
+                      ) : null
+                    }
+                  />
+                  <StringMatchPlace
+                    shown={[segment.sourceText, segment.key]}
+                    hidden={{ translation: segment.targetText, context: segment.contextLabel }}
+                  />
+                </Box>
+                <Box
+                  display="flex"
+                  flexSize="fixed"
+                  flexDirection="column"
+                  alignY="center"
+                  spacing="0.5u"
+                  paddingTop="0.5u"
+                >
+                  <ContentEditorPresenceRowAvatars
+                    segmentId={segment.id}
+                    targetLocale={segment.targetLocale}
+                  />
+                  {isDirty ? (
+                    <StatusDot
+                      tone="category-3"
+                      label={intl.formatMessage(stringListMessages.unsavedChangesAria)}
+                    />
+                  ) : null}
+                </Box>
+              </button>
+            </div>
+          );
+
           return (
             <li
               key={virtualRow.key}
@@ -183,112 +308,17 @@ export const ContentEditorQueueVirtualList = observer(function ContentEditorQueu
                 {nearby ? (
                   <NearbyStringRows side="before" strings={nearby.before} {...nearbyProps} />
                 ) : null}
-                <div
-                  className={cn(
-                    "flex min-h-(--editor-item-min-h) w-full items-start gap-2 rounded-lg px-2 py-(--editor-item-py) transition-colors",
-                    selected
-                      ? "bg-success-muted ring-1 ring-inset ring-success/25"
-                      : "hover:bg-accent-muted",
-                  )}
-                >
-                  {showSelection && onToggleSegmentChecked ? (
-                    <ContentEditorSegmentCheckbox
-                      segmentId={segment.id}
-                      segmentKey={segment.key}
-                      checkedSegmentIds={checkedSegmentIds}
-                      onCheckedChange={(checked, extendRange) =>
-                        onToggleSegmentChecked(segment.id, checked, extendRange)
-                      }
-                    />
-                  ) : null}
-
-                  <button
-                    type="button"
-                    onClick={() => onSelectSegment(segment.id)}
-                    className="flex min-w-0 flex-1 items-start gap-3 text-start"
+                {menuSelection ? (
+                  <ContentEditorRowMenuArea
+                    controller={rowMenu}
+                    segmentId={segment.id}
+                    onOpen={menuSelection.checkForRowMenu}
                   >
-                    <span className="mt-0.5 w-5 shrink-0 font-mono text-xs text-muted-foreground">
-                      {String(segment.index).padStart(2, "0")}
-                    </span>
-                    <Box
-                      minWidth="0"
-                      flexSize="grow"
-                      display="flex"
-                      flexDirection="column"
-                      spacing="0.5u"
-                    >
-                      <p
-                        lang={contentLang(segment.sourceLocale)}
-                        className="line-clamp-2 text-(length:--editor-font-size) leading-(--editor-line-height) text-foreground"
-                      >
-                        <MessageText
-                          text={segment.sourceText}
-                          placeholderPatterns={segment.placeholderPatterns}
-                        />
-                      </p>
-                      <ContentEditorSegmentKeyMeta
-                        segmentKey={segment.key}
-                        sourcePath={segment.sourcePath}
-                        keyClassName="text-xs"
-                        trailing={
-                          segment.isHidden ||
-                          segment.isLocked ||
-                          segment.outsideTask ||
-                          segment.sourceReviewPending ||
-                          contentEditorRepeatCount(segment) > 0 ? (
-                            <Box
-                              tagName="span"
-                              display="flex"
-                              flexSize="fixed"
-                              alignY="center"
-                              spacing="0.5u"
-                            >
-                              {contentEditorRepeatCount(segment) > 0 ? (
-                                <ContentEditorOccurrenceBadge
-                                  count={contentEditorRepeatCount(segment)}
-                                  divergent={isGroupTranslationDivergent(
-                                    segment,
-                                    segment.targetLocale,
-                                  )}
-                                />
-                              ) : null}
-                              {segment.isHidden ? (
-                                <ContentEditorHiddenStringBadge size="sm" />
-                              ) : null}
-                              {segment.isLocked ? (
-                                <ContentEditorLockedStringBadge size="sm" />
-                              ) : segment.outsideTask ? (
-                                <ContentEditorOutsideTaskBadge size="sm" />
-                              ) : null}
-                              {segment.sourceReviewPending ? (
-                                <ContentEditorSourceReviewBadge size="sm" />
-                              ) : null}
-                            </Box>
-                          ) : null
-                        }
-                      />
-                    </Box>
-                    <Box
-                      display="flex"
-                      flexSize="fixed"
-                      flexDirection="column"
-                      alignY="center"
-                      spacing="0.5u"
-                      paddingTop="0.5u"
-                    >
-                      <ContentEditorPresenceRowAvatars
-                        segmentId={segment.id}
-                        targetLocale={segment.targetLocale}
-                      />
-                      {isDirty ? (
-                        <StatusDot
-                          tone="category-3"
-                          label={intl.formatMessage(stringListMessages.unsavedChangesAria)}
-                        />
-                      ) : null}
-                    </Box>
-                  </button>
-                </div>
+                    {row}
+                  </ContentEditorRowMenuArea>
+                ) : (
+                  row
+                )}
                 {nearby ? (
                   <NearbyStringRows side="after" strings={nearby.after} {...nearbyProps} />
                 ) : null}
@@ -297,6 +327,17 @@ export const ContentEditorQueueVirtualList = observer(function ContentEditorQueu
           );
         })}
       </ul>
+      {menuSelection ? (
+        <ContentEditorRowContextMenu
+          controller={rowMenu}
+          selection={menuSelection}
+          row={{
+            findSegment: (segmentId) => segments.find(({ id }) => id === segmentId),
+            focus: onSelectSegment,
+            isOpen: (segmentId) => segmentId === selectedSegmentId,
+          }}
+        />
+      ) : null}
     </div>
   );
 });

@@ -35,9 +35,11 @@ export const All: Story = {
       {(["preparing", "running", "failed", "cancelled"] as const).map((status) => (
         <EvalBadge key={status} run={{ status, summary: null }} />
       ))}
+      <EvalBadge run={{ status: "preparing", waiting: true, summary: null }} />
       {(["better", "worse", "no_clear_difference", "too_few"] as const).map((outcome) => (
         <EvalBadge key={outcome} run={{ status: "done", summary: { ...betterSummary, outcome } }} />
       ))}
+      <EvalBadge run={doneRun} judgeCheck={{ status: "not_trusted" }} />
     </Row>
   ),
 };

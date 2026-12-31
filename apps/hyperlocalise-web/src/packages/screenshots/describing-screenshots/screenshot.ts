@@ -31,7 +31,7 @@ export const PROJECT_SCREENSHOT_SORTS = [
 
 export type ProjectScreenshotSort = (typeof PROJECT_SCREENSHOT_SORTS)[number];
 
-export const PROJECT_SCREENSHOT_FILTERS = ["unbound", "auto_matches"] as const;
+export const PROJECT_SCREENSHOT_FILTERS = ["unbound", "auto_matches", "needs_fix"] as const;
 
 export type ProjectScreenshotFilter = (typeof PROJECT_SCREENSHOT_FILTERS)[number];
 

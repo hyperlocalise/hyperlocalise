@@ -30,6 +30,7 @@ import (
 	"github.com/hyperlocalise/hyperlocalise/internal/servicelog/lambdalog"
 	"github.com/hyperlocalise/hyperlocalise/internal/tmsconnect"
 	"github.com/hyperlocalise/hyperlocalise/internal/tmsimport"
+	"github.com/hyperlocalise/hyperlocalise/internal/translationundo"
 	"github.com/jackc/pgx/v5/pgxpool"
 )
 
@@ -90,14 +91,14 @@ func main() {
 		lambdalog.Fatal("configure_interchange_queues", err)
 	}
 	importer := &tmsimport.Importer{Pool: pool, Objects: objects, TMS: tmsconnect.New(cookiePassword), Queues: runs}
-	handlers := branchHandlers(connectDirect, objects)
-	maps.Copy(handlers, importer.Handlers())
+	all := handlers(pool, connectDirect, objects)
+	maps.Copy(all, importer.Handlers())
 
 	queue := &pipeline.SQSQueue{Client: sqs.NewFromConfig(awsConfig), QueueURL: queueURL}
 	handler := &operationHandler{
 		logger: logger,
 		worker: &operations.Worker{
-			Pool: pool, Handlers: handlers, Reserve: saveReserve,
+			Pool: pool, Handlers: all, Reserve: saveReserve,
 		},
 		sweepRuns:  func(ctx context.Context) (interchangeruns.Swept, error) { return sweepRuns(ctx, pool, runs) },
 		queue:      operations.QueuePublisher{Queue: queue},
@@ -108,14 +109,12 @@ func main() {
 
 // sweepRuns looks after the import and export runs of glossaries and translation memories, which
 // have workers of their own.
-func sweepRuns(ctx context.Context, pool *pgxpool.Pool, runs interchangeruns.Queues) (interchangeruns.Swept, error) {
-	ended, err := tmsimport.SweepRuns(ctx, pool)
-	if err != nil {
-		return interchangeruns.Swept{Failed: ended}, err
-	}
-	swept, err := runs.Sweep(ctx, pool)
+func sweepRuns(ctx context.Context, db interchangeruns.DB, runs interchangeruns.Queues) (interchangeruns.Swept, error) {
+	ended, importsErr := tmsimport.SweepRuns(ctx, db)
+	// Also when the first one failed: lost runs would wait for as long as it does.
+	swept, runsErr := runs.Sweep(ctx, db)
 	swept.Failed += ended
-	return swept, err
+	return swept, errors.Join(importsErr, runsErr)
 }
 
 // loadCookiePassword reads the secret with which the web app gives out TMS tokens. Without it, TMS
@@ -133,6 +132,13 @@ func loadCookiePassword(ctx context.Context, secrets secretstore.API) (string, e
 		return "", err
 	}
 	return loader.Load(ctx)
+}
+
+func handlers(pool *pgxpool.Pool, connectDirect func(context.Context) (*pgxpool.Pool, error), objects *objectstore.Registry) map[string]operations.Handler {
+	all := branchHandlers(connectDirect, objects)
+	// Its transactions are short, so it shares the pool through PgBouncer.
+	all[translationundo.Type] = translationundo.Handler(pool)
+	return all
 }
 
 // branchHandlers does branch operations on a direct database connection. Their transactions can take

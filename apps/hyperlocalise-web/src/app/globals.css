@@ -136,6 +136,8 @@
   --color-primary-muted: var(--primary-muted);
   --color-primary-muted-hover: var(--primary-muted-hover);
   --color-primary-border: var(--primary-border);
+  --color-search-match: var(--search-match);
+  --color-search-match-foreground: var(--search-match-foreground);
   --color-warning: var(--warning);
   --color-warning-solid: var(--warning-solid);
   --color-warning-solid-hover: var(--warning-solid-hover);
@@ -143,6 +145,9 @@
   --color-warning-muted: var(--warning-muted);
   --color-warning-muted-hover: var(--warning-muted-hover);
   --color-warning-border: var(--warning-border);
+  --color-tooltip: var(--tooltip);
+  --color-tooltip-foreground: var(--tooltip-foreground);
+  --color-count: var(--count);
   --color-neutral: var(--neutral);
   --color-neutral-solid: var(--neutral-solid);
   --color-neutral-solid-hover: var(--neutral-solid-hover);
@@ -288,6 +293,13 @@
 html {
   --font-sans: var(--font-google-sans-flex), var(--font-google-sans), sans-serif;
   --font-heading: var(--font-sans);
+}
+
+/* Code reads left to right in every language, unless the element says otherwise. */
+pre:not([dir]),
+code:not([dir]) {
+  direction: ltr;
+  unicode-bidi: isolate;
 }
 
 /* Arabic letters join, and any letter spacing pulls them apart. */
@@ -519,6 +531,9 @@ html {
   --info-muted: var(--ds-blue-100);
   --info-muted-hover: var(--ds-blue-200);
   --info-border: var(--ds-blue-500);
+  /* A marker pen, the same in light and dark. Only for the words that a search found. */
+  --search-match: oklch(89% 0.165 98);
+  --search-match-foreground: oklch(20% 0 0);
   --warning: var(--ds-amber-900);
   --warning-solid: var(--ds-amber-700);
   --warning-solid-hover: color-mix(in oklab, var(--warning-solid) 88%, oklch(100% 0 0));
@@ -526,6 +541,10 @@ html {
   --warning-muted: var(--ds-amber-100);
   --warning-muted-hover: var(--ds-amber-200);
   --warning-border: var(--ds-amber-500);
+  /* Dark enough to stand out on a white page, but softer than black. */
+  --tooltip: oklch(42% 0.045 262);
+  --tooltip-foreground: oklch(100% 0 0);
+  --count: var(--ds-gray-300);
   --neutral: var(--ds-gray-800);
   --neutral-solid: var(--ds-gray-1000);
   --neutral-solid-hover: color-mix(in oklab, var(--neutral-solid) 88%, var(--ds-background-100));
@@ -767,6 +786,9 @@ html {
   --warning-muted: var(--ds-amber-100);
   --warning-muted-hover: var(--ds-amber-200);
   --warning-border: var(--ds-amber-500);
+  --tooltip: oklch(45% 0.05 262);
+  --tooltip-foreground: oklch(100% 0 0);
+  --count: var(--ds-gray-400);
   --neutral: var(--ds-gray-900);
   --neutral-solid: var(--ds-gray-1000);
   --neutral-solid-hover: color-mix(in oklab, var(--neutral-solid) 88%, var(--ds-background-100));
@@ -847,6 +869,12 @@ html {
 }
 
 @layer base {
+  /* A Phosphor icon that has no size: the same as `size-icon`, and as large as the text from 16px. */
+  svg[width="1em"][height="1em"] {
+    width: max(1em, min(round(1.17em, 0.125rem), 1rem));
+    height: max(1em, min(round(1.17em, 0.125rem), 1rem));
+  }
+
   * {
     @apply border-border outline-ring/50;
     scrollbar-width: thin;
@@ -874,6 +902,30 @@ html {
   html {
     @apply font-sans;
   }
+}
+
+:root {
+  /* Links and focus rings on `bg-tooltip`. */
+  --tooltip-accent: oklch(90% 0.055 255);
+}
+
+/* Text and controls that lie straight on `bg-tooltip`. Use it with `dark`, for the light status
+   colours. A link is pale blue, and a ticked box or a progress bar is white. */
+.on-tooltip {
+  --foreground: var(--tooltip-foreground);
+  --muted-foreground: oklch(92% 0.012 262);
+  --subtle-foreground: oklch(88% 0.018 262);
+  --primary: var(--tooltip-accent);
+  --primary-solid: oklch(100% 0 0);
+  --primary-solid-hover: oklch(92% 0.012 262);
+  --primary-foreground: var(--tooltip);
+  --success: oklch(86% 0.16 148);
+  --warning: oklch(86% 0.13 75);
+  --destructive: oklch(87% 0.075 21);
+  --border: oklch(100% 0 0 / 0.3);
+  --muted: oklch(100% 0 0 / 0.18);
+  --ring: var(--tooltip-accent);
+  color: var(--foreground);
 }
 
 /* Shared page layers, bottom to top, and motion durations. */
@@ -906,6 +958,12 @@ html {
 /* A finger needs more room than a mouse. Makes a small control react 44px high on touch screens and
    leaves its look alone. The sides grow little, so that two buttons beside each other don't overlap.
    The control needs a position of its own, such as `relative`. */
+/* An icon that goes beside text of any size: 14px beside 12px text, and 16px beside larger text. */
+@utility size-icon {
+  width: clamp(0.875rem, round(1.17em, 0.125rem), 1rem);
+  height: clamp(0.875rem, round(1.17em, 0.125rem), 1rem);
+}
+
 @utility touch-area {
   @media (pointer: coarse) {
     &::before {
@@ -950,6 +1008,13 @@ html {
   @starting-style {
     opacity: 0;
   }
+}
+
+/* A view transition draws what moves above the whole page. Give this to what floats over a page, so
+   it stays on top, unchanged. */
+@utility above-view-transitions {
+  view-transition-name: match-element;
+  view-transition-class: above-view-transitions;
 }
 
 /* Opens and closes a Collapsible panel by height. Transitions, not keyframes, so a second
@@ -1149,6 +1214,11 @@ html {
   }
 }
 
+/* The first moment of an opened page, see `useIsJustOpened`. The frame of the page shows at once. */
+[data-just-opened] [data-slot="skeleton"] {
+  visibility: hidden;
+}
+
 /* Keeps a loading skeleton invisible for its first 300ms: a fast load never flashes it. */
 @keyframes skeleton-reveal {
   from {
@@ -1319,6 +1389,20 @@ html {
     border-color: var(--ds-blue-600);
     box-shadow: 0 0 0 3px color-mix(in oklab, var(--ds-blue-600) 30%, transparent);
   }
+}
+
+/* The row that was opened, when someone comes back to its list (components/app-shell). Color only, so
+   it stays on under reduced motion. */
+@keyframes came-back {
+  0%,
+  40% {
+    background-color: var(--primary-muted);
+  }
+}
+/* Cells that stay in view have a color of their own, which would cover the row's. */
+[data-came-back],
+[data-came-back] > td {
+  animation: came-back 1.6s ease-out;
 }
 
 /* Document editor canvas (packages/documents/editing-documents). */
@@ -1971,12 +2055,128 @@ body:has([data-slot="selection-bar"]) .toaster[data-y-position="bottom"] {
   view-transition-name: none !important;
 }
 
+/* React's view transitions animate only what they name (page-transition.tsx, blog-post-cover.tsx).
+   The rest of the page stays live under them, so it changes at once and keeps taking clicks. */
+:root:not([data-theme-transition]) {
+  view-transition-name: none;
+}
+::view-transition {
+  pointer-events: none;
+}
+
+/* Old and new share one curve, so what is the same on both pages never dims. */
+::view-transition-group(.page-fade),
+::view-transition-group(.skeleton-fade) {
+  animation-name: none;
+}
+::view-transition-old(.page-fade),
+::view-transition-new(.page-fade) {
+  animation-duration: var(--duration-enter);
+  animation-timing-function: var(--ease-out-quint);
+  /* The scroll area changes width when a side menu comes or goes. Never stretch the text. */
+  height: 100%;
+  overflow: clip;
+  object-fit: none;
+  object-position: left top;
+}
+[dir="rtl"]::view-transition-old(.page-fade),
+[dir="rtl"]::view-transition-new(.page-fade) {
+  object-position: right top;
+}
+::view-transition-old(.skeleton-fade) {
+  animation-duration: var(--duration-enter);
+  animation-timing-function: var(--ease-out-quint);
+}
+
+/* Between the Files page and the content editor, the list of files travels to its new place
+   (files-and-editor-transition.tsx). The rest of the new page fades in around it. The page left
+   behind goes at once: its place moves when the project menu comes or goes, so it would jump. */
+[data-files-list-moves] [data-page-scroll] {
+  view-transition-name: files-and-editor;
+}
+[data-files-list-moves] [data-files-list] {
+  view-transition-name: files-list;
+}
+::view-transition-group(files-and-editor) {
+  animation-name: none;
+}
+::view-transition-old(files-and-editor) {
+  display: none;
+}
+::view-transition-new(files-and-editor),
+::view-transition-group(files-list),
+::view-transition-old(files-list),
+::view-transition-new(files-list) {
+  animation-duration: var(--duration-move);
+  animation-timing-function: var(--ease-out-quint);
+}
+::view-transition-image-pair(files-list) {
+  overflow: clip;
+}
+/* The rows keep their size: the list gets narrower, it does not shrink. */
+::view-transition-old(files-list),
+::view-transition-new(files-list) {
+  width: auto;
+  height: auto;
+}
+[dir="rtl"]::view-transition-old(files-list),
+[dir="rtl"]::view-transition-new(files-list) {
+  inset-inline: auto 0;
+}
+/* The two lists show the same files in rows of another height, so the old one leaves first. */
+::view-transition-old(files-list) {
+  animation-duration: var(--duration-exit);
+}
+/* The other page shows no list, such as the editor on a phone, so it has nowhere to go. */
+::view-transition-old(files-list):only-child {
+  display: none;
+}
+
+/* A blog cover grows from its card. Cards and posts crop it differently, so crop, never stretch. */
+::view-transition-group(.blog-cover) {
+  animation-duration: 400ms;
+  animation-timing-function: var(--ease-out-quint);
+}
+::view-transition-image-pair(.blog-cover) {
+  overflow: clip;
+  border-radius: 14px;
+}
+::view-transition-old(.blog-cover),
+::view-transition-new(.blog-cover) {
+  height: 100%;
+  object-fit: cover;
+}
+
+/* Its other half is out of view, so it has nowhere to grow from or to. */
+::view-transition-old(.blog-cover):only-child {
+  display: none;
+}
+::view-transition-new(.blog-cover):only-child {
+  animation: none;
+}
+
+::view-transition-group(.above-view-transitions),
+::view-transition-new(.above-view-transitions) {
+  animation: none;
+}
+::view-transition-old(.above-view-transitions) {
+  display: none;
+}
+
+/* What the keyboard starts shows its result at once (input-modality.tsx). */
+[data-input-modality="keyboard"]::view-transition-group(*),
+[data-input-modality="keyboard"]::view-transition-old(*),
+[data-input-modality="keyboard"]::view-transition-new(*) {
+  animation: none !important;
+}
+[data-input-modality="keyboard"]::view-transition-old(*) {
+  display: none;
+}
+
+/* Less motion: nothing travels or grows, and the fade stays. */
 @media (prefers-reduced-motion: reduce) {
-  ::view-transition-old(*),
-  ::view-transition-new(*),
   ::view-transition-group(*) {
-    animation-duration: 0s !important;
-    animation-delay: 0s !important;
+    animation-name: none !important;
   }
 }
 
@@ -2113,6 +2313,109 @@ body:has([data-slot="selection-bar"]) .toaster[data-y-position="bottom"] {
   --agent-trot-tilt: -1;
 }
 
+/*
+ * What a text mentions (packages/documents/editing-markdown). A person is blue and the reader solid
+ * blue. Teams and everyone, the agent and queries have an icon. The names keep their own direction.
+ */
+.tiptap a[href^="mention:"] {
+  --mention-text: var(--primary);
+  padding: 1px 4px;
+  border-radius: var(--radius-md);
+  background-color: var(--primary-muted);
+  color: var(--mention-text);
+  font-weight: 500;
+  text-decoration: none;
+  unicode-bidi: isolate;
+  box-decoration-break: clone;
+  -webkit-box-decoration-break: clone;
+  cursor: pointer;
+}
+
+.tiptap a[href^="mention:"]:has([data-mention-reader]) {
+  --mention-text: var(--primary-foreground);
+  background-color: var(--primary-solid);
+}
+
+.tiptap a[href^="mention:agent:"] {
+  --mention-text: var(--category-3);
+  background-color: var(--category-3-muted);
+}
+
+.tiptap a[href^="mention:issue:"] {
+  --mention-text: var(--foreground);
+  background-color: var(--muted);
+}
+
+.tiptap a:is([href="mention:everyone"], [href^="mention:team:"], [href^="mention:issue:"])::before,
+.tiptap a[href^="mention:agent:"]::before {
+  content: "";
+  display: inline-block;
+  width: 1em;
+  height: 1em;
+  margin-inline-end: 0.25em;
+  vertical-align: -0.125em;
+}
+
+.tiptap a:is([href="mention:everyone"], [href^="mention:team:"], [href^="mention:issue:"])::before {
+  background-color: currentcolor;
+  mask: var(--mention-icon) center / contain no-repeat;
+}
+
+/* UsersThreeIcon, filled. */
+.tiptap a:is([href="mention:everyone"], [href^="mention:team:"]) {
+  --mention-icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 256 256'%3E%3Cpath d='M64.12,147.8a4,4,0,0,1-4,4.2H16a8,8,0,0,1-7.8-6.17,8.35,8.35,0,0,1,1.62-6.93A67.79,67.79,0,0,1,37,117.51a40,40,0,1,1,66.46-35.8,3.94,3.94,0,0,1-2.27,4.18A64.08,64.08,0,0,0,64,144C64,145.28,64,146.54,64.12,147.8Zm182-8.91A67.76,67.76,0,0,0,219,117.51a40,40,0,1,0-66.46-35.8,3.94,3.94,0,0,0,2.27,4.18A64.08,64.08,0,0,1,192,144c0,1.28,0,2.54-.12,3.8a4,4,0,0,0,4,4.2H240a8,8,0,0,0,7.8-6.17A8.33,8.33,0,0,0,246.17,138.89Zm-89,43.18a48,48,0,1,0-58.37,0A72.13,72.13,0,0,0,65.07,212,8,8,0,0,0,72,224H184a8,8,0,0,0,6.93-12A72.15,72.15,0,0,0,157.19,182.07Z'/%3E%3C/svg%3E");
+}
+
+/* TicketIcon, filled, the icon of queries. */
+.tiptap a[href^="mention:issue:"] {
+  --mention-icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 256 256'%3E%3Cpath d='M232,104a8,8,0,0,0,8-8V64a16,16,0,0,0-16-16H32A16,16,0,0,0,16,64V96a8,8,0,0,0,8,8,24,24,0,0,1,0,48,8,8,0,0,0-8,8v32a16,16,0,0,0,16,16H224a16,16,0,0,0,16-16V160a8,8,0,0,0-8-8,24,24,0,0,1,0-48ZM32,167.2a40,40,0,0,0,0-78.4V64H88V192H32Z'/%3E%3C/svg%3E");
+}
+
+.tiptap a[href^="mention:agent:"]::before {
+  background: url("/images/ai-unicorn.svg") center / contain no-repeat;
+}
+
+/* What the agent put on a message changes to something else (MessageReaction). */
+.message-reaction-in,
+.message-reaction-in [data-slot="language-list"] > * {
+  animation: message-reaction-in var(--duration-enter) var(--ease-out-quint) both;
+}
+
+/* The flags arrive one after the other, so the parent keeps still. */
+.message-reaction-in:has([data-slot="language-list"]) {
+  animation: none;
+}
+
+.message-reaction-in [data-slot="language-list"] > :nth-child(2) {
+  animation-delay: 40ms;
+}
+
+.message-reaction-in [data-slot="language-list"] > :nth-child(3) {
+  animation-delay: 80ms;
+}
+
+.message-reaction-in [data-slot="language-list"] > :nth-child(4) {
+  animation-delay: 120ms;
+}
+
+@keyframes message-reaction-in {
+  from {
+    opacity: 0;
+    transform: scale(0.6);
+  }
+}
+
+/* One line of what the agent does takes the place of another (FadingLine). */
+.agent-line-in {
+  animation: agent-line-in var(--duration-enter) var(--ease-out-quint) both;
+}
+
+@keyframes agent-line-in {
+  from {
+    opacity: 0;
+  }
+}
+
 .agent-say {
   animation: agent-say var(--duration-enter) var(--ease-out-quint) 120ms both;
 }
@@ -2147,6 +2450,11 @@ body:has([data-slot="selection-bar"]) .toaster[data-y-position="bottom"] {
 
   .agent-dots circle {
     animation: none;
+  }
+
+  .message-reaction-in,
+  .message-reaction-in [data-slot="language-list"] > * {
+    animation-name: agent-line-in;
   }
 
   .agent-rainbow,

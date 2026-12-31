@@ -37,6 +37,7 @@ const mocks = vi.hoisted(() => ({
 }));
 
 vi.mock("next/navigation", () => ({
+  useRouter: () => ({ prefetch: () => {} }),
   useSearchParams: () => new URLSearchParams(mocks.search),
   usePathname: () => "/en/org/acme/domains/hyperlocalise-com",
 }));

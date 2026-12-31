@@ -54,6 +54,7 @@ export function useWorkspaceSavedViews<TState>({
   format,
   state,
   onOpen,
+  tableId,
   enabled = true,
 }: {
   organizationSlug: string;
@@ -64,6 +65,8 @@ export function useWorkspaceSavedViews<TState>({
   format: SavedViewFormat<TState>;
   state: TState;
   onOpen: (state: TState) => void;
+  /** The id that the list gives to `useTableLayout`, for views that keep its columns too. */
+  tableId?: string;
   enabled?: boolean;
 }) {
   const intl = useIntl();
@@ -190,6 +193,7 @@ export function useWorkspaceSavedViews<TState>({
     },
     format,
     state,
+    tableId,
     onOpen: (next) => {
       setDeleted(null);
       onOpen(next);

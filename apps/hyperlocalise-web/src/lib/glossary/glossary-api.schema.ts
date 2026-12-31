@@ -191,13 +191,20 @@ export const createGlossaryConceptTermBodySchema = z.object({
   forbidden: z.boolean().optional().default(false),
 });
 
+/** A picture stored with the glossary (`file_…`), or an address on another site. */
+const glossaryFigureSchema = z.union([
+  z.string().url().max(2_000),
+  z.string().regex(/^file_[A-Za-z0-9-]+$/),
+  z.literal(""),
+]);
+
 export const createGlossaryConceptBodySchema = z.object({
   primaryTerm: z.string().trim().min(1).max(1_000),
   subject: z.string().max(200).optional(),
   definition: z.string().max(10_000).optional(),
   translatable: z.boolean().optional().default(true),
   note: z.string().max(10_000).optional(),
-  figure: z.string().url().max(2_000).optional().or(z.literal("")),
+  figure: glossaryFigureSchema.nullable().optional(),
   url: z.string().url().max(2_000).optional().or(z.literal("")),
   terms: z.array(createGlossaryConceptTermBodySchema).max(1_000).optional(),
 });
@@ -227,7 +234,7 @@ export const updateGlossaryConceptBodySchema = z
     definition: z.string().max(10_000).optional(),
     translatable: z.boolean().optional(),
     note: z.string().max(10_000).optional(),
-    figure: z.string().url().max(2_000).optional().or(z.literal("")),
+    figure: glossaryFigureSchema.nullable().optional(),
     url: z.string().url().max(2_000).optional().or(z.literal("")),
     preserveOmittedTerms: z.boolean().optional(),
     deletedTermIds: z.array(z.string().trim().min(1).max(128)).max(1_000).optional(),
@@ -505,6 +512,7 @@ export const glossaryHistoryEventSchema = z.object({
   locale: z.string().nullable().optional(),
   conceptExists: z.boolean().optional(),
   restorable: z.boolean().optional(),
+  versionRestorable: z.boolean().optional(),
   occurredAt: z.string().datetime(),
 });
 

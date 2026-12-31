@@ -12,32 +12,42 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
-import { NoValue } from "@/components/ui/no-value";
-import type { ReactElement } from "react";
-import { GearIcon } from "@phosphor-icons/react";
+import { ListToolbar } from "@/components/ui/list-toolbar";
+import { cloneElement, type ReactElement, type ReactNode } from "react";
+import { ClipboardTextIcon, GearIcon } from "@phosphor-icons/react";
 import { useIntl } from "react-intl";
 
-import { Badge } from "@/components/ui/badge";
+import { TIME_COLUMN_SIZE } from "@/components/ui/table-column-layout";
 import { Button } from "@/components/ui/button";
+import { DropdownMenuItem, DropdownMenuSeparator } from "@/components/ui/dropdown-menu";
+import { ListTable, type GroupedTableColumn } from "@/components/ui/grouped-table";
 import { Row } from "@/components/ui/layout/row";
 import { Rows } from "@/components/ui/layout/rows";
-import { StatusBadge } from "@/components/ui/status-badge";
-import {
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from "@/components/ui/table";
+import { NoValue } from "@/components/ui/no-value";
+import { RelativeTime } from "@/components/ui/relative-time";
+import { RowMenuButton, RowMenuLinkItems } from "@/components/ui/row-menu";
+import { RowName, RowProblem } from "@/components/ui/row-name";
+import { StatusBadge, statusSortValue, type StatusKind } from "@/components/ui/status-badge";
+import { TableColumnsMenu } from "@/components/ui/table-columns-menu";
 import { Text } from "@/components/ui/typography";
+import { useTableLayout } from "@/components/ui/use-table-layout";
 import { qaMessages as m } from "@/packages/qa/reviewing-findings/qa.messages";
 
 import { qaOverviewMessages } from "./qa-overview.messages";
 import { qaProjectsTableMessages } from "./qa-projects-table.messages";
 import type { WorkspaceQaReportRow } from "./qa-report";
-import { QaRunStatus } from "./qa-run-status";
+import { QaFailureBadge, qaFailureKind, QaFailureReason } from "./qa-run-status";
 import type { QaWorkspaceSummary } from "./qa-workspace-summary";
+
+type QaProject = QaWorkspaceSummary["projects"][number];
+type QaProjectRow = { id: string; project: QaProject; row: WorkspaceQaReportRow };
+
+const STATE_KINDS = {
+  failed: "failed",
+  scanned: "done",
+  running: "running",
+  not_scanned: "queued",
+} as const satisfies Record<QaProject["state"], StatusKind>;
 
 /** Every project with what its latest scan found, and the ways to its findings and settings. */
 export function QaProjectsTable({
@@ -51,125 +61,167 @@ export function QaProjectsTable({
   reports: readonly WorkspaceQaReportRow[];
   onShowFindings: (projectId: string) => void;
   /** The link to the project's QA page. Its label is added to it. */
-  renderProjectLink: (projectId: string) => ReactElement;
+  renderProjectLink: (projectId: string) => ReactElement<{ children?: ReactNode }>;
   renderSettingsLink: (projectId: string) => ReactElement;
 }) {
   const intl = useIntl();
+  const table = useTableLayout("qa-projects");
   const reportsByProject = new Map(reports.map((row) => [row.projectId, row]));
+  const rows = projects.flatMap((project) => {
+    const row = reportsByProject.get(project.projectId);
+    return row ? [{ id: project.projectId, project, row }] : [];
+  });
+
+  const findingsCount = (project: QaProject, count: number, tone: "critical" | "warn") =>
+    project.state === "scanned" ? (
+      <Text
+        tagName="span"
+        size="inherit"
+        weight={count > 0 ? "medium" : "regular"}
+        tone={count > 0 ? tone : "subtle"}
+      >
+        {intl.formatNumber(count)}
+      </Text>
+    ) : (
+      <NoValue label={intl.formatMessage(qaProjectsTableMessages.noResult)} />
+    );
+  const columns: GroupedTableColumn<QaProjectRow>[] = [
+    {
+      id: "name",
+      label: intl.formatMessage(m.projects),
+      primary: true,
+      sortValue: ({ row }) => row.projectName,
+      cell: ({ id, project, row }) => (
+        <RowName
+          name={cloneElement(renderProjectLink(id), undefined, row.projectName)}
+          fullName={row.projectName}
+          detail={
+            project.state === "failed" && row.report ? (
+              <RowProblem tone={qaFailureKind(row.report) === "stopped" ? "warning" : "critical"}>
+                <QaFailureReason report={row.report} />
+              </RowProblem>
+            ) : null
+          }
+        />
+      ),
+    },
+    {
+      id: "status",
+      label: intl.formatMessage(m.status),
+      kind: "status",
+      width: "medium",
+      sortValue: ({ project, row }) =>
+        statusSortValue(
+          project.state === "failed" && row.report
+            ? qaFailureKind(row.report)
+            : STATE_KINDS[project.state],
+        ),
+      cell: ({ project, row }) =>
+        project.state === "failed" && row.report ? (
+          <QaFailureBadge report={row.report} />
+        ) : (
+          <StatusBadge status={STATE_KINDS[project.state]}>
+            {intl.formatMessage(
+              project.state === "scanned"
+                ? qaOverviewMessages.statusScanned
+                : project.state === "running"
+                  ? qaOverviewMessages.statusRunning
+                  : qaOverviewMessages.statusNotScanned,
+            )}
+          </StatusBadge>
+        ),
+    },
+    {
+      id: "errors",
+      label: intl.formatMessage(qaProjectsTableMessages.errorsColumn),
+      numeric: true,
+      width: "narrow",
+      sortValue: ({ project }) => (project.state === "scanned" ? project.errors : null),
+      cell: ({ project }) => findingsCount(project, project.errors, "critical"),
+    },
+    {
+      id: "warnings",
+      label: intl.formatMessage(qaProjectsTableMessages.warningsColumn),
+      numeric: true,
+      width: "narrow",
+      sortValue: ({ project }) => (project.state === "scanned" ? project.warnings : null),
+      cell: ({ project }) => findingsCount(project, project.warnings, "warn"),
+    },
+    {
+      id: "schedule",
+      label: intl.formatMessage(qaProjectsTableMessages.scheduleColumn),
+      width: "narrow",
+      sortValue: ({ row }) => row.cadence,
+      cell: ({ row }) =>
+        intl.formatMessage(
+          row.cadence === "daily" ? qaProjectsTableMessages.daily : qaProjectsTableMessages.manual,
+        ),
+    },
+    {
+      id: "last-scan",
+      label: intl.formatMessage(qaProjectsTableMessages.lastScanColumn),
+      kind: "date",
+      ...TIME_COLUMN_SIZE,
+      sortValue: ({ row }) => (row.lastSuccessfulAt ? Date.parse(row.lastSuccessfulAt) : null),
+      cell: ({ row }) => (
+        <RelativeTime
+          value={row.lastSuccessfulAt}
+          fallback={intl.formatMessage(qaProjectsTableMessages.never)}
+        />
+      ),
+    },
+    {
+      id: "actions",
+      label: intl.formatMessage(qaProjectsTableMessages.actionsColumn),
+      hideLabel: true,
+      actions: true,
+      width: "medium",
+      align: "end",
+      cell: ({ id, project, row }) => (
+        <Row spacing="0.5u" alignX="end" alignY="center" constrainChildren={false}>
+          {project.state === "not_scanned" ? (
+            <Button render={renderProjectLink(id)} variant="outline" size="xs">
+              {intl.formatMessage(qaProjectsTableMessages.openProjectToScan)}
+            </Button>
+          ) : row.lastSuccessfulAt ? (
+            <Button variant="outline" size="xs" onClick={() => onShowFindings(id)}>
+              {intl.formatMessage(qaProjectsTableMessages.viewFindings)}
+            </Button>
+          ) : null}
+          <RowMenuButton />
+        </Row>
+      ),
+    },
+  ];
+
   return (
-    <Table aria-label={intl.formatMessage(m.projects)} frame="outline" stackBelow="medium" rowHover>
-      <TableHeader>
-        <TableRow>
-          <TableHead>{intl.formatMessage(m.projects)}</TableHead>
-          <TableHead numeric>{intl.formatMessage(qaProjectsTableMessages.errorsColumn)}</TableHead>
-          <TableHead numeric>
-            {intl.formatMessage(qaProjectsTableMessages.warningsColumn)}
-          </TableHead>
-          <TableHead>{intl.formatMessage(m.status)}</TableHead>
-          <TableHead>{intl.formatMessage(qaProjectsTableMessages.lastScanColumn)}</TableHead>
-          <TableHead hideLabel>
-            {intl.formatMessage(qaProjectsTableMessages.actionsColumn)}
-          </TableHead>
-        </TableRow>
-      </TableHeader>
-      <TableBody>
-        {projects.flatMap((project) => {
-          const row = reportsByProject.get(project.projectId);
-          if (!row) return [];
-          const scanned = project.state === "scanned";
-          return [
-            <TableRow key={row.projectId}>
-              <TableCell weight="medium" overflow="anywhere">
-                <Rows spacing="0.5u" alignX="start">
-                  <Text tagName="span" size="small" weight="medium" breakBehavior="anywhere">
-                    {row.projectName}
-                  </Text>
-                  <Badge variant="outline">
-                    {intl.formatMessage(
-                      row.cadence === "daily"
-                        ? qaProjectsTableMessages.daily
-                        : qaProjectsTableMessages.manual,
-                    )}
-                  </Badge>
-                </Rows>
-              </TableCell>
-              <TableCell numeric label={intl.formatMessage(qaProjectsTableMessages.errorsColumn)}>
-                <Text
-                  tagName="span"
-                  size="small"
-                  weight={project.errors > 0 ? "medium" : "regular"}
-                  tone={scanned && project.errors > 0 ? "critical" : "subtle"}
-                >
-                  {scanned ? (
-                    intl.formatNumber(project.errors)
-                  ) : (
-                    <NoValue label={intl.formatMessage(qaProjectsTableMessages.noResult)} />
-                  )}
-                </Text>
-              </TableCell>
-              <TableCell numeric label={intl.formatMessage(qaProjectsTableMessages.warningsColumn)}>
-                <Text
-                  tagName="span"
-                  size="small"
-                  weight={project.warnings > 0 ? "medium" : "regular"}
-                  tone={scanned && project.warnings > 0 ? "warn" : "subtle"}
-                >
-                  {scanned ? (
-                    intl.formatNumber(project.warnings)
-                  ) : (
-                    <NoValue label={intl.formatMessage(qaProjectsTableMessages.noResult)} />
-                  )}
-                </Text>
-              </TableCell>
-              <TableCell label={intl.formatMessage(m.status)}>
-                {project.state === "failed" ? (
-                  <QaRunStatus report={row.report ?? undefined} compact />
-                ) : (
-                  <StatusBadge
-                    status={scanned ? "done" : project.state === "running" ? "running" : "queued"}
-                  >
-                    {intl.formatMessage(
-                      scanned
-                        ? qaOverviewMessages.statusScanned
-                        : project.state === "running"
-                          ? qaOverviewMessages.statusRunning
-                          : qaOverviewMessages.statusNotScanned,
-                    )}
-                  </StatusBadge>
-                )}
-              </TableCell>
-              <TableCell label={intl.formatMessage(qaProjectsTableMessages.lastScanColumn)}>
-                {row.lastSuccessfulAt
-                  ? intl.formatDate(row.lastSuccessfulAt, {
-                      dateStyle: "medium",
-                      timeStyle: "short",
-                    })
-                  : intl.formatMessage(qaProjectsTableMessages.never)}
-              </TableCell>
-              <TableCell align="end">
-                <Row spacing="1u" alignX="end" constrainChildren={false}>
-                  {row.lastSuccessfulAt ? (
-                    <Button variant="ghost" size="sm" onClick={() => onShowFindings(row.projectId)}>
-                      {intl.formatMessage(qaProjectsTableMessages.viewFindings)}
-                    </Button>
-                  ) : null}
-                  <Button render={renderSettingsLink(row.projectId)} variant="ghost" size="sm">
-                    <GearIcon data-icon="inline-start" />
-                    {intl.formatMessage(qaProjectsTableMessages.projectSettings)}
-                  </Button>
-                  <Button render={renderProjectLink(row.projectId)} variant="outline" size="sm">
-                    {intl.formatMessage(
-                      project.state === "not_scanned"
-                        ? qaProjectsTableMessages.openProjectToScan
-                        : qaProjectsTableMessages.openProject,
-                    )}
-                  </Button>
-                </Row>
-              </TableCell>
-            </TableRow>,
-          ];
+    <Rows spacing="1u">
+      <ListToolbar controls={<TableColumnsMenu columns={columns} table={table} />} />
+      <ListTable
+        ariaLabel={intl.formatMessage(m.projects)}
+        columns={columns}
+        table={table}
+        things="projects"
+        rows={rows}
+        getRowId={({ id }) => id}
+        rowMenu={({ id, row }) => ({
+          label: intl.formatMessage(qaProjectsTableMessages.actionsForProject, {
+            name: row.projectName,
+          }),
+          items: (
+            <>
+              <RowMenuLinkItems link={renderProjectLink(id)} icon={<ClipboardTextIcon />}>
+                {intl.formatMessage(qaProjectsTableMessages.openProject)}
+              </RowMenuLinkItems>
+              <DropdownMenuSeparator />
+              <DropdownMenuItem render={renderSettingsLink(id)}>
+                <GearIcon />
+                {intl.formatMessage(qaProjectsTableMessages.projectSettings)}
+              </DropdownMenuItem>
+            </>
+          ),
         })}
-      </TableBody>
-    </Table>
+      />
+    </Rows>
   );
 }

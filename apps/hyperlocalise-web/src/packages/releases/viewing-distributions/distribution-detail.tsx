@@ -12,60 +12,79 @@
  */
 "use client";
 
-import { LanguageList } from "@/components/ui/language";
-import { NoValue } from "@/components/ui/no-value";
-import { type ReactNode, useState } from "react";
-import { ArrowLeftIcon, GearIcon } from "@phosphor-icons/react";
-import { FormattedMessage, useIntl } from "react-intl";
+import { type ReactElement, type ReactNode, useState } from "react";
+import {
+  ArrowsClockwiseIcon,
+  CodeIcon,
+  DotsThreeIcon,
+  FileTextIcon,
+  GearIcon,
+  GitBranchIcon,
+  HardDrivesIcon,
+  HashIcon,
+  LinkIcon,
+  ProhibitIcon,
+  SwapIcon,
+  WarningIcon,
+  BracketsCurlyIcon,
+  type Icon,
+} from "@phosphor-icons/react";
+import { FormattedMessage, useIntl, type MessageDescriptor } from "react-intl";
 
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
-import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { CopyField } from "@/components/ui/copy-button";
+import { CopyButton } from "@/components/ui/copy-button";
 import { DescriptionItem, DescriptionList } from "@/components/ui/description-list";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuSeparator,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
+import { Column } from "@/components/ui/layout/column";
+import { Columns } from "@/components/ui/layout/columns";
 import { Row } from "@/components/ui/layout/row";
 import { Rows } from "@/components/ui/layout/rows";
 import { LockedNote } from "@/components/ui/locked";
-import {} from "@/components/ui/status-badge";
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { Title } from "@/components/ui/typography";
+import { NoValue } from "@/components/ui/no-value";
+import { PageHeader } from "@/components/ui/page-header";
+import { Text, Title } from "@/components/ui/typography";
+import { formatFullDay } from "@/lib/time-zone/format-timestamp";
 import {
   distributionStatus,
+  truncateHash,
   type Distribution,
 } from "@/packages/releases/browsing-distributions/distribution";
 import { DISTRIBUTION_FORMAT_MESSAGES } from "@/packages/releases/browsing-distributions/distribution-formats";
 import { DistributionStatusBadge } from "@/packages/releases/browsing-distributions/distribution-status-badge";
-import { distributionsMessages as tabMessages } from "@/packages/releases/browsing-distributions/distributions.messages";
+import { distributionsMessages } from "@/packages/releases/browsing-distributions/distributions.messages";
+import type { ReleaseLoad } from "@/packages/releases/browsing-distributions/release-load";
 import { distributionChangeDialogsMessages } from "@/packages/releases/changing-distributions/distribution-change-dialogs.messages";
-import { distributionIntegrationMessages } from "@/packages/releases/connecting-apps/distribution-integration.messages";
-import { distributionDeliveryMessages } from "@/packages/releases/delivering-languages/distribution-delivery.messages";
+import type { ReleaseSummary } from "@/packages/releases/comparing-releases/release-comparisons";
+import type { LanguageDelivery } from "@/packages/releases/delivering-languages/language-delivery";
 
 import { distributionDetailMessages as messages } from "./distribution-detail.messages";
-import { DetailSection } from "./showing-overview/detail-section";
-
-/** The tabs of a distribution. */
-export type DistributionView = "overview" | "history" | "delivery" | "integration";
+import { LiveAndNext, type NextRelease } from "./live-and-next";
 
 /** What people can do to a distribution that apps already read. */
 export type DistributionChange = "move" | "rotate" | "revoke";
 
-/** One distribution: what is live, what stops its first release, and where apps read it. */
+/** One distribution: what apps get, what waits for the next release, and its facts at the side. */
 export function DistributionDetail({
   distribution,
   sourcePaths,
   canManage,
-  view,
   settingsMark,
-  renderActivityLink,
-  history,
   delivery,
-  integration,
-  readiness,
+  liveRelease,
+  next,
+  languages,
+  releases,
   experiments,
   previousAddresses,
+  connectLink,
   renderChangeDialog,
-  onViewChange,
-  onBack,
   onOpenSettings,
   onReview,
 }: {
@@ -73,23 +92,23 @@ export function DistributionDetail({
   /** The files it delivers, without those that are gone. */
   sourcePaths: readonly string[];
   canManage: boolean;
-  view: DistributionView;
   /** "Saved" beside the Settings button. */
   settingsMark?: ReactNode;
-  /** Opens this distribution's part of the activity. */
-  renderActivityLink: (link: { className: string; children: ReactNode }) => ReactNode;
-  /** What the other tabs show. */
-  history: ReactNode;
-  delivery: ReactNode;
-  integration: ReactNode;
-  /** Parts of the overview, such as `TranslationReadiness` for a first release. */
-  readiness: ReactNode;
+  delivery: ReleaseLoad<LanguageDelivery>;
+  /** The live release as the history has it. */
+  liveRelease: ReleaseSummary | undefined;
+  /** What the next release would change. A revoked distribution has none. */
+  next: ReleaseLoad<NextRelease>;
+  /** The languages apps may load. */
+  languages: ReactNode;
+  /** Every release so far. It shows from the first one on. */
+  releases: ReactNode;
   experiments: ReactNode;
   previousAddresses: ReactNode;
+  /** The link to how an app loads it, without children. */
+  connectLink: ReactElement;
   /** Shows the dialog of a change until it calls `onClose`. */
   renderChangeDialog: (change: DistributionChange, onClose: () => void) => ReactNode;
-  onViewChange: (view: DistributionView) => void;
-  onBack: () => void;
   onOpenSettings: () => void;
   onReview: () => void;
 }) {
@@ -97,62 +116,46 @@ export function DistributionDetail({
   const [dialog, setDialog] = useState<DistributionChange | null>(null);
   const status = distributionStatus(distribution);
   const isRevoked = status === "revoked";
-  const isEditable = canManage && !isRevoked;
-  const isUnreleased = !isRevoked && distribution.latestRelease === null;
-  const isLive = distribution.manifestUrl !== null;
+  const isUnreleased = distribution.latestRelease === null;
 
   return (
     <Rows tagName="article" spacing="3u" data-testid="distribution-detail">
-      <Row
-        spacing="1.5u"
-        alignX="spaceBetween"
-        alignY="start"
-        wrap="wrap"
-        constrainChildren={false}
-      >
-        <Rows spacing="1u" alignX="start" minWidth="0">
-          <Button type="button" size="sm" variant="ghost" onClick={onBack}>
-            <ArrowLeftIcon data-icon="inline-start" className="rtl:rotate-180" />
-            <FormattedMessage {...messages.back} />
-          </Button>
-          <Row
-            spacing="1u"
-            alignY="center"
-            wrap="wrap"
-            constrainChildren={false}
-            width="auto"
-            minWidth="0"
-          >
-            <Title tagName="h2" minWidth="0" typographyRole="section-title" breakBehavior="word">
-              {distribution.name}
-            </Title>
-            <DistributionStatusBadge status={status} />
-            {!isRevoked && (distribution.unreleasedChanges?.length ?? 0) > 0 ? (
-              <Badge variant="outline">
-                <FormattedMessage {...tabMessages.unreleasedBadge} />
-              </Badge>
+      <PageHeader
+        titleVisibility="visible"
+        title={distribution.name}
+        badge={<DistributionStatusBadge status={status} />}
+        controls={
+          <>
+            {settingsMark}
+            {isRevoked ? null : (
+              <Button size="sm" variant="outline" render={connectLink}>
+                <CodeIcon data-icon="inline-start" />
+                <FormattedMessage {...messages.connectApp} />
+              </Button>
+            )}
+            <Button type="button" size="sm" variant="outline" onClick={onOpenSettings}>
+              <GearIcon data-icon="inline-start" />
+              <FormattedMessage {...messages.settings} />
+            </Button>
+            {canManage && !isRevoked ? (
+              <ChangeMenu distribution={distribution} onChoose={setDialog} />
             ) : null}
-          </Row>
-        </Rows>
-        <Row spacing="1u" alignY="center" wrap="wrap" constrainChildren={false} width="auto">
-          {settingsMark}
-          <Button type="button" size="sm" variant="outline" onClick={onOpenSettings}>
-            <GearIcon data-icon="inline-start" />
-            <FormattedMessage {...messages.settings} />
-          </Button>
-          {isRevoked ? null : (
+          </>
+        }
+        actions={
+          isRevoked ? null : (
             <Button type="button" size="sm" onClick={onReview}>
               <FormattedMessage
                 {...(!canManage
-                  ? tabMessages.openReviewReadOnly
+                  ? distributionsMessages.openReviewReadOnly
                   : isUnreleased
                     ? messages.reviewFirst
-                    : tabMessages.openReview)}
+                    : distributionsMessages.openReview)}
               />
             </Button>
-          )}
-        </Row>
-      </Row>
+          )
+        }
+      />
 
       {canManage || isRevoked ? null : (
         <LockedNote kind="viewOnly">
@@ -160,165 +163,202 @@ export function DistributionDetail({
         </LockedNote>
       )}
 
-      <Tabs
-        spacing="3u"
-        value={view}
-        onValueChange={(value) =>
-          onViewChange(
-            value === "history" || value === "delivery" || value === "integration"
-              ? value
-              : "overview",
-          )
-        }
-      >
-        <Row
-          spacing="1u"
-          alignX="spaceBetween"
-          alignY="center"
-          wrap="wrap"
-          constrainChildren={false}
-          width="auto"
-        >
-          <TabsList variant="line" aria-label={intl.formatMessage(messages.viewsLabel)}>
-            <TabsTrigger value="overview">
-              <FormattedMessage {...messages.overviewTab} />
-            </TabsTrigger>
-            <TabsTrigger value="history">
-              <FormattedMessage {...messages.historyTab} />
-            </TabsTrigger>
-            <TabsTrigger value="delivery">
-              <FormattedMessage {...distributionDeliveryMessages.tab} />
-            </TabsTrigger>
-            <TabsTrigger value="integration">
-              <FormattedMessage {...distributionIntegrationMessages.tab} />
-            </TabsTrigger>
-          </TabsList>
-          {renderActivityLink({
-            className: "text-sm text-muted-foreground underline-offset-4 hover:underline",
-            children: <FormattedMessage {...messages.viewActivity} />,
-          })}
-        </Row>
-        <TabsContent value="history">{history}</TabsContent>
-        <TabsContent value="delivery">{delivery}</TabsContent>
-        <TabsContent value="integration">{integration}</TabsContent>
-        <TabsContent value="overview" spacing="3u">
-          {isRevoked ? (
-            <Alert announce="static" intent="neutral">
-              <AlertTitle>
-                <FormattedMessage
-                  {...messages.revokedTitle}
-                  values={{
-                    date: intl.formatDate(distribution.revokedAt!, { dateStyle: "medium" }),
-                  }}
-                />
-              </AlertTitle>
-              <AlertDescription>
-                <FormattedMessage {...messages.revokedDescription} />
-              </AlertDescription>
-            </Alert>
-          ) : isUnreleased ? (
-            <>
-              <Alert announce="static" intent="info">
+      <Columns spacing="4u" collapseBelow="large">
+        <Column width="fluid">
+          <Rows spacing="4u">
+            {isRevoked ? (
+              <Alert announce="static" intent="neutral">
+                <ProhibitIcon />
                 <AlertTitle>
-                  <FormattedMessage {...messages.unreleasedTitle} />
+                  <FormattedMessage
+                    {...messages.revokedTitle}
+                    values={{ date: formatFullDay(distribution.revokedAt!, intl) }}
+                  />
                 </AlertTitle>
                 <AlertDescription>
-                  <FormattedMessage {...messages.unreleasedDescription} />
+                  <FormattedMessage {...messages.revokedDescription} />
                 </AlertDescription>
               </Alert>
-              {readiness}
-            </>
-          ) : null}
-
-          {distribution.manifestUrl ? (
-            <DetailSection title={messages.publicAccess}>
-              <CopyField
-                label={intl.formatMessage(messages.manifestUrl)}
-                value={distribution.manifestUrl}
-              />
-              <CopyField
-                label={intl.formatMessage(messages.publicHash)}
-                value={distribution.publicHash}
-              />
-            </DetailSection>
-          ) : null}
-
-          <DetailSection title={messages.configuration}>
-            <DescriptionList labelWidth="wide" frame="outline">
-              <DescriptionItem label={<FormattedMessage {...tabMessages.columnFormat} />}>
-                <FormattedMessage {...DISTRIBUTION_FORMAT_MESSAGES[distribution.format]} />
-              </DescriptionItem>
-              <DescriptionItem label={<FormattedMessage {...tabMessages.columnBranch} />}>
-                {distribution.branchName}
-              </DescriptionItem>
-              <DescriptionItem label={<FormattedMessage {...tabMessages.filesLabel} />} mono>
-                {sourcePaths.length > 0 ? (
-                  intl.formatList(sourcePaths, { type: "unit" })
-                ) : (
-                  <NoValue />
-                )}
-              </DescriptionItem>
-              <DescriptionItem label={<FormattedMessage {...tabMessages.localesLabel} />}>
-                <LanguageList locales={distribution.locales} show="code" />
-              </DescriptionItem>
-              <DescriptionItem label={<FormattedMessage {...tabMessages.destinationLabel} />}>
-                <Row
-                  tagName="span"
-                  spacing="1u"
-                  alignY="center"
-                  wrap="wrap"
-                  constrainChildren={false}
-                  width="auto"
-                >
-                  {distribution.destinationName ?? intl.formatMessage(messages.destinationMissing)}
-                  {isEditable && isLive ? (
-                    <Button
-                      type="button"
-                      size="sm"
-                      variant="outline"
-                      onClick={() => setDialog("move")}
-                    >
-                      <FormattedMessage {...messages.move} />
-                    </Button>
-                  ) : null}
-                </Row>
-              </DescriptionItem>
-            </DescriptionList>
-          </DetailSection>
-
-          {experiments}
-
-          {previousAddresses}
-
-          {isEditable ? (
-            <DetailSection
-              title={messages.dangerZone}
-              description={<FormattedMessage {...messages.dangerDescription} />}
-            >
-              <Row spacing="1u" wrap="wrap" constrainChildren={false} width="auto">
-                <Button
-                  type="button"
-                  size="sm"
-                  variant="outline"
-                  onClick={() => setDialog("rotate")}
-                >
-                  <FormattedMessage {...distributionChangeDialogsMessages.rotate} />
-                </Button>
-                <Button
-                  type="button"
-                  size="sm"
-                  variant="destructive"
-                  onClick={() => setDialog("revoke")}
-                >
-                  <FormattedMessage {...messages.revoke} />
-                </Button>
-              </Row>
-            </DetailSection>
-          ) : null}
-        </TabsContent>
-      </Tabs>
+            ) : (
+              <Rows spacing="2u">
+                {status === "failed" ? (
+                  <Alert announce="static" intent="destructive">
+                    <WarningIcon />
+                    <AlertTitle>
+                      <FormattedMessage {...messages.releaseFailedTitle} />
+                    </AlertTitle>
+                    <AlertDescription>
+                      <FormattedMessage {...messages.releaseFailedDescription} />
+                    </AlertDescription>
+                  </Alert>
+                ) : null}
+                <LiveAndNext
+                  distribution={distribution}
+                  delivery={delivery}
+                  release={liveRelease}
+                  next={next}
+                />
+              </Rows>
+            )}
+            {languages}
+            {isUnreleased ? null : releases}
+          </Rows>
+        </Column>
+        <Column width="19rem">
+          <Rows spacing="3u">
+            <DistributionFacts distribution={distribution} sourcePaths={sourcePaths} />
+            {experiments}
+            {previousAddresses}
+          </Rows>
+        </Column>
+      </Columns>
 
       {dialog ? renderChangeDialog(dialog, () => setDialog(null)) : null}
+    </Rows>
+  );
+}
+
+/** The changes people rarely make, and can't take back. */
+function ChangeMenu({
+  distribution,
+  onChoose,
+}: {
+  distribution: Distribution;
+  onChoose: (change: DistributionChange) => void;
+}) {
+  const intl = useIntl();
+  const label = intl.formatMessage(messages.moreActions, { name: distribution.name });
+  return (
+    <DropdownMenu presentation="auto">
+      <DropdownMenuTrigger
+        render={<Button type="button" size="icon-sm" variant="quiet" aria-label={label} />}
+      >
+        <DotsThreeIcon weight="bold" />
+      </DropdownMenuTrigger>
+      <DropdownMenuContent align="end" aria-label={label}>
+        {distribution.manifestUrl ? (
+          <DropdownMenuItem onClick={() => onChoose("move")}>
+            <SwapIcon />
+            <FormattedMessage {...messages.move} />
+          </DropdownMenuItem>
+        ) : null}
+        <DropdownMenuItem onClick={() => onChoose("rotate")}>
+          <ArrowsClockwiseIcon />
+          <FormattedMessage {...distributionChangeDialogsMessages.rotate} />
+        </DropdownMenuItem>
+        <DropdownMenuSeparator />
+        <DropdownMenuItem variant="destructive" onClick={() => onChoose("revoke")}>
+          <ProhibitIcon />
+          <FormattedMessage {...messages.revoke} />
+        </DropdownMenuItem>
+      </DropdownMenuContent>
+    </DropdownMenu>
+  );
+}
+
+function FactLabel({ icon: FactIcon, label }: { icon: Icon; label: MessageDescriptor }) {
+  return (
+    // On the baseline, so the label lines up with its value and not the icon.
+    <Row tagName="span" spacing="1u" alignY="baseline" constrainChildren={false} width="auto">
+      <FactIcon className="size-4 shrink-0 self-center" aria-hidden />
+      <Text tagName="span" size="inherit" tone="inherit">
+        <FormattedMessage {...label} />
+      </Text>
+    </Row>
+  );
+}
+
+/** A value that is too long for the column, and that people need as a whole. */
+function CopiedFact({ value, shown, label }: { value: string; shown: string; label: string }) {
+  return (
+    <Row tagName="span" spacing="0.5u" alignY="center" constrainChildren={false} minWidth="0">
+      <Text tagName="span" font="mono" size="xsmall" lineClamp={1} minWidth="0">
+        {shown}
+      </Text>
+      <CopyButton value={value} label={label} size="icon-xs" />
+    </Row>
+  );
+}
+
+/** Every file by its name, with the folder below it. */
+function SourceFiles({ paths }: { paths: readonly string[] }) {
+  return (
+    <Rows spacing="1u">
+      {paths.map((path) => {
+        const nameStart = path.lastIndexOf("/") + 1;
+        return (
+          <Rows key={path} spacing="0">
+            <Text tagName="span" size="inherit" breakBehavior="anywhere">
+              {path.slice(nameStart)}
+            </Text>
+            {nameStart > 1 ? (
+              <Text tagName="span" size="xsmall" tone="subtle" breakBehavior="anywhere">
+                {path.slice(0, nameStart - 1)}
+              </Text>
+            ) : null}
+          </Rows>
+        );
+      })}
+    </Rows>
+  );
+}
+
+function DistributionFacts({
+  distribution,
+  sourcePaths,
+}: {
+  distribution: Distribution;
+  sourcePaths: readonly string[];
+}) {
+  const intl = useIntl();
+  const { manifestUrl, publicHash } = distribution;
+  return (
+    <Rows tagName="section" spacing="1.5u" aria-label={intl.formatMessage(messages.details)}>
+      <Title tagName="h2" typographyRole="label-title">
+        <FormattedMessage {...messages.details} />
+      </Title>
+      <DescriptionList>
+        {manifestUrl ? (
+          <DescriptionItem label={<FactLabel icon={LinkIcon} label={messages.address} />}>
+            <CopiedFact
+              value={manifestUrl}
+              shown={manifestUrl.replace(/^https?:\/\//, "")}
+              label={intl.formatMessage(distributionsMessages.copyUrl)}
+            />
+          </DescriptionItem>
+        ) : null}
+        <DescriptionItem label={<FactLabel icon={HashIcon} label={messages.publicHash} />}>
+          <CopiedFact
+            value={publicHash}
+            shown={truncateHash(publicHash)}
+            label={intl.formatMessage(distributionsMessages.copyHash, {
+              name: distribution.name,
+            })}
+          />
+        </DescriptionItem>
+        <DescriptionItem
+          label={<FactLabel icon={HardDrivesIcon} label={distributionsMessages.destinationLabel} />}
+        >
+          {distribution.destinationName ?? intl.formatMessage(messages.destinationMissing)}
+        </DescriptionItem>
+        <DescriptionItem
+          label={<FactLabel icon={BracketsCurlyIcon} label={distributionsMessages.columnFormat} />}
+        >
+          <FormattedMessage {...DISTRIBUTION_FORMAT_MESSAGES[distribution.format]} />
+        </DescriptionItem>
+        <DescriptionItem
+          label={<FactLabel icon={GitBranchIcon} label={distributionsMessages.columnBranch} />}
+        >
+          <Text tagName="span" size="inherit" breakBehavior="anywhere">
+            {distribution.branchName}
+          </Text>
+        </DescriptionItem>
+        <DescriptionItem
+          label={<FactLabel icon={FileTextIcon} label={distributionsMessages.filesLabel} />}
+        >
+          {sourcePaths.length > 0 ? <SourceFiles paths={sourcePaths} /> : <NoValue />}
+        </DescriptionItem>
+      </DescriptionList>
     </Rows>
   );
 }

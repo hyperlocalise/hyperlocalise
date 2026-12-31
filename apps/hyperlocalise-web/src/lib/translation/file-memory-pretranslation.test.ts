@@ -26,6 +26,7 @@ import {
 } from "@/lib/projects/translations/project-translation-service";
 import {
   findFileTranslationMemoryFuzzyMatches,
+  persistFileTranslationMemoryEntries,
   reuseFileTranslationMemoryEntries,
 } from "@/lib/translation/file-memory";
 import { normalizeTranslationMemorySourceText } from "@/lib/translation/normalizeTranslationMemorySourceText";
@@ -81,6 +82,47 @@ async function attachMemory(
   }
   return memory!;
 }
+
+describe("persistFileTranslationMemoryEntries", () => {
+  it("leaves an entry alone when a later job brings the same translation", async () => {
+    const { organization, project, user } = await projectFixture.createStoredProjectFixture();
+    const memory = await attachMemory(
+      { organizationId: organization.id, projectId: project.id, userId: user.id, priority: 0 },
+      [],
+    );
+    await db
+      .update(schema.projectMemories)
+      .set({ writable: true })
+      .where(eq(schema.projectMemories.memoryId, memory.id));
+    const save = async (jobId: string, targetEntries: Record<string, string>) => {
+      await persistFileTranslationMemoryEntries({
+        projectId: project.id,
+        jobId,
+        sourceLocale: "en-US",
+        targetLocale: "fr-FR",
+        sourcePath: SOURCE_PATH,
+        sourceFileHash: jobId,
+        sourceEntries: { same: "Save", changed: "Open" },
+        targetEntries,
+      });
+      const rows = await db
+        .select()
+        .from(schema.memoryEntries)
+        .where(eq(schema.memoryEntries.memoryId, memory.id));
+      return new Map(rows.map((row) => [row.sourceText, row]));
+    };
+
+    const first = await save("job_1", { same: "Enregistrer", changed: "Ouvrir" });
+    const second = await save("job_2", { same: "Enregistrer", changed: "Ouvrez" });
+
+    expect(second.get("Save")).toEqual(first.get("Save"));
+    expect(second.get("Open")).toMatchObject({
+      targetText: "Ouvrez",
+      externalKey: "job_2:fr-FR:changed",
+      version: 2,
+    });
+  });
+});
 
 describe("reuseFileTranslationMemoryEntries with a threshold", () => {
   it("reuses only exact matches by default and fuzzy matches above the threshold", async () => {

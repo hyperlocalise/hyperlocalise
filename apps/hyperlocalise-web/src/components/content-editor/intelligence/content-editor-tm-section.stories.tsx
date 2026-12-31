@@ -104,7 +104,7 @@ export default meta;
 type Story = StoryObj<typeof meta>;
 
 async function openEntry(canvas: ReturnType<typeof within>) {
-  await userEvent.click(canvas.getAllByRole("button", { name: "Edit TM segment" })[0]!);
+  await userEvent.click(canvas.getAllByRole("button", { name: "Edit TM entry" })[0]!);
   const dialog = within(await screen.findByRole("dialog"));
   await dialog.findByDisplayValue(matches[0]!.targetText);
   return dialog;
@@ -134,6 +134,6 @@ export const Deleted: Story = {
     await userEvent.click(question.getByRole("button", { name: /Delete/ }));
     const mark = await canvas.findByText("Deleted", { selector: "[data-slot=done-mark]" });
     await waitFor(() => expect(mark).toBeVisible());
-    await expect(canvas.queryByRole("button", { name: "Edit TM segment" })).not.toBeInTheDocument();
+    await expect(canvas.queryByRole("button", { name: "Edit TM entry" })).not.toBeInTheDocument();
   },
 };

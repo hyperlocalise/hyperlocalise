@@ -103,4 +103,9 @@ export const startSampleDialogMessages = defineMessages({
     id: "fY1/Mwcn3g",
     description: "Beside the Create job button: the random and risky strings together",
   },
+  reviewerRequired: {
+    defaultMessage: "Choose who reviews the sample.",
+    id: "WeAMkbSTVC",
+    description: "Error when a quality sample is started without a reviewer",
+  },
 });

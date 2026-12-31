@@ -24,7 +24,10 @@ const storeMocks = vi.hoisted(() => ({
   isLocalisationAuditClaimable: vi.fn(),
 }));
 
+const clearCacheMock = vi.hoisted(() => vi.fn());
+
 vi.mock("./store", () => storeMocks);
+vi.mock("./report-cache-clear", () => ({ clearLocalisationAuditReportCache: clearCacheMock }));
 const assertResolvablePublicHttpUrlMock = vi.hoisted(() =>
   vi.fn(
     async (url: string) =>
@@ -78,7 +81,7 @@ describe("runScheduledLocalisationAudits", () => {
     );
     storeMocks.claimOrReuseLocalisationAudit.mockImplementation(
       async (input: { domainKey: string }) => ({
-        audit: { id: `audit-${input.domainKey}`, attemptNumber: 1 },
+        audit: { id: `audit-${input.domainKey}`, domainSlug: input.domainKey, attemptNumber: 1 },
         outcome: "created",
       }),
     );
@@ -109,6 +112,7 @@ describe("runScheduledLocalisationAudits", () => {
       ([input]) => input.domainKey,
     );
     expect(claimedKeys).toEqual([domainKey(sites[3].url), domainKey(sites[1].url)]);
+    expect(clearCacheMock.mock.calls.map(([slug]) => slug)).toEqual(claimedKeys);
     expect(storeMocks.claimOrReuseLocalisationAudit).toHaveBeenCalledWith(
       expect.objectContaining({ runSource: "scheduled", focusLocales: [] }),
     );

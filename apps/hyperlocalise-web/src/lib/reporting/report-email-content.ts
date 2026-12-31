@@ -25,6 +25,7 @@ import type {
   WordCountRow,
   WordCountsReport,
 } from "@/lib/go-svc/go-svc-reports-api";
+import { getLocaleLabel } from "@/lib/i18n/locales";
 import type { ReportEmailReport } from "@/packages/reports/emailing-reports/report-email-view";
 import type { ReportsUrlState } from "@/packages/reports/filtering-reports/reports-url-state";
 import type { AiUsageDimension } from "@/packages/reports/measuring-work/ai-usage-origins";
@@ -53,7 +54,12 @@ export type ReportEmailTable = {
   rows: string[][];
   /** Rows only the report has. */
   moreRows: number;
+  /** What each row counts, for a bar under its name. Only where a row has one figure. */
+  amounts?: number[];
 };
+
+/** The name of a column that holds language codes. */
+export const LANGUAGE_COLUMN = "Language";
 
 export type ReportEmailContent = {
   figures: ReportEmailFigure[];
@@ -148,10 +154,16 @@ function tableOf(
   columns: string[],
   rows: string[][],
   total = rows.length,
+  amounts?: number[],
 ): ReportEmailTable | null {
   if (rows.length === 0) return null;
   const shown = rows.slice(0, MAX_ROWS);
-  return { columns, rows: shown, moreRows: Math.max(0, total - shown.length) };
+  return {
+    columns,
+    rows: shown,
+    moreRows: Math.max(0, total - shown.length),
+    ...(amounts ? { amounts: amounts.slice(0, MAX_ROWS) } : {}),
+  };
 }
 
 function uncountedNotes(uncounted: number) {
@@ -179,8 +191,10 @@ function activityContent({ current, previous, period, byLanguage, unit, step }: 
       },
     ],
     table: tableOf(
-      ["Language", step === "review" ? `${name} reviewed` : `${name} finished`],
+      [LANGUAGE_COLUMN, step === "review" ? `${name} reviewed` : `${name} finished`],
       byLanguage.map(({ targetLocale, units }) => [targetLocale, count(units)]),
+      byLanguage.length,
+      byLanguage.map(({ units }) => units),
     ),
     notes: uncountedNotes(current.uncounted),
   };
@@ -206,7 +220,7 @@ const WORD_GROUPS: Record<WordCountsReport["groupBy"], string> = {
   task: "Job",
   week: "Week",
   task_step: "Job step",
-  language: "Language",
+  language: LANGUAGE_COLUMN,
 };
 
 function wordsContent(words: WordCountsReport) {
@@ -222,13 +236,14 @@ function wordsContent(words: WordCountsReport) {
       },
     ],
     table: tableOf(
-      [WORD_GROUPS[words.groupBy], ...(byLanguage ? [] : ["Language"]), name],
+      [WORD_GROUPS[words.groupBy], ...(byLanguage ? [] : [LANGUAGE_COLUMN]), name],
       words.rows.map((row) => [
         wordRowName(row, words.groupBy),
         ...(byLanguage ? [] : [row.targetLocale]),
         count(row.total),
       ]),
       words.groupCount,
+      byLanguage ? words.rows.map(({ total }) => total) : undefined,
     ),
     notes: uncountedNotes(words.uncounted),
   };
@@ -274,7 +289,7 @@ function timeContent({ logged, period }: TimeReport) {
       { label: "Jobs", value: count(logged.totals.tasks), change: null },
     ],
     table: tableOf(
-      ["Job", "Language", "Time logged"],
+      ["Job", LANGUAGE_COLUMN, "Time logged"],
       logged.rows.map((row) => [
         row.jobTitle ?? "Deleted job",
         row.targetLocale,
@@ -451,7 +466,7 @@ export function reportEmailContent(
   }
 }
 
-const dayFormat = new Intl.DateTimeFormat("en-GB", {
+const dayFormat = new Intl.DateTimeFormat("en-US", {
   day: "numeric",
   month: "short",
   year: "numeric",
@@ -462,7 +477,7 @@ export function formatReportDay(day: string): string {
   return dayFormat.format(new Date(`${day}T00:00:00Z`));
 }
 
-/** "14 Dec 2026 to 20 Dec 2026", or the one day. */
+/** "Dec 14, 2026 to Dec 20, 2026", or the one day. */
 export function formatReportDates({ from, to }: { from: string; to: string }): string {
   return from === to ? formatReportDay(from) : `${formatReportDay(from)} to ${formatReportDay(to)}`;
 }
@@ -472,7 +487,7 @@ export function reportEmailFilters(state: ReportsUrlState, projectName: string |
   return [
     ...(projectName ? [projectName] : []),
     ...(state.jobId ? ["one job"] : []),
-    ...(state.targetLocale ? [state.targetLocale] : []),
+    ...(state.targetLocale ? [getLocaleLabel(state.targetLocale)] : []),
     ...(state.person ? ["one person"] : []),
     ...(Object.keys(state.aiFilters).length > 0 ? ["filtered"] : []),
   ];

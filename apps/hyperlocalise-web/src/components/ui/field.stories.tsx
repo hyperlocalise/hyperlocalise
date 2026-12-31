@@ -70,6 +70,35 @@ export const Default: Story = {
   },
 };
 
+/** `optional` marks what people can leave empty. The mark is part of the name, so it is heard too. */
+export const Optional: Story = {
+  render: () => (
+    <Box maxWidth="form">
+      <FieldGroup>
+        <Field>
+          <FieldLabel>Server address</FieldLabel>
+          <Input placeholder="https://gitlab.example.com" />
+        </Field>
+        <Field>
+          <FieldLabel optional>Name</FieldLabel>
+          <Input />
+          <FieldDescription>When it's empty, the server's address is shown.</FieldDescription>
+        </Field>
+        <Field data-invalid>
+          <FieldLabel optional>Brand subdomain</FieldLabel>
+          <Input defaultValue="acme shop" aria-invalid />
+          <FieldError>Enter it without spaces.</FieldError>
+        </Field>
+      </FieldGroup>
+    </Box>
+  ),
+  play: async ({ canvas }) => {
+    await expect(canvas.getByRole("textbox", { name: "Server address" })).toBeVisible();
+    await expect(canvas.getByRole("textbox", { name: "Name Optional" })).toBeVisible();
+    await expect(canvas.getByRole("textbox", { name: "Brand subdomain Optional" })).toBeVisible();
+  },
+};
+
 /** The control beside its text, for a switch or a checkbox. */
 export const Horizontal: Story = {
   render: () => (

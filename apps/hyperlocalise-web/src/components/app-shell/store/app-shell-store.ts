@@ -23,12 +23,15 @@ import { BreadcrumbStore } from "./breadcrumb-store";
 import { HeaderActionsStore } from "./header-actions-store";
 import { NavigationStore } from "./navigation-store";
 import { SidebarStore } from "./sidebar-store";
+import { TrailStore } from "./trail-store";
 
 export class AppShellStore {
   sidebar: SidebarStore;
   navigation: NavigationStore;
   breadcrumb: BreadcrumbStore;
   headerActions: HeaderActionsStore;
+  /** Outlives `resetPageScope`, because it is about the pages before the open one. */
+  trail: TrailStore;
   chatDock: ChatDockStore;
   workspaceFeatureFlags: WorkspaceFeatureFlagState;
   /** Where the footer shows the progress of the open file. Null outside the content editor. */
@@ -42,6 +45,7 @@ export class AppShellStore {
     this.navigation = new NavigationStore(defaultNavigationGroups);
     this.breadcrumb = new BreadcrumbStore();
     this.headerActions = new HeaderActionsStore();
+    this.trail = new TrailStore();
     this.chatDock = new ChatDockStore();
     this.workspaceFeatureFlags = workspaceFeatureFlags;
 

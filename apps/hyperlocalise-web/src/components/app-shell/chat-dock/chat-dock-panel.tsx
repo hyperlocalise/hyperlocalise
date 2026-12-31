@@ -12,7 +12,7 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
-import { ArrowRightIcon, XIcon } from "@phosphor-icons/react";
+import { XIcon } from "@phosphor-icons/react";
 import { useCallback, useEffect, useMemo, useRef } from "react";
 import Link from "next/link";
 import { observer } from "mobx-react-lite";
@@ -20,6 +20,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { FormattedMessage, useIntl } from "react-intl";
 import { toast } from "sonner";
 
+import { ForwardIcon } from "@/components/ui/app-icons";
 import { FailureNotice } from "@/components/ui/failure-notice";
 import { WorkspaceConversationMessageList } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/inbox/_components/workspace-conversation-message-list";
 import { createInboxApi } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/inbox/_components/inbox-api";
@@ -31,7 +32,8 @@ import type {
 } from "@/packages/inbox/following-conversations/conversation";
 import { WorkspaceReplyComposer } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/inbox/_components/workspace-reply-composer";
 import { AiSwitchedOffNotice } from "@/components/ai-switch/ai-switched-off-notice";
-import { UpgradePlanButton } from "@/components/billing/upgrade-plan-button";
+import { UnicornIcon } from "@/components/unicorn-icon/unicorn-icon";
+import { MissingPlanFeature } from "@/components/billing/plan-button";
 import { Button } from "@/components/ui/button";
 import { Box } from "@/components/ui/layout/box";
 import { Row } from "@/components/ui/layout/row";
@@ -206,7 +208,7 @@ export const ChatDockPanel = observer(function ChatDockPanel({
       }
 
       // Read now: the person may move to another row before the message is saved.
-      const pageContext = store.pageContext;
+      const pageContext = store.messageContext;
 
       // The agent is still answering: hold the message and send it when the turn ends.
       if (!tab.isPending && streamController.isStreaming(tab.id)) {
@@ -325,7 +327,7 @@ export const ChatDockPanel = observer(function ChatDockPanel({
     <section
       ref={panelRef}
       className={cn(
-        "fixed inset-x-2 bottom-[calc(var(--app-shell-plan-footer-height)+0.5rem)] z-panel flex h-[min(44rem,calc(100svh-var(--app-shell-plan-footer-height)-1rem))] flex-col overflow-hidden rounded-xl border border-border bg-background shadow-floating [&>div>section]:max-h-full [&>div>section]:overflow-y-auto [&>div>section]:overscroll-contain sm:inset-x-auto sm:end-3 sm:w-[30rem]",
+        "above-view-transitions fixed inset-x-2 bottom-[calc(var(--app-shell-plan-footer-height)+0.5rem)] z-panel flex h-[min(44rem,calc(100svh-var(--app-shell-plan-footer-height)-1rem))] flex-col overflow-hidden rounded-xl border border-border bg-background shadow-floating [&>div>section]:max-h-full [&>div>section]:overflow-y-auto [&>div>section]:overscroll-contain sm:inset-x-auto sm:end-3 sm:w-[30rem]",
         // Grows up out of the footer tab that opened it. Enter only; closing is instant.
         "origin-bottom transition-[opacity,translate,scale] duration-enter ease-out-quint motion-safe:starting:translate-y-1 motion-safe:starting:scale-98 starting:opacity-0 motion-reduce:transition-opacity sm:origin-bottom-right",
       )}
@@ -359,7 +361,7 @@ export const ChatDockPanel = observer(function ChatDockPanel({
                 render={<Link href={`/org/${organizationSlug}/inbox/${tab.id}`} />}
               >
                 <FormattedMessage {...chatDockMessages.openInInbox} />
-                <ArrowRightIcon className="size-3.5 rtl:-scale-x-100" />
+                <ForwardIcon />
               </Button>
             ) : null}
             <Button
@@ -382,7 +384,7 @@ export const ChatDockPanel = observer(function ChatDockPanel({
                 store.closeTab(tab.id);
               }}
             >
-              <XIcon className="size-3.5" />
+              <XIcon />
             </Button>
           </Row>
         </Box>
@@ -442,7 +444,11 @@ export const ChatDockPanel = observer(function ChatDockPanel({
         ) : aiFeaturesAccess.status === "denied" ? (
           <Box border="top">
             <Box paddingX="1.5u" paddingY="1u">
-              <UpgradePlanButton organizationSlug={organizationSlug} size="sm" />
+              <MissingPlanFeature
+                organizationSlug={organizationSlug}
+                feature="ai_features"
+                icon={<UnicornIcon />}
+              />
             </Box>
           </Box>
         ) : aiFeaturesAccess.status === "allowed" ? (

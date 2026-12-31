@@ -79,7 +79,7 @@ export function ContentEditorSegmentLockToggle({
         {isPending ? (
           <Spinner size="sm" />
         ) : (
-          <Icon className="size-4" weight={isLocked ? "fill" : "regular"} aria-hidden />
+          <Icon weight={isLocked ? "fill" : "regular"} aria-hidden />
         )}
         {showLabel ? <FormattedMessage {...(isLocked ? messages.unlock : messages.lock)} /> : null}
       </TooltipTrigger>

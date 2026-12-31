@@ -13,6 +13,11 @@
 import { defineMessages } from "react-intl";
 
 export const flagLibraryMessages = defineMessages({
+  tableLabel: {
+    defaultMessage: "Flags",
+    id: "dbXJa6Tjr+",
+    description: "Names the list of flags for screen readers",
+  },
   flagsEmptyTitle: {
     defaultMessage: "No flags yet",
     id: "eSoP3VgfaM",
@@ -47,11 +52,6 @@ export const flagLibraryMessages = defineMessages({
     defaultMessage: "No value yet",
     id: "KZKkDQY5kN",
     description: "Shown for an always-on setting without a value",
-  },
-  flagCount: {
-    defaultMessage: "{count, plural, one {# flag} other {# flags}}",
-    id: "TnrljoJQAO",
-    description: "Number of flags in the library",
   },
   manageKeys: {
     defaultMessage: "Manage Hyperlab API keys",

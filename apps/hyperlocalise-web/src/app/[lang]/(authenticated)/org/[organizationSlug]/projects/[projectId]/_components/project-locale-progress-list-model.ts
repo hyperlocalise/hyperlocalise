@@ -15,6 +15,7 @@ import {
   remainingCount,
   toProgressPercent,
 } from "@/lib/projects/locale-progress/project-locale-progress";
+import { buildProjectSourceFileContentEditorHref } from "@/lib/projects/project-file-content-editor-routing";
 
 export type LocaleProgressSort = "az" | "za";
 export type LocaleProgressUnit = "words" | "phrases";
@@ -77,6 +78,29 @@ export function buildLocaleEditorHref(input: {
   url.searchParams.set("locale", input.locale);
   url.searchParams.set("queueFilter", input.queueFilter);
   return `${url.pathname}${url.search}`;
+}
+
+/** Opens one file in the editor, on the strings of one language that still need work. */
+export function buildFileWorkHref(input: {
+  organizationSlug: string;
+  projectId: string;
+  file: { sourcePath: string; externalResourceId?: string };
+  locale: string;
+  branch: string | null;
+  queueFilter: "untranslated" | "needs_review";
+}) {
+  const href = buildProjectSourceFileContentEditorHref(
+    input.organizationSlug,
+    input.projectId,
+    input.file.sourcePath,
+    input.locale,
+    input.branch,
+  );
+  const params = new URLSearchParams({ queueFilter: input.queueFilter });
+  if (input.file.externalResourceId) {
+    params.set("externalResourceId", input.file.externalResourceId);
+  }
+  return `${href}&${params}`;
 }
 
 /** Adds `?branch=` so a project page opens on that branch; the default branch needs none. */

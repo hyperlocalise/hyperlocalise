@@ -22,23 +22,29 @@ import { Rows } from "@/components/ui/layout/rows";
 import { SegmentedControl, SegmentedControlItem } from "@/components/ui/segmented-control";
 import { Text } from "@/components/ui/typography";
 
-import { parseMemoryEntryReviewStatus, type MemoryEntryReviewStatus } from "./memory-entry";
+import {
+  parseMemoryEntryReviewStatus,
+  type MemoryEntryReviewStatus,
+  type MemoryEntryShownStatus,
+} from "./memory-entry";
 import { memoryEntryReviewMessages as messages } from "./memory-entry-review.messages";
 
 export const MEMORY_ENTRY_STATUS_MESSAGES = {
   approved: messages.reviewApproved,
   pending: messages.reviewPending,
   rejected: messages.reviewRejected,
+  archived: messages.reviewArchived,
 };
 
 const STATUS_KINDS = {
   approved: "done",
   pending: "waiting",
   rejected: "failed",
-} as const satisfies Record<MemoryEntryReviewStatus, StatusKind>;
+  archived: "stopped",
+} as const satisfies Record<MemoryEntryShownStatus, StatusKind>;
 
 export function MemoryEntryReviewBadge({ status }: { status: string }) {
-  const reviewStatus = parseMemoryEntryReviewStatus(status);
+  const reviewStatus = status === "archived" ? status : parseMemoryEntryReviewStatus(status);
   return (
     <StatusBadge status={STATUS_KINDS[reviewStatus]}>
       <FormattedMessage {...MEMORY_ENTRY_STATUS_MESSAGES[reviewStatus]} />

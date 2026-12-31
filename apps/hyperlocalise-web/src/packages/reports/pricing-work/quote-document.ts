@@ -13,6 +13,7 @@
 import { NO_VALUE_SIGN } from "@/components/ui/no-value";
 import type { IntlShape } from "react-intl";
 
+import { getLocaleLabel, localeDirection } from "@/lib/i18n/locales";
 import { addDays } from "@/packages/reports/measuring-work/report-period";
 import {
   formatCount,
@@ -33,6 +34,14 @@ export type QuoteDetails = {
   issued: string;
 };
 
+/** What the app knows about who the quote is from. */
+export type QuoteSender = {
+  /** The workspace. The client sees its name, not ours. */
+  name: string;
+  /** The picture of a language's flag, because Windows has no flag emoji. Null without one. */
+  flagUrl: (locale: string) => string | null;
+};
+
 const ESCAPES: Record<string, string> = {
   "&": "&amp;",
   "<": "&lt;",
@@ -47,13 +56,19 @@ export function escapeHtml(text: string) {
 }
 
 /** The printed quote as a standalone HTML page, every value escaped. */
-export function quoteDocument(intl: IntlShape, estimate: CostEstimateReport, quote: QuoteDetails) {
+export function quoteDocument(
+  intl: IntlShape,
+  estimate: CostEstimateReport,
+  quote: QuoteDetails,
+  sender: QuoteSender,
+) {
   const t = (
     descriptor: Parameters<IntlShape["formatMessage"]>[0],
     values?: Record<string, string>,
   ) => escapeHtml(intl.formatMessage(descriptor, values));
   const day = (value: string) =>
     escapeHtml(
+      // oxlint-disable-next-line hyperlocalise/one-date-look -- A printed letter writes the month in full.
       intl.formatDate(`${value}T00:00:00Z`, {
         day: "numeric",
         month: "long",
@@ -63,63 +78,90 @@ export function quoteDocument(intl: IntlShape, estimate: CostEstimateReport, quo
     );
   // What the quantities count, worded as in the estimate. A rate says its own unit, which may differ.
   const unit = escapeHtml(unitLabel(intl, estimate.unit));
-  const facts = [
-    quote.client ? [t(messages.forLabel), escapeHtml(quote.client)] : null,
-    quote.reference ? [t(messages.referenceLabel), escapeHtml(quote.reference)] : null,
-    [t(messages.dateLabel), day(quote.issued)],
-    [t(messages.validUntilLabel), day(addDays(quote.issued, quote.validDays))],
-    [t(messages.unitsLabel), unit],
-  ].filter((fact): fact is string[] => fact !== null);
+  const language = (locale: string) => {
+    const url = sender.flagUrl(locale);
+    const flag = url ? `<img src="${escapeHtml(url)}" alt="" width="16" height="16">` : "";
+    return `${flag}${escapeHtml(getLocaleLabel(locale, intl.locale))}`;
+  };
   const lines = estimate.rows.map((row) => {
-    const rate =
-      row.pricing === "none"
-        ? t(messages.noRate)
-        : row.rate && row.basis
-          ? escapeHtml(ratePerBasis(intl, row.rate, row.basis))
-          : "";
-    const amount =
-      row.pricing === "none"
-        ? ""
-        : row.costUsd === null
-          ? NO_VALUE_SIGN
-          : escapeHtml(formatUsd(intl, row.costUsd));
+    const unpriced = row.pricing === "none";
+    const rate = unpriced
+      ? t(messages.noRate)
+      : row.rate && row.basis
+        ? escapeHtml(ratePerBasis(intl, row.rate, row.basis))
+        : "";
+    const amount = unpriced
+      ? t(messages.notInTotal)
+      : row.costUsd === null
+        ? NO_VALUE_SIGN
+        : escapeHtml(formatUsd(intl, row.costUsd));
+    const look = unpriced ? "n left-out" : "n";
     return `<tr>
-        <td>${escapeHtml(row.targetLocale)}</td>
+        <td>${language(row.targetLocale)}</td>
         <td>${escapeHtml(stepLabel(intl, row.step))}</td>
         <td class="n">${escapeHtml(formatCount(intl, row.units))}</td>
-        <td class="n">${rate}</td>
-        <td class="n">${amount}</td>
+        <td class="${look}">${rate}</td>
+        <td class="${look}">${amount}</td>
       </tr>`;
   });
   const fees = estimate.fixedFees.map(
     (fee) => `<tr>
-      <td colspan="2">${t(messages.fixedFee, { task: fee.jobTitle })}</td>
-      <td></td><td></td>
+      <td colspan="4">${t(messages.fixedFee, { task: fee.jobTitle })}</td>
       <td class="n">${escapeHtml(formatUsd(intl, fee.amountUsd))}</td>
     </tr>`,
   );
+  const total = escapeHtml(formatUsd(intl, estimate.totals.costUsd));
+  const caveats = quoteCaveats(intl, estimate);
   return `<!doctype html>
-<html lang="${escapeHtml(intl.locale)}">
+<html lang="${escapeHtml(intl.locale)}" dir="${localeDirection(intl.locale)}">
 <head>
 <meta charset="utf-8">
-<title>${t(messages.quoteHeading)}</title>
+<title>${[t(messages.quoteHeading), escapeHtml(quote.reference), escapeHtml(quote.client)].filter(Boolean).join(" ")}</title>
 <style>
-  body { font: 13px/1.5 system-ui, sans-serif; color: #111; margin: 40px; }
-  h1 { font-size: 24px; margin: 0 0 16px; }
-  dl { display: grid; grid-template-columns: max-content 1fr; gap: 4px 16px; margin: 0 0 24px; }
-  dt { font-weight: 600; }
-  dd { margin: 0; }
+  body { font: 13px/20px system-ui, sans-serif; color: #171717; margin: 40px; }
+  header, .summary { display: flex; justify-content: space-between; gap: 24px; }
+  header { font-size: 16px; line-height: 24px; }
+  header strong, .summary strong { font-weight: 600; }
+  .summary { align-items: flex-end; margin: 28px 0 20px; }
+  .summary div:last-child { text-align: end; }
+  h1 { font-size: 28px; line-height: 36px; font-weight: 600; margin: 0; }
+  .notes {
+    background: #fff6de; border-radius: 8px; padding: 8px 12px; margin: 0 0 20px;
+    -webkit-print-color-adjust: exact; print-color-adjust: exact;
+  }
+  .note { margin: 0; }
   table { width: 100%; border-collapse: collapse; }
-  th, td { padding: 6px 8px; border-bottom: 1px solid #ddd; text-align: left; }
-  th { font-weight: 600; }
-  .n { text-align: right; font-variant-numeric: tabular-nums; }
-  tfoot td { font-weight: 700; border-bottom: none; }
-  p.note { color: #555; margin-top: 16px; }
+  th, td { padding: 8px 0 8px 12px; text-align: start; }
+  th:first-child, td:first-child { padding-inline-start: 0; }
+  th { color: #4b4e53; font-weight: 400; }
+  td { border-top: 1px solid #e4e5e7; }
+  tr { break-inside: avoid; }
+  img { vertical-align: -3px; margin-inline-end: 6px; }
+  .n { text-align: end; font-variant-numeric: tabular-nums; }
+  .left-out { color: #a34700; }
+  tfoot td { font-weight: 600; border-top: 2px solid #171717; }
 </style>
 </head>
 <body>
-<h1>${t(messages.quoteHeading)}</h1>
-<dl>${facts.map(([label, value]) => `<dt>${label}</dt><dd>${value}</dd>`).join("")}</dl>
+<header>
+  <strong>${escapeHtml(sender.name)}</strong>
+  <span>${[t(messages.quoteHeading), escapeHtml(quote.reference)].filter(Boolean).join(" ")}</span>
+</header>
+<div class="summary">
+  <div>
+    ${quote.client ? `<div>${t(messages.forLabel)} ${escapeHtml(quote.client)}</div>` : ""}
+    <h1>${total}</h1>
+  </div>
+  <div>
+    ${day(quote.issued)}<br>
+    <strong>${t(messages.validUntilLabel)} ${day(addDays(quote.issued, quote.validDays))}</strong>
+  </div>
+</div>
+${
+  caveats.length > 0
+    ? `<div class="notes">${caveats.map((note) => `<p class="note">${escapeHtml(note)}</p>`).join("")}</div>`
+    : ""
+}
 <table>
   <thead><tr>
     <th>${t(messages.languageColumn)}</th>
@@ -130,13 +172,10 @@ export function quoteDocument(intl: IntlShape, estimate: CostEstimateReport, quo
   </tr></thead>
   <tbody>${[...lines, ...fees].join("")}</tbody>
   <tfoot><tr>
-    <td colspan="4" class="n">${t(messages.total)}</td>
-    <td class="n">${escapeHtml(formatUsd(intl, estimate.totals.costUsd))}</td>
+    <td colspan="4">${t(messages.total)}</td>
+    <td class="n">${total}</td>
   </tr></tfoot>
 </table>
-${quoteCaveats(intl, estimate)
-  .map((note) => `<p class="note">${escapeHtml(note)}</p>`)
-  .join("")}
 </body>
 </html>`;
 }

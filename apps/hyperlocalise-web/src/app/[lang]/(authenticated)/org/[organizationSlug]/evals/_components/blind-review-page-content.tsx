@@ -21,6 +21,7 @@ import { BlindReview } from "@/packages/ai/comparing-versions/blind-review";
 import type { BlindChoice, BlindPair } from "@/packages/ai/comparing-versions/eval";
 
 import { evalQueryKeys, useEvalRunQuery } from "./eval-queries";
+import { useEvalBreadcrumb } from "./use-eval-breadcrumb";
 
 /** Load the next ones while there are still this many to compare. */
 const PAIRS_LEFT = 5;
@@ -29,27 +30,32 @@ const PAIRS_LEFT = 5;
 export function BlindReviewPageContent({
   organizationSlug,
   runId,
+  canOpenEval,
 }: {
   organizationSlug: string;
   runId: string;
+  /** Reviewers only compare. go-svc refuses them the eval itself. */
+  canOpenEval: boolean;
 }) {
   const queryClient = useQueryClient();
   const { client, loading } = useGoSvcClient();
   const runKey = evalQueryKeys.run(organizationSlug, runId);
-  const runQuery = useEvalRunQuery(organizationSlug, runId);
+  const runQuery = useEvalRunQuery(organizationSlug, runId, canOpenEval);
+  const evalHref = `/org/${organizationSlug}/evals/${runId}`;
+  useEvalBreadcrumb(runQuery, evalHref);
   const [chosen, setChosen] = useState<ReadonlySet<string>>(new Set());
   // Choices on their way, with the look for more pairs after them.
   const [saving, setSaving] = useState(0);
   const pairsQuery = useQuery({
     // Not under the run's key: a choice changes the run, and must not load the pairs each time.
     queryKey: [...evalQueryKeys.all(organizationSlug), "pairs", runId],
-    queryFn: async () => (await client.evals.listBlindPairs(organizationSlug, runId)).pairs,
+    queryFn: () => client.evals.listBlindPairs(organizationSlug, runId),
     enabled: !loading,
     // What this person chose on an earlier visit must not come back.
     gcTime: 0,
     refetchOnWindowFocus: false,
   });
-  const left = pairsQuery.data?.filter(({ stringId }) => !chosen.has(stringId));
+  const left = pairsQuery.data?.pairs.filter(({ stringId }) => !chosen.has(stringId));
 
   async function choose({ stringId }: BlindPair, choice: BlindChoice) {
     setChosen((now) => new Set(now).add(stringId));
@@ -75,12 +81,12 @@ export function BlindReviewPageContent({
   return (
     <BlindReview
       pair={left?.[0] ?? (isDone ? null : undefined)}
-      testSet={runQuery.data?.testSet}
+      testSet={pairsQuery.data}
       error={pairsQuery.isError}
       onRetry={() => void pairsQuery.refetch()}
       comparedCount={chosen.size}
       onChoose={choose}
-      evalLink={<Link href={`/org/${organizationSlug}/evals/${runId}`} />}
+      evalLink={canOpenEval ? <Link href={evalHref} /> : undefined}
     />
   );
 }

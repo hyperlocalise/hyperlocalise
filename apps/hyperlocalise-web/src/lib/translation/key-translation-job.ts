@@ -110,6 +110,10 @@ import {
   generationModelFromGatewayId,
   machineTranslationProvenance,
 } from "@/lib/translation/generation-provenance";
+import {
+  recordTranslationJobKeyInputs,
+  translationJobKeyInput,
+} from "@/lib/translation/translation-job-key-input";
 import { recordModelGenerationProvenance } from "@/lib/translation/generation-provenance-store";
 import { awaitsSourceReviewSql } from "@/lib/projects/source-review/source-review";
 import { tagSyncChanges } from "@/lib/sync/sync-changes";
@@ -1063,6 +1067,14 @@ export async function translateKeyBatch(input: {
         result.memory = { ...result.memory, [locale]: (result.memory?.[locale] ?? 0) + 1 };
       }
       if (written.length > 0) {
+        await recordTranslationJobKeyInputs({
+          jobId: input.jobId,
+          translationKeyId: key.id,
+          targetLocales: written,
+          inputFor: (targetLocale) => ({
+            memoryMatchScore: matched.find(({ locale }) => locale === targetLocale)?.score ?? 0,
+          }),
+        });
         await recordKeyTranslationCompletions({
           organizationId: input.organizationId,
           jobId: input.jobId,
@@ -1166,13 +1178,14 @@ export async function translateKeyBatch(input: {
     // What a thrown error stopped: each stage fails for its own reason.
     let stage: "prepare" | "translate" | "save" = "prepare";
     try {
+      const stringNote = joinStringContext(
+        key.context,
+        key.sourcePath
+          ? repositoryContexts.get(stringContextKey(key.branchName, key.sourcePath, key.key))
+          : null,
+      );
       const stringContext = joinInstructions(
-        joinStringContext(
-          key.context,
-          key.sourcePath
-            ? repositoryContexts.get(stringContextKey(key.branchName, key.sourcePath, key.key))
-            : null,
-        ),
+        stringNote,
         // The file's custom placeholders (`⟦AMOUNT1⟧`), so the model copies them; the accept
         // checks reject an answer that drops, changes or adds one.
         customPlaceholderInstructions([key.sourceText], key.placeholderPatterns),
@@ -1255,6 +1268,13 @@ export async function translateKeyBatch(input: {
           const call = callModel({
             ...request,
             checkedByCaller: true,
+            origin: {
+              flow: "string_job",
+              key: key.key,
+              organizationId: input.organizationId,
+              projectId: input.projectId,
+              jobId: input.jobId,
+            },
             jobInput: {
               ...request.jobInput,
               targetLocales,
@@ -1270,14 +1290,15 @@ export async function translateKeyBatch(input: {
             translationKeyId: item.translationKeyId,
             problemCount: error.localeProblems.size,
           });
-          translation = { translations: error.validTranslations, tokenUsage: error.tokenUsage };
+          translation = {
+            translations: error.validTranslations,
+            tokenUsage: error.tokenUsage,
+            failures: [...error.failures],
+          };
           for (const [locale, problem] of error.localeProblems) {
             if (!targetLocales.includes(locale)) continue;
             retry.set(locale, [problem]);
-            causes.set(
-              locale,
-              problem === NO_TRANSLATION_PROBLEM ? "empty_answer" : "answer_rejected",
-            );
+            causes.set(locale, error.causeFor(locale));
           }
         }
         result.tokenUsage = addTokenUsage(result.tokenUsage, translation.tokenUsage);
@@ -1285,8 +1306,14 @@ export async function translateKeyBatch(input: {
         const answers = translation.translations.filter(
           (entry) => targetLocales.includes(entry.locale) && entry.text.trim() !== "",
         );
+        // The engine already asked for these again.
+        const failed = new Set(translation.failures?.map(({ locale }) => locale));
         for (const locale of targetLocales) {
-          if (!retry.has(locale) && !answers.some((entry) => entry.locale === locale)) {
+          if (
+            !failed.has(locale) &&
+            !retry.has(locale) &&
+            !answers.some((entry) => entry.locale === locale)
+          ) {
             retry.set(locale, [NO_TRANSLATION_PROBLEM]);
             causes.set(locale, "empty_answer");
           }
@@ -1341,6 +1368,7 @@ export async function translateKeyBatch(input: {
 
       stage = "translate";
       const retry = await translate(item.targetLocales);
+      const firstAccepted = new Set(accepted.keys());
       if (retry.size > 0 && generator.engine === "llm") {
         // No retry call once the job is no longer this run's, so Cancel stops the work.
         if (result.stopped || !(await ownsJob(db, input))) {
@@ -1396,6 +1424,24 @@ export async function translateKeyBatch(input: {
         return;
       }
       const written = saved.locales;
+      await recordTranslationJobKeyInputs({
+        jobId: input.jobId,
+        translationKeyId: key.id,
+        targetLocales: written,
+        inputFor: (targetLocale) =>
+          translationJobKeyInput({
+            sourceText: key.sourceText,
+            targetLocale,
+            model: generationModelFromGatewayId(generator.modelId, generator.credentialSource),
+            engine: generator.engine,
+            context: context.context,
+            guidelines: context.use.guidelines,
+            projectContext: generator.project.translationContext,
+            stringContext: stringNote,
+            screenshot: visualContext !== null,
+            retried: !firstAccepted.has(targetLocale),
+          }),
+      });
       for (const locale of written) {
         result.translated[locale] = (result.translated[locale] ?? 0) + 1;
       }
@@ -1629,6 +1675,7 @@ export async function completeKeyTranslationJob(input: {
     operationKey,
     autumnEventName: "translation_job.completed",
     unit: "job",
+    meter: { lineItemId: "ai.translate.tokens" },
     tokenUsage: input.tokenUsage,
     aiCreditModelId: input.tokenUsage?.modelId,
     aiCreditCredentialSource: input.tokenUsage?.credentialSource,
@@ -1689,6 +1736,7 @@ export async function chargeFailedKeyTranslationRun(input: {
       parentOperationKey,
       ...(index > 0 ? { operationKeySuffix: modelUsageKeySuffix(tokenUsage) } : {}),
       tokenUsage,
+      meter: { lineItemId: "ai.translate.tokens" },
       source: input.reason === "cancelled" ? "translation_job_cancelled" : "translation_job_failed",
       modelId: tokenUsage.modelId,
       credentialSource: tokenUsage.credentialSource,

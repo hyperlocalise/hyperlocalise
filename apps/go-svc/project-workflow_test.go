@@ -225,6 +225,7 @@ func TestNativeProjectWorkflowRequiresTeamAccess(t *testing.T) {
 		api.downloadFileHandler,
 		api.uploadFileHandler,
 		api.fileSettingsGetHandler,
+		api.fileSheetsHandler,
 		api.nativeJobActionHandler,
 		api.translateFileHandler,
 	} {

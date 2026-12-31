@@ -14,7 +14,7 @@
 
 import { useEffect, useId, useMemo, useState } from "react";
 import { FloppyDiskIcon, LinkBreakIcon } from "@phosphor-icons/react";
-import { FormattedDate, FormattedMessage, useIntl } from "react-intl";
+import { FormattedMessage, useIntl } from "react-intl";
 
 import { Button } from "@/components/ui/button";
 import { DeleteDialog } from "@/components/ui/delete-dialog";
@@ -26,6 +26,7 @@ import { Input } from "@/components/ui/input";
 import { Grid } from "@/components/ui/layout/grid";
 import { DescriptionItem, DescriptionList } from "@/components/ui/description-list";
 import { Row } from "@/components/ui/layout/row";
+import { LoadingRows } from "@/components/ui/loading-shapes";
 import { Section } from "@/components/ui/section";
 import { Rows } from "@/components/ui/layout/rows";
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
@@ -38,6 +39,7 @@ import { PanelActions } from "@/packages/integrations/browsing-integrations/pane
 import type { ConnectedService } from "@/packages/integrations/browsing-integrations/service-connection";
 
 import { contentfulConnectionPanelMessages as messages } from "./contentful-connection-panel.messages";
+import { RelativeTime } from "@/components/ui/relative-time";
 
 export type ContentfulConnection = {
   id: string;
@@ -333,11 +335,7 @@ export function ContentfulConnectionPanel({
               ) : null}
               <DescriptionItem label={<FormattedMessage {...messages.lastDeliveryLabel} />}>
                 {connection.webhook.lastDeliveredAt ? (
-                  <FormattedDate
-                    value={connection.webhook.lastDeliveredAt}
-                    dateStyle="medium"
-                    timeStyle="short"
-                  />
+                  <RelativeTime value={connection.webhook.lastDeliveredAt} />
                 ) : (
                   <FormattedMessage {...messages.noDeliveries} />
                 )}
@@ -445,9 +443,13 @@ function ContentTypePicker({
 
   if (isLoading) {
     return (
-      <Text size="small" tone="subtle">
-        <FormattedMessage {...messages.loadingContentTypes} />
-      </Text>
+      <LoadingRows
+        label={<FormattedMessage {...messages.loadingContentTypes} />}
+        rows={5}
+        density="compact"
+        icon
+        flush
+      />
     );
   }
 

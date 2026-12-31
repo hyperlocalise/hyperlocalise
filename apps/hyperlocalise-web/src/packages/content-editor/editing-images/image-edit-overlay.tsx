@@ -12,6 +12,7 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+/* oxlint-disable hyperlocalise/start-end-classes -- The marks sit at places on the picture. */
 import { ImageIcon, XIcon } from "@phosphor-icons/react";
 import { useEffect, useRef, useState, type ClipboardEvent, type PointerEvent } from "react";
 import { isComposing } from "@ui-sdk/core";
@@ -173,6 +174,7 @@ const PinEditor = observer(function PinEditor({
                 onClick={() => store.removeReference(index, at)}
                 className="touch-area absolute -top-1 -end-1 grid size-4 place-items-center rounded-full bg-foreground text-background opacity-0 group-hover:opacity-100 focus-visible:opacity-100 pointer-coarse:opacity-100"
               >
+                {/* oxlint-disable-next-line hyperlocalise/icon-size -- a mark inside a circle */}
                 <XIcon className="size-2.5" aria-hidden />
               </button>
             </li>

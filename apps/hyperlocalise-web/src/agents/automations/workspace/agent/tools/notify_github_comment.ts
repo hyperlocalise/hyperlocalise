@@ -18,6 +18,7 @@ import { upsertWorkspaceAutomationPullRequestComment } from "@/lib/agents/github
 import { db, schema } from "@/lib/database/client";
 
 import type { WorkspaceOrchestratorSession } from "../context";
+import { loadRunMessageContext } from "../run-message-context";
 import { buildOrchestratorRunSummaryMessage } from "../summary-message";
 
 function readSnapshotString(snapshot: Record<string, unknown>, key: string): string | null {
@@ -75,7 +76,9 @@ export function createNotifyGithubCommentTool(session: WorkspaceOrchestratorSess
         pullRequestNumberRaw > 0
           ? pullRequestNumberRaw
           : undefined;
-      const text = message?.trim() || buildOrchestratorRunSummaryMessage(session);
+      const text =
+        message?.trim() ||
+        buildOrchestratorRunSummaryMessage(session, await loadRunMessageContext(session));
       const result = await upsertWorkspaceAutomationPullRequestComment({
         installationId: repositoryRow.githubInstallationId,
         repositoryFullName: repositoryRow.fullName,

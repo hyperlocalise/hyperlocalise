@@ -388,6 +388,12 @@ export const glossaryTerms = pgTable(
   ],
 );
 
+/**
+ * Who sees the people and projects behind a memory's entries: everyone, everyone in the workspace
+ * but people in a vendor team, or only the people who manage memories.
+ */
+export type MemoryProvenanceVisibility = "everyone" | "workspace" | "managers";
+
 /** Matches in `fallbackLocale` are suggested for strings in `locales` that have no match. */
 export type MemoryLocaleFallback = {
   locales: string[];
@@ -470,6 +476,12 @@ export const memories = pgTable(
     // Whether projects add to this memory by themselves: approved translations and job drafts of
     // the projects where it is Working, and automatic promotion where it is Master.
     autoAddFromProjects: boolean("auto_add_from_projects").notNull().default(true),
+    // Who sees the people and projects behind this memory's entries. go-svc and the editor's
+    // concordance leave them out for everyone else.
+    provenanceVisibility: text("provenance_visibility")
+      .$type<MemoryProvenanceVisibility>()
+      .notNull()
+      .default("workspace"),
     // Target languages the editor borrows matches from when a string has none in its own.
     localeFallbacks: jsonb("locale_fallbacks")
       .$type<MemoryLocaleFallback[]>()
@@ -497,6 +509,10 @@ export const memories = pgTable(
     check(
       "memories_suggestion_min_score_check",
       sql`${table.suggestionMinScore} between 50 and 100`,
+    ),
+    check(
+      "memories_provenance_visibility_check",
+      sql`${table.provenanceVisibility} in ('everyone', 'workspace', 'managers')`,
     ),
     check("memories_draft_penalty_check", sql`${table.draftPenalty} between 0 and 50`),
   ],
@@ -735,6 +751,9 @@ export const memoryEntries = pgTable(
       table.sourceLocale,
       table.normalizedSourceText,
     ),
+    // Finds the entries with a string's translation, for the unedited match check. A translation can
+    // be too long for an index, so it holds the hash.
+    index("idx_memory_entries_memory_target_md5").on(table.memoryId, sql`md5(${table.targetText})`),
   ],
 );
 
@@ -817,6 +836,34 @@ export const memoryEntryVersions = pgTable(
     replacedAt: timestamp("replaced_at", { withTimezone: true }).notNull().defaultNow(),
   },
   (table) => [primaryKey({ columns: [table.memoryEntryId, table.version] })],
+);
+
+/**
+ * Texts whose different translations somebody looked at and kept, so that the clean up of a memory
+ * does not ask again. A text comes back when its translations change, because the hash then differs.
+ * go-svc writes it (`apps/go-svc/memory-differing-translations.go`).
+ */
+export const memoryKeptTranslations = pgTable(
+  "memory_kept_translations",
+  {
+    memoryId: uuid("memory_id")
+      .notNull()
+      .references(() => memories.id, { onDelete: "cascade" }),
+    sourceLocale: text("source_locale").notNull(),
+    targetLocale: text("target_locale").notNull(),
+    // MD5 of the entries' normalized source text, which can be too long for an index.
+    sourceHash: text("source_hash").notNull(),
+    // MD5 of the different translations that were kept.
+    translationsHash: text("translations_hash").notNull(),
+    keptByUserId: uuid("kept_by_user_id").references(() => users.id, { onDelete: "set null" }),
+    keptAt: timestamp("kept_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (table) => [
+    primaryKey({
+      columns: [table.memoryId, table.sourceLocale, table.targetLocale, table.sourceHash],
+    }),
+    index("idx_memory_kept_translations_kept_by").on(table.keptByUserId),
+  ],
 );
 
 /**

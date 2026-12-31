@@ -12,6 +12,7 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import type { ReactNode } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -26,34 +27,52 @@ import { createFlagDialogMessages } from "@/packages/hyperlab/editing-flags/crea
 import { hyperlabQueryKeys, readHyperlabJson, useHyperlabClient } from "./hyperlab-api";
 import { libraryPaths } from "./hyperlab-links";
 import { loadedFrom, useHyperlabAudiencesQuery, useHyperlabFlagsQuery } from "./hyperlab-queries";
+import { SearchMatch } from "@/components/ui/search-match";
 
 type LibraryProps = {
   organizationSlug: string;
   /** Set inside a project's Releases. The library still lists the whole workspace. */
   projectId?: string;
   canWrite: boolean;
+  /** The views of the page around it, and what goes below them. */
+  views?: ReactNode;
+  note?: ReactNode;
 };
 
-export function HyperlabAudienceLibrary({ organizationSlug, projectId, canWrite }: LibraryProps) {
+export function HyperlabAudienceLibrary({
+  organizationSlug,
+  projectId,
+  canWrite,
+  views,
+  note,
+}: LibraryProps) {
   const paths = libraryPaths(organizationSlug, "audiences", projectId);
   return (
     <AudienceLibrary
       audiences={loadedFrom(useHyperlabAudiencesQuery(organizationSlug))}
       projectId={projectId}
+      views={views}
+      note={note}
       createLink={canWrite ? <Link href={paths.item("new")} /> : null}
       renderAudienceLink={({ id, name }) => (
         <Link
           href={paths.item(id)}
           className="font-medium break-words underline-offset-4 hover:underline"
         >
-          {name}
+          <SearchMatch text={name} />
         </Link>
       )}
     />
   );
 }
 
-export function HyperlabFlagLibrary({ organizationSlug, projectId, canWrite }: LibraryProps) {
+export function HyperlabFlagLibrary({
+  organizationSlug,
+  projectId,
+  canWrite,
+  views,
+  note,
+}: LibraryProps) {
   const intl = useIntl();
   const router = useRouter();
   const queryClient = useQueryClient();
@@ -78,6 +97,8 @@ export function HyperlabFlagLibrary({ organizationSlug, projectId, canWrite }: L
     <FlagLibrary
       flags={loadedFrom(useHyperlabFlagsQuery(organizationSlug))}
       projectId={projectId}
+      views={views}
+      note={note}
       onCreate={canWrite ? createFlag : null}
       keysLink={<Link href={buildHyperlabKeysPath(organizationSlug)} />}
       renderFlagLink={({ id, key }) => (
@@ -85,7 +106,7 @@ export function HyperlabFlagLibrary({ organizationSlug, projectId, canWrite }: L
           href={paths.item(id)}
           className="font-mono text-xs font-medium wrap-anywhere underline-offset-4 hover:underline"
         >
-          {key}
+          <SearchMatch text={key} />
         </Link>
       )}
     />

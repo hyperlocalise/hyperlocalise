@@ -6,6 +6,6 @@ The search, filters and menus above the list of strings.
   the list has only the strings of one task.
 - `searching-strings/`: the search, with `tag:` words where the project has tags.
 - `view-menu.tsx`: sort, merging identical strings, and the files panel.
-- `more-menu.tsx`: find and replace, export, import, the file's activity and keyboard shortcuts.
+- `more-menu.tsx`: find and replace, export, copying the whole translation, import, the file's activity and keyboard shortcuts.
 
 The app passes in the filter menu and the two menus, and opens the dialogs.

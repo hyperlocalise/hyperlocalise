@@ -24,8 +24,8 @@ export const attachFlagSheetMessages = defineMessages({
     description: "Sheet title for attaching a flag to a variant",
   },
   attachFlagDescription: {
-    defaultMessage: "Pick an existing flag or create a new one for this version.",
-    id: "VI5Y2iTsYG",
+    defaultMessage: "Choose an existing flag or create a new one for this version.",
+    id: "ReETPGMC/k",
     description: "Sheet description for attaching a flag to a variant",
   },
   existingFlagTab: {

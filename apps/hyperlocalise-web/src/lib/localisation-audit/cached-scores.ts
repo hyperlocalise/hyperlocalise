@@ -12,40 +12,30 @@
  */
 import { unstable_cache } from "next/cache";
 
-import {
-  listLocalisationAuditLeaderboard,
-  listLocalisationAuditScoreCounts,
-  localisationAuditStandingFromCounts,
-  type LocalisationAuditStanding,
-} from "./store";
+import { env } from "@/lib/env";
+
+import { readLocalisationAuditLeaderboard, readLocalisationAuditScoreCounts } from "./page-reads";
+import { localisationAuditStandingFromCounts, type LocalisationAuditStanding } from "./scores";
 
 /**
  * Both queries read every full audit report, and every result page needs both. Their results are
- * the same for all pages, so the pages share them and show new scores a few minutes late.
+ * the same for all pages, so the pages share them and show new scores a few minutes late. go-svc
+ * keeps its answers for as long again, which can double the delay.
+ *
+ * With `CI` set, `env` is not parsed and gives text, which Next.js refuses here.
  */
-export const LOCALISATION_AUDIT_SCORES_CACHE_SECONDS = 5 * 60;
+const SCORES_CACHE_SECONDS = Number(env.LOCALISATION_AUDIT_SCORES_CACHE_SECONDS) || 5 * 60;
 
 const cachedScoreCounts = unstable_cache(
-  () => listLocalisationAuditScoreCounts(),
+  () => readLocalisationAuditScoreCounts(),
   ["localisation-audit-score-counts"],
-  { revalidate: LOCALISATION_AUDIT_SCORES_CACHE_SECONDS },
+  { revalidate: SCORES_CACHE_SECONDS },
 );
 
-// The cache stores JSON, which would turn `completedAt` into a string, so only what the related
-// scores need is kept.
-const cachedRelatedScoreEntries = unstable_cache(
-  async () =>
-    (await listLocalisationAuditLeaderboard()).map(
-      ({ domainKey, domainSlug, score, companyName, logoUrl }) => ({
-        domainKey,
-        domainSlug,
-        score,
-        companyName,
-        logoUrl,
-      }),
-    ),
-  ["localisation-audit-related-score-entries"],
-  { revalidate: LOCALISATION_AUDIT_SCORES_CACHE_SECONDS },
+const cachedLeaderboard = unstable_cache(
+  () => readLocalisationAuditLeaderboard(),
+  ["localisation-audit-leaderboard"],
+  { revalidate: SCORES_CACHE_SECONDS },
 );
 
 /** Where a score ranks among public audits, from counts up to a few minutes old. */
@@ -57,6 +47,6 @@ export async function getCachedLocalisationAuditStanding(input: {
 }
 
 /** Leaderboard entries in rank order, up to a few minutes old. */
-export function listCachedLocalisationAuditRelatedScoreEntries() {
-  return cachedRelatedScoreEntries();
+export function listCachedLocalisationAuditLeaderboard() {
+  return cachedLeaderboard();
 }

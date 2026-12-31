@@ -32,8 +32,8 @@ export const changingStepSettingsMessages = defineMessages({
   },
   findStringContextRepositoryHint: {
     defaultMessage:
-      "All project repositories searches the project's linked code repositories (up to three), whatever provider they are on. When the project links none, it searches the workspace's enabled GitHub repositories instead, so link a GitLab or Bitbucket repository to the project or pick one here.",
-    id: "3mYcpQiqOI",
+      "All project repositories searches the project's linked code repositories (up to three), whatever provider they are on. When the project links none, it searches the GitHub repositories turned on for the workspace instead, so link a GitLab or Bitbucket repository to the project or choose one here.",
+    id: "HPE6cFvWgs",
     description: "Help text under the repository setting of the find string context step",
   },
   findStringContextOnlyEnabledRepository: {
@@ -172,16 +172,6 @@ export const changingStepSettingsMessages = defineMessages({
     id: "kvULP2fnaS",
     description: "Coalesce inline default input",
   },
-  moveCoalesceInputUp: {
-    defaultMessage: "Move value {index} up",
-    id: "rBsLPnxGVI",
-    description: "Move a Coalesce input earlier",
-  },
-  moveCoalesceInputDown: {
-    defaultMessage: "Move value {index} down",
-    id: "5Hth+Ot9Y5",
-    description: "Move a Coalesce input later",
-  },
   removeCoalesceInput: {
     defaultMessage: "Remove value {index}",
     id: "+YutChOmrJ",
@@ -273,16 +263,6 @@ export const changingStepSettingsMessages = defineMessages({
     id: "BHHt9+y7Na",
     description: "Remove a Create Object field",
   },
-  moveCreateObjectFieldUp: {
-    defaultMessage: "Move object field {index} up",
-    id: "8bubQShwFP",
-    description: "Move a Create Object field upward",
-  },
-  moveCreateObjectFieldDown: {
-    defaultMessage: "Move object field {index} down",
-    id: "nB3IXQfE4i",
-    description: "Move a Create Object field downward",
-  },
   mergeObjectsConflictReject: {
     defaultMessage: "Reject conflicts",
     id: "JlldqkR4C6",
@@ -313,16 +293,6 @@ export const changingStepSettingsMessages = defineMessages({
     id: "PV2k2eiaiP",
     description: "Remove a Merge Objects input",
   },
-  moveMergeObjectsInputUp: {
-    defaultMessage: "Move merge object {index} up",
-    id: "gO4ZluW8Rk",
-    description: "Move a Merge Objects input upward",
-  },
-  moveMergeObjectsInputDown: {
-    defaultMessage: "Move merge object {index} down",
-    id: "gBrgYSI8np",
-    description: "Move a Merge Objects input downward",
-  },
   translationAsSourceHint: {
     defaultMessage:
       "The file is sent once every string is approved. Until then the step fails, and the run can be retried.",
@@ -331,8 +301,8 @@ export const changingStepSettingsMessages = defineMessages({
   },
   translationAsSourceJobIdHint: {
     defaultMessage:
-      "The finished job, from a Job changed trigger with Job kinds set to Proofread and New status set to Succeeded.",
-    id: "qXSL8ANI54",
+      "The finished job, from a Job changed trigger with Job kinds set to Proofread and New status set to Done.",
+    id: "up8SImf6ey",
     description: "Help text under the Job ID setting of the use translation as source step",
   },
   translationAsSourceDestinationHint: {
@@ -425,8 +395,8 @@ export const changingStepSettingsMessages = defineMessages({
     description: "Job status option on the job changed trigger",
   },
   jobStatusSucceeded: {
-    defaultMessage: "Succeeded",
-    id: "rzBQEN3n2o",
+    defaultMessage: "Done",
+    id: "IJ9c4QDPiv",
     description: "Job status option on the job changed trigger",
   },
   jobStatusFailed: {
@@ -435,8 +405,8 @@ export const changingStepSettingsMessages = defineMessages({
     description: "Job status option on the job changed trigger",
   },
   jobStatusWaitingForReview: {
-    defaultMessage: "Waiting for review",
-    id: "0G2aUMQEkR",
+    defaultMessage: "Needs review",
+    id: "BuIIE0e7Uf",
     description: "Job status option on the job changed trigger",
   },
   jobStatusCancelled: {
@@ -620,16 +590,6 @@ export const changingStepSettingsMessages = defineMessages({
     id: "NJNmXs5MqR",
     description: "Remove a Sequence execution output",
   },
-  moveSequenceOutputUp: {
-    defaultMessage: "Move output {index} up",
-    id: "OKuhgUJXOJ",
-    description: "Move a Sequence output upward",
-  },
-  moveSequenceOutputDown: {
-    defaultMessage: "Move output {index} down",
-    id: "exjYr2VS99",
-    description: "Move a Sequence output downward",
-  },
   mergeModeAll: {
     defaultMessage: "All selected paths",
     id: "JmHjqkDgSi",
@@ -660,16 +620,6 @@ export const changingStepSettingsMessages = defineMessages({
     id: "FdmB8M+qZc",
     description: "Remove a Merge execution input",
   },
-  moveMergeInputUp: {
-    defaultMessage: "Move input {index} up",
-    id: "V99Pmv6BsN",
-    description: "Move a Merge input upward",
-  },
-  moveMergeInputDown: {
-    defaultMessage: "Move input {index} down",
-    id: "QugOsjCCw4",
-    description: "Move a Merge input downward",
-  },
   humanApprovalReviewerType: {
     defaultMessage: "Reviewer type",
     id: "+nKpOXtDzW",
@@ -696,18 +646,18 @@ export const changingStepSettingsMessages = defineMessages({
     description: "Human Approval prompt field",
   },
   humanApprovalArtifactReference: {
-    defaultMessage: "Artifact reference (optional)",
-    id: "NCCUCBym5a",
+    defaultMessage: "Artifact reference",
+    id: "yD5hjxlKpf",
     description: "Human Approval protected artifact reference field",
   },
   humanApprovalJobReference: {
-    defaultMessage: "Job reference (optional)",
-    id: "JHWc0sKhNb",
+    defaultMessage: "Job reference",
+    id: "pFwvdo3TPC",
     description: "Human Approval job reference field",
   },
   humanApprovalDeadline: {
-    defaultMessage: "Deadline",
-    id: "sSzIe3av3r",
+    defaultMessage: "Due date",
+    id: "DeBV54K02F",
     description: "Human Approval deadline field",
   },
   humanApprovalDeadlineHint: {
@@ -718,8 +668,8 @@ export const changingStepSettingsMessages = defineMessages({
   },
   humanApprovalDueInHoursHint: {
     defaultMessage:
-      "Counted from when the step asks for the approval, for example 48 for two days. Used when the deadline above is empty.",
-    id: "5QWcD3fyOp",
+      "Counted from when the step asks for the approval, for example 48 for two days. Used when the due date above is empty.",
+    id: "YShQcVtGRm",
     description: "Hint under the Due in (hours) setting of a Human Approval step",
   },
   waitModeDuration: {
@@ -1036,6 +986,12 @@ export const changingStepSettingsMessages = defineMessages({
     id: "8bfWDHVAiv",
     description: "Help text under the path template setting",
   },
+  contentSyncCommitMessageHelp: {
+    defaultMessage:
+      "Also the title of new pull or merge requests. One that is already open keeps its title.",
+    id: "fBZdlXq3Sf",
+    description: "Help text under the commit message setting of the content sync action",
+  },
   localizationPickProject: {
     defaultMessage: "Choose a project",
     id: "oxzB/oMCuE",
@@ -1078,8 +1034,8 @@ export const changingStepSettingsMessages = defineMessages({
     description: "Target locale help on the create translation job step",
   },
   createTranslationJobContextOverridesHint: {
-    defaultMessage: "Optional bounded JSON object with translation context overrides.",
-    id: "kk28w+hjbt",
+    defaultMessage: "A JSON object with changes to the translation context.",
+    id: "kODNj+ujKu",
     description: "Context override help on the create translation job step",
   },
   createTaskStepTranslate: {
@@ -1122,8 +1078,8 @@ export const changingStepSettingsMessages = defineMessages({
   },
   createTaskAssignToHint: {
     defaultMessage:
-      "People and teams this job is for. A row can come from an earlier step, such as Pick assignee.",
-    id: "4g0Gt/0Lfm",
+      "People and teams this job is for. A row can come from an earlier step, such as Choose assignee.",
+    id: "plpLtpU8vJ",
     description: "Help text under Assign to on the assign job step",
   },
   createTaskRowKind: {
@@ -1158,8 +1114,8 @@ export const changingStepSettingsMessages = defineMessages({
     description: "Button that adds a row to Assign to on the assign job step",
   },
   createTaskAutoStrategy: {
-    defaultMessage: "How to pick",
-    id: "9rgufXiY6b",
+    defaultMessage: "How to choose",
+    id: "YmLYdwcguF",
     description: "Select on the assign job step: how the platform picks the person it assigns",
   },
   createTaskDifferentReviewerLabel: {
@@ -1303,8 +1259,8 @@ export const changingStepSettingsMessages = defineMessages({
   },
   pickAssigneeExcludeHint: {
     defaultMessage:
-      "People this step never picks, usually an earlier step's assignee, so one person does not review their own work.",
-    id: "C+CHLWK1AO",
+      "People this step never chooses, usually an earlier step's assignee, so one person does not review their own work.",
+    id: "24cb37cbwf",
     description: "Help text under the pick assignee input listing people who are never picked",
   },
   pickAssigneeRuleNamePlaceholder: {
@@ -1342,16 +1298,6 @@ export const changingStepSettingsMessages = defineMessages({
     defaultMessage: "Remove rule {number}",
     id: "w5MQavc77w",
     description: "Button that removes a pick assignee rule",
-  },
-  pickAssigneeMoveRuleUp: {
-    defaultMessage: "Move rule {number} up",
-    id: "xDzNX/iyQu",
-    description: "Button that checks a pick assignee rule earlier",
-  },
-  pickAssigneeMoveRuleDown: {
-    defaultMessage: "Move rule {number} down",
-    id: "6kuZ6kPWkr",
-    description: "Button that checks a pick assignee rule later",
   },
   pickAssigneeSearchPeople: {
     defaultMessage: "Search members",
@@ -1624,21 +1570,21 @@ export const changingStepSettingsMessages = defineMessages({
     description: "Hint under the AI translate model picker when the workspace has model keys",
   },
   translationModelNoKeysHint: {
-    defaultMessage: "Add your own model key on the AI engine page to pick another model.",
-    id: "/zkSeTpsHc",
+    defaultMessage: "Add your own model key on the AI engine page to choose another model.",
+    id: "MNFmDrEIal",
     description: "Hint under the AI translate model picker when the workspace has no model key",
   },
   translationModelKeyMissing: {
     defaultMessage:
-      "The {provider} key was removed, so runs of this step will fail. Add the key back on the AI engine page, or pick another model.",
-    id: "Jw3Gi+/gC4",
+      "The {provider} key was removed, so runs of this step will fail. Add the key back on the AI engine page, or choose another model.",
+    id: "meSFyW2G4I",
     description:
       "Warning under the AI translate model picker when the chosen model's provider no longer has a key. {provider} is a company such as Anthropic",
   },
   pickAssigneeFirstMatchHint: {
     defaultMessage:
-      "Rules are checked from the top, and the first one that matches picks the people.",
-    id: "Of0aXWl4vO",
+      "Rules are checked from the top, and the first one that matches chooses the people.",
+    id: "5k96dGPBHp",
     description: "Hint under the heading of the Pick assignee rule list",
   },
   pickAssigneePeopleWorkspaceShort: {
@@ -1672,6 +1618,11 @@ export const changingStepSettingsMessages = defineMessages({
     defaultMessage: "Add someone",
     id: "0QFOm4tJ8l",
     description: "Shown in a Pick assignee rule that lists nobody to give work to",
+  },
+  pickAssigneeRule: {
+    defaultMessage: "Rule {number}",
+    id: "Zxnd0abtGM",
+    description: "What the buttons that move a Pick assignee rule call it, when it has no name",
   },
   pickAssigneeEditRule: {
     defaultMessage: "Edit rule {number}",
@@ -1739,9 +1690,9 @@ export const changingStepSettingsMessages = defineMessages({
     id: "8EkdWZQMfv",
     description: "Hint under the people of a Pick assignee rule that lists nobody",
   },
-  pickAssigneeRuleNameOptional: {
-    defaultMessage: "Name (optional)",
-    id: "LKyA0dG5KX",
+  pickAssigneeRuleName: {
+    defaultMessage: "Name",
+    id: "QV3HwBd3kC",
     description: "Pick assignee rule field: a label for the rule, shown in run results",
   },
   pickAssigneeEveryoneElseHint: {

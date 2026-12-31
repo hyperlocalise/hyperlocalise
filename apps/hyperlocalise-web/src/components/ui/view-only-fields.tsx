@@ -93,7 +93,7 @@ export function ViewOnlyValue({
       {icon ? (
         <span
           aria-hidden
-          className="flex h-5 w-3.5 shrink-0 items-center justify-center [&_svg:not([class*=size-])]:size-3.5"
+          className="flex h-5 w-4 shrink-0 items-center justify-center [&_svg:not([class*=size-])]:size-4"
         >
           {icon}
         </span>

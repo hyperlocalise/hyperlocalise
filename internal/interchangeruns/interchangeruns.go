@@ -9,6 +9,7 @@ package interchangeruns
 import (
 	"context"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"os"
 	"strings"
@@ -43,9 +44,13 @@ const (
 const (
 	// maxAttempts is how often a worker starts a run. It equals max_receive_count of the queues.
 	maxAttempts = 5
-	// queuedTooLong matches internal/operations.
-	queuedTooLong = `interval '2 hours'`
-	sweepBatch    = 500
+	// queuedTooLong is far longer than a busy queue takes. A run may wait behind many large ones, and
+	// its message is still on its way then.
+	queuedTooLong = `interval '24 hours'`
+	// resendAfter doubles while a run waits, up to an hour. We can't tell a lost message from one that
+	// waits in a busy queue, and each message costs an invocation.
+	resendAfter = `least(greatest(interval '10 minutes', case when status = 'queued' then now() - queued_at end), interval '1 hour')`
+	sweepBatch  = 500
 
 	lostMessage = "Something went wrong on our side. Nothing was changed. Try again."
 )
@@ -147,15 +152,17 @@ type Swept struct{ Resent, Failed int }
 // safe to run at any time and more than once at the same time.
 func (q Queues) Sweep(ctx context.Context, db DB) (Swept, error) {
 	var swept Swept
+	var failures []error
 	for _, kind := range []Kind{Glossary, Memory} {
 		if _, ok := q[kind]; !ok {
 			continue
 		}
 		if err := q.sweep(ctx, db, kind, &swept); err != nil {
-			return swept, err
+			// The other kind has a table and a queue of its own.
+			failures = append(failures, err)
 		}
 	}
-	return swept, nil
+	return swept, errors.Join(failures...)
 }
 
 func (q Queues) sweep(ctx context.Context, db DB, kind Kind, swept *Swept) error {
@@ -173,7 +180,7 @@ func (q Queues) sweep(ctx context.Context, db DB, kind Kind, swept *Swept) error
 	swept.Failed += int(tag.RowsAffected())
 
 	rows, err := db.Query(ctx, `
-		update `+t.name+` set send_after = now() + interval '10 minutes'
+		update `+t.name+` set send_after = now() + `+resendAfter+`
 		where id in (
 			select id from `+t.name+` where status in ('queued', 'running') and send_after <= now()
 			order by send_after limit $1 for update skip locked
@@ -189,7 +196,7 @@ func (q Queues) sweep(ctx context.Context, db DB, kind Kind, swept *Swept) error
 	}
 	for _, run := range runs {
 		if err := q.Send(ctx, kind, run); err != nil {
-			// Sweep sends it again in 10 minutes.
+			// A later sweep sends it again.
 			return fmt.Errorf("send %s run: %w", kind, err)
 		}
 		swept.Resent++

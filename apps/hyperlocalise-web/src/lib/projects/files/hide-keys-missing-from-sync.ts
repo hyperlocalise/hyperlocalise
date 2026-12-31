@@ -48,12 +48,14 @@ export async function hideKeysMissingFromSync(
   return hidden.map((row) => row.key).sort();
 }
 
-/** Shows the keys a missing-key hide hid again, for a version that has them back. */
+/**
+ * Shows the keys a missing-key hide hid again, for a version that has them back. Returns them.
+ */
 export async function unhideKeysSyncHid(
   database: DatabaseClient,
   input: { repositorySourceFileId: string; sourceFileVersionId: string },
-): Promise<void> {
-  await database
+): Promise<{ id: string; pluralTargetOnly: boolean }[]> {
+  return database
     .update(schema.projectTranslationKeys)
     .set({ isHidden: false, hiddenBySyncAt: null, updatedAt: sql`now()` })
     .where(
@@ -62,5 +64,9 @@ export async function unhideKeysSyncHid(
         eq(schema.projectTranslationKeys.sourceFileVersionId, input.sourceFileVersionId),
         sql`${schema.projectTranslationKeys.hiddenBySyncAt} IS NOT NULL`,
       ),
-    );
+    )
+    .returning({
+      id: schema.projectTranslationKeys.id,
+      pluralTargetOnly: schema.projectTranslationKeys.pluralTargetOnly,
+    });
 }

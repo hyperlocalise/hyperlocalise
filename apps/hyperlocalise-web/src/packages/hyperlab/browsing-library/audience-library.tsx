@@ -14,12 +14,13 @@
  */
 import { PlusIcon } from "@phosphor-icons/react";
 import type { ReactElement, ReactNode } from "react";
-import { FormattedMessage } from "react-intl";
+import { FormattedMessage, useIntl } from "react-intl";
 
 import { Button } from "@/components/ui/button";
-import { Rows } from "@/components/ui/layout/rows";
+import { CellText } from "@/components/ui/cell-text";
+import type { GroupedTableColumn } from "@/components/ui/grouped-table";
+import { RowName } from "@/components/ui/row-name";
 import { Text, TypographyP } from "@/components/ui/typography";
-import { VisuallyHidden } from "@/components/ui/visually-hidden";
 import {
   countRules,
   criterionToRuleGroup,
@@ -29,7 +30,6 @@ import { HyperlabEmptyState } from "@/packages/hyperlab/showing-pages/empty-stat
 import { HyperlabLoadError } from "@/packages/hyperlab/showing-pages/load-error";
 import type { Loaded } from "@/packages/hyperlab/showing-pages/loaded";
 import { HyperlabLoadingRows } from "@/packages/hyperlab/showing-pages/loading-rows";
-import { HyperlabTableCell, HyperlabTableRow } from "@/packages/hyperlab/showing-pages/table";
 import {
   usageOf,
   usageProjects,
@@ -37,7 +37,7 @@ import {
 } from "@/packages/hyperlab/tracking-usage/usage";
 import { audiencePageMessages } from "@/packages/hyperlab/building-audiences/audience-page.messages";
 
-import { ChevronCell, HyperlabLibrary, UpdatedCell } from "./filtering-items/library";
+import { HyperlabLibrary, useUpdatedColumn } from "./filtering-items/library";
 import type { HyperlabAudienceListItem } from "./library-item";
 import { audienceLibraryMessages as messages } from "./audience-library.messages";
 
@@ -45,16 +45,24 @@ import { audienceLibraryMessages as messages } from "./audience-library.messages
 export function HyperlabAudienceLibrary({
   audiences,
   projectId,
+  views,
+  note,
   createLink,
   renderAudienceLink,
 }: {
   audiences: Loaded<readonly HyperlabAudienceListItem[]>;
   /** Set inside a project's Releases. The library still lists the whole workspace. */
   projectId?: string;
+  /** The views of the page around it. The library's own views are then in the filter menu. */
+  views?: ReactNode;
+  /** Below the line above the list, such as who else uses it. */
+  note?: ReactNode;
   /** A link without content, or null when this person can't create an audience. */
   createLink: ReactElement | null;
   renderAudienceLink: (audience: { id: string; name: string }) => ReactNode;
 }) {
+  const intl = useIntl();
+  const updated = useUpdatedColumn<HyperlabAudienceListItem>();
   const createAction = createLink ? (
     <Button size="sm" render={createLink}>
       <PlusIcon data-icon="inline-start" />
@@ -62,14 +70,13 @@ export function HyperlabAudienceLibrary({
     </Button>
   ) : null;
 
+  let instead: ReactNode;
   if (audiences.isPending) {
-    return <HyperlabLoadingRows />;
-  }
-  if (!audiences.data) {
-    return <HyperlabLoadError error={audiences.error} onRetry={audiences.onRetry} />;
-  }
-  if (audiences.data.length === 0) {
-    return (
+    instead = <HyperlabLoadingRows />;
+  } else if (!audiences.data) {
+    instead = <HyperlabLoadError error={audiences.error} onRetry={audiences.onRetry} />;
+  } else if (audiences.data.length === 0) {
+    instead = (
       <HyperlabEmptyState
         scene="memory"
         title={<FormattedMessage {...messages.audiencesEmptyTitle} />}
@@ -78,59 +85,65 @@ export function HyperlabAudienceLibrary({
       />
     );
   }
+
+  const columns: GroupedTableColumn<HyperlabAudienceListItem>[] = [
+    {
+      id: "audience",
+      label: intl.formatMessage(messages.columnAudience),
+      primary: true,
+      sortValue: (audience) => audience.name,
+      cell: (audience) => <RowName name={renderAudienceLink(audience)} fullName={audience.name} />,
+    },
+    {
+      id: "rules",
+      label: intl.formatMessage(messages.columnRules),
+      kind: "number",
+      width: "text",
+      minRem: 13,
+      sortValue: (audience) => countRules(audience.criterion),
+      cell: (audience) => (
+        <CellText>
+          {summarizeCriterion(audience.criterion) || (
+            <FormattedMessage {...audiencePageMessages.everyone} />
+          )}
+          <RuleCount criterion={audience.criterion} />
+        </CellText>
+      ),
+    },
+    {
+      id: "used-by",
+      label: intl.formatMessage(messages.columnUsedBy),
+      kind: "number",
+      width: "text",
+      minRem: 9,
+      sortValue: (audience) => usageOf(audience).experiments.length,
+      cell: (audience) => <UsedBy usage={usageOf(audience)} />,
+    },
+    updated,
+  ];
   return (
     <HyperlabLibrary
-      items={audiences.data}
+      listId="hyperlab-audiences"
+      things="audiences"
+      ariaLabel={intl.formatMessage(messages.tableLabel)}
+      items={audiences.data ?? []}
+      views={views}
+      note={note}
+      instead={instead}
       projectId={projectId}
-      nameOf={(audience) => audience.name}
       searchTextOf={(audience) =>
         `${audience.name} ${audience.description ?? ""} ${summarizeCriterion(audience.criterion)}`
       }
       searchLabel={messages.searchAudiences}
       createAction={createAction}
-      headers={[
-        <FormattedMessage key="name" {...messages.columnAudience} />,
-        <FormattedMessage key="rules" {...messages.columnRules} />,
-        <FormattedMessage key="usage" {...messages.columnUsedBy} />,
-        <FormattedMessage key="updated" {...messages.columnUpdated} />,
-        <VisuallyHidden>
-          <FormattedMessage {...messages.actionsColumn} />
-        </VisuallyHidden>,
-      ]}
-      renderRow={(audience) => (
-        <HyperlabTableRow key={audience.id}>
-          <HyperlabTableCell>{renderAudienceLink(audience)}</HyperlabTableCell>
-          <HyperlabTableCell>
-            <div className="flex max-w-md flex-col">
-              <Text tagName="span" breakBehavior="word" size="inherit">
-                {summarizeCriterion(audience.criterion) || (
-                  <FormattedMessage {...audiencePageMessages.everyone} />
-                )}
-              </Text>
-              <Text tagName="span" size="xsmall" tone="subtlest">
-                <RuleCount criterion={audience.criterion} />
-              </Text>
-            </div>
-          </HyperlabTableCell>
-          <HyperlabTableCell label={<FormattedMessage {...messages.columnUsedBy} />}>
-            <UsedBy usage={usageOf(audience)} />
-          </HyperlabTableCell>
-          <UpdatedCell value={audience.updatedAt} />
-          <ChevronCell />
-        </HyperlabTableRow>
-      )}
+      columns={columns}
       footer={
-        <>
-          <TypographyP size="small" tone="subtle">
-            <FormattedMessage
-              {...messages.audienceCount}
-              values={{ count: audiences.data.length }}
-            />
-          </TypographyP>
+        // The note of the page around it says the same.
+        note ? undefined : (
           <TypographyP size="small" tone="subtle">
             <FormattedMessage {...messages.audienceNote} />
           </TypographyP>
-        </>
+        )
       }
     />
   );
@@ -146,24 +159,28 @@ function UsedBy({ usage }: { usage: HyperlabUsage }) {
   }
   const { projects, hasHidden } = usageProjects(usage);
   return (
-    <Rows spacing="0">
+    <CellText>
       <FormattedMessage
         {...messages.usedByExperiments}
         values={{ count: usage.experiments.length }}
       />
-      <Text tagName="span" size="xsmall" tone="subtlest">
-        {projects.length > 0 ? (
-          <FormattedMessage {...messages.usedByProjects} values={{ count: projects.length }} />
-        ) : hasHidden ? null : (
-          <FormattedMessage {...messages.usedByNoProject} />
-        )}
-        {hasHidden ? (
-          <Text tagName="span" display="block" size="inherit">
-            <FormattedMessage {...messages.usedByHidden} />
-          </Text>
-        ) : null}
-      </Text>
-    </Rows>
+      {projects.length > 0 || !hasHidden ? (
+        <Text tagName="span" size="xsmall" tone="subtlest">
+          {" · "}
+          {projects.length > 0 ? (
+            <FormattedMessage {...messages.usedByProjects} values={{ count: projects.length }} />
+          ) : (
+            <FormattedMessage {...messages.usedByNoProject} />
+          )}
+        </Text>
+      ) : null}
+      {hasHidden ? (
+        <Text tagName="span" size="xsmall" tone="subtlest">
+          {" · "}
+          <FormattedMessage {...messages.usedByHidden} />
+        </Text>
+      ) : null}
+    </CellText>
   );
 }
 
@@ -179,5 +196,10 @@ function RuleCount({ criterion }: { criterion: unknown }) {
       : type === "and"
         ? messages.rulesAll
         : messages.rulesAny;
-  return <FormattedMessage {...message} values={{ count }} />;
+  return (
+    <Text tagName="span" size="xsmall" tone="subtlest">
+      {" · "}
+      <FormattedMessage {...message} values={{ count }} />
+    </Text>
+  );
 }

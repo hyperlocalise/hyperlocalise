@@ -58,8 +58,8 @@ export const matchStringsDialogMessages = defineMessages({
     description: "Error when no file is chosen for matching strings to screenshots",
   },
   scopeKeysRequired: {
-    defaultMessage: "Pick at least one string below.",
-    id: "P/7e0gwkWH",
+    defaultMessage: "Choose at least one string below.",
+    id: "v7xvkbcrBQ",
     description: "Error when no string is picked for matching strings to screenshots",
   },
   scopeFile: {
@@ -73,13 +73,13 @@ export const matchStringsDialogMessages = defineMessages({
     description: "Placeholder of the file picker in the match dialog",
   },
   scopeKeys: {
-    defaultMessage: "Strings I pick",
-    id: "NtFILLJiPv",
+    defaultMessage: "Strings I choose",
+    id: "4RvZHbdx6i",
     description: "Match scope option: chosen strings",
   },
   scopeKeysLimit: {
-    defaultMessage: "Pick up to {max} strings.",
-    id: "dudlgiXq9e",
+    defaultMessage: "Choose up to {max} strings.",
+    id: "blVYVgZfcs",
     description: "Limit on how many strings can be picked for one match",
   },
   scopeKeysNoResults: {
@@ -88,8 +88,8 @@ export const matchStringsDialogMessages = defineMessages({
     description: "Shown when the string search in the match dialog finds nothing",
   },
   scopeKeysPicked: {
-    defaultMessage: "{count, plural, one {# string picked} other {# strings picked}}",
-    id: "WCr/EL7U6X",
+    defaultMessage: "{count, plural, one {# string chosen} other {# strings chosen}}",
+    id: "hyUw4kiZaO",
     description: "How many strings are picked for matching",
   },
   scopeKeysSearch: {

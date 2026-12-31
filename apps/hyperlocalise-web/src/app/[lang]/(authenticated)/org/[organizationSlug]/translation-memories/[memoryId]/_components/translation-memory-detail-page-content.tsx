@@ -45,6 +45,7 @@ import {
   UnreadMemoryHeader,
   type MemoryHeaderDialog,
 } from "@/packages/memories/viewing-memories/memory-header";
+import { MemoryPageSkeleton } from "@/packages/memories/viewing-memories/memory-page-skeleton";
 
 import { WorkspaceDeleteMemoryDialog } from "../../_components/workspace-delete-memory-dialog";
 import { WorkspaceMemoryDetailsDialog } from "../../_components/workspace-memory-details-dialog";
@@ -189,7 +190,6 @@ const TranslationMemoryDetailPageContentView = observer(
 
     const providerKind = memory?.externalProviderKind ?? liveMemory?.providerKind;
     const provider = providerKind ? providerLabel(providerKind) : null;
-    const listLink = <OrgNavLink href={`/org/${organizationSlug}/translation-memories`} />;
     const providerStatus = provider ? (
       <ProviderMemoryStatus
         provider={provider}
@@ -216,13 +216,7 @@ const TranslationMemoryDetailPageContentView = observer(
     ) : null;
 
     if (memoryQuery.isLoading && !readError) {
-      return (
-        <Box paddingY="4u">
-          <TypographyP size="small" tone="subtle">
-            <FormattedMessage {...messages.loading} />
-          </TypographyP>
-        </Box>
-      );
+      return <MemoryPageSkeleton />;
     }
     if (!memory && liveMemory && memoryErrorStatus(readError) !== 404) {
       return (
@@ -236,7 +230,7 @@ const TranslationMemoryDetailPageContentView = observer(
           spacing="3u"
           data-testid="page-translation-memory"
         >
-          <UnreadMemoryHeader listLink={listLink} />
+          <UnreadMemoryHeader />
           {providerStatus}
         </Box>
       );
@@ -282,7 +276,6 @@ const TranslationMemoryDetailPageContentView = observer(
             }}
             can={{ edit: canEdit, replace: canFindReplace, delete: canDeleteMemory }}
             links={{
-              list: listLink,
               align: <OrgNavLink href={alignHref} />,
               analysis: (
                 <OrgNavLink
@@ -360,11 +353,11 @@ const TranslationMemoryDetailPageContentView = observer(
                     variant="outline"
                     onClick={() => pageStore.openDialog("import")}
                   >
-                    <UploadSimpleIcon className="size-4" />
+                    <UploadSimpleIcon />
                     <FormattedMessage {...messages.importTmxAction} />
                   </Button>
                   <Button size="sm" variant="outline" render={<OrgNavLink href={alignHref} />}>
-                    <ColumnsIcon className="size-4" />
+                    <ColumnsIcon />
                     <FormattedMessage {...messages.alignAction} />
                   </Button>
                 </>

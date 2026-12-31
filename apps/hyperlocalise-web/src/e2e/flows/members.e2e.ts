@@ -10,6 +10,7 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { formDialogMessages } from "@/components/ui/form-dialog.messages";
 import { randomUUID } from "node:crypto";
 
 import { describe, expect, it, vi } from "vite-plus/test";
@@ -191,6 +192,9 @@ describe("members", () => {
         .waitFor({ state: "visible", timeout: 30_000 });
       expect(await emails.inputValue()).toBe(admin.email);
       await page.keyboard.press("Escape");
+      await page
+        .getByRole("button", { name: uiText(formDialogMessages.discard), exact: true })
+        .click();
       await dialog.waitFor({ state: "hidden" });
 
       for (const { email } of [first, second]) {

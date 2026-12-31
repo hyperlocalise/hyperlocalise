@@ -14,11 +14,6 @@
 import { defineMessages } from "react-intl";
 
 export const blindReviewMessages = defineMessages({
-  back: {
-    defaultMessage: "Back to the eval",
-    id: "hpfLiufKTL",
-    description: "Link from the comparison to its eval",
-  },
   title: {
     defaultMessage: "Which translation is better?",
     id: "J5IIrFGoqg",
@@ -26,8 +21,8 @@ export const blindReviewMessages = defineMessages({
   },
   description: {
     defaultMessage:
-      "You don't see which version wrote which, so that you judge only the translation. Your choices show whether the AI judge picks as you do.",
-    id: "9GMn6yefWN",
+      "Two versions of our AI translation wrote these. You don't see which wrote which, so that you judge only the translation.",
+    id: "RYKWLpVFvN",
     description: "Explains the page where people compare two translations",
   },
   first: {
@@ -78,9 +73,15 @@ export const blindReviewMessages = defineMessages({
     description: "Shown when no translations are left to compare",
   },
   doneDescription: {
-    defaultMessage: "The eval now shows how often the AI judge picked as you did.",
-    id: "cnSwS1XZpg",
+    defaultMessage: "The eval now shows how often the AI judge chose as you did.",
+    id: "Nz+YK7tAee",
     description: "Text shown when no translations are left to compare",
+  },
+  thanks: {
+    defaultMessage: "Thank you. Your choices help your team decide how to translate.",
+    id: "cJjkNQdi2e",
+    description:
+      "Shown when no translations are left to compare, to people who can't open the result",
   },
   openEval: {
     defaultMessage: "Open the eval",

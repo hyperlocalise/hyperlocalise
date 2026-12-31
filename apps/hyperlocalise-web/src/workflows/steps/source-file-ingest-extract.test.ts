@@ -12,10 +12,15 @@
  */
 import { beforeEach, describe, expect, it, vi } from "vite-plus/test";
 
-const { extractSandboxEntriesMock, writeFileToSandboxMock } = vi.hoisted(() => ({
-  extractSandboxEntriesMock: vi.fn(),
-  writeFileToSandboxMock: vi.fn(),
-}));
+const { extractSandboxEntriesMock, readStoredFileMock, writeFileToSandboxMock } = vi.hoisted(
+  () => ({
+    extractSandboxEntriesMock: vi.fn(),
+    writeFileToSandboxMock: vi.fn(),
+    readStoredFileMock: vi.fn(),
+  }),
+);
+
+vi.mock("./translation-job", () => ({ getStoredFileContentStep: readStoredFileMock }));
 
 vi.mock("@/lib/translation/sandbox", () => ({
   extractSandboxEntries: extractSandboxEntriesMock,
@@ -110,7 +115,14 @@ describe("writeSourceIngestFileStep", () => {
   const xliff = Buffer.from("<source>Pay</source><target>Payer</target>");
   const written = async (filename: string, options?: { sourceTextOnly?: boolean }) => {
     writeFileToSandboxMock.mockReset();
-    await writeSourceIngestFileStep("sandbox", filename, xliff, options);
+    readStoredFileMock.mockResolvedValue(xliff);
+    await writeSourceIngestFileStep(
+      "sandbox",
+      filename,
+      { id: "stored", organizationId: "org" },
+      options,
+    );
+    expect(readStoredFileMock).toHaveBeenLastCalledWith("stored", "org");
     return String(writeFileToSandboxMock.mock.calls[0]?.[2]);
   };
 

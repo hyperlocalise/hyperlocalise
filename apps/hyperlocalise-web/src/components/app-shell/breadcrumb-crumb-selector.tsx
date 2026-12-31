@@ -108,11 +108,7 @@ export function BreadcrumbCrumbSelector({
             />
           }
         >
-          {isLoading ? (
-            <Skeleton aria-hidden shape="tile" size={3.5} />
-          ) : (
-            <CaretDownIcon className="size-3.5" />
-          )}
+          {isLoading ? <Skeleton aria-hidden shape="tile" size={3.5} /> : <CaretDownIcon />}
           {menuLabel ? <VisuallyHidden>{menuLabel}</VisuallyHidden> : null}
         </DropdownMenuTrigger>
         <DropdownMenuContent minWidth="xs" align="start">

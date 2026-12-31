@@ -12,15 +12,13 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
-import { PlusIcon, TrashIcon } from "@phosphor-icons/react";
+import { PlusIcon, XIcon } from "@phosphor-icons/react";
 import { FormattedMessage, useIntl } from "react-intl";
 
 import { Button } from "@/components/ui/button";
-import { Field, FieldDescription, FieldError, FieldGroup, FieldLabel } from "@/components/ui/field";
+import { Field, FieldDescription, FieldError } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
-import { Box } from "@/components/ui/layout/box";
-import { Column } from "@/components/ui/layout/column";
-import { Columns } from "@/components/ui/layout/columns";
+import { Grid } from "@/components/ui/layout/grid";
 import { Row } from "@/components/ui/layout/row";
 import { Rows } from "@/components/ui/layout/rows";
 import {
@@ -32,7 +30,7 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { TypographyP } from "@/components/ui/typography";
-import { useViewOnly } from "@/components/ui/view-only-fields";
+import { EditOnly } from "@/components/ui/view-only-fields";
 import type {
   ExperimentCriterionAttributeNode,
   ExperimentCriterionMatch,
@@ -67,213 +65,133 @@ export function HyperlabCriterionBuilder({
   showProblems?: boolean;
 }) {
   const intl = useIntl();
-  const viewOnly = useViewOnly();
   const combinerItems = [
     { value: "and", label: intl.formatMessage(messages.matchAll) },
     { value: "or", label: intl.formatMessage(messages.matchAny) },
   ];
 
+  const attributeLabel = intl.formatMessage(messages.ruleAttributeLabel);
+  const matchLabel = intl.formatMessage(messages.ruleMatchLabel);
+  const valueLabel = intl.formatMessage(messages.ruleValueLabel);
+  const presetNames: string[] = HYPERLAB_ATTRIBUTE_PRESETS.map((item) => item.name);
+  const attributeItems = [
+    ...HYPERLAB_ATTRIBUTE_PRESETS.map((item) => ({ value: item.name, label: item.label })),
+    { value: CUSTOM_ATTRIBUTE, label: intl.formatMessage(messages.customAttribute) },
+  ];
+
+  function changeRule(index: number, change: Partial<ExperimentCriterionAttributeNode>) {
+    const rules = group.rules.slice();
+    rules[index] = { ...group.rules[index]!, ...change };
+    onChange({ ...group, rules });
+  }
+
   return (
     <Rows spacing="2u">
-      <Row spacing="1.5u" align="spaceBetween" alignY="center">
-        <Select
-          value={group.type}
-          items={combinerItems}
-          onValueChange={(next) => {
-            if (next === "and" || next === "or") {
-              onChange({ ...group, type: next });
-            }
-          }}
-        >
-          <SelectTrigger aria-label={intl.formatMessage(messages.matchModeLabel)} width="sm">
-            <SelectValue />
-          </SelectTrigger>
-          <SelectContent>
-            <SelectGroup>
-              {combinerItems.map((item) => (
-                <SelectItem key={item.value} value={item.value} label={item.label}>
-                  {item.label}
-                </SelectItem>
-              ))}
-            </SelectGroup>
-          </SelectContent>
-        </Select>
-        {viewOnly ? null : (
-          <Button
-            type="button"
-            variant="outline"
-            onClick={() => onChange({ ...group, rules: [...group.rules, emptyAttributeRule()] })}
-          >
-            <PlusIcon data-icon="inline-start" />
-            <FormattedMessage {...messages.addRule} />
-          </Button>
-        )}
-      </Row>
       {group.rules.length === 0 ? (
         <TypographyP size="small" tone="subtle">
           <FormattedMessage {...messages.noRules} />
         </TypographyP>
       ) : (
         <Rows spacing="1u">
+          <RuleSelect
+            label={intl.formatMessage(messages.matchModeLabel)}
+            width="sm"
+            value={group.type}
+            items={combinerItems}
+            onChange={(next) => {
+              if (next === "and" || next === "or") {
+                onChange({ ...group, type: next });
+              }
+            }}
+          />
           {group.rules.map((rule, index) => {
-            const presetNames = HYPERLAB_ATTRIBUTE_PRESETS.map((item) => item.name);
-            const isCustom = !presetNames.includes(rule.name as (typeof presetNames)[number]);
-            const attributeItems = [
-              ...HYPERLAB_ATTRIBUTE_PRESETS.map((item) => ({
-                value: item.name,
-                label: item.label,
-              })),
-              { value: CUSTOM_ATTRIBUTE, label: intl.formatMessage(messages.customAttribute) },
-            ];
+            const isCustom = !presetNames.includes(rule.name);
             const problem = showProblems ? ruleProblem(rule) : null;
+            const isValueWrong = problem === "value" || problem === "number";
             const matchOption = HYPERLAB_MATCH_OPTIONS.find((item) => item.value === rule.match);
             return (
-              <div key={index} className="rounded-xl bg-muted-faint p-4 ring-1 ring-border">
-                <FieldGroup>
-                  <Columns spacing="1.5u" collapseBelow="small">
-                    <Column width="1/3">
-                      <Field>
-                        <FieldLabel>
-                          <FormattedMessage {...messages.ruleAttributeLabel} />
-                        </FieldLabel>
-                        <Select
-                          value={isCustom ? CUSTOM_ATTRIBUTE : rule.name}
-                          items={attributeItems}
-                          onValueChange={(next) => {
-                            const name = next === CUSTOM_ATTRIBUTE ? "" : (next ?? rule.name);
-                            const nextRules = group.rules.slice();
-                            nextRules[index] = { ...rule, name };
-                            onChange({ ...group, rules: nextRules });
-                          }}
-                        >
-                          <SelectTrigger width="full">
-                            <SelectValue />
-                          </SelectTrigger>
-                          <SelectContent>
-                            <SelectGroup>
-                              {attributeItems.map((item) => (
-                                <SelectItem key={item.value} value={item.value} label={item.label}>
-                                  {item.label}
-                                </SelectItem>
-                              ))}
-                            </SelectGroup>
-                          </SelectContent>
-                        </Select>
+              // Reads as a sentence: "Country is JP".
+              <Row key={index} spacing="1u" alignY="start">
+                <Grid columns={{ base: 1, small: 3 }} spacing="1u" alignY="start">
+                  <Rows spacing="1u">
+                    <RuleSelect
+                      label={attributeLabel}
+                      value={isCustom ? CUSTOM_ATTRIBUTE : rule.name}
+                      items={attributeItems}
+                      onChange={(next) =>
+                        changeRule(index, { name: next === CUSTOM_ATTRIBUTE ? "" : next })
+                      }
+                    />
+                    {isCustom ? (
+                      <Field density="compact">
+                        <Input
+                          aria-label={attributeLabel}
+                          placeholder={attributeLabel}
+                          value={rule.name}
+                          aria-invalid={problem === "name"}
+                          onChange={(event) => changeRule(index, { name: event.target.value })}
+                        />
+                        {problem === "name" ? (
+                          <FieldError>
+                            <FormattedMessage {...messages.ruleNameProblem} />
+                          </FieldError>
+                        ) : null}
                       </Field>
-                    </Column>
-                    <Column width="1/3">
-                      <Field>
-                        <FieldLabel>
-                          <FormattedMessage {...messages.ruleMatchLabel} />
-                        </FieldLabel>
-                        <Select
-                          value={rule.match}
-                          items={HYPERLAB_MATCH_OPTIONS.map((item) => ({
-                            value: item.value,
-                            label: item.label,
-                          }))}
-                          onValueChange={(next) => {
-                            const match = (next ?? rule.match) as ExperimentCriterionMatch;
-                            const nextRules = group.rules.slice();
-                            nextRules[index] = { ...rule, match };
-                            onChange({ ...group, rules: nextRules });
-                          }}
-                        >
-                          <SelectTrigger width="full">
-                            <SelectValue />
-                          </SelectTrigger>
-                          <SelectContent>
-                            <SelectGroup>
-                              {HYPERLAB_MATCH_OPTIONS.map((item) => (
-                                <SelectItem key={item.value} value={item.value} label={item.label}>
-                                  {item.label}
-                                </SelectItem>
-                              ))}
-                            </SelectGroup>
-                          </SelectContent>
-                        </Select>
-                      </Field>
-                    </Column>
-                    <Column width="1/3">
-                      {matchOption?.needsValue ? (
-                        <Field>
-                          <FieldLabel>
-                            <FormattedMessage {...messages.ruleValueLabel} />
-                          </FieldLabel>
-                          <Input
-                            aria-label={intl.formatMessage(messages.ruleValueLabel)}
-                            aria-invalid={problem === "value" || problem === "number"}
-                            value={attributeValueToInput(rule)}
-                            onChange={(event) => {
-                              const nextRules = group.rules.slice();
-                              nextRules[index] = {
-                                ...rule,
-                                value: keepNumber(rule.value, event.target.value),
-                              };
-                              onChange({ ...group, rules: nextRules });
-                            }}
-                          />
-                          {problem === "value" || problem === "number" ? (
-                            <FieldError>
-                              <FormattedMessage
-                                {...(problem === "number"
-                                  ? messages.ruleNumberProblem
-                                  : messages.ruleValueProblem)}
-                              />
-                            </FieldError>
-                          ) : null}
-                          {matchOption.multi ? (
-                            <FieldDescription>
-                              <FormattedMessage {...messages.ruleValueHint} />
-                            </FieldDescription>
-                          ) : null}
-                        </Field>
-                      ) : (
-                        <Box />
-                      )}
-                    </Column>
-                  </Columns>
-                  {isCustom ? (
-                    <Field>
-                      <FieldLabel htmlFor={`hyperlab-custom-attribute-${index}`}>
-                        <FormattedMessage {...messages.ruleAttributeLabel} />
-                      </FieldLabel>
+                    ) : null}
+                  </Rows>
+                  <RuleSelect
+                    label={matchLabel}
+                    value={rule.match}
+                    items={HYPERLAB_MATCH_OPTIONS}
+                    onChange={(next) =>
+                      changeRule(index, { match: next as ExperimentCriterionMatch })
+                    }
+                  />
+                  {matchOption?.needsValue ? (
+                    <Field density="compact">
                       <Input
-                        id={`hyperlab-custom-attribute-${index}`}
-                        value={rule.name}
-                        aria-invalid={problem === "name"}
-                        onChange={(event) => {
-                          const nextRules = group.rules.slice();
-                          nextRules[index] = { ...rule, name: event.target.value };
-                          onChange({ ...group, rules: nextRules });
-                        }}
+                        aria-label={valueLabel}
+                        placeholder={valueLabel}
+                        aria-invalid={isValueWrong}
+                        value={attributeValueToInput(rule)}
+                        onChange={(event) =>
+                          changeRule(index, { value: keepNumber(rule.value, event.target.value) })
+                        }
                       />
-                      {problem === "name" ? (
+                      {isValueWrong ? (
                         <FieldError>
-                          <FormattedMessage {...messages.ruleNameProblem} />
+                          <FormattedMessage
+                            {...(problem === "number"
+                              ? messages.ruleNumberProblem
+                              : messages.ruleValueProblem)}
+                          />
                         </FieldError>
+                      ) : null}
+                      {matchOption.multi ? (
+                        <FieldDescription>
+                          <FormattedMessage {...messages.ruleValueHint} />
+                        </FieldDescription>
                       ) : null}
                     </Field>
                   ) : null}
-                  {viewOnly ? null : (
-                    <Button
-                      type="button"
-                      variant="ghost"
-                      size="sm"
-                      width="content"
-                      onClick={() =>
-                        onChange({
-                          ...group,
-                          rules: group.rules.filter((_, ruleIndex) => ruleIndex !== index),
-                        })
-                      }
-                    >
-                      <TrashIcon data-icon="inline-start" />
-                      <FormattedMessage {...messages.removeRule} />
-                    </Button>
-                  )}
-                </FieldGroup>
-              </div>
+                </Grid>
+                <EditOnly>
+                  <Button
+                    type="button"
+                    variant="ghost"
+                    size="icon"
+                    aria-label={intl.formatMessage(messages.removeRule)}
+                    onClick={() =>
+                      onChange({
+                        ...group,
+                        rules: group.rules.filter((_, ruleIndex) => ruleIndex !== index),
+                      })
+                    }
+                  >
+                    <XIcon />
+                  </Button>
+                </EditOnly>
+              </Row>
             );
           })}
         </Rows>
@@ -288,6 +206,61 @@ export function HyperlabCriterionBuilder({
           </TypographyP>
         </Rows>
       ) : null}
+      <EditOnly>
+        <Button
+          type="button"
+          variant="outline"
+          size="sm"
+          width="content"
+          onClick={() => onChange({ ...group, rules: [...group.rules, emptyAttributeRule()] })}
+        >
+          <PlusIcon data-icon="inline-start" />
+          <FormattedMessage {...messages.addRule} />
+        </Button>
+      </EditOnly>
     </Rows>
+  );
+}
+
+function RuleSelect({
+  label,
+  value,
+  items,
+  width = "full",
+  onChange,
+}: {
+  /** Names it for screen readers. The value says enough for others. */
+  label: string;
+  value: string;
+  items: readonly { value: string; label: string }[];
+  width?: "full" | "sm";
+  onChange: (value: string) => void;
+}) {
+  return (
+    <Select
+      value={value}
+      items={items.map(({ value: itemValue, label: itemLabel }) => ({
+        value: itemValue,
+        label: itemLabel,
+      }))}
+      onValueChange={(next) => {
+        if (next) {
+          onChange(next);
+        }
+      }}
+    >
+      <SelectTrigger aria-label={label} width={width}>
+        <SelectValue />
+      </SelectTrigger>
+      <SelectContent>
+        <SelectGroup>
+          {items.map((item) => (
+            <SelectItem key={item.value} value={item.value} label={item.label}>
+              {item.label}
+            </SelectItem>
+          ))}
+        </SelectGroup>
+      </SelectContent>
+    </Select>
   );
 }

@@ -20,11 +20,6 @@ export const dictionariesPageViewMessages = defineMessages({
     id: "iM7becse+M",
     description: "Dictionaries page heading",
   },
-  dictionaryCount: {
-    defaultMessage: "{count, plural, one {# dictionary} other {# dictionaries}}",
-    id: "e3gMYEHqTG",
-    description: "Status label showing how many dictionaries exist",
-  },
   createDictionary: {
     defaultMessage: "Create dictionary",
     id: "RO+J5AxicZ",
@@ -50,16 +45,6 @@ export const dictionariesPageViewMessages = defineMessages({
       "Dictionaries hold the words spellcheck accepts. Ask a workspace admin to add one.",
     id: "0Vf7yCHiNF",
     description: "Empty state description for people who can't create dictionaries",
-  },
-  noFilterMatches: {
-    defaultMessage: "No dictionaries match your search.",
-    id: "CCFKG/rZtI",
-    description: "Empty search state for dictionaries",
-  },
-  noResultsHelp: {
-    defaultMessage: "Try a different name or description.",
-    id: "oLpo2EHGGO",
-    description: "Instruction when no dictionaries match the search",
   },
   createDialogTitle: {
     defaultMessage: "Create dictionary",

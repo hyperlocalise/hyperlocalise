@@ -100,9 +100,9 @@ export const ColumnMoved: Story = {
   parameters: { msw: { handlers: handlers() } },
   play: async ({ canvas, userEvent }) => {
     const row = (await canvas.findByText("Contact")).closest("li")!;
-    await userEvent.click(within(row).getByRole("button", { name: "Move up" }));
+    await userEvent.click(within(row).getByRole("button", { name: "Move Contact up" }));
     await waitFor(() =>
-      expect(canvas.getByText("Contact").closest("li")).toHaveTextContent("Saved"),
+      expect(canvas.getByText("Contact").closest("li")).toHaveTextContent("Moved"),
     );
     await expect(canvas.getByText("Contact").closest("li")!.nextElementSibling).toHaveTextContent(
       "Product area",

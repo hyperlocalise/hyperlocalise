@@ -5,6 +5,7 @@ package memoryentries
 import (
 	"errors"
 	"net/url"
+	"slices"
 	"strconv"
 	"strings"
 	"time"
@@ -32,9 +33,40 @@ type Filters struct {
 	ImportBatchID   string
 	// NeverSuggested is "true" for entries with no suggestion in the last six months.
 	NeverSuggested string
-	Sort           string
-	SortDir        string
+	// Orphan is one of OrphanReasons, for entries whose text no project has any more.
+	Orphan  string
+	Sort    string
+	SortDir string
+	// HideProvenance keeps Search away from what the reader may not see: who and which project an
+	// entry comes from. It is the server's to set. ParseFilters never does.
+	HideProvenance bool
 }
+
+// ProvenanceMetadataKeys are the metadata values that name a person, a project or a file.
+var ProvenanceMetadataKeys = []string{
+	"projectId", "sourcePath", "translationId", "storedFileId", "imageVariantId",
+	"externalProject", "externalCreatedBy", "externalUpdatedBy",
+}
+
+// visibleSearchSQL checks a search against an entry without ProvenanceMetadataKeys. The stored
+// search document has them, so it only narrows down the entries to check. The rest is as in
+// memory_entries.management_search_vector (translation-memory.ts).
+const visibleSearchSQL = `e.management_search_vector @@ to_tsquery('simple', ?)
+	and (to_tsvector('simple', coalesce(e.source_text, '')) || to_tsvector('simple', coalesce(e.target_text, ''))
+		|| to_tsvector('simple', coalesce(e.external_key, ''))
+		|| jsonb_to_tsvector('simple', coalesce(e.metadata, '{}'::jsonb) - $KEYS::text[], '["string"]')) @@ to_tsquery('simple', ?)`
+
+// ReviewStatusArchived is the status of an entry put away by a clean up. It is never suggested, and
+// lists, exports and bulk actions leave it out unless they ask for it.
+const ReviewStatusArchived = "archived"
+
+// NotArchivedSQL leaves archived entries (alias e) out.
+const NotArchivedSQL = `e.review_status <> '` + ReviewStatusArchived + `'`
+
+var reviewStatuses = []string{"approved", "pending", "rejected", ReviewStatusArchived}
+
+// sorts are the values of an entry that a list can be ordered by.
+var sorts = []string{"created_at", "updated_at", "source_text", "target_text", "review_status", "suggested_count"}
 
 // ParseFilters reads and checks the filters. A value it does not accept is ErrInvalidFilter.
 func ParseFilters(query url.Values) (Filters, error) {
@@ -51,19 +83,23 @@ func ParseFilters(query url.Values) (Filters, error) {
 		ModifiedTo:      strings.TrimSpace(query.Get("modifiedTo")),
 		ImportBatchID:   strings.ToLower(strings.TrimSpace(query.Get("importBatchId"))),
 		NeverSuggested:  strings.TrimSpace(query.Get("neverSuggested")),
+		Orphan:          strings.TrimSpace(query.Get("orphan")),
 		Sort:            strings.TrimSpace(query.Get("sort")),
 		SortDir:         strings.ToLower(strings.TrimSpace(query.Get("sortDir"))),
 	}
 	if len(filters.Search) > 200 {
 		return filters, ErrInvalidFilter
 	}
-	if filters.ReviewStatus != "" && filters.ReviewStatus != "approved" && filters.ReviewStatus != "pending" && filters.ReviewStatus != "rejected" {
+	if filters.ReviewStatus != "" && !slices.Contains(reviewStatuses, filters.ReviewStatus) {
 		return filters, ErrInvalidFilter
 	}
 	if filters.SameAsSource != "" && filters.SameAsSource != "true" {
 		return filters, ErrInvalidFilter
 	}
 	if filters.NeverSuggested != "" && filters.NeverSuggested != "true" {
+		return filters, ErrInvalidFilter
+	}
+	if filters.Orphan != "" && !slices.Contains(OrphanReasons, filters.Orphan) {
 		return filters, ErrInvalidFilter
 	}
 	if filters.CreatedByUserID != "" && !validID(filters.CreatedByUserID) {
@@ -75,7 +111,7 @@ func ParseFilters(query url.Values) (Filters, error) {
 	if filters.Sort == "" {
 		filters.Sort = "created_at"
 	}
-	if filters.Sort != "created_at" && filters.Sort != "updated_at" {
+	if !slices.Contains(sorts, filters.Sort) {
 		return filters, ErrInvalidFilter
 	}
 	if filters.SortDir == "" {
@@ -138,12 +174,17 @@ func Where(memoryID string, readLocales []string, filters Filters) (string, []an
 	}
 	if filters.ReviewStatus != "" {
 		add(`e.review_status=?`, filters.ReviewStatus)
+	} else {
+		where += ` and ` + NotArchivedSQL
 	}
 	if filters.SameAsSource == "true" {
 		where += ` and e.source_text=e.target_text`
 	}
 	if filters.NeverSuggested == "true" {
 		where += neverSuggestedSQL
+	}
+	if filters.Orphan != "" {
+		add(`e.id in (select o.id from (`+OrphansSQL+`) o where o.reason=?)`, filters.Orphan)
 	}
 	if filters.Origin != "" {
 		add(`e.provenance=?`, filters.Origin)
@@ -166,7 +207,7 @@ func Where(memoryID string, readLocales []string, filters Filters) (string, []an
 		add(`e.updated_at<=?::timestamptz`, filters.ModifiedTo)
 	}
 	if filters.Search != "" {
-		searchWhere, searchArgs := SearchWhere(filters.Search, len(args))
+		searchWhere, searchArgs := SearchWhere(filters.Search, filters.HideProvenance, len(args))
 		if searchWhere != "" {
 			where += ` and (` + searchWhere + `)`
 			args = append(args, searchArgs...)
@@ -176,7 +217,8 @@ func Where(memoryID string, readLocales []string, filters Filters) (string, []an
 }
 
 // SearchWhere is the condition for the entries that match a search, for arguments after argOffset.
-func SearchWhere(search string, argOffset int) (string, []any) {
+// With hideProvenance, a word that only names a person or a project finds nothing.
+func SearchWhere(search string, hideProvenance bool, argOffset int) (string, []any) {
 	clauses := []string{}
 	args := []any{}
 	add := func(clause string, value any) {
@@ -188,7 +230,13 @@ func SearchWhere(search string, argOffset int) (string, []any) {
 	}
 	add(`e.external_key=?`, search)
 	if tsQuery := TsQuery(search); tsQuery != "" {
-		add(`e.management_search_vector @@ to_tsquery('simple', ?)`, tsQuery)
+		if hideProvenance {
+			args = append(args, ProvenanceMetadataKeys)
+			keys := "$" + strconv.Itoa(argOffset+len(args))
+			add(`(`+strings.Replace(visibleSearchSQL, "$KEYS", keys, 1)+`)`, tsQuery)
+		} else {
+			add(`e.management_search_vector @@ to_tsquery('simple', ?)`, tsQuery)
+		}
 	}
 	return strings.Join(clauses, " or "), args
 }

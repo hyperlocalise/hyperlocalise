@@ -214,7 +214,7 @@ func TestJobStoreFailedLocales(t *testing.T) {
 	require.NoError(t, err)
 	body, err := json.Marshal(item)
 	require.NoError(t, err)
-	require.Contains(t, string(body), `"failedLocales":[],"followUpJobId":null`)
+	require.Contains(t, string(body), `"failedLocales":[],"incompleteFiles":[],"followUpJobId":null`)
 
 	items, _, err := f.store.listJobs(t.Context(), f.actor, jobFilters{Status: "succeeded", Limit: 10})
 	require.NoError(t, err)

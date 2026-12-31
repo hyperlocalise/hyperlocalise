@@ -197,3 +197,44 @@ func TestLipsyncFailureErrorCodes(t *testing.T) {
 	require.Equal(t, ErrorCodeValidation, lipsyncFailureError(json.RawMessage(`{"code":"source_too_long"}`), lipsyncPath).Code)
 	require.Equal(t, "ElevenLabs could not lipsync the video", lipsyncFailureError(nil, lipsyncPath).Message)
 }
+
+func TestCreateLipsyncKeepsACanceledJobThatCanBeContinued(t *testing.T) {
+	for _, test := range []struct {
+		name      string
+		continued bool
+		deletes   int32
+	}{
+		{"can be continued", true, 0},
+		{"cannot be continued", false, 1},
+	} {
+		t.Run(test.name, func(t *testing.T) {
+			var deletes atomic.Int32
+			ctx, cancel := context.WithCancel(t.Context())
+			server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+				switch r.Method {
+				case http.MethodPost:
+					_, _ = w.Write([]byte(`{"lipsync_id":"ls_5","status":"preparing"}`))
+				case http.MethodGet:
+					_, _ = w.Write([]byte(`{"lipsync_id":"ls_5","status":"processing"}`))
+					cancel()
+				case http.MethodDelete:
+					deletes.Add(1)
+				}
+			}))
+			t.Cleanup(server.Close)
+			client, err := NewClientWithHTTPClient(Config{APIKey: "test-key", BaseURL: server.URL}, server.Client())
+			require.NoError(t, err)
+			req := LipsyncRequest{Video: []byte("v"), PollInterval: time.Millisecond}
+			var started string
+			if test.continued {
+				req.Started = func(id string) { started = id }
+			}
+			_, err = client.CreateLipsync(ctx, req)
+			require.ErrorIs(t, err, context.Canceled)
+			require.Equal(t, test.deletes, deletes.Load())
+			if test.continued {
+				require.Equal(t, "ls_5", started)
+			}
+		})
+	}
+}

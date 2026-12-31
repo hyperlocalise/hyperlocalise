@@ -10,23 +10,9 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
-import { Children, Fragment, type ReactNode } from "react";
-import {
-  Body,
-  Button,
-  Column,
-  Container,
-  Head,
-  Heading,
-  Hr,
-  Html,
-  Img,
-  Link,
-  Preview,
-  Row,
-  Section,
-  Text,
-} from "react-email";
+import type { ReactNode } from "react";
+import { Text } from "react-email";
+
 import type { IssueNotificationType } from "@/lib/database/schema/issue-sheet";
 
 import {
@@ -34,6 +20,30 @@ import {
   type EmailCopy,
   type EmailReader,
 } from "./issue-inbox-notifications-copy";
+import {
+  arrangeNotifications,
+  LANGUAGES_IN_LIST,
+  NOTIFICATION_ICONS,
+  showsDueDate,
+  visibleLanguages,
+} from "./notification-looks";
+import {
+  EmailButton,
+  EmailFacts,
+  EmailFrame,
+  EmailHeading,
+  EmailHero,
+  EmailLanguage,
+  EmailLines,
+  EmailLink,
+  EmailQuote,
+  EmailStatus,
+  emailText,
+  emailTitle,
+  EmailUpdate,
+  type EmailFact,
+} from "./parts/email-parts";
+import { toneOfIcon } from "./parts/email-icons";
 
 export type EmailNotificationSubjectKind =
   | "issue"
@@ -47,6 +57,7 @@ export type EmailNotificationSubjectKind =
   | "guideline"
   | "project"
   | "aiCredit"
+  | "plan"
   | "webhook"
   | "contentSync";
 
@@ -65,6 +76,10 @@ export type EmailNotificationItem = {
   actorAvatarUrl?: string | null;
   actorInitials: string;
   actionHref: string;
+  /** The project it belongs to. Null for what belongs to the workspace. */
+  projectName?: string | null;
+  /** The languages of the job or string. */
+  targetLocales?: string[];
   excerpt?: string | null;
   errorsChange?: number | null;
   /** How many strings changed source text puts back in review. */
@@ -73,6 +88,10 @@ export type EmailNotificationItem = {
   proposalCount?: number | null;
   /** Jobs that are not done yet in a project with a due date. */
   openJobCount?: number | null;
+  /** `plan_change_requested`: what is asked for. */
+  planFeatureId?: string | null;
+  /** `auto_topup_failed`: an `AutoTopupFailure`. */
+  autoTopupFailure?: string | null;
   /** Source words of a task that is new to the reader. */
   wordCount?: number | null;
   dueAt?: string | null;
@@ -84,25 +103,27 @@ export type EmailNotificationItem = {
 };
 
 export type IssueInboxNotificationsEmailProps = {
+  /** From old to new. */
   notifications: EmailNotificationItem[];
+  workspaceName: string;
   inboxUrl: string;
   /** What the button to `inboxUrl` says. */
   inboxLabel: string;
   /** Whose language and time zone the email is in. English and UTC by default. */
   reader?: EmailReader;
+  /** This is the email that comes once a day. */
+  daily?: boolean;
   unsubscribeUrl: string;
-  brandLogoUrl: string;
+  /** Where the pictures are: the app's address and `EMAIL_IMAGES_PATH`. */
+  imagesUrl: string;
+  /** When the email is written. */
+  now?: Date;
 };
 
-const PAGE_BG = "#F7F7F7";
-const CARD_BG = "#FFFFFF";
-const TEXT = "#000000";
-const MUTED = "#6B7280";
-const LINK = "#2563EB";
-const EXCERPT_BG = "#F4F4F5";
-const DIVIDER = "#E5E7EB";
-const PRIMARY = "#006BFF";
-const AVATAR_BG = "#F0A070";
+/** How many languages are named before "14 more". */
+const SHOWN_LANGUAGES = 4;
+/** Gmail cuts off an email over 102 KB. The Inbox has the rest. */
+const SHOWN_UPDATES = 30;
 
 function groupByIssue(notifications: EmailNotificationItem[]): Array<{
   groupKey: string;
@@ -151,290 +172,239 @@ function ownMessages(notifications: EmailNotificationItem[]): Map<string, string
 }
 
 /** Words of a manager. Their line breaks stay. */
-function OwnMessage({ message }: { message: string }) {
+function OwnMessage({ message, above }: { message: string; above: number }) {
   return (
     <Text
-      style={{
-        margin: "0 0 16px",
-        fontSize: 14,
-        lineHeight: "20px",
-        color: TEXT,
-        overflowWrap: "anywhere",
-      }}
+      className="hl-text"
+      style={{ ...emailText, marginTop: above, overflowWrap: "anywhere", wordBreak: "break-word" }}
     >
-      {message.split("\n").map((line, index) => (
-        // Not `white-space`: Outlook ignores it.
-        <Fragment key={index}>
-          {index > 0 ? <br /> : null}
-          {line}
-        </Fragment>
-      ))}
+      <EmailLines>{message}</EmailLines>
     </Text>
   );
 }
 
-function Avatar({
-  actorAvatarUrl,
-  actorInitials,
-  actorName,
-}: {
-  actorAvatarUrl?: string | null;
-  actorInitials: string;
-  actorName: string;
-}) {
-  if (actorAvatarUrl) {
-    return (
-      <Img
-        src={actorAvatarUrl}
-        width={28}
-        height={28}
-        alt={actorName}
-        style={{
-          borderRadius: "999px",
-          display: "block",
-          objectFit: "cover",
-        }}
-      />
-    );
-  }
+type Look = { copy: EmailCopy; imagesUrl: string; now: Date };
 
+function languagesOf(
+  item: EmailNotificationItem,
+  { copy, imagesUrl }: Look,
+  { limit, showCode }: { limit: number; showCode: boolean },
+): ReactNode[] {
+  const { shown, hidden } = visibleLanguages(item, limit);
+  return [
+    ...shown.map((locale) => (
+      <EmailLanguage
+        key={locale}
+        imagesUrl={imagesUrl}
+        locale={locale}
+        readerLocale={copy.locale}
+        name={copy.language(locale)}
+        showCode={showCode}
+      />
+    )),
+    ...(hidden > 0 ? [copy.more(hidden)] : []),
+  ];
+}
+
+const FROM_SOMEONE: ReadonlySet<IssueNotificationType> = new Set([
+  "job_assigned",
+  "job_due_changed",
+  "job_marked_urgent",
+]);
+
+const COUNTS_OPEN_JOBS: ReadonlySet<IssueNotificationType> = new Set([
+  "project_due_soon",
+  "project_overdue",
+]);
+
+function factsOf(item: EmailNotificationItem, look: Look): EmailFact[] {
+  const { copy, now } = look;
+  const { facts } = copy;
+  const languages = languagesOf(item, look, { limit: SHOWN_LANGUAGES, showCode: true });
+  const isAboutProject = item.subjectKind === "project" || item.subjectKind === "qa";
+  const all: (EmailFact | null)[] = [
+    languages.length > 0
+      ? {
+          label: facts.languages(item.targetLocales!.length),
+          value: languages.map((language, index) => <div key={index}>{language}</div>),
+        }
+      : null,
+    item.projectName && !isAboutProject ? { label: facts.project, value: item.projectName } : null,
+    item.wordCount ? { label: facts.words, value: copy.number(item.wordCount) } : null,
+    item.openJobCount && COUNTS_OPEN_JOBS.has(item.type)
+      ? { label: facts.openJobs, value: copy.number(item.openJobCount) }
+      : null,
+    item.dueAt && showsDueDate(item)
+      ? { label: facts.due, value: copy.nearDate(item.dueAt, now) }
+      : null,
+    item.previousDueAt && item.type === "job_due_changed"
+      ? { label: facts.wasDue, value: copy.nearDate(item.previousDueAt, now) }
+      : null,
+    FROM_SOMEONE.has(item.type) && !copy.isUnknownActor(item.actorName)
+      ? { label: facts.from, value: item.actorName }
+      : null,
+  ];
+  return all.filter((fact) => fact !== null);
+}
+
+/** One notification: a card about the thing itself. */
+function OneNotification({
+  item,
+  message,
+  look,
+}: {
+  item: EmailNotificationItem;
+  message: string | undefined;
+  look: Look;
+}) {
+  const { copy, imagesUrl } = look;
   return (
-    <Section
-      style={{
-        width: 28,
-        height: 28,
-        borderRadius: "999px",
-        backgroundColor: AVATAR_BG,
-        textAlign: "center",
-      }}
-    >
-      <Text
-        style={{
-          margin: 0,
-          color: "#FFFFFF",
-          fontSize: 11,
-          fontWeight: 600,
-          lineHeight: "28px",
-        }}
-      >
-        {actorInitials}
-      </Text>
-    </Section>
+    <>
+      <EmailHero
+        imagesUrl={imagesUrl}
+        locale={copy.locale}
+        icon={NOTIFICATION_ICONS[item.type]}
+        status={copy.status(item)}
+        title={item.issueTitle}
+        note={copy.note(item)}
+      />
+      {message ? <OwnMessage message={message} above={16} /> : null}
+      {item.excerpt ? (
+        <div style={{ marginTop: 16 }}>
+          <EmailQuote locale={copy.locale}>{item.excerpt}</EmailQuote>
+        </div>
+      ) : null}
+      <EmailFacts facts={factsOf(item, look)} locale={copy.locale} />
+    </>
   );
 }
 
-function NotificationRow({ item, copy }: { item: EmailNotificationItem; copy: EmailCopy }) {
-  const summary = copy.summary(item);
-  if (summary) {
-    const detail = copy.detail(item);
-    return (
-      <Section style={{ marginBottom: 16 }}>
-        <Text style={{ margin: 0, fontSize: 14, lineHeight: "20px", color: TEXT }}>
-          <Link href={item.actionHref} style={{ color: LINK, textDecoration: "none" }}>
-            {summary}
-          </Link>
-        </Text>
-        {detail ? (
-          <Text style={{ margin: "4px 0 0", fontSize: 14, lineHeight: "20px", color: TEXT }}>
-            {detail}
-          </Text>
-        ) : null}
-      </Section>
-    );
-  }
-
+/** Several notifications: what needs the reader first, then the rest. */
+function NotificationList({
+  heading,
+  items,
+  messages,
+  look,
+}: {
+  heading: string;
+  items: EmailNotificationItem[];
+  messages: Map<string, string>;
+  look: Look;
+}) {
+  if (items.length === 0) return null;
+  const { copy, imagesUrl } = look;
+  const hidden = items.length - SHOWN_UPDATES;
   return (
-    <Section style={{ marginBottom: 16 }}>
-      <Row>
-        <Column style={{ width: 36, verticalAlign: "top" }}>
-          <Avatar
-            actorAvatarUrl={item.actorAvatarUrl}
-            actorInitials={item.actorInitials}
-            actorName={item.actorName}
-          />
-        </Column>
-        <Column style={{ verticalAlign: "top" }}>
-          <Text style={{ margin: 0, fontSize: 14, lineHeight: "20px", color: TEXT }}>
-            {Children.toArray(
-              copy.sentence<ReactNode>(item, {
-                name: (words) => <span style={{ fontWeight: 600 }}>{words}</span>,
-                link: (words) => (
-                  <Link href={item.actionHref} style={{ color: LINK, textDecoration: "none" }}>
-                    {words}
-                  </Link>
-                ),
-              }),
-            )}
-          </Text>
-          {item.excerpt ? (
-            <Section
-              style={{
-                marginTop: 8,
-                backgroundColor: EXCERPT_BG,
-                borderRadius: 6,
-                padding: "10px 12px",
-              }}
-            >
-              <Text style={{ margin: 0, fontSize: 14, lineHeight: "20px", color: TEXT }}>
-                {item.excerpt}
-              </Text>
-            </Section>
-          ) : null}
-        </Column>
-      </Row>
-    </Section>
+    <>
+      <EmailHeading>{heading}</EmailHeading>
+      {items.slice(0, SHOWN_UPDATES).map((item) => {
+        const icon = NOTIFICATION_ICONS[item.type];
+        const message = messages.get(item.id);
+        return (
+          <EmailUpdate
+            key={item.id}
+            imagesUrl={imagesUrl}
+            locale={copy.locale}
+            icon={icon}
+            title={item.issueTitle}
+            href={item.actionHref}
+            facts={[
+              <EmailStatus key="status" tone={toneOfIcon(icon)}>
+                {copy.status(item)}
+              </EmailStatus>,
+              item.dueAt && showsDueDate(item) ? copy.dueOn(item.dueAt) : null,
+              ...languagesOf(item, look, { limit: LANGUAGES_IN_LIST, showCode: false }),
+              item.wordCount ? copy.words(item) : null,
+              item.subjectKind === "project" || item.subjectKind === "qa" ? null : item.projectName,
+            ].filter(Boolean)}
+          >
+            {message ? <OwnMessage message={message} above={8} /> : null}
+            {item.excerpt ? <EmailQuote locale={copy.locale}>{item.excerpt}</EmailQuote> : null}
+          </EmailUpdate>
+        );
+      })}
+      {hidden > 0 ? (
+        <Text className="hl-muted" style={emailText}>
+          {copy.more(hidden)}
+        </Text>
+      ) : null}
+    </>
   );
 }
 
 export function IssueInboxNotificationsEmail({
   notifications,
+  workspaceName,
   inboxUrl,
   inboxLabel,
   reader,
+  daily = false,
   unsubscribeUrl,
-  brandLogoUrl,
+  imagesUrl,
+  now = new Date(),
 }: IssueInboxNotificationsEmailProps) {
   const copy = createEmailCopy(reader);
-  const heading = copy.subject(notifications);
-  const groups = groupByIssue(notifications);
+  const heading = copy.subject(notifications, now);
   const messages = ownMessages(notifications);
+  const look = { copy, imagesUrl, now };
+  const only = notifications.length === 1 ? notifications[0]! : null;
+  const { needsYou, other } = arrangeNotifications(notifications, now);
+  // What has no page of its own for its reader opens where the button of several does.
+  const opensInbox = !only || only.actionHref === inboxUrl;
+  const reason = daily ? copy.onceADay : only ? copy.reason(only) : null;
 
   return (
-    <Html lang={copy.locale}>
-      <Head />
-      <Preview>{heading}</Preview>
-      <Body
-        style={{
-          backgroundColor: PAGE_BG,
-          fontFamily:
-            '-apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif',
-          margin: 0,
-          padding: "32px 12px",
-        }}
-      >
-        <Container
-          style={{
-            backgroundColor: CARD_BG,
-            borderRadius: 8,
-            maxWidth: 560,
-            padding: "40px 40px 32px",
-          }}
-        >
-          <Section>
-            <Row>
-              <Column style={{ width: 28, verticalAlign: "middle" }}>
-                <Img
-                  src={brandLogoUrl}
-                  width={24}
-                  height={24}
-                  alt="Hyperlocalise"
-                  style={{ display: "block" }}
-                />
-              </Column>
-              <Column style={{ verticalAlign: "middle", paddingLeft: 8 }}>
-                <Text
-                  style={{
-                    margin: 0,
-                    fontSize: 15,
-                    fontWeight: 700,
-                    color: TEXT,
-                    lineHeight: "24px",
-                  }}
-                >
-                  Hyperlocalise
-                </Text>
-              </Column>
-            </Row>
-          </Section>
-
-          <Heading
-            as="h1"
-            style={{
-              margin: "28px 0 24px",
-              fontSize: 22,
-              fontWeight: 700,
-              lineHeight: "30px",
-              color: TEXT,
-            }}
-          >
+    <EmailFrame
+      imagesUrl={imagesUrl}
+      locale={copy.locale}
+      preview={heading}
+      sender={workspaceName}
+      senderNote={copy.onHyperlocalise}
+      footer={
+        <>
+          {reason ? `${reason} ` : null}
+          <EmailLink href={unsubscribeUrl}>{copy.changeEmails}</EmailLink>
+        </>
+      }
+    >
+      {only ? (
+        <OneNotification item={only} message={messages.get(only.id)} look={look} />
+      ) : (
+        <>
+          <h1 className="hl-text" style={emailTitle}>
             {heading}
-          </Heading>
-
-          <Hr style={{ borderColor: DIVIDER, margin: "0 0 24px" }} />
-
-          {groups.map((group) => (
-            <Section key={group.groupKey} style={{ marginBottom: 8 }}>
-              <Text
-                style={{
-                  margin: "0 0 12px",
-                  fontSize: 13,
-                  lineHeight: "18px",
-                  color: MUTED,
-                }}
-              >
-                {group.issueLabel} {group.issueTitle}
-              </Text>
-              {group.items.map((item) => {
-                const message = messages.get(item.id);
-                return (
-                  <Fragment key={item.id}>
-                    {message ? <OwnMessage message={message} /> : null}
-                    <NotificationRow item={item} copy={copy} />
-                  </Fragment>
-                );
-              })}
-            </Section>
-          ))}
-
-          <Hr style={{ borderColor: DIVIDER, margin: "16px 0 24px" }} />
-
-          <Section style={{ textAlign: "center" }}>
-            <Button
-              href={inboxUrl}
-              style={{
-                backgroundColor: PRIMARY,
-                borderRadius: 6,
-                color: "#FFFFFF",
-                display: "inline-block",
-                fontSize: 14,
-                fontWeight: 600,
-                lineHeight: "20px",
-                padding: "10px 18px",
-                textDecoration: "none",
-              }}
-            >
-              {inboxLabel}
-            </Button>
-          </Section>
-        </Container>
-
-        <Container style={{ maxWidth: 560, padding: "16px 8px 0" }}>
-          <Row>
-            <Column>
-              <Text style={{ margin: 0, fontSize: 12, color: MUTED }}>Hyperlocalise</Text>
-            </Column>
-            <Column align="right">
-              <Link
-                href={unsubscribeUrl}
-                style={{ color: LINK, fontSize: 12, textDecoration: "none" }}
-              >
-                {copy.unsubscribe}
-              </Link>
-            </Column>
-          </Row>
-        </Container>
-      </Body>
-    </Html>
+          </h1>
+          <Text className="hl-muted" style={{ ...emailText, marginTop: 4, color: "#4B4E53" }}>
+            {copy.today(now)}
+          </Text>
+          <NotificationList
+            heading={copy.needsYou}
+            items={needsYou}
+            messages={messages}
+            look={look}
+          />
+          <NotificationList heading={copy.other} items={other} messages={messages} look={look} />
+        </>
+      )}
+      <EmailButton href={only && !opensInbox ? only.actionHref : inboxUrl}>
+        {only && !opensInbox ? copy.openLabel(only) : inboxLabel}
+      </EmailButton>
+    </EmailFrame>
   );
 }
 
 export function issueInboxNotificationsPlainText(props: IssueInboxNotificationsEmailProps): string {
   const copy = createEmailCopy(props.reader);
-  const lines = [copy.subject(props.notifications), ""];
+  const now = props.now ?? new Date();
+  const lines = [copy.subject(props.notifications, now), ""];
   const messages = ownMessages(props.notifications);
+  const { needsYou, other } = arrangeNotifications(props.notifications, now);
 
-  for (const group of groupByIssue(props.notifications)) {
+  for (const group of groupByIssue([...needsYou, ...other])) {
     lines.push(`${group.issueLabel} ${group.issueTitle}`);
+    const [{ targetLocales = [], projectName }] = group.items as [EmailNotificationItem];
+    const place = [...targetLocales.map(copy.language), projectName].filter(Boolean).join(", ");
+    if (place) lines.push(place);
     for (const item of group.items) {
       const message = messages.get(item.id);
       if (message) lines.push(message);
@@ -443,6 +413,7 @@ export function issueInboxNotificationsPlainText(props: IssueInboxNotificationsE
         lines.push(`- ${summary}`);
         const detail = copy.detail(item);
         if (detail) lines.push(`  ${detail}`);
+        lines.push(`  ${item.actionHref}`);
         continue;
       }
       const words = (parts: string[]) => parts.join("");
@@ -450,12 +421,13 @@ export function issueInboxNotificationsPlainText(props: IssueInboxNotificationsE
       if (item.excerpt) {
         lines.push(`  "${item.excerpt}"`);
       }
+      lines.push(`  ${item.actionHref}`);
     }
     lines.push("");
   }
 
   lines.push(`${props.inboxLabel}: ${props.inboxUrl}`);
-  lines.push(`${copy.unsubscribe}: ${props.unsubscribeUrl}`);
+  lines.push(`${copy.changeEmails}: ${props.unsubscribeUrl}`);
   return lines.join("\n");
 }
 

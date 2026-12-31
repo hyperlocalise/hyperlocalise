@@ -442,6 +442,7 @@ export const CreateFails: Story = {
       projectFolder: "gitlab/acme/web",
       branch: "release/2026-12-holiday-campaign-and-checkout",
       pathTemplate: "**/{{locale}}/*.json",
+      commitMessage: "WEB-12 Update translations",
       contentTypeIds: [],
       container: null,
       items: [],

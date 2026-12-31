@@ -19,7 +19,7 @@ import { afterEach, describe, expect, it, vi } from "vite-plus/test";
 import { resetContentEditorTargetInsertForTests } from "@/packages/content-editor/inserting-characters/target-insert";
 import { renderWithIntl } from "@/packages/render-with-intl";
 
-import { ContentEditorTmSearchBody, highlightPhrase } from "./tm-search";
+import { ContentEditorTmSearchBody } from "./tm-search";
 import {
   ContentEditorTmSearchContext,
   type ContentEditorTmSearch,
@@ -127,7 +127,7 @@ describe("ContentEditorTmSearchBody", () => {
 
     const input = screen.getByLabelText("Word or phrase");
     await user.type(input, "zebra{Enter}");
-    expect(await screen.findByText(/Nothing in the translation memory/)).toBeInTheDocument();
+    expect(await screen.findByText("Nothing matches “zebra”")).toBeInTheDocument();
 
     await user.type(input, "{Enter}");
     expect(await screen.findByRole("alert")).toHaveTextContent(
@@ -215,19 +215,5 @@ describe("ContentEditorTmSearchBody results from glossaries and the project", ()
     expect(screen.getByText("No translation yet")).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "Insert" })).not.toBeInTheDocument();
     expect(screen.getAllByRole("button", { name: "Copy" })).toHaveLength(1);
-  });
-});
-
-describe("highlightPhrase", () => {
-  it("marks every occurrence regardless of case and treats the phrase literally", () => {
-    const { container } = renderWithIntl(
-      <p>{highlightPhrase("Save (1) and save (1) again", "save (1)")}</p>,
-    );
-    const marks = container.querySelectorAll("mark");
-    expect([...marks].map((mark) => mark.textContent)).toEqual(["Save (1)", "save (1)"]);
-  });
-
-  it("returns the text unchanged for an empty phrase", () => {
-    expect(highlightPhrase("Hello", "  ")).toBe("Hello");
   });
 });

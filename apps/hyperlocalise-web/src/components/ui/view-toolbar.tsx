@@ -242,7 +242,6 @@ export function ViewToolbarIconButton({
             aria-label={label}
             data-active={active ? "" : undefined}
             shape="pill"
-            iconSize="large"
             {...withoutLayoutOverrides(props)}
           />
         }
@@ -283,8 +282,10 @@ export function ViewToolbar({
       className={cn(
         "flex min-h-12 w-full min-w-0 flex-wrap items-center justify-between gap-x-3 gap-y-2 border-b border-border py-2",
         // The views slide beside the controls, or above them when there is a search field or a select.
-        "max-sm:has-data-[slot=view-toolbar-views]:has-data-[slot=view-toolbar-controls]:not-has-data-[slot=input-group]:flex-nowrap max-sm:has-data-[slot=view-toolbar-views]:gap-x-1",
+        "max-sm:has-data-[slot=view-toolbar-views]:has-data-[slot=view-toolbar-controls]:not-has-data-no-bar:not-has-data-[slot=input-group]:not-has-data-[slot=select-trigger]:flex-nowrap max-sm:has-data-[slot=view-toolbar-views]:gap-x-1",
         variant === "bar" && "bg-background px-4",
+        // As high as with a main button, so the list stays put when one arrives with the permissions.
+        variant === "page" && "sm:min-h-[3.3125rem]",
       )}
     >
       {children}
@@ -297,6 +298,8 @@ export function ViewToolbar({
 /* -------------------------------------------------------------------------- */
 
 export type ViewToolbarViewsProps = {
+  /** Names the built-in views when they are something else, such as languages. */
+  label?: string;
   views: readonly ViewToolbarViewItem[];
   selectedViewId: string;
   onSelectView: (viewId: string) => void;
@@ -344,6 +347,7 @@ function splitSavedViews(
  * from distinct bordered saved-view pills.
  */
 export const ViewToolbarViews = observer(function ViewToolbarViews({
+  label,
   views,
   selectedViewId,
   onSelectView,
@@ -380,13 +384,21 @@ export const ViewToolbarViews = observer(function ViewToolbarViews({
   const viewsRef = useRef<HTMLDivElement>(null);
   useEffect(() => {
     const strip = viewsRef.current;
-    const open = strip?.querySelector('[aria-pressed="true"]');
-    if (!strip || !open || strip.scrollWidth <= strip.clientWidth) return;
-    const { left, right } = open.getBoundingClientRect();
-    const edges = strip.getBoundingClientRect();
-    if (left < edges.left || right > edges.right) {
-      strip.scrollBy({ left: (left + right - edges.left - edges.right) / 2 });
-    }
+    if (!strip) return;
+    const showOpenView = () => {
+      const open = strip.querySelector('[aria-pressed="true"]');
+      if (!open || strip.scrollWidth <= strip.clientWidth) return;
+      const { left, right } = open.getBoundingClientRect();
+      const edges = strip.getBoundingClientRect();
+      if (left < edges.left || right > edges.right) {
+        strip.scrollBy({ left: (left + right - edges.left - edges.right) / 2 });
+      }
+    };
+    showOpenView();
+    // The buttons beside the views can come later, and leave less room for them.
+    const observer = new ResizeObserver(showOpenView);
+    observer.observe(strip);
+    return () => observer.disconnect();
   }, [selectedViewId]);
 
   function commitRename(view: ViewToolbarViewItem) {
@@ -417,7 +429,7 @@ export const ViewToolbarViews = observer(function ViewToolbarViews({
       {systemViews.length > 0 ? (
         <div
           role="group"
-          aria-label={intl.formatMessage(viewToolbarMessages.builtInViews)}
+          aria-label={label ?? intl.formatMessage(viewToolbarMessages.builtInViews)}
           className="flex min-w-0 flex-wrap items-center gap-0.5 max-sm:shrink-0 max-sm:flex-nowrap"
         >
           {systemViews.map((view) => {
@@ -552,7 +564,7 @@ export const ViewToolbarViews = observer(function ViewToolbarViews({
                   <TooltipContent>
                     {view.label}
                     {view.description ? (
-                      <Text size="xsmall" tone="subtle" breakBehavior="word">
+                      <Text size="xsmall" tone="inherit" weight="regular" breakBehavior="word">
                         {view.description}
                       </Text>
                     ) : null}
@@ -574,7 +586,7 @@ export const ViewToolbarViews = observer(function ViewToolbarViews({
                         />
                       }
                     >
-                      <DotsThreeIcon className="size-4" weight="bold" aria-hidden />
+                      <DotsThreeIcon className="size-3.5" weight="bold" aria-hidden />
                     </DropdownMenuTrigger>
                     <DropdownMenuContent>
                       {canUpdate ? (
@@ -711,7 +723,7 @@ export function ViewToolbarControls({
     <div
       {...withoutLayoutOverrides(props)}
       data-slot="view-toolbar-controls"
-      className="flex shrink-0 flex-wrap items-center gap-1 max-sm:flex-nowrap max-sm:has-data-[slot=input-group]:w-full max-sm:has-data-[slot=input-group]:gap-2"
+      className="flex shrink-0 flex-wrap items-center gap-1 max-sm:not-has-data-no-bar:flex-nowrap max-sm:has-data-no-bar:max-w-full max-sm:has-data-[slot=input-group]:w-full max-sm:has-data-[slot=input-group]:gap-2 max-sm:has-data-[slot=select-trigger]:w-full max-sm:has-data-[slot=select-trigger]:justify-between"
     >
       {children}
     </div>
@@ -803,7 +815,6 @@ export function ViewToolbarDisplayMenu<
                   aria-label={displayLabel}
                   data-active={active ? "" : undefined}
                   shape="pill"
-                  iconSize="large"
                   {...triggerProps}
                 />
               }

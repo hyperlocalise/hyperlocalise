@@ -39,7 +39,6 @@ const meta = {
       { value: "spelling", label: "Spelling", count: 15 },
       { value: "format", label: "Format, tags & ICU", count: 4 },
     ],
-    total: 19,
     onChange: fn(),
     onClear: fn(),
   },

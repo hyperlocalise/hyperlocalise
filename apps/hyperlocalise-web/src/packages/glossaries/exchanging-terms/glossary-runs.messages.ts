@@ -75,11 +75,6 @@ export const glossaryRunMessages = defineMessages({
     defaultMessage: "Couldn't load history.",
     description: "Glossary interchange history load error",
   },
-  loadMore: {
-    id: "SowGQ5aJoL",
-    defaultMessage: "Load more",
-    description: "Load another page of glossary interchange history",
-  },
   viewReport: {
     id: "oYlQkAtEBG",
     defaultMessage: "View report",
@@ -111,13 +106,13 @@ export const glossaryRunMessages = defineMessages({
     description: "Active glossary interchange status",
   },
   completed: {
-    id: "j/Jwj8Alm7",
-    defaultMessage: "Completed",
+    id: "m1NZRNvW26",
+    defaultMessage: "Done",
     description: "Completed glossary interchange status",
   },
   failed: {
-    id: "mlKUWelgXh",
     defaultMessage: "Failed",
+    id: "mlKUWelgXh",
     description: "Failed glossary interchange status",
   },
   uploadPending: {

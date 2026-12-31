@@ -28,9 +28,9 @@ import { env } from "@/lib/env";
 
 import { ScopeKind, ScopeSchema } from "./gen/harmonia/v1/subscribe_pb";
 import { HarmoniaClient, type EditsState, type ScopePeer, type ScopeView } from "./harmonia-client";
-import { IndexedDbReplica } from "./indexed-db-replica";
+import { HARMONIA_DATABASE, IndexedDbReplica, MAX_WEB_ROWS_BYTES } from "./indexed-db-replica";
 import type { EditContext, EditIntent, Outcome, Owner, Pending } from "./replica";
-import { clearSavedRows, onSignOut } from "./saved-rows";
+import { clearSavedEdits, clearSavedRows, hasSignedOut, onSignOut } from "./saved-rows";
 import { tokenSubject } from "./token-subject";
 
 /** The sync service, apps/harmonia. It is not go-svc. */
@@ -43,7 +43,19 @@ export type HarmoniaScopeInput = {
   branch: string;
   fileId: string;
   locale: string;
+  /**
+   * A part of the file, for one too large to follow whole: its activity, or up to
+   * {@link MAX_SCOPE_STRINGS} of its strings. Edits and the focus go with the activity.
+   */
+  part?: "activity" | { keyIds: readonly string[] };
 };
+
+function partFields(part: HarmoniaScopeInput["part"]) {
+  if (part === undefined) return {};
+  if (part === "activity") return { kind: ScopeKind.FILE_ACTIVITY };
+  // Everyone who follows the same strings has to name them in the same order.
+  return { kind: ScopeKind.FILE_STRINGS, keyIds: [...new Set(part.keyIds)].sort() };
+}
 
 export type HarmoniaFocusInput = { scope: HarmoniaScopeInput; keyId: string; editing: boolean };
 
@@ -68,7 +80,7 @@ export type HarmoniaReads = {
   owner: Owner;
   /** The person's name as others see it, or "" when they have not set one. */
   userName: string;
-  /** Follows one file in one locale. The connection opens with the first thing that is followed. */
+  /** Follows one file in one locale, or a part of it. The connection opens with the first thing that is followed. */
   subscribe: (
     scope: HarmoniaScopeInput,
     listener: (view: ScopeView) => void,
@@ -144,6 +156,7 @@ export function HarmoniaProvider({
   // What an earlier person, or this one in another workspace, left in this browser.
   useEffect(() => {
     void clearSavedRows({ userId, organizationId }).catch(() => {});
+    void clearSavedEdits({ userId }).catch(() => {});
   }, [userId, organizationId]);
   return (
     <HarmoniaOffContext.Provider value={offOwner}>
@@ -185,7 +198,10 @@ function HarmoniaConnection({
         owner,
         version: WEB_CLIENT_VERSION,
         baseUrl: env.NEXT_PUBLIC_HARMONIA_BASE_URL ?? DEFAULT_HARMONIA_BASE_URL,
-        replica: new IndexedDbReplica(),
+        replica: new IndexedDbReplica(HARMONIA_DATABASE, {
+          maxBytes: MAX_WEB_ROWS_BYTES,
+          hasEnded: hasSignedOut,
+        }),
         session: async (renew) => {
           const token = await (renew ? tokens.current.refresh() : tokens.current.getAccessToken());
           // Another tab can sign in as someone else, which changes this tab's token too.
@@ -205,8 +221,8 @@ function HarmoniaConnection({
       else void client.start().catch(() => {});
       return client;
     };
-    const toScope = (scope: HarmoniaScopeInput) =>
-      create(ScopeSchema, { organizationId, ...scope });
+    const toScope = ({ part, ...scope }: HarmoniaScopeInput) =>
+      create(ScopeSchema, { organizationId, ...scope, ...partFields(part) });
     const projectScope = (projectId: string, kind: ScopeKind) =>
       create(ScopeSchema, { organizationId, projectId, kind });
     const queriesScope = (projectId: string) =>
@@ -219,7 +235,7 @@ function HarmoniaConnection({
     // Edits left from an earlier visit are sent without waiting for the editor to open.
     let disposed = false;
     if (typeof indexedDB !== "undefined") {
-      void new IndexedDbReplica()
+      void new IndexedDbReplica(HARMONIA_DATABASE, { hasEnded: hasSignedOut })
         .queue(owner)
         .then(({ edits: unsent }) => {
           if (!disposed && unsent.length > 0) connected();

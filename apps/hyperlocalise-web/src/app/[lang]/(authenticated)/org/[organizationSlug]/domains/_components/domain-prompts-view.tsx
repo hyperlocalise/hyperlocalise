@@ -18,5 +18,16 @@ import { useDomainResearchCatalog } from "./domain-research-context";
 
 export function DomainPromptsView({ linkedDomainId }: { linkedDomainId: string }) {
   const catalog = useDomainResearchCatalog(linkedDomainId);
-  return catalog ? <DomainPrompts prompt={catalog.prompt} answers={catalog.promptResults} /> : null;
+  return catalog ? (
+    <DomainPrompts
+      prompt={catalog.prompt}
+      brand={brandOf(catalog.domain.domainKey)}
+      answers={catalog.promptResults}
+    />
+  ) : null;
+}
+
+/** The part of a domain that names the company: "acme" of "www.acme.com". */
+function brandOf(domainKey: string) {
+  return domainKey.replace(/^www\./, "").split(".")[0] ?? domainKey;
 }

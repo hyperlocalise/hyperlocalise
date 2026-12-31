@@ -158,7 +158,7 @@ export function RepositorySelector({
                 />
               </Box>
             ) : null}
-            <CaretDownIcon className="size-3.5 shrink-0" />
+            <CaretDownIcon className="size-4 shrink-0" />
           </PromptInputButton>
         }
       />
@@ -184,7 +184,7 @@ export function RepositorySelector({
                   )
                 }
               >
-                <RepositoryProviderIcon provider={repository.provider} className="size-4" />
+                <RepositoryProviderIcon provider={repository.provider} />
                 <Text tagName="span" minWidth="0" flexSize="grow" lineClamp={1} size="inherit">
                   {repository.fullName}
                 </Text>

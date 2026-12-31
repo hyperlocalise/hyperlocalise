@@ -27,13 +27,13 @@
     "src/app/[lang]/(authenticated)/org/[organizationSlug]/_components/org-tms-query-provider",
     "src/app/[lang]/(authenticated)/org/[organizationSlug]/_hooks/use-active-tms-provider"
   ],
+  "src/components/app-shell/chat-dock/ask-in-chat.ts": [
+    "src/app/[lang]/(authenticated)/org/[organizationSlug]/inbox/_components/inbox-api"
+  ],
   "src/components/app-shell/chat-dock/chat-dock-panel.tsx": [
     "src/app/[lang]/(authenticated)/org/[organizationSlug]/inbox/_components/inbox-api",
     "src/app/[lang]/(authenticated)/org/[organizationSlug]/inbox/_components/workspace-conversation-message-list",
     "src/app/[lang]/(authenticated)/org/[organizationSlug]/inbox/_components/workspace-reply-composer"
-  ],
-  "src/components/app-shell/chat-dock/chat-dock.tsx": [
-    "src/app/[lang]/(authenticated)/org/[organizationSlug]/inbox/_components/inbox-api"
   ],
   "src/components/app-shell/crowdin-user-pat-connect-dialog.tsx": [
     "src/app/[lang]/(authenticated)/org/[organizationSlug]/_hooks/use-tms-user-connect-cta"

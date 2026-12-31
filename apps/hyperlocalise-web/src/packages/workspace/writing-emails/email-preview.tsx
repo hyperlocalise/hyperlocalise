@@ -17,6 +17,7 @@ import { Rows } from "@/components/ui/layout/rows";
 import { LoadError } from "@/components/ui/load-error";
 import { Section } from "@/components/ui/section";
 import { SegmentedControl, SegmentedControlItem } from "@/components/ui/segmented-control";
+import { Skeleton } from "@/components/ui/skeleton";
 import { Text } from "@/components/ui/typography";
 
 import type { EmailLayout, EmailPreview } from "./emails";
@@ -81,9 +82,12 @@ export function EmailPreviewSection({
             />
           </Box>
         ) : (
-          <Text size="small" tone="subtle">
-            <FormattedMessage {...messages.previewLoading} />
-          </Text>
+          <Skeleton
+            role="status"
+            aria-label={intl.formatMessage(messages.previewLoading)}
+            height={120}
+            width="full"
+          />
         )}
       </Rows>
     </Section>

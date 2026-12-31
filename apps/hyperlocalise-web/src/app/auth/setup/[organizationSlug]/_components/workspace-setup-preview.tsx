@@ -18,13 +18,14 @@ import {
   GlossariesIcon,
   InboxIcon,
   JobsIcon,
+  NextIcon,
   OverviewIcon,
   ProjectsIcon,
   TranslationMemoriesIcon,
 } from "@/components/ui/app-icons";
 import type { ReactNode } from "react";
 import { observer } from "mobx-react-lite";
-import { CaretRightIcon, GearIcon } from "@phosphor-icons/react";
+import { GearIcon } from "@phosphor-icons/react";
 import { FormattedMessage, useIntl } from "react-intl";
 
 import { getRoleLabel } from "@/packages/workspace/managing-members/members";
@@ -268,14 +269,15 @@ export function WorkspaceSetupPreview({
     );
 
   return (
-    <div className="absolute top-[60%] left-[12%] flex h-[70%] w-[88%] flex-col overflow-hidden rounded-xl bg-sidebar text-foreground shadow-[0_24px_64px_rgb(10_20_60/0.28),0_0_0_1px_rgb(255_255_255/0.4)]">
+    <div className="absolute top-[60%] start-[12%] flex h-[70%] w-[88%] flex-col overflow-hidden rounded-xl bg-sidebar text-foreground shadow-[0_24px_64px_rgb(10_20_60/0.28),0_0_0_1px_rgb(255_255_255/0.4)]">
       <div className="flex h-11 shrink-0 items-center gap-3 px-3.5">
         <span className="size-5 shrink-0 rounded-md bg-primary-solid" />
         <Row tagName="span" spacing="1u" alignY="center" width="auto" minWidth="0">
           <Text tagName="span" size="small" tone="subtle" lineClamp={1}>
             {workspaceName}
           </Text>
-          <CaretRightIcon aria-hidden className="size-2.5 shrink-0 text-subtle-foreground" />
+          {/* oxlint-disable-next-line hyperlocalise/icon-size -- a small drawing of the app */}
+          <NextIcon aria-hidden className="size-2.5 shrink-0 text-subtle-foreground" />
           <Text tagName="span" size="small" weight="medium" lineClamp={1}>
             {section}
           </Text>

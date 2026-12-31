@@ -57,11 +57,11 @@ type failingStore struct {
 	indexedErr error
 }
 
-func (s failingStore) MarkReady(ctx context.Context, documentID, revisionID, content string, truncated bool) (bool, error) {
+func (s failingStore) MarkReady(ctx context.Context, documentID, revisionID, content string, truncated bool, usage *scanUsage) (bool, error) {
 	if s.readyErr != nil {
 		return false, s.readyErr
 	}
-	return s.fakeStore.MarkReady(ctx, documentID, revisionID, content, truncated)
+	return s.fakeStore.MarkReady(ctx, documentID, revisionID, content, truncated, usage)
 }
 
 func (s failingStore) MarkFailed(ctx context.Context, documentID, revisionID, errorCode string) error {

@@ -261,7 +261,7 @@ export const ProjectsDialog: Story = {
     await expect(dialog.getByText("Priority 2 of 2")).toBeInTheDocument();
     await userEvent.click(
       dialog.getByRole("button", {
-        name: "Priority 1 of 3. Show memory order for Marketing Site",
+        name: "Priority 1 of 3. Show TM order for Marketing Site",
       }),
     );
     await userEvent.click(dialog.getByRole("button", { name: "Move Product UI down" }));
@@ -325,7 +325,10 @@ export const SavedViews: Story = {
     await expect(
       await canvas.findByRole("button", { name: "French drafts", pressed: true }),
     ).toBeInTheDocument();
-    await expect(canvas.getByRole("radio", { name: /^Drafts/ })).toBeChecked();
+    await expect(canvas.getByRole("button", { name: /^Drafts/ })).toHaveAttribute(
+      "aria-pressed",
+      "false",
+    );
     await expect(canvas.queryByRole("button", { name: "Import of another memory" })).toBeNull();
   },
 };
@@ -680,7 +683,7 @@ export const Loading: Story = {
     memoryLoading: true,
   }),
   play: async ({ canvas }) => {
-    await expect(await canvas.findByText("Loading memory...")).toBeInTheDocument();
+    await expect(await canvas.findByText("Loading translation memory")).toBeInTheDocument();
   },
 };
 

@@ -29,9 +29,13 @@ import { getPostBySlug, type PostSummary } from "@/lib/blog/blog-post";
 import { DEFAULT_APP_LOCALE, normalizeAppLocale } from "@/lib/app-i18n/locales";
 import { JsonLd } from "@/components/seo/json-ld";
 import { buildBreadcrumbJsonLd, stripBrandTitleSuffix } from "@/lib/seo/breadcrumb-json-ld";
+import {
+  marketingOgImageContentType,
+  marketingOgImageSize,
+} from "@/lib/og/create-marketing-og-image";
 import { getLocalizedAlternates, localizedOpenGraph } from "@/lib/seo/localized-alternates";
 
-import { buildUseCaseArticleJsonLd } from "./build-use-case-article-json-ld";
+import { buildUseCaseArticleJsonLd, getUseCaseOgImageUrl } from "./build-use-case-article-json-ld";
 import { getUseCaseRouteMetadata } from "./use-case-route-metadata";
 import { marketingPrerenderLocales } from "../../prerender-locales";
 
@@ -89,6 +93,14 @@ export async function generateMetadata({ params }: UseCaseRouteProps): Promise<M
       title,
       description,
       type: "website",
+      images: [
+        {
+          url: getUseCaseOgImageUrl(slug, locale),
+          ...marketingOgImageSize,
+          type: marketingOgImageContentType,
+          alt: "Hyperlocalise",
+        },
+      ],
     }),
   };
 }

@@ -70,11 +70,6 @@ export const glossaryConceptEditorMessages = defineMessages({
     id: "tR+cJJ4wc9",
     description: "Page heading when creating a glossary concept",
   },
-  editTermPageTitle: {
-    defaultMessage: "Edit term",
-    id: "lbZP0S5tVx",
-    description: "Page heading when editing a glossary concept",
-  },
   cancelTermAction: {
     defaultMessage: "Cancel",
     id: "msTuG6Yraq",
@@ -135,11 +130,6 @@ export const glossaryConceptEditorMessages = defineMessages({
     id: "52PUHNXgoK",
     description: "Filter input for concept editor language groups",
   },
-  primaryTermLabel: {
-    defaultMessage: "Primary term",
-    id: "YDRK9UoH9i",
-    description: "Label for the concept primary term",
-  },
   subjectLabel: {
     defaultMessage: "Subject",
     id: "5Bc+gFzN2N",
@@ -159,6 +149,47 @@ export const glossaryConceptEditorMessages = defineMessages({
     defaultMessage: "Note",
     id: "PO+O1tp1vE",
     description: "Label for concept notes",
+  },
+  pictureLabel: {
+    defaultMessage: "Picture",
+    id: "T1IS90teSd",
+    description: "Label for the picture of a glossary concept",
+  },
+  dropPicture: {
+    defaultMessage: "Drop a picture here",
+    id: "wdNG3zQpJA",
+    description: "Title of the area where people add a picture to a glossary concept",
+  },
+  pictureHint: {
+    defaultMessage: "PNG, JPEG or WebP, up to {limit}. Translators see it beside the string.",
+    id: "YAO+VJY4NH",
+    description:
+      "Below the area where people add a picture to a glossary concept. Limit is a size, such as 5 MB",
+  },
+  addingPicture: {
+    defaultMessage: "Adding…",
+    id: "r13WQaoUpt",
+    description: "Shown while the picture of a glossary concept uploads",
+  },
+  replacePicture: {
+    defaultMessage: "Replace",
+    id: "OBmqEumGeF",
+    description: "Button that picks another picture for a glossary concept",
+  },
+  removePicture: {
+    defaultMessage: "Remove",
+    id: "YnzEnaQNpj",
+    description: "Button that takes the picture off a glossary concept",
+  },
+  pictureNotLoaded: {
+    defaultMessage: "This picture can't be shown.",
+    id: "qtSWcUvTcY",
+    description: "In place of the picture of a glossary concept that could not be loaded",
+  },
+  addPictureFailed: {
+    defaultMessage: "Couldn't add the picture. Try again.",
+    id: "ireJQssblJ",
+    description: "Error when the upload of a picture for a glossary concept failed",
   },
   urlLabel: {
     defaultMessage: "URL",
@@ -244,8 +275,8 @@ export const glossaryConceptEditorMessages = defineMessages({
     description: "Accessible label for opening a term reference URL",
   },
   sourceBadge: {
-    defaultMessage: "SOURCE",
-    id: "GwJAxTSF4k",
+    defaultMessage: "Source",
+    id: "yrT/lKwk3y",
     description: "Badge identifying the glossary source locale",
   },
   conceptDeleted: {
@@ -262,21 +293,6 @@ export const glossaryConceptEditorMessages = defineMessages({
     defaultMessage: "Term sent for review",
     id: "Auf8VmTRdo",
     description: "Toast after a contributor added a concept that a glossary manager must approve",
-  },
-  previousTerms: {
-    defaultMessage: "Previous terms",
-    id: "4O7jD7s3+q",
-    description: "Button that goes to the previous page of terms in a glossary concept",
-  },
-  nextTerms: {
-    defaultMessage: "Next terms",
-    id: "t/SmxnfZtw",
-    description: "Button that goes to the next page of terms in a glossary concept",
-  },
-  termsShownOfTotal: {
-    defaultMessage: "{shown, number} of {total, number}",
-    id: "hf4rT0HAvd",
-    description: "How many of the terms of a glossary concept are on this page",
   },
   termRemovedOnSave: {
     defaultMessage: "Deleted when you save",
@@ -295,5 +311,15 @@ export const glossaryConceptEditorMessages = defineMessages({
     id: "9Pfv0b6Afx",
     description:
       "Follows 'View only.' under the title of a glossary concept, for people who can't change it",
+  },
+  aboutConcept: {
+    defaultMessage: "Details",
+    id: "6ZPLhxYXyY",
+    description: "Heading of the subject, definition, picture and notes of a glossary concept",
+  },
+  moreActions: {
+    defaultMessage: "More actions for {name}",
+    id: "H1n4N1zafL",
+    description: "Name of the menu with what people rarely do with a glossary concept",
   },
 });

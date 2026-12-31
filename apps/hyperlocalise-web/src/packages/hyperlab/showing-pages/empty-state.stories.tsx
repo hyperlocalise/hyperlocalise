@@ -24,7 +24,7 @@ const meta = {
   args: {
     scene: "question",
     title: "No experiments yet",
-    description: "Create a test, pick who sees it, then turn it on when you are ready.",
+    description: "Create a test, choose who sees it, then turn it on when you are ready.",
     action: <Button>New experiment</Button>,
   },
 } satisfies Meta<typeof HyperlabEmptyState>;

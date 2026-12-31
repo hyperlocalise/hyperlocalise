@@ -59,6 +59,10 @@ const ONE_VALUE_FIELDS = {
     field: fieldMessages.numbers,
     options: { only: fieldMessages.onlyNumbers, not_only: fieldMessages.notOnlyNumbers },
   },
+  inlineTags: {
+    field: fieldMessages.inlineTags,
+    options: { with: fieldMessages.withInlineTags, without: fieldMessages.withoutInlineTags },
+  },
   translationStatus: {
     field: filterMessages.translationStatus,
     options: {

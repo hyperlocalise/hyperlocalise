@@ -18,6 +18,7 @@ import { CheckIcon, MagnifyingGlassIcon } from "@phosphor-icons/react";
 import { useIntl } from "react-intl";
 
 import { Checkbox } from "@/components/ui/checkbox";
+import { LoadingRows } from "@/components/ui/loading-shapes";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { commandMenuMessages } from "@/components/ui/command-menu/command-menu.messages";
 import {
@@ -167,12 +168,18 @@ function CommandInput({
   );
 }
 
-/** Holds groups and rows only. Messages, spinners and buttons go next to it, not in it. */
-function CommandList(props: SlotProps<typeof SDK.CommandList>) {
+/**
+ * Holds groups and rows only. Messages, spinners and buttons go next to it, not in it.
+ * `maxHeight="large"` is for rows with two lines, so that as many of them show.
+ */
+function CommandList({
+  maxHeight = "medium",
+  ...props
+}: SlotProps<typeof SDK.CommandList> & { maxHeight?: "medium" | "large" }) {
   return (
     <ScrollArea
       overscroll="contain"
-      maxHeight="medium"
+      maxHeight={maxHeight}
       list={<SDK.CommandList {...withoutLayoutOverrides(props)} />}
     />
   );
@@ -183,6 +190,21 @@ function CommandEmpty({ children, ...props }: SlotProps<typeof SDK.CommandEmpty>
   return (
     <SDK.CommandEmpty {...withoutLayoutOverrides(props)}>
       {(state) => (state.empty ? <div className="py-6 text-center text-sm">{children}</div> : null)}
+    </SDK.CommandEmpty>
+  );
+}
+
+/** Rows in place of the options while they load. Show it in place of `CommandEmpty`. */
+function CommandLoading({ label }: { label?: React.ReactNode }) {
+  return (
+    <SDK.CommandEmpty>
+      {(state) =>
+        state.empty ? (
+          <div className="p-1">
+            <LoadingRows label={label} rows={4} density="compact" icon />
+          </div>
+        ) : null
+      }
     </SDK.CommandEmpty>
   );
 }
@@ -316,6 +338,7 @@ export {
   CommandInput,
   CommandList,
   CommandEmpty,
+  CommandLoading,
   CommandGroup,
   CommandItems,
   CommandItem,

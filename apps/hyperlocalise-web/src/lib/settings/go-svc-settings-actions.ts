@@ -20,6 +20,7 @@ import {
 } from "@/lib/agents/slack/organization-channels";
 import { db, schema } from "@/lib/database/client";
 import type { OrganizationMembershipRole } from "@/lib/database/types";
+import { env } from "@/lib/env";
 import { listAccessibleGitLabProjects } from "@/lib/gitlab/repository-context";
 import {
   connectSlackDirectMessages,
@@ -58,7 +59,7 @@ const CONNECT_SLACK_FAILURES = {
 
 /**
  * The parts of go-svc's settings routes that need this app: it holds the key that decrypts webhook
- * signing secrets and saved credentials, and Slack's bot. go-svc has already checked what the member may do, and
+ * signing secrets and saved credentials, takes Autumn's webhooks, and Slack's bot. go-svc has already checked what the member may do, and
  * `organizationId` comes from go-svc, never from the client.
  */
 export async function runGoSvcSettingsAction(
@@ -104,6 +105,8 @@ export async function runGoSvcSettingsAction(
         ? fail(503, error.code, error.message)
         : ok({ projects });
     }
+    case "read_auto_topup_readiness":
+      return ok({ ready: Boolean(env.AUTUMN_WEBHOOK_SECRET) });
     case "read_zendesk_help_center": {
       const connection = { organizationId, connectionId: asString(payload.connectionId) };
       if (!(await getZendeskConnection(connection))) {

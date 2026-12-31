@@ -51,7 +51,8 @@ Add a handler to the worker's map, a `Start…` function that checks the request
 Imports and exports already had what a client needs: a `202` with the run's ID, and a route to follow it. The web app, Iris, the public API and the import history all use these. A second ID for the same work would only add a second status that can disagree. So the runs keep their tables, routes and workers, and take over the rest of the contract:
 
 - The run's row is the outbox. `send_after` says when to look at it again, and the operations sweep sends its message again. When a queue cannot be reached, the person still gets the run, and it starts a little later.
-- A run ends as failed after 5 tries, or 2 hours in the queue. `internal/interchangeruns` holds the rules and the SQL.
+- A message that waits in a busy queue looks like a lost one, so the sweep asks less and less often, up to once an hour.
+- A run ends as failed after 5 tries, or 24 hours in the queue. `internal/interchangeruns` holds the rules and the SQL.
 - Their workers live for at most 15 minutes and take a run back only after that, so they need no lease.
 
 Copying a glossary or memory from a TMS first downloads it, for up to 10 minutes. That was done inside go-svc, where a deploy ended it. It is now an operation, `tms_import`, saved in the transaction that creates the run. In one transaction it succeeds and queues the run. People follow the run, as before. When the operation ends without a file, the sweep ends the run.

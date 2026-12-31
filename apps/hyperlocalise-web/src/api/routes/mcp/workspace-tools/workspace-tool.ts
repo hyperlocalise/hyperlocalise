@@ -10,8 +10,7 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
-import type { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
-import type { ToolAnnotations } from "@modelcontextprotocol/sdk/types.js";
+import type { McpServer, ToolAnnotations } from "@modelcontextprotocol/server";
 import { z } from "zod";
 
 import {
@@ -21,10 +20,8 @@ import {
   mcpToolError,
   mcpToolJson,
 } from "@/api/routes/mcp/mcp-tool-result";
+import { mcpUnexpectedToolError } from "@/api/routes/mcp/mcp-tool-failure";
 import { GoSvcClientError, type GoSvcClient } from "@/lib/go-svc/go-svc-client";
-import { createLogger, serializeErrorForLog } from "@/lib/log";
-
-const log = createLogger("mcp-workspace-tools");
 
 /** Every hint is set: the ChatGPT and Claude directories read them from each tool. */
 export const READ_TOOL = {
@@ -71,6 +68,15 @@ export type FindFreshStringContext = (input: {
 /** What an identical call made before, or the result of making it now. */
 type MadeOnce<T> = { repeatedId: string; created?: undefined } | { created: T };
 
+/** A create, sync or merge of a branch, with the body go-svc gets. */
+export type BranchChange = { projectId: string } & (
+  | {
+      type: "branch.create";
+      body: { name: string; baseBranchName?: string; title?: string | null };
+    }
+  | { type: "branch.sync" | "branch.merge"; name: string; body: { strategy: string } }
+);
+
 /** Keeps a call that an agent sends twice from making two of the same thing. */
 export type RepeatedCalls = {
   createProject: <T>(
@@ -89,6 +95,11 @@ export type RepeatedCalls = {
     input: { projectId: string; sourcePath: string; locales: string[]; forceEmpty?: boolean },
     create: () => Promise<T>,
   ) => Promise<MadeOnce<T>>;
+  /**
+   * The idempotency key of a branch change, with which go-svc returns the work an identical call
+   * started. `startedAt` is when that was, or now for new work.
+   */
+  branchChange: (change: BranchChange) => Promise<{ idempotencyKey: string; startedAt: Date }>;
 };
 
 export type WorkspaceToolRegistry = {
@@ -146,7 +157,7 @@ export function registerWorkspaceTool<Shape extends z.ZodRawShape>(
       annotations: config.annotations,
       inputSchema: config.input as z.ZodObject,
     },
-    async (args, extra) => {
+    async (args, ctx) => {
       const org = registry.organizationSlug;
       if (!org) {
         return mcpToolError("workspace_unavailable", "This workspace has no address yet");
@@ -157,7 +168,7 @@ export function registerWorkspaceTool<Shape extends z.ZodRawShape>(
           org,
           client,
           hiddenFromAi: registry.hiddenFromAi,
-          signal: extra.signal,
+          signal: ctx.mcpReq.signal,
         });
         return mcpToolJson(output);
       } catch (error) {
@@ -180,8 +191,7 @@ function toolFailure(tool: string, error: unknown) {
   if (failure) {
     return mcpToolError(failure.code, failure.message);
   }
-  log.error({ tool, error: serializeErrorForLog(error) }, "mcp workspace tool failed");
-  return mcpToolError("internal_error", "Something went wrong. Try again.");
+  return mcpUnexpectedToolError(tool, error);
 }
 
 /** How many items of one bulk call go to go-svc at a time. */

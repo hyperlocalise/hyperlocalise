@@ -11,6 +11,7 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { ListEnd } from "@/components/ui/list-end";
 import { formatLocaleOptionLabel } from "@/lib/i18n/locale-display-names.messages";
 import { Grid } from "@/components/ui/layout/grid";
 import type { ReactNode } from "react";
@@ -35,6 +36,7 @@ import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { List, ListItem } from "@/components/ui/list";
 import { Text, Title, TypographyP } from "@/components/ui/typography";
 import { Language } from "@/components/ui/language";
+import { NothingFound } from "@/components/ui/nothing-found";
 
 import {
   ALL_AUDIT_FINDINGS,
@@ -295,13 +297,15 @@ function FilterSelect({
   );
 }
 
-/** What one run checked, and its findings a page at a time, with filters that the app applies. */
+/** What one run checked, and its findings, with filters that the app applies. */
 export function AuditFindings({
   detail,
   comparesRuns,
   filter,
   onFilterChange,
   isRefreshing = false,
+  onShowMore,
+  isLoadingMore = false,
 }: {
   detail: AuditRunDetail;
   /** Whether there is a run before this one, so findings can be new or fixed. */
@@ -310,17 +314,18 @@ export function AuditFindings({
   onFilterChange: (filter: AuditFindingsFilter) => void;
   /** The findings still belong to the filter before this one. */
   isRefreshing?: boolean;
+  /** Loads the next findings, below the ones that show. */
+  onShowMore: () => void;
+  isLoadingMore?: boolean;
 }) {
   const intl = useIntl();
   const { checks: groups, findings, findingsTotal: total } = detail;
-  const { offset } = filter;
   const selectedCheck = Object.values(groups)
     .flat()
     .find((check) => check.id === filter.checkId);
 
-  /** A changed filter starts at the first page again. */
   const change = (changes: Partial<AuditFindingsFilter>) =>
-    onFilterChange({ ...filter, ...changes, offset: ALL_AUDIT_FINDINGS.offset });
+    onFilterChange({ ...filter, ...changes });
   const viewFindings = (checkId: string) => change({ checkId, diff: undefined });
   const chosen = <T extends string>(value: T) => (value === ALL ? undefined : value);
 
@@ -377,9 +382,6 @@ export function AuditFindings({
             <Title tagName="h2" typographyRole="card-title">
               <FormattedMessage {...messages.findingsTitle} />
             </Title>
-            <TypographyP size="small" tone="subtle">
-              <FormattedMessage {...messages.findingsCount} values={{ count: total }} />
-            </TypographyP>
           </Row>
 
           {comparesRuns ? (
@@ -447,9 +449,12 @@ export function AuditFindings({
           ) : null}
 
           {findings.length === 0 ? (
-            <TypographyP size="small" tone="subtle">
-              <FormattedMessage {...messages.noFindings} />
-            </TypographyP>
+            <NothingFound
+              things="findings"
+              size="compact"
+              isFiltered
+              onClearFilters={() => onFilterChange(ALL_AUDIT_FINDINGS)}
+            />
           ) : (
             <Box pending={isRefreshing}>
               <List variant="divided">
@@ -460,45 +465,14 @@ export function AuditFindings({
             </Box>
           )}
 
-          {total > AUDIT_FINDINGS_PAGE_SIZE ? (
-            <Row spacing="1.5u" alignX="spaceBetween" alignY="center" width="auto">
-              <TypographyP size="small" tone="subtle">
-                <FormattedMessage
-                  {...messages.pageRange}
-                  values={{
-                    from: offset + 1,
-                    to: Math.min(offset + AUDIT_FINDINGS_PAGE_SIZE, total),
-                    total,
-                  }}
-                />
-              </TypographyP>
-              <Row spacing="1u" width="auto">
-                <Button
-                  size="sm"
-                  variant="outline"
-                  disabled={offset === 0}
-                  onClick={() =>
-                    onFilterChange({
-                      ...filter,
-                      offset: Math.max(0, offset - AUDIT_FINDINGS_PAGE_SIZE),
-                    })
-                  }
-                >
-                  <FormattedMessage {...messages.previousPage} />
-                </Button>
-                <Button
-                  size="sm"
-                  variant="outline"
-                  disabled={offset + AUDIT_FINDINGS_PAGE_SIZE >= total}
-                  onClick={() =>
-                    onFilterChange({ ...filter, offset: offset + AUDIT_FINDINGS_PAGE_SIZE })
-                  }
-                >
-                  <FormattedMessage {...messages.nextPage} />
-                </Button>
-              </Row>
-            </Row>
-          ) : null}
+          <ListEnd
+            things="auditIssues"
+            shown={findings.length}
+            total={total}
+            step={AUDIT_FINDINGS_PAGE_SIZE}
+            onShowMore={findings.length < total ? onShowMore : undefined}
+            isLoadingMore={isLoadingMore}
+          />
         </CardContent>
       </Card>
     </Grid>
