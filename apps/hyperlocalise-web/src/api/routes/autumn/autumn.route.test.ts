@@ -78,14 +78,18 @@ import { db } from "@/lib/database/client";
 const app = createApp();
 const fixture = createAuthTestFixture();
 
-async function postAutumnRoute(routeName: string, headers: Record<string, string> = {}) {
+async function postAutumnRoute(
+  routeName: string,
+  headers: Record<string, string> = {},
+  body: unknown = {},
+) {
   return app.request(`http://localhost/api/autumn/${routeName}`, {
     method: "POST",
     headers: {
       "content-type": "application/json",
       ...headers,
     },
-    body: JSON.stringify({}),
+    body: JSON.stringify(body),
   });
 }
 
@@ -139,6 +143,46 @@ describe("autumnRoutes", () => {
     expect(response.status).toBe(200);
     expect(autumnRequestHandlerMock).toHaveBeenCalledTimes(1);
   });
+
+  it("passes on only what the web app sends", async () => {
+    const identity = fixture.createWorkosIdentityWithRole("admin");
+    const { cookie } = await fixture.authHeadersFor(identity);
+    const headers = { cookie, [ORGANIZATION_SLUG_HEADER]: identity.organization.slug ?? "" };
+
+    for (const route of ["getOrCreateCustomer", "attach"]) {
+      const response = await postAutumnRoute(route, headers, { planId: "growth", note: "x" });
+      expect(response.status, route).toBe(400);
+      await expect(response.json()).resolves.toMatchObject({ error: "billing_change_not_allowed" });
+    }
+    expect(autumnRequestHandlerMock).not.toHaveBeenCalled();
+
+    expect((await postAutumnRoute("attach", headers, { planId: "growth" })).status).toBe(200);
+    expect(autumnRequestHandlerMock).toHaveBeenCalledTimes(1);
+  });
+
+  it("trims what the web app has no use for from the answer", async () => {
+    const identity = fixture.createWorkosIdentityWithRole("admin");
+    const { cookie } = await fixture.authHeadersFor(identity);
+    const unused = { defaultMarkup: 1, modelMarkups: { m: {} }, providerMarkups: null };
+    autumnRequestHandlerMock.mockResolvedValueOnce(
+      Response.json({
+        balances: { ai_tokens: { remaining: 2, feature: { id: "ai_tokens", ...unused } } },
+        list: [{ items: [{ featureId: "ai_tokens", featureOverride: { markups: unused } }] }],
+      }),
+    );
+
+    const response = await postAutumnRoute("getOrCreateCustomer", {
+      cookie,
+      [ORGANIZATION_SLUG_HEADER]: identity.organization.slug ?? "",
+    });
+
+    expect(response.status).toBe(200);
+    expect(await response.json()).toEqual({
+      balances: { ai_tokens: { remaining: 2, feature: { id: "ai_tokens" } } },
+      list: [{ items: [{ featureId: "ai_tokens" }] }],
+    });
+  });
+
   it("scopes Autumn identity to the active organization from the slug header", async () => {
     const primaryIdentity = fixture.createWorkosIdentity();
     const secondaryIdentity = {

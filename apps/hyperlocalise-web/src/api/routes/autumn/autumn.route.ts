@@ -15,7 +15,7 @@ import { createMiddleware } from "hono/factory";
 import type { ResolvedIdentity } from "autumn-js/backend";
 import { autumnHandler } from "autumn-js/hono";
 
-import { forbiddenResponse } from "@/api/response.schema";
+import { badRequestResponse, forbiddenResponse } from "@/api/response.schema";
 import { hasCapability } from "@/api/auth/policy";
 import { createWorkosAuthMiddleware, type AuthVariables } from "@/api/auth/workos";
 import {
@@ -27,7 +27,9 @@ import {
 import { resolveAutumnCustomerIdentity } from "@/lib/billing/autumn-customer";
 import {
   AUTUMN_BILLING_WRITE_ROUTE_NAMES,
+  checkAutumnRequest,
   getAutumnRouteNameFromPath,
+  trimAutumnAnswer,
 } from "@/lib/billing/autumn-route-access";
 import { isErr } from "@/lib/primitives/result/results";
 
@@ -64,6 +66,35 @@ const requireBillingWriteForRouteMiddleware = createMiddleware<{ Variables: Auth
   },
 );
 
+/** The web app can only ask Autumn for what it uses. */
+const requireKnownRequestMiddleware = createMiddleware<{ Variables: AuthVariables }>(
+  async (c, next) => {
+    const routeName = getAutumnRouteNameFromPath(new URL(c.req.url).pathname);
+    const text = await c.req.text();
+    let body: unknown = null;
+    try {
+      body = text ? JSON.parse(text) : null;
+    } catch {
+      return badRequestResponse(c, "invalid_billing_payload", "Invalid billing payload");
+    }
+    if (isErr(routeName) || isErr(checkAutumnRequest(routeName.value, body))) {
+      return badRequestResponse(c, "billing_change_not_allowed", "This change can't be made here");
+    }
+
+    await next();
+  },
+);
+
+/** The browser gets only what the web app uses. */
+const trimAnswerMiddleware = createMiddleware(async (c, next) => {
+  await next();
+  const text = await c.res.text();
+  const { status, headers } = c.res;
+  c.res = undefined;
+  c.res = new Response(text ? trimAutumnAnswer(text) : null, { status, headers });
+  c.res.headers.delete("content-length");
+});
+
 type AutumnVariables = AuthVariables & {
   autumnCustomerIdentity: ResolvedIdentity;
 };
@@ -91,7 +122,9 @@ export function createAutumnRoutes() {
     .use("*", createWorkosAuthMiddleware())
     .use("*", requireBillingReadMiddleware)
     .use("*", requireBillingWriteForRouteMiddleware)
+    .use("*", requireKnownRequestMiddleware)
     .use("*", requireBillableWorkspaceMiddleware)
+    .use("*", trimAnswerMiddleware)
     .use(
       "*",
       autumnHandler({
