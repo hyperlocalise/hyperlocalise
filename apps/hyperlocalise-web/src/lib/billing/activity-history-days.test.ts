@@ -32,10 +32,10 @@ describe("readActivityHistoryDays", () => {
   it("reads the days that the plan includes", async () => {
     checkMock.mockResolvedValue({ allowed: true, balance: { granted: 30, unlimited: false } });
     await expect(read()).resolves.toBe(30);
-    expect(checkMock).toHaveBeenCalledWith({
-      customerId: "org_1",
-      featureId: "activity_log_history_days",
-    });
+    expect(checkMock).toHaveBeenCalledWith(
+      { customerId: "org_1", featureId: "activity_log_history_days" },
+      { signal: expect.any(AbortSignal) },
+    );
   });
 
   it.each([

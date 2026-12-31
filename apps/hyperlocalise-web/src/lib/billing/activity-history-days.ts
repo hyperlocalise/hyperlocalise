@@ -16,6 +16,8 @@ import { getAutumnApiUrl, getAutumnSecretKey } from "@/lib/billing/autumn-config
 import { autumnFeatureIds } from "@/lib/billing/autumn-ids";
 
 const AUTUMN_API_VERSION = "2.2.0";
+/** As in go-svc. The SDK itself waits for ever. */
+const TIMEOUT_MS = 3_000;
 
 /**
  * How many days back the workspace's plan shows activity, for the activity that this app reads
@@ -37,10 +39,13 @@ export async function readActivityHistoryDays(input: {
       xApiVersion: AUTUMN_API_VERSION,
       failOpen: false,
     });
-    const { balance } = await autumn.check({
-      customerId: input.organizationId,
-      featureId: autumnFeatureIds.activityLogHistoryDays,
-    });
+    const { balance } = await autumn.check(
+      {
+        customerId: input.organizationId,
+        featureId: autumnFeatureIds.activityLogHistoryDays,
+      },
+      { signal: AbortSignal.timeout(TIMEOUT_MS) },
+    );
     return balance && !balance.unlimited && balance.granted > 0 ? balance.granted : null;
   } catch {
     return null;
