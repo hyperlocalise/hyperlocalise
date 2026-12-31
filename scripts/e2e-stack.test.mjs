@@ -5,14 +5,7 @@ import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { test } from "node:test";
 
-import {
-  copiedPaths,
-  gitExcludes,
-  isCopied,
-  oneOffServices,
-  openCheckout,
-  planStack,
-} from "./e2e-stack.mjs";
+import { copiedPaths, gitExcludes, isCopied, openCheckout, planStack } from "./e2e-stack.mjs";
 
 test("reads what a Dockerfile copies from the checkout", () => {
   assert.deepEqual(
@@ -136,30 +129,6 @@ test("replaces only the app's own services", () => {
   assert.deepEqual(planStack({ saved, wanted: web, containers }), { fresh: null, update: ["web"] });
   const mock = { ...wanted, images: { web: "2", "slack-mock": "2" } };
   assert.match(planStack({ saved, wanted: mock, containers }).fresh, /slack-mock changed/);
-});
-
-test("replaces a service that another checkout adds", () => {
-  const added = { ...wanted, images: { ...wanted.images, added: "2" } };
-  const before = { ...saved, images: { ...saved.images, added: "1" } };
-  const replaceable = ["web", "added"];
-  assert.deepEqual(planStack({ saved: before, wanted: added, containers, replaceable }), {
-    fresh: null,
-    update: ["added"],
-  });
-});
-
-test("finds the services that exit once their work is done", () => {
-  const services = {
-    web: {
-      depends_on: {
-        migrate: { condition: "service_completed_successfully" },
-        postgres: { condition: "service_healthy" },
-      },
-    },
-    migrate: {},
-    postgres: {},
-  };
-  assert.deepEqual([...oneOffServices({ services })], ["migrate"]);
 });
 
 test("starts again when the running stack does not fit", () => {

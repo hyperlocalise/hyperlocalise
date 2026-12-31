@@ -11,12 +11,12 @@
 #   scripts/e2e.sh --rebuild                             # build every image, from the newest public images
 #   scripts/e2e.sh --base=public                         # build from the public Go and Node.js images
 #   scripts/e2e.sh --base=ecr                            # build from our prebuilt images in ECR
+#   scripts/e2e.sh up                                    # only build and start the stack
 #   scripts/e2e.sh down                                  # only remove the stack and its data
 #
 # Test paths are relative to apps/hyperlocalise-web. --base is ecr when
-# E2E_BASE_IMAGE_REGISTRY is set, else public. When E2E_BILLING_REPO is a checkout of our private
-# billing service, the stack includes that service, and a run of every test includes the billing tests.
-# Guide: docs/contributing/e2e-testing.mdx.
+# E2E_BASE_IMAGE_REGISTRY is set, else public. A run of every test includes the billing tests when
+# E2E_BILLING_REPO is a checkout of the billing service. Guide: docs/contributing/e2e-testing.mdx.
 set -euo pipefail
 
 repo_root="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
@@ -30,6 +30,7 @@ rebuild=0
 fresh=""
 remove_after=0
 only_remove=0
+only_start=0
 base=public
 if [[ -n "${E2E_BASE_IMAGE_REGISTRY:-}" ]]; then
     base=ecr
@@ -51,6 +52,7 @@ for arg in "$@"; do
             echo "Unknown option: $arg" >&2
             exit 2
             ;;
+        up) only_start=1 ;;
         down) only_remove=1 ;;
         *) tests+=("$arg") ;;
     esac
@@ -62,13 +64,6 @@ if [[ $only_remove -eq 0 && -n "${E2E_BILLING_REPO:-}" ]]; then
     if ! billing_repo="$(cd "$E2E_BILLING_REPO" && pwd)"; then
         echo "E2E_BILLING_REPO is not a directory: $E2E_BILLING_REPO" >&2
         exit 2
-    fi
-    export E2E_BILLING_REPO="$billing_repo"
-    # Keep the files the same as COMPOSE_FILES in e2e-stack.mjs.
-    if [[ -f "$billing_repo/docker-compose.e2e.yml" ]]; then
-        compose+=(-f "$billing_repo/docker-compose.e2e.yml")
-    else
-        echo "==> The stack has no billing service: $billing_repo has no docker-compose.e2e.yml" >&2
     fi
 fi
 
@@ -186,7 +181,7 @@ else
     fresh="${fresh:---no-build does not look at what the running one was made from}"
 fi
 # Some tests count what a job does for every workspace, so a full run starts without old data.
-if [[ ${#tests[@]} -eq 0 ]]; then
+if [[ $only_start -eq 0 && ${#tests[@]} -eq 0 ]]; then
     fresh="${fresh:-every test runs}"
 fi
 
@@ -263,12 +258,6 @@ if [[ -n $fresh ]]; then
     fi
 elif [[ ${#to_update[@]} -gt 0 ]]; then
     start_step "Updating ${to_update[*]} in the running stack"
-    for service in "${to_update[@]}"; do
-        # The billing service's repository names its own services.
-        if [[ " ${app_services[*]} " != *" $service "* ]]; then
-            app_services+=("$service")
-        fi
-    done
     # Without their dependencies: `up` would run the one-off services again too.
     if ! "${compose[@]}" run --rm --no-deps migrate ||
         ! "${compose[@]}" up --detach --wait --no-deps "${app_services[@]}" ||
@@ -279,6 +268,9 @@ elif [[ ${#to_update[@]} -gt 0 ]]; then
 fi
 if [[ $build -eq 1 ]]; then
     node "$repo_root/scripts/e2e-stack.mjs" save
+fi
+if [[ $only_start -eq 1 ]]; then
+    exit 0
 fi
 
 cd "$web_dir"

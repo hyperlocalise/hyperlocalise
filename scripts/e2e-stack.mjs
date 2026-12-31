@@ -7,10 +7,8 @@
  *   node scripts/e2e-stack.mjs tag <service>...         # name the images just built after their files
  *   node scripts/e2e-stack.mjs save                     # remember what the running stack was made from, after `plan`
  *
- * With E2E_BILLING_REPO, the stack also has what that checkout's docker-compose.e2e.yml adds.
- *
  * An image is named after a hash of its Dockerfile and of every file that its COPY lines take from
- * the checkout, so uncommitted changes count. The COPY lines are read from the Dockerfile: there is
+ * this checkout, so uncommitted changes count. The COPY lines are read from the Dockerfile: there is
  * no second list to keep up to date.
  *
  * `plan` prints one instruction on each line:
@@ -37,13 +35,7 @@ import { dirname, join, relative, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 
 const ROOT = fileURLToPath(new URL("..", import.meta.url));
-/** A checkout of our private billing service, or undefined. */
-const BILLING_REPO = process.env.E2E_BILLING_REPO && resolve(process.env.E2E_BILLING_REPO);
-/** The same files as `compose` in e2e.sh. */
-const COMPOSE_FILES = [ROOT, BILLING_REPO]
-  .filter(Boolean)
-  .map((root) => join(root, "docker-compose.e2e.yml"))
-  .filter((file) => existsSync(file));
+const COMPOSE_FILE = join(ROOT, "docker-compose.e2e.yml");
 const STATE_FILE = join(ROOT, "apps/hyperlocalise-web/.cache/e2e-stack.json");
 const PLAN_FILE = join(ROOT, "apps/hyperlocalise-web/.cache/e2e-plan.json");
 const MIGRATIONS = join(ROOT, "apps/hyperlocalise-web/drizzle");
@@ -52,9 +44,11 @@ const PROJECT = "hyperlocalise-e2e";
 const KEPT_IMAGES = 2;
 /**
  * They keep nothing in memory that a test needs, so they can be replaced while the rest runs. Keep the
- * list the same as app_services in e2e.sh. Services built from BILLING_REPO can be replaced too.
+ * list the same as app_services in e2e.sh.
  */
 const REPLACEABLE = ["web", "go-svc", "public-api", "harmonia"];
+/** They do their work at the start, then exit. */
+const ONE_OFF = ["workers", "migrate", "seed"];
 
 const run = (command, args, options = {}) =>
   execFileSync(command, args, { encoding: "utf8", maxBuffer: 256 * 1024 * 1024, ...options });
@@ -191,7 +185,7 @@ export function openCheckout(root) {
  * Compares the running stack with what this checkout needs. `saved` is what the stack was made from,
  * and `containers` the containers there are now.
  */
-export function planStack({ saved, wanted, containers, replaceable = REPLACEABLE }) {
+export function planStack({ saved, wanted, containers }) {
   const fresh = (reason) => ({ fresh: reason, update: [] });
   if (containers.length === 0) return fresh("none is running");
   if (!saved) return fresh("this checkout did not start the one that is running");
@@ -206,7 +200,7 @@ export function planStack({ saved, wanted, containers, replaceable = REPLACEABLE
   if (saved.config !== wanted.config) return fresh("its settings changed");
   const services = new Set([...Object.keys(saved.images), ...Object.keys(wanted.images)]);
   const changed = [...services].filter((name) => saved.images[name] !== wanted.images[name]);
-  const replaced = changed.filter((name) => !replaceable.includes(name));
+  const replaced = changed.filter((name) => !REPLACEABLE.includes(name));
   if (replaced.length > 0) return fresh(`${replaced.join(", ")} changed`);
   // The database has the saved migrations. More can follow them, but none can be taken back.
   if (saved.migrations.some((migration, index) => wanted.migrations[index] !== migration)) {
@@ -216,43 +210,25 @@ export function planStack({ saved, wanted, containers, replaceable = REPLACEABLE
 }
 
 function composeConfig() {
-  const files = COMPOSE_FILES.flatMap((file) => ["-f", file]);
-  return JSON.parse(run("docker", ["compose", ...files, "config", "--format", "json"]));
+  return JSON.parse(run("docker", ["compose", "-f", COMPOSE_FILE, "config", "--format", "json"]));
 }
-
-/** The services that do their work at the start, then exit: others wait for them to complete. */
-export function oneOffServices(config) {
-  const waits = Object.values(config.services).flatMap(({ depends_on }) =>
-    Object.entries(depends_on ?? {}),
-  );
-  return new Set(
-    waits
-      .filter(([, { condition }]) => condition === "service_completed_successfully")
-      .map(([name]) => name),
-  );
-}
-
-const isFromBillingRepo = ({ context }) =>
-  Boolean(BILLING_REPO) && !relative(BILLING_REPO, context).startsWith("..");
 
 function imageName(service, definition) {
   return definition.image ?? `${PROJECT}-${service}`;
 }
 
 function wantedImages(config, checkout) {
-  const billingCheckout = BILLING_REPO && openCheckout(BILLING_REPO);
   return Object.entries(config.services)
     .filter(([, definition]) => definition.build)
     .map(([service, definition]) => {
       const { context, dockerfile, args, target } = definition.build;
-      const external = isFromBillingRepo(definition.build);
-      const hash = (external ? billingCheckout : checkout).imageHash({
+      const hash = checkout.imageHash({
         context,
         dockerfile: resolve(context, dockerfile),
         args,
         target,
       });
-      return { service, name: imageName(service, definition), hash, external };
+      return { service, name: imageName(service, definition), hash };
     });
 }
 
@@ -329,10 +305,6 @@ function plan() {
     saved: readJson(STATE_FILE),
     wanted,
     containers: stackContainers(),
-    replaceable: [
-      ...REPLACEABLE,
-      ...images.filter(({ external }) => external).map(({ service }) => service),
-    ],
   });
   // Until `save`, nobody knows what the stack holds: a run that stops half way leads to a fresh one.
   if (fresh || update.length > 0) rmSync(STATE_FILE, { force: true });
@@ -374,8 +346,7 @@ function tag(services) {
 }
 
 function save() {
-  const oneOff = oneOffServices(composeConfig());
-  const containers = stackContainers().filter(({ service }) => !oneOff.has(service));
+  const containers = stackContainers().filter(({ service }) => !ONE_OFF.includes(service));
   writeJson(STATE_FILE, {
     ...readJson(PLAN_FILE),
     containers: Object.fromEntries(containers.map(({ id, service }) => [service, id])),

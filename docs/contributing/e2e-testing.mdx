@@ -15,7 +15,7 @@ From the repository root, this builds the images whose files changed, starts the
 make e2e
 ```
 
-The stack keeps running afterwards, so the next run starts sooner. Remove it and its data when you finish:
+The stack keeps running afterwards, so the next run starts sooner. `./scripts/e2e.sh up` starts it without running tests. Remove it and its data when you finish:
 
 ```bash
 make e2e-down
@@ -61,15 +61,17 @@ It reads the `COPY` lines itself, so a new one needs no other change. It stops w
 
 ### Billing service
 
-Our billing service is private, so the stack leaves it out. If you have a checkout of it, set its path once, for example in your shell profile:
+Our billing service is private, so it is not in the stack. Its repository starts it in a container that joins the stack's network, and go-svc finds it with `BILLING_SVC_URL` and `BILLING_SVC_SECRET` from `docker-compose.e2e.yml`. Without it, recorded usage waits in `usage_outbox`.
+
+### Billing tests
+
+`make e2e` also runs the [billing tests](/contributing/usage-metering#test-the-whole-way), which follow usage to the charge. They need Go, port 56379 free, and a checkout of our private billing service. Set its path once, for example in your shell profile:
 
 ```bash
 export E2E_BILLING_REPO=<path to the checkout>
 ```
 
-The stack then includes the service, built from your checkout. A run of every test also runs the [billing tests](/contributing/usage-metering#test-the-whole-way) at the end, which need Go and port 56379 free. The checkout's own guide has the rest.
-
-Setting or removing `E2E_BILLING_REPO` starts the stack again, empty.
+Without it, the script says that it skips them. It also leaves them out when you name test files.
 
 ### Keep builds fast
 
