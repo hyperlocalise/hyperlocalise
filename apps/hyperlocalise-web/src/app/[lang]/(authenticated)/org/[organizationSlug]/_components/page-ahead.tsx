@@ -57,7 +57,8 @@ export function PageAhead() {
  * It finds out what a page asks for by rendering the page itself, so there is no second list of
  * queries to keep in step. The page renders hidden and outside the document: React then runs none
  * of its effects, so it subscribes to nothing, writes no address and shows no message. Each query
- * that it brings is fetched here instead.
+ * that it brings is fetched here instead. An error of the page, or of loading its code, also stops
+ * at the hidden `Activity`, so it never reaches the page on screen.
  *
  * It never asks again for what the browser has, however old. That shows at once anyway, and the page
  * reads it anew when it opens.
