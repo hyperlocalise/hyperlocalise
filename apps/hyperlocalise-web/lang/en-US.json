@@ -1171,6 +1171,10 @@
     "defaultMessage": "Create job",
     "description": "Button to open the create job dialog from the jobs page"
   },
+  "+j1PV9OIOK": {
+    "defaultMessage": "Explain why this automated update was applied. Limited to 2,000 characters.",
+    "description": "Help text for the audit note on the update job step"
+  },
   "+j42r84I4Z": {
     "defaultMessage": "Hour (in the schedule's time zone)",
     "description": "Label for schedule hour field; the hour is read in the time zone picked below it"
@@ -2127,6 +2131,10 @@
     "defaultMessage": "Yes. Schedule a daily Automation to check product copy and live pages against the connected guideline files. Reviewers see the flags in the morning.",
     "description": "Guidelines FAQ answer about daily Automations audits"
   },
+  "/LqfEuCN8Y": {
+    "defaultMessage": "AI work goes on when your credit is used up, up to any limit in your contract. What you use over it is added to your invoices, so past invoices may include some of it already.",
+    "description": "Note on the billing card for AI credit, on a contract that allows more usage than its credit"
+  },
   "/M/3meDDLe": {
     "defaultMessage": "No pages found",
     "description": "Title when no Notion page fits the search, or none is shared"
@@ -2154,10 +2162,6 @@
   "/N/2dyLNOP": {
     "defaultMessage": "No captions",
     "description": "Option of the subtitle file picker that plays a video without captions"
-  },
-  "/N1d6Fnf0y": {
-    "defaultMessage": "Connect Crowdin, Phrase, Smartling, or Lokalise from Integrations to sync glossaries into this workspace.",
-    "description": "Empty state description when no TMS provider is connected"
   },
   "/N1uuYCyos": {
     "defaultMessage": "Context request",
@@ -7859,6 +7863,10 @@
     "defaultMessage": "Delete {title}?",
     "description": "Title of the dialog confirming deletion of a guideline document"
   },
+  "37OJh/FsJM": {
+    "defaultMessage": "Needs a Crowdin connection",
+    "description": "Note under a Crowdin step in the step list, while Crowdin is not connected"
+  },
   "37Ob7/VqyI": {
     "defaultMessage": "Saved the {locale} file",
     "description": "Run step when the translated file for a locale is stored"
@@ -8311,6 +8319,10 @@
     "defaultMessage": "No strings to show.",
     "description": "In place of the translations of a picture in every language when there are none"
   },
+  "3QH/j3ckxv": {
+    "defaultMessage": "Activity log export isn’t in your plan",
+    "description": "The workspace's plan can't export the activity log to a file"
+  },
   "3QMQaLgyyb": {
     "defaultMessage": "Search domains…",
     "description": "Placeholder of the search above the list of domains"
@@ -8510,6 +8522,10 @@
   "3YQReGXVwd": {
     "defaultMessage": "Updated",
     "description": "Label of the number of concepts an import changes"
+  },
+  "3YQpIsaqae": {
+    "defaultMessage": "Needs a connection to this TMS. Add it in Integrations before you run the workflow.",
+    "description": "Help text on steps that work in a translation management system, while none is connected"
   },
   "3Yet9b+/H5": {
     "defaultMessage": "Add many",
@@ -9366,6 +9382,10 @@
   "47ccWh7dtf": {
     "defaultMessage": "Register or tone",
     "description": "MQM style subcategory: formal or informal register"
+  },
+  "47dNctp9O4": {
+    "defaultMessage": "Needs a Crowdin connection. Add it in Integrations before you run the workflow.",
+    "description": "Help text on Crowdin steps while Crowdin is not connected"
   },
   "483Q4BX8oa": {
     "defaultMessage": "API key",
@@ -10598,6 +10618,10 @@
   "4xfa2MgxvC": {
     "defaultMessage": "3.2 German advertising",
     "description": "PDF clause title for German advertising"
+  },
+  "4y55g9soI3": {
+    "defaultMessage": "Review activity and changes across your workspace. Your plan shows the last {days, plural, one {day} other {# days}}.",
+    "description": "Description beneath the activity logs page title when the workspace's plan shows only recent activity"
   },
   "4yCkDpHN88": {
     "defaultMessage": "https://your-site.com",
@@ -12447,6 +12471,10 @@
     "defaultMessage": "Invite translators and reviewers",
     "description": "Setup step"
   },
+  "67o62lMeqC": {
+    "defaultMessage": "From",
+    "description": "Label of the first day of the activity to export"
+  },
   "682nZzZ5lJ": {
     "defaultMessage": "Counted when the workflow runs, because part of this comes from an earlier step's value.",
     "description": "Shown in place of the count when it cannot be known before a run"
@@ -13291,6 +13319,10 @@
     "defaultMessage": "Videos",
     "description": "Tab of the Screenshots page with only videos. The number of them follows"
   },
+  "6n8CdynaB/": {
+    "defaultMessage": "The update fails if another write has advanced the job version.",
+    "description": "Help text for optimistic concurrency on the update job step"
+  },
   "6nDRuZiUYw": {
     "defaultMessage": "Loading files",
     "description": "Shown while mapped Google Drive files load"
@@ -13646,6 +13678,10 @@
   "7/ImBfxqFe": {
     "defaultMessage": "Skipped",
     "description": "Badge on a sample data step that could not run, such as guidelines on a plan without them"
+  },
+  "7/JaOd7AsL": {
+    "defaultMessage": "Export activity log",
+    "description": "Title of the dialog that exports the activity log to a file"
   },
   "7/V5ipwe9K": {
     "defaultMessage": "That did not work. Check your connection and try again.",
@@ -15451,10 +15487,6 @@
     "defaultMessage": "Marketing renames a pricing plan. The glossary is updated once.",
     "description": "localisation-quality-monitoring use case page: scenario › events › #1 › body"
   },
-  "8G85KZYcer": {
-    "defaultMessage": "Hyperlocalise glossaries created in this workspace will appear here.",
-    "description": "Empty state description for workspace glossaries"
-  },
   "8GHZDPEhIo": {
     "defaultMessage": "Multilingual Content Studio | Hyperlocalise",
     "description": "Page title for the multilingual Content Studio product page"
@@ -16999,6 +17031,10 @@
     "defaultMessage": "Legal & Trust",
     "description": "Marketing footer column title for legal and trust links"
   },
+  "9IaFMjPKdV": {
+    "defaultMessage": "Audit note",
+    "description": "Audit note on the update job step"
+  },
   "9J0I8HNSJA": {
     "defaultMessage": "Try again",
     "description": "Button to retry loading billing data"
@@ -17723,6 +17759,10 @@
     "defaultMessage": "Copy from…",
     "description": "Search field of the list of branches to copy from"
   },
+  "9jAoFf+NA5": {
+    "defaultMessage": "Import source strings from GitHub into your Hyperlocalise project.",
+    "description": "Description for the push source workflow toggle"
+  },
   "9jOrGQQVnR": {
     "defaultMessage": "For translators and AI",
     "description": "Heading over the project description and translation context of a template"
@@ -18342,6 +18382,10 @@
   "A5dcvslo0S": {
     "defaultMessage": "Delete",
     "description": "Bulk action that deletes the selected translation memory entries, after a confirmation"
+  },
+  "A5mnlY84G0": {
+    "defaultMessage": "Older versions",
+    "description": "Heading for QA scans of older translation versions, whose text the plan doesn't show"
   },
   "A5nEPUdqlo": {
     "defaultMessage": "Pull request localisation",
@@ -20691,10 +20735,6 @@
     "defaultMessage": "Couldn't save code repositories.",
     "description": "Error toast when saving the project's code repositories failed"
   },
-  "BiKIjgXcMN": {
-    "defaultMessage": "Open integrations",
-    "description": "Secondary empty-state action to open provider integrations"
-  },
   "BiMC5tD+PO": {
     "defaultMessage": "Choose",
     "description": "Button beside a place in an HTML preview without a string: opens the list to choose one from"
@@ -21439,6 +21479,10 @@
     "defaultMessage": "{count, plural, one {# segment} other {# segments}}",
     "description": "Number of segments in the analysed file"
   },
+  "CDnXHItgXL": {
+    "defaultMessage": "{rows, plural, one {# entry} other {# entries}}",
+    "description": "How many activity log entries an exported file has"
+  },
   "CDuRVKoSsA": {
     "defaultMessage": "Bring market and traffic research into locale-aware SEO workflows.",
     "description": "Similarweb integration description on the integrations page"
@@ -21918,6 +21962,10 @@
   "CWzKLr/GBP": {
     "defaultMessage": "Not released yet. Apps get nothing until the first release.",
     "description": "Shown in the settings dialog when a CDN distribution has never been released"
+  },
+  "CX/ywB3AfL": {
+    "defaultMessage": "exported the activity log",
+    "description": "Action for an admin exporting the activity log to a file"
   },
   "CX0QAoWQz1": {
     "defaultMessage": "Keep every draft aligned\nwith your content standards.",
@@ -23051,6 +23099,10 @@
     "defaultMessage": "Inspired by folk embroidery, Mexico",
     "description": "Names the craft and country that the picture beside the content step of workspace setup is painted after"
   },
+  "DJ07bU1Gw+": {
+    "defaultMessage": "Contact us to change or end your contract.",
+    "description": "Hint under the current plan when it comes with a contract"
+  },
   "DJ0RTVgMIN": {
     "defaultMessage": "Asia Pacific",
     "description": "Region heading in the language picker grid"
@@ -23158,6 +23210,10 @@
   "DND9HC6iiD": {
     "defaultMessage": "Only approved translations are pushed. Approve translated strings in the Content editor first.",
     "description": "Hint in a Content editor push dialog that translations must be approved first"
+  },
+  "DNVHqVJOb/": {
+    "defaultMessage": "Ask us to connect {providerName}",
+    "description": "Name of the Ask us button for screen readers"
   },
   "DNfYLMq+5l": {
     "defaultMessage": "{count, plural, one {# query is still open on this job's languages. Answer it first, or mark the job done anyway.} other {# queries are still open on this job's languages. Answer them first, or mark the job done anyway.}}",
@@ -24426,6 +24482,10 @@
   "EIacs18WvM": {
     "defaultMessage": "Project Access Removed",
     "description": "Activity log event type label for project access removed"
+  },
+  "EIhCeVCLa/": {
+    "defaultMessage": "Errors",
+    "description": "Structured errors on the update job step"
   },
   "EIpgZS0MVO": {
     "defaultMessage": "Every hour",
@@ -26891,6 +26951,10 @@
     "defaultMessage": "Blog posts",
     "description": "Heading of the HubSpot blog posts in the picker of HubSpot content"
   },
+  "Fp79GOcQpY": {
+    "defaultMessage": "Failed",
+    "description": "Status of an activity log export that went wrong"
+  },
   "FpN3rnPsKf": {
     "defaultMessage": "Each check scores 0–100 based on what we find on the sampled pages: markup, URLs, copy and rendered layouts.",
     "description": "Body of scoring step one on the localisation audit landing page"
@@ -28103,6 +28167,10 @@
     "defaultMessage": "Send reply",
     "description": "Accessible label and tooltip for sending a reply in the inbox composer"
   },
+  "Gh4lltrs9h": {
+    "defaultMessage": "Close",
+    "description": "Closes the dialog of activity log exports when no new export can be made"
+  },
   "GhUPA5N0AG": {
     "defaultMessage": "Review the rest",
     "description": "Button: gives every string that nobody has checked to the reviewer"
@@ -28835,6 +28903,10 @@
     "defaultMessage": "Onboarding emails",
     "description": "localisation-operations use case page: hero › visual › primary › items › #4 › label"
   },
+  "HBXGah79dY": {
+    "defaultMessage": "Keep current status",
+    "description": "No status transition on the update job step"
+  },
   "HBqZ8s4NdU": {
     "defaultMessage": "Reading the recording",
     "description": "Progress label while the browser goes through a recording picture by picture"
@@ -29194,10 +29266,6 @@
   "HT+YePx0nR": {
     "defaultMessage": "Check the string",
     "description": "Label of a suggested string that several strings match or whose text on screen differs a little"
-  },
-  "HTSRjgYv0v": {
-    "defaultMessage": "{provider} glossaries and term bases appear here after sync. Connect or resync from Integrations if you expected to see one.",
-    "description": "Empty state description when a TMS provider is connected but no glossaries exist"
   },
   "HTUNtrbeok": {
     "defaultMessage": "Google Drive localisation for Docs, Sheets and Slides | Hyperlocalise",
@@ -30055,6 +30123,10 @@
     "defaultMessage": "Find out what each market wants",
     "description": "market-experimentation use case page: cta › headline"
   },
+  "I2KXcZt8iO": {
+    "defaultMessage": "Apply guarded status, ownership, metadata, output, or error updates.",
+    "description": "Help text on the update job step"
+  },
   "I2X0NI6aJ0": {
     "defaultMessage": "Search articles",
     "description": "Accessible label for the Intercom article search field"
@@ -30522,6 +30594,10 @@
   "ITOoOeubYp": {
     "defaultMessage": "Status",
     "description": "API keys table column for whether a key works"
+  },
+  "ITQUy9hJ+5": {
+    "defaultMessage": "{actor} asks for more activity history. Open Billing to change your plan.",
+    "description": "Line of a notification email to someone who can change the plan"
   },
   "ITZ1h8IALc": {
     "defaultMessage": "Choose a person",
@@ -31146,6 +31222,10 @@
   "Iva3raiCa1": {
     "defaultMessage": "Audit your site",
     "description": "market-entry use case page: guide › steps › #1 › title"
+  },
+  "IvdEErSX7V": {
+    "defaultMessage": "Admins can ask us",
+    "description": "Instead of the Ask us button, for people who may not connect services to the workspace"
   },
   "Ivn09arh0q": {
     "defaultMessage": "Hide API key",
@@ -32382,6 +32462,10 @@
   "JkeZ8jQZmi": {
     "defaultMessage": "Without keys and context, importing this file again can add duplicate entries.",
     "description": "Warning in the translation memory export dialog when keys or context are left out"
+  },
+  "Jl4H5FRhOE": {
+    "defaultMessage": "Expected version",
+    "description": "Optimistic concurrency version on the update job step"
   },
   "Jl5PjBsqL8": {
     "defaultMessage": "Recorded on screen",
@@ -35311,10 +35395,6 @@
     "defaultMessage": "Works now",
     "description": "Heading in the connection card over what the person can still do"
   },
-  "LqB7EIRaRe": {
-    "defaultMessage": "Connect a provider",
-    "description": "Secondary empty-state action to connect a TMS provider"
-  },
   "LqZQR90AqD": {
     "defaultMessage": "uncertain",
     "description": "Label on the Uncertain output handle of a Decide node, taken when the answer is below the confidence threshold"
@@ -37119,6 +37199,10 @@
     "defaultMessage": "Make this work in every market",
     "description": "Capability carousel card 04 title"
   },
+  "N7/t3ClUb/": {
+    "defaultMessage": "Disconnect",
+    "description": "Button that disconnects a TMS which is turned off for the workspace"
+  },
   "N7CIXpMHFg": {
     "defaultMessage": "You can add words and projects next.",
     "description": "Beside the button that creates a dictionary: what comes after it"
@@ -38890,6 +38974,10 @@
   "ONYdOkNhwb": {
     "defaultMessage": "Language",
     "description": "Table column header for target locale"
+  },
+  "ONaLejRY0b": {
+    "defaultMessage": "Your plan shows the last {days, plural, one {day} other {# days}} of activity",
+    "description": "At the end of a list of what people did, such as the activity log or the history of a string, when there is older activity that the plan doesn't show"
   },
   "ONnLS/lh3w": {
     "defaultMessage": "Timezone",
@@ -41050,6 +41138,10 @@
   "PqaiJdboYY": {
     "defaultMessage": "Project",
     "description": "Name of a fact in a notification email. Its value is beside it"
+  },
+  "PrDxmPSXLP": {
+    "defaultMessage": "{name} asks for more activity history",
+    "description": "Update for an admin, who can change the plan. name is the person who asks, such as: Lena Fischer asks for more activity history"
   },
   "PrUPxIA6cW": {
     "defaultMessage": "FAQ and structured answers help AI search tools cite your page instead of a competitor.",
@@ -44323,6 +44415,10 @@
     "defaultMessage": "Not whoever has the job before",
     "description": "Different reviewer option: the owner of the step right before is excluded"
   },
+  "S1Tp4Otkan": {
+    "defaultMessage": "Transition to",
+    "description": "Target job status on the update job step"
+  },
   "S1XVL1U/IP": {
     "defaultMessage": "Ask an admin or localization manager to change how this project uses its TMs.",
     "description": "Follows 'View only.' under the title of a project's translation memories, for people who can't change them"
@@ -45767,10 +45863,6 @@
     "defaultMessage": "The web app reads translations from the OTA SDK, published to the team's own S3 bucket.",
     "description": "Transifex alternative page: timeline event 4 body"
   },
-  "T2BImrk8yG": {
-    "defaultMessage": "Choose another project or check Crowdin for glossaries available to this workspace.",
-    "description": "Empty state description for live Crowdin glossaries"
-  },
   "T2CHXHmeo+": {
     "defaultMessage": "Run details as JSON",
     "description": "Accessible name of the scrollable block that shows an automation run as JSON"
@@ -46263,6 +46355,10 @@
     "defaultMessage": "Bring back",
     "description": "Button that lets the search find an ignored term again"
   },
+  "TNDOy6WoYQ": {
+    "defaultMessage": "Structured JSON saved as the job outcome. Leave blank to keep it unchanged; null clears it.",
+    "description": "Help text for job outputs on the update job step"
+  },
   "TNHT82Z4fc": {
     "defaultMessage": "Couldn't start the audit. Check the URL and try again.",
     "description": "Error shown when the localisation audit form fails to start an audit"
@@ -46474,6 +46570,10 @@
   "TVH49oxDSg": {
     "defaultMessage": "Projects",
     "description": "Label for the project scope picker on the upload page"
+  },
+  "TVHcix/I5Y": {
+    "defaultMessage": "Cancelled",
+    "description": "Status of an activity log export that was stopped"
   },
   "TVY6667CK3": {
     "defaultMessage": "Approve term",
@@ -49903,6 +50003,10 @@
     "defaultMessage": "Review",
     "description": "Name of the content editor layout for reviewing, with QA and comments below"
   },
+  "Vk42cNf4SU": {
+    "defaultMessage": "Ask us",
+    "description": "Button on a translation management system that we connect on request. It opens an email to us."
+  },
   "VkDrYUrB2h": {
     "defaultMessage": "Couldn't update columns",
     "description": "Toast when an issue column mutation fails"
@@ -51154,10 +51258,6 @@
   "WWK9GF7feK": {
     "defaultMessage": "Send me a test",
     "description": "Button that sends a notification email to the person who writes it"
-  },
-  "WWNLOhw0a6": {
-    "defaultMessage": "All sources",
-    "description": "Source filter option for all translation memory sources"
   },
   "WWSDnBqWlB": {
     "defaultMessage": "Chats and agents",
@@ -52447,10 +52547,6 @@
     "defaultMessage": "Billing FAQ update",
     "description": "localisation-operations use case page: hero › visual › primary › items › #3 › label"
   },
-  "XPmgxgxPe1": {
-    "defaultMessage": "No Hyperlocalise glossaries",
-    "description": "Empty state title for the workspace glossary section when creation is unavailable"
-  },
   "XPnvOzFU13": {
     "defaultMessage": "name",
     "description": "Name of a glossary field in a list of changes"
@@ -52978,6 +53074,10 @@
   "XkRPJWBwWG": {
     "defaultMessage": "English articles change every week. Translations lag weeks behind.",
     "description": "help-center-localisation use case page: shift › before › #1"
+  },
+  "XkRgm/hWYh": {
+    "defaultMessage": "Contact us",
+    "description": "Link beside a plan that needs a contract, in place of the button to select it"
   },
   "XkUGXjKZYn": {
     "defaultMessage": "Search countries",
@@ -54203,6 +54303,10 @@
     "defaultMessage": "{count, plural, one {# translation undone} other {# translations undone}}",
     "description": "Result of undoing a job's translations"
   },
+  "YdeovWFx6O": {
+    "defaultMessage": "Kept until {date}",
+    "description": "The last day that the file of an activity log export can be downloaded"
+  },
   "Ydrdi/1TDW": {
     "defaultMessage": "Import queries",
     "description": "Title of the dialog that imports queries from a spreadsheet"
@@ -54750,10 +54854,6 @@
   "YzyMyGmYFN": {
     "defaultMessage": "FR website",
     "description": "French finding target on the daily compliance audit mock card"
-  },
-  "Z+ehClOFAG": {
-    "defaultMessage": "No {provider} glossaries",
-    "description": "Empty state title for a connected provider with no glossaries"
   },
   "Z+lU+IDNMA": {
     "defaultMessage": "Add a language",
@@ -55422,6 +55522,10 @@
   "ZTAAxEHVJ4": {
     "defaultMessage": "Five products to buy and connect",
     "description": "Phrase alternative page: reason 1 title"
+  },
+  "ZTEdZyPZMd": {
+    "defaultMessage": "Glossaries created in this workspace will appear here.",
+    "description": "Empty state description for workspace glossaries"
   },
   "ZTPtuGZQJE": {
     "defaultMessage": "Describe and search footage",
@@ -56987,6 +57091,10 @@
     "defaultMessage": "AI credit",
     "description": "AI usage chart option: plan AI credit used"
   },
+  "aVjupu8GUZ": {
+    "defaultMessage": "Older activity is kept.",
+    "description": "Under 'Your plan shows the last 90 days of activity', for the biggest plan, whose days are in the contract"
+  },
   "aVmvj2wEqu": {
     "defaultMessage": "Project export code",
     "description": "Badge on a mapping that comes from the project settings"
@@ -58003,6 +58111,10 @@
     "defaultMessage": "Couldn't load items",
     "description": "Error when mapped HubSpot items fail to load"
   },
+  "b9aV88AwQO": {
+    "defaultMessage": "Any current status",
+    "description": "No expected status guard on the update job step"
+  },
   "b9kGPi5PPk": {
     "defaultMessage": "Change",
     "description": "Button next to the Comes after row on a job's page that opens a list of jobs to pick the earlier job from"
@@ -58114,6 +58226,10 @@
   "bEw+fql7FR": {
     "defaultMessage": "Automation",
     "description": "Kind of thing a notification email is about, shown before its name"
+  },
+  "bFRs2HY+T+": {
+    "defaultMessage": "Hi Hyperlocalise, we use {tms}. Please turn on its connection for our workspace, {workspace}.",
+    "description": "Draft of the email that asks us to connect a translation management system, such as Crowdin"
   },
   "bFV0ddRosK": {
     "defaultMessage": "Built-in rules for text with HTML tags.",
@@ -59287,6 +59403,10 @@
     "defaultMessage": "Off",
     "description": "QA settings option that turns a check off"
   },
+  "c0nreG/SYh": {
+    "defaultMessage": "Export",
+    "description": "Button on the activity logs page that opens the dialog to export the log"
+  },
   "c0wNlOeXsI": {
     "defaultMessage": "Last completed scan",
     "description": "Workspace QA projects list column for the last completed scan time"
@@ -59662,6 +59782,10 @@
   "cGChnEgjlE": {
     "defaultMessage": "{count, plural, one {# word} other {# words}} in {locale}",
     "description": "How many words the selected locale has"
+  },
+  "cGge3h4/nM": {
+    "defaultMessage": "Activity log export comes with {plan}",
+    "description": "The workspace's plan can't export the activity log to a file. {plan} is the smallest plan that can"
   },
   "cH51yHGbXi": {
     "defaultMessage": "This query is a duplicate",
@@ -60319,6 +60443,10 @@
     "defaultMessage": "“{text}”",
     "description": "QA review: the words a reviewer selected for an MQM error"
   },
+  "cllsUchMjm": {
+    "defaultMessage": "Choose the first and the last day.",
+    "description": "Error when a day of the activity to export is missing"
+  },
   "clr4hixI6B": {
     "defaultMessage": "/mo.",
     "description": "Monthly price suffix on pricing cards"
@@ -60570,6 +60698,10 @@
   "cvwKe7U1Lm": {
     "defaultMessage": "No changes.",
     "description": "Shown in place of the list of changes when a release has none"
+  },
+  "cw6jAcxHf0": {
+    "defaultMessage": "Couldn't export the activity log",
+    "description": "Title of the notice when an export of the activity log can't start"
   },
   "cwALotXzel": {
     "defaultMessage": "Can I use Hyperlocalise with Lokalise instead of replacing it?",
@@ -61867,6 +61999,10 @@
     "defaultMessage": "The scan stopped while checking translations.",
     "description": "QA scan processing failed"
   },
+  "dhTEVsNEfK": {
+    "defaultMessage": "Export CSV",
+    "description": "Button that starts an export of the activity log"
+  },
   "dhc916SFQ4": {
     "defaultMessage": "Zernio",
     "description": "Zernio integration name"
@@ -63071,6 +63207,10 @@
     "defaultMessage": "Loading items",
     "description": "Shown while mapped Mailchimp items load"
   },
+  "eR/p2xT2gG": {
+    "defaultMessage": "To",
+    "description": "Label of the last day of the activity to export"
+  },
   "eRa/ZyE7B8": {
     "defaultMessage": "Create a personal access key in Storyblok, choose your space region, and pick the space in workspace Integrations.",
     "description": "Storyblok setup step description"
@@ -64047,6 +64187,10 @@
     "defaultMessage": "Open chat",
     "description": "Button that opens the whole conversation with the agent"
   },
+  "f4KCiQxLOR": {
+    "defaultMessage": "Needs a TMS connection",
+    "description": "Note under a step that works in a translation management system, while none is connected"
+  },
   "f4Zih3l+Nf": {
     "defaultMessage": "Keyword research, rank tracking and a live-site audit for each market.",
     "description": "Crowdin alternative page: after list item 4"
@@ -64343,6 +64487,10 @@
     "defaultMessage": "The translation doesn't have them as the glossary does.",
     "description": "Warning about several glossary terms, which are listed below it"
   },
+  "fGEiDDtr2o": {
+    "defaultMessage": "{amount} over your credit",
+    "description": "Billing card for AI credit, on a contract that allows more usage than its credit. amount is the money amount used over the credit since it last reset"
+  },
   "fGFUjGMfDi": {
     "defaultMessage": "Upload your source files, or sync them from where they live.",
     "description": "Muted second line of the add content step headline"
@@ -64506,6 +64654,10 @@
   "fLmZzaPkdA": {
     "defaultMessage": "Source",
     "description": "Column in the list of guidelines with the file or the Notion page that a guideline comes from"
+  },
+  "fLxOtpCzSj": {
+    "defaultMessage": "Outputs",
+    "description": "Structured job output on the update job step"
   },
   "fM2wynVWWB": {
     "defaultMessage": "Search members…",
@@ -67267,6 +67419,10 @@
     "defaultMessage": "Loading people…",
     "description": "In the menu of a query, while the list of people loads"
   },
+  "hAst6HqVnq": {
+    "defaultMessage": "That page belongs to a translation management system. Connecting one is not turned on for this workspace.",
+    "description": "Shown on the Integrations page to people who followed a link to a project, glossary or memory of a translation management system that the workspace can't use"
+  },
   "hB/BQKNAEf": {
     "defaultMessage": "Set up a project, prepare language resources and run your first review.",
     "description": "Marketing homepage guideManagersBody"
@@ -67823,10 +67979,6 @@
     "defaultMessage": "Strings fit, but does the message?",
     "description": "Lokalise alternative page: reason 2 title"
   },
-  "hYx7Vbi5IN": {
-    "defaultMessage": "Connect a provider",
-    "description": "Empty-state button linking to integrations to connect a TMS provider"
-  },
   "hZ/OUgolgG": {
     "defaultMessage": "Add reference files",
     "description": "Button that opens the file picker to add files for people to read with a job"
@@ -67982,10 +68134,6 @@
   "hfibk5yUP6": {
     "defaultMessage": "Changes requested",
     "description": "Human Approval changes requested execution branch"
-  },
-  "hfzLE9ZrP4": {
-    "defaultMessage": "Connect a provider",
-    "description": "Button linking to integrations to connect a TMS provider"
   },
   "hg4fwzhDy5": {
     "defaultMessage": "Choose how the app looks and behaves for you.",
@@ -68930,10 +69078,6 @@
   "iJafNKgVVz": {
     "defaultMessage": "Connect Search Console to import clicks, impressions, and queries for claimed domains.",
     "description": "Google Search Console integration description on the integrations page"
-  },
-  "iJtjQD5vxd": {
-    "defaultMessage": "Set a new assignee, a new title, or both.",
-    "description": "Help text on the update job step"
   },
   "iJugkYnd2S": {
     "defaultMessage": "Actions",
@@ -70363,10 +70507,6 @@
     "defaultMessage": "For translation memories",
     "description": "Explains the TMX export format"
   },
-  "jNNp9OLKEA": {
-    "defaultMessage": "TMS projects",
-    "description": "Section title prompting the user to connect a TMS provider"
-  },
   "jNUm0wTEWX": {
     "defaultMessage": "Sync, validate, and notify the team on a schedule or when something lands.",
     "description": "AI feature capability body: agent automations"
@@ -71086,6 +71226,10 @@
   "jqkxh1mejA": {
     "defaultMessage": "Sign up now for our amazing platform!",
     "description": "Guideline mock UI before copy example"
+  },
+  "jqpU5MAevB": {
+    "defaultMessage": "Couldn't download the file",
+    "description": "Title of the notice when the file of an activity log export can't be downloaded"
   },
   "jqsaYneT5C": {
     "defaultMessage": "Connect",
@@ -72247,10 +72391,6 @@
     "defaultMessage": "Webhooks",
     "description": "localisation-cli-and-api use case page: capabilities › items › #6 › title"
   },
-  "kYuCdnk20K": {
-    "defaultMessage": "Connect a TMS provider",
-    "description": "Empty state title when no TMS provider is connected"
-  },
   "kYzWp9FCSb": {
     "defaultMessage": "Disconnect {name}",
     "description": "Name for screen readers of the icon button that disconnects one connection in a list"
@@ -73206,6 +73346,10 @@
   "lEmnokrrS2": {
     "defaultMessage": "created a linked domain",
     "description": "Action for a linked domain creation activity"
+  },
+  "lF0AcMdvlI": {
+    "defaultMessage": "TMS",
+    "description": "Source filter option for provider translation memories"
   },
   "lFJ2eybWYz": {
     "defaultMessage": "Languages",
@@ -74190,6 +74334,10 @@
   "luYy7MCiSm": {
     "defaultMessage": "Document",
     "description": "Kind of a file, such as Word or Markdown, beside its name"
+  },
+  "luslbZSheh": {
+    "defaultMessage": "Recent exports",
+    "description": "Heading of the list of activity log exports of the last week"
   },
   "luuUuOK83f": {
     "defaultMessage": "Finding recommended markets…",
@@ -77079,6 +77227,10 @@
     "defaultMessage": "Is the Statsig connector available?",
     "description": "Statsig integration FAQ about availability"
   },
+  "npaJX0j9zv": {
+    "defaultMessage": "Download",
+    "description": "Button that downloads the file of an activity log export"
+  },
   "nqNDxngDZS": {
     "defaultMessage": "Convert to {format}",
     "description": "Card subtitle of a Convert file step. {format} is such as JSON"
@@ -77947,10 +78099,6 @@
     "defaultMessage": "The audit was stopped",
     "description": "Why a market couldn't be checked"
   },
-  "oOO1v0uB+g": {
-    "defaultMessage": "Hyperlocalise",
-    "description": "Heading for workspace glossaries"
-  },
   "oOPiJrePOj": {
     "defaultMessage": "Review launch copy against brand guidelines",
     "description": "GitHub pull request title in the homepage agent preview"
@@ -78115,10 +78263,6 @@
     "defaultMessage": "For bulk work, an automation imports the document types you choose from a dataset. Your team translates and reviews them in Hyperlocalise, then pushes approved translations back as drafts.",
     "description": "Sanity integration marketing overview paragraph"
   },
-  "oU0PK0wDMT": {
-    "defaultMessage": "Connect a TMS provider to browse live provider projects here.",
-    "description": "Section description prompting the user to connect a TMS provider"
-  },
   "oUMr8GGUB0": {
     "defaultMessage": "Target languages",
     "description": "Label for the target locale multi-select in the create translation job dialog"
@@ -78254,6 +78398,10 @@
   "oYlQkAtEBG": {
     "defaultMessage": "View report",
     "description": "Open a glossary interchange report"
+  },
+  "oYqlVIdLp9": {
+    "defaultMessage": "Expected current status",
+    "description": "Expected status guard on the update job step"
   },
   "oZOIQRrkIN": {
     "defaultMessage": "Choose at most {max, plural, one {# file or folder} other {# files and folders}}. Check a parent folder to cover several at once.",
@@ -79651,10 +79799,6 @@
     "defaultMessage": "Remove version",
     "description": "Button to delete a variant"
   },
-  "pT9uAzxhrd": {
-    "defaultMessage": "Provider",
-    "description": "Source filter option for provider translation memories"
-  },
   "pTIEJcqBFe": {
     "defaultMessage": "Stop merging identical strings?",
     "description": "Disable merging confirmation title"
@@ -80811,6 +80955,10 @@
     "defaultMessage": "Couldn't load this section. The rest of the editor still works.",
     "description": "Inline error shown when one section inside a CAT panel crashes"
   },
+  "qCZLsuhg7y": {
+    "defaultMessage": "Connect {tms} to {workspace}",
+    "description": "Subject of the email that asks us to connect a translation management system"
+  },
   "qCfni2dOxG": {
     "defaultMessage": "User {userId}",
     "description": "Comment author label when only a numeric user id is available"
@@ -80946,6 +81094,10 @@
   "qHzEmqCpId": {
     "defaultMessage": "Actions",
     "description": "Screen-reader header of the history table column with the button that opens a release"
+  },
+  "qIC08sXsoR": {
+    "defaultMessage": "Source",
+    "description": "Name of the filter for where translation memories come from"
   },
   "qICJFGMBSv": {
     "defaultMessage": "uploaded a file",
@@ -81190,6 +81342,10 @@
   "qTGM+ILUPJ": {
     "defaultMessage": "{count} resolved this week",
     "description": "Detail under the Open queries metric when none is open"
+  },
+  "qTX2yliqia": {
+    "defaultMessage": "Download {period}",
+    "description": "Name of the button that downloads an activity log export, for screen readers. period is the exported days, such as 1 – 31 Dec 2026"
   },
   "qTqRADscBS": {
     "defaultMessage": "Images",
@@ -82170,6 +82326,10 @@
   "r4q7IO8whg": {
     "defaultMessage": "How does Hyperlocalise handle brand names in a dub?",
     "description": "Compare page FAQ question for Hyperlocalise vs ElevenLabs"
+  },
+  "r5H3/t0de0": {
+    "defaultMessage": "Activity Log Exported",
+    "description": "Activity log event type label for an admin exporting the activity log to a file"
   },
   "r5Kv5R+TEM": {
     "defaultMessage": "Couldn't load the in-context preview",
@@ -83627,6 +83787,10 @@
     "defaultMessage": "Sent back to the translator",
     "description": "Toast after a reviewer sent a string back and its translator was notified"
   },
+  "s263ugBKO/": {
+    "defaultMessage": "Export the workspace’s activity between two dates as a CSV file.",
+    "description": "Read out for the dialog that exports the activity log"
+  },
   "s2HeGRhd3V": {
     "defaultMessage": "Segment {index} input type",
     "description": "Accessible label for concatenate input type"
@@ -84074,6 +84238,10 @@
   "sO0j2c7vex": {
     "defaultMessage": "Test a local variant against the original with real visitors.",
     "description": "market-experimentation use case page: capabilities › items › #2 › body"
+  },
+  "sO2moRLNh6": {
+    "defaultMessage": "Structured JSON saved as bounded failure details. Leave blank to keep it unchanged; null clears it.",
+    "description": "Help text for job errors on the update job step"
   },
   "sO6xemyzpF": {
     "defaultMessage": "{count, plural, one {Ignored # issue} other {Ignored # issues}}",
@@ -85911,6 +86079,10 @@
     "defaultMessage": "Domain not found",
     "description": "Title when a linked domain id is unknown"
   },
+  "tbvUYxsaeE": {
+    "defaultMessage": "Older activity is kept. A bigger plan shows it.",
+    "description": "Under 'Your plan shows the last 7 days of activity'"
+  },
   "tc7k+8PSRk": {
     "defaultMessage": "By language",
     "description": "Switch option: one row per target language, across projects"
@@ -86526,6 +86698,10 @@
   "u2K0OyF45J": {
     "defaultMessage": "Is Hyperlocalise a Phrase alternative?",
     "description": "Compare page FAQ question for Hyperlocalise vs Phrase"
+  },
+  "u2KP2Xw+db": {
+    "defaultMessage": "Preparing",
+    "description": "Status of an activity log export whose file is being made"
   },
   "u2RclKmNRW": {
     "defaultMessage": "After guideline",
@@ -89367,10 +89543,6 @@
     "defaultMessage": "Uses a forbidden term",
     "description": "Document editor: the block uses a forbidden glossary term"
   },
-  "w+rjynq1UP": {
-    "defaultMessage": "Connect Crowdin, Phrase, Smartling, or Lokalise from Integrations to sync translation memories into this workspace.",
-    "description": "Empty state description when no TMS provider is connected"
-  },
   "w+xuIsV+m+": {
     "defaultMessage": "Job failed",
     "description": "Inbox badge label for notifications that a job the reader started failed"
@@ -91923,10 +92095,6 @@
     "defaultMessage": "Couldn't load the intelligence panel",
     "description": "Error boundary title when the CAT intelligence panel crashes"
   },
-  "xkkgs3AOHS": {
-    "defaultMessage": "Import source strings from GitHub into your TMS project.",
-    "description": "Description for the push source workflow toggle"
-  },
   "xkthiVH+yt": {
     "defaultMessage": "Manual",
     "description": "Run history trigger source for manual runs"
@@ -92359,9 +92527,17 @@
     "defaultMessage": "{total, plural, one {Select # loaded} other {Select all # loaded}}",
     "description": "In the bar for selected rows: selects every row loaded so far, while the list can load more"
   },
+  "y1K20Y+Kc8": {
+    "defaultMessage": "{amount} over your credit",
+    "description": "AI credit used over what the contract includes since the credit last reset; amount is a money amount"
+  },
   "y1PtdJTpSc": {
     "defaultMessage": "Above {panel}",
     "description": "Content editor: caption while dragging a panel over a target that places it above another panel. {panel} is that panel's name, such as Grid"
+  },
+  "y1RlcozNKN": {
+    "defaultMessage": "You can leave while the file is made. It stays here for 7 days.",
+    "description": "Beside the button that exports the activity log"
   },
   "y1omtoku7R": {
     "defaultMessage": "Each language pair and step can have one rate on a card.",
