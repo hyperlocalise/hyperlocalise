@@ -1,0 +1,25 @@
+load("@rules_go//go:def.bzl", "go_library", "go_test")
+
+go_library(
+    name = "tmsconnect",
+    srcs = ["tmsconnect.go"],
+    importpath = "github.com/hyperlocalise/hyperlocalise/internal/tmsconnect",
+    visibility = ["//:__subpackages__"],
+    deps = [
+        "//internal/publicnet",
+        "//internal/tmsauth",
+        "//internal/tmscatalog",
+        "@com_github_jackc_pgx_v5//:pgx",
+    ],
+)
+
+go_test(
+    name = "tmsconnect_test",
+    srcs = ["tmsconnect_test.go"],
+    embed = [":tmsconnect"],
+    deps = [
+        "//internal/tmsauth",
+        "//internal/tmscatalog",
+        "@com_github_jackc_pgx_v5//:pgx",
+    ],
+)

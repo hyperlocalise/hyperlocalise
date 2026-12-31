@@ -13,6 +13,7 @@ import (
 	"github.com/google/uuid"
 	"github.com/hyperlocalise/hyperlocalise/internal/i18n/memoryinterchange"
 	"github.com/hyperlocalise/hyperlocalise/internal/objectstore"
+	"github.com/hyperlocalise/hyperlocalise/internal/operations"
 	"github.com/jackc/pgx/v5"
 )
 
@@ -32,6 +33,8 @@ type memoryAPI struct {
 	membership  organizationMembershipLookup
 	objects     *objectstore.Registry
 	interchange memoryInterchangePublisher
+	// operations is nil without an operations queue. Then nothing sends a lost run again.
+	operations  operations.Publisher
 	activityLog activityLogPublisher
 	analytics   memberProductUsageTracker
 	tms         *tmsImports

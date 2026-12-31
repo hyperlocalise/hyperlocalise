@@ -6,7 +6,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/hyperlocalise/hyperlocalise/apps/go-svc/internal/tmsauth"
+	"github.com/hyperlocalise/hyperlocalise/internal/tmsauth"
 	"github.com/stretchr/testify/require"
 )
 
@@ -32,8 +32,8 @@ func TestSaveTMSTranslations(t *testing.T) {
 	t.Cleanup(server.Close)
 	account := "acct"
 	api := &projectAPI{tms: &tmsImports{
-		tokens: stubTMSMinter{token: &tmsauth.AccessToken{BaseURL: server.URL, HeaderName: "Authorization", HeaderValue: "Bearer x", AccountID: &account}},
-		http:   server.Client(),
+		Tokens: stubTMSMinter{token: &tmsauth.AccessToken{BaseURL: server.URL, HeaderName: "Authorization", HeaderValue: "Bearer x", AccountID: &account}},
+		HTTP:   server.Client(),
 	}}
 	mux := http.NewServeMux()
 	api.registerInternal(mux)

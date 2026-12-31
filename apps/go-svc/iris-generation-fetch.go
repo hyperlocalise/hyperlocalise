@@ -4,12 +4,12 @@ import (
 	"context"
 	"fmt"
 	"io"
-	"net"
 	"net/http"
 	"net/netip"
 	"net/url"
 	"strings"
-	"time"
+
+	"github.com/hyperlocalise/hyperlocalise/internal/publicnet"
 )
 
 const (
@@ -35,7 +35,7 @@ func irisPublicHTTPClient() *http.Client {
 			return validatePublicHTTPSURL(req.URL)
 		},
 		Transport: &http.Transport{
-			DialContext: dialPublicAddress,
+			DialContext: publicnet.DialContext,
 		},
 	}
 }
@@ -48,7 +48,7 @@ func validatePublicHTTPSURL(target *url.URL) error {
 }
 
 // validatePublicHTTPURL accepts http or https URLs whose host is a public
-// hostname or a routable IP literal. Pair it with dialPublicAddress so DNS
+// hostname or a routable IP literal. Pair it with publicnet.DialContext so DNS
 // answers are re-checked at connect time.
 func validatePublicHTTPURL(target *url.URL) error {
 	if target == nil || (target.Scheme != "https" && target.Scheme != "http") {
@@ -66,7 +66,7 @@ func validatePublicURLHost(target *url.URL) error {
 		return fmt.Errorf("refusing invalid url")
 	}
 	if ip, err := netip.ParseAddr(host); err == nil {
-		if !isRoutableLinkedDomainIP(ip) {
+		if !publicnet.Routable(ip) {
 			return fmt.Errorf("refusing non-public address")
 		}
 		return nil
@@ -90,25 +90,6 @@ func parsePublicHTTPSURL(rawURL string) (*url.URL, error) {
 		return nil, err
 	}
 	return target, nil
-}
-
-func dialPublicAddress(ctx context.Context, network, address string) (net.Conn, error) {
-	host, port, err := net.SplitHostPort(address)
-	if err != nil {
-		return nil, err
-	}
-	ips, err := net.DefaultResolver.LookupIPAddr(ctx, host)
-	if err != nil {
-		return nil, err
-	}
-	for _, ip := range ips {
-		parsed, ok := netip.AddrFromSlice(ip.IP)
-		if !ok || !isRoutableLinkedDomainIP(parsed) {
-			continue
-		}
-		return (&net.Dialer{Timeout: 10 * time.Second}).DialContext(ctx, network, net.JoinHostPort(parsed.String(), port))
-	}
-	return nil, fmt.Errorf("refusing non-public address")
 }
 
 func fetchHTTPS(ctx context.Context, rawURL string) ([]byte, string, error) {

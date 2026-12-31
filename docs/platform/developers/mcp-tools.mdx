@@ -14,6 +14,8 @@ description: "Inputs, behavior, permissions, and errors for Hyperlocalise MCP to
 | Protected resource metadata (MCP)   | `GET /.well-known/oauth-protected-resource/mcp` |
 | Dynamic client registration         | `POST /mcp/register` (when enabled)             |
 
+The server supports MCP version `2026-07-28`, and clients on versions from `2024-10-07` to `2025-11-25`. Both get the same tools.
+
 OAuth authorize, token, and consent flows live under `/mcp/authorize`, `/mcp/token`, and related paths.
 
 Tokens work only for the MCP address in the protected resource metadata, `https://www.hyperlocalise.com/mcp`. Clients can send it as the OAuth `resource` parameter; without one, the token is issued for that address.

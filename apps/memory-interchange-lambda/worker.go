@@ -15,6 +15,7 @@ import (
 	"time"
 
 	"github.com/hyperlocalise/hyperlocalise/internal/i18n/memoryinterchange"
+	"github.com/hyperlocalise/hyperlocalise/internal/interchangeruns"
 	"github.com/hyperlocalise/hyperlocalise/internal/memoryentries"
 	"github.com/hyperlocalise/hyperlocalise/internal/objectstore"
 	"github.com/hyperlocalise/hyperlocalise/internal/servicelog"
@@ -79,7 +80,7 @@ func processMemoryInterchangeRun(ctx context.Context, pool *pgxpool.Pool, object
 	var operation, mode, format, location, sourceKey string
 	var organizationID, memoryID, userID string
 	var options []byte
-	err := pool.QueryRow(ctx, `update memory_import_attempts set status='running', processing_started_at=now() where id=$1 and operation=$2 and (status='queued' or (status='running' and (processing_started_at is null or processing_started_at < now() - interval '15 minutes'))) returning operation, mode, format, coalesce(source_object_location,''), coalesce(source_object_key,''), options, organization_id::text, memory_id::text, coalesce(created_by_user_id::text,'')`, message.AttemptID, message.Operation).Scan(&operation, &mode, &format, &location, &sourceKey, &options, &organizationID, &memoryID, &userID)
+	err := pool.QueryRow(ctx, `update memory_import_attempts set `+interchangeruns.SetClaimed+` where id=$1 and operation=$2 and (status='queued' or (status='running' and (processing_started_at is null or processing_started_at < now() - interval '15 minutes'))) returning operation, mode, format, coalesce(source_object_location,''), coalesce(source_object_key,''), options, organization_id::text, memory_id::text, coalesce(created_by_user_id::text,'')`, message.AttemptID, message.Operation).Scan(&operation, &mode, &format, &location, &sourceKey, &options, &organizationID, &memoryID, &userID)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return unclaimedOutcome(ctx, pool, message.AttemptID)
 	}
@@ -98,7 +99,8 @@ func processMemoryInterchangeRun(ctx context.Context, pool *pgxpool.Pool, object
 		return runDone, nil
 	}
 	if ctx.Err() != nil {
-		return runDone, runErr
+		// The database driver may only say that its connection is closed.
+		return runDone, fmt.Errorf("memory interchange run interrupted: %w (%v)", ctx.Err(), runErr) //nolint:errorlint // only the interruption decides what happens next
 	}
 	failureCtx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
 	defer cancel()
@@ -108,7 +110,7 @@ func processMemoryInterchangeRun(ctx context.Context, pool *pgxpool.Pool, object
 		status = "failed"
 		failureCode = memoryinterchange.ImportFailureCode
 	}
-	_, err = pool.Exec(failureCtx, `update memory_import_attempts set status=$2, processing_started_at=null, failure_code=$3, failure_message=$4, completed_at=case when $2='failed' then now() else null end where id=$1 and status='running'`, message.AttemptID, status, failureCode, safeFailureMessage(runErr))
+	_, err = pool.Exec(failureCtx, `update memory_import_attempts set status=$2, processing_started_at=null, failure_code=$3, failure_message=$4, completed_at=case when $2='failed' then now() else null end, `+interchangeruns.SetRetry+` where id=$1 and status='running'`, message.AttemptID, status, failureCode, safeFailureMessage(runErr))
 	if err != nil {
 		slog.WarnContext(ctx, "memory_interchange_run_status_not_saved", append([]any{"run_status", status}, servicelog.ErrorAttrs(err)...)...)
 	}

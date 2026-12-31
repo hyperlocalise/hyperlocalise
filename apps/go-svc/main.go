@@ -29,6 +29,7 @@ import (
 	"github.com/hyperlocalise/hyperlocalise/internal/postgres"
 	"github.com/hyperlocalise/hyperlocalise/internal/publicauth"
 	"github.com/hyperlocalise/hyperlocalise/internal/servicelog"
+	"github.com/hyperlocalise/hyperlocalise/internal/tmsconnect"
 	"github.com/hyperlocalise/hyperlocalise/internal/workosflags"
 	"github.com/jackc/pgx/v5/pgxpool"
 	"github.com/workos/workos-go/v11"
@@ -129,13 +130,20 @@ func main() {
 	if memoryInterchangeErr != nil {
 		slog.Warn("configure memory interchange publisher failed", "error", memoryInterchangeErr)
 	}
+	operationsQueue, operationsQueueErr := operations.PublisherFromEnv(context.Background())
+	if operationsQueueErr != nil {
+		slog.Warn("configure operations publisher failed", "error", operationsQueueErr)
+	} else if operationsQueue == nil {
+		slog.Warn("operations_publisher_disabled", "reason", "missing_queue_url", "environment_variable", operations.QueueURLEnv)
+	}
 	h.spellChecker = spellChecker
 	h.dictionaries = &dictionaryAPI{activityLog: activityLogPublisher}
-	tms := newTMSImportsFromEnv()
-	h.glossaries = &glossaryAPI{activityLog: activityLogPublisher, interchange: interchangePublisher, tms: tms}
+	tms := tmsconnect.New(os.Getenv("WORKOS_COOKIE_PASSWORD"))
+	h.glossaries = &glossaryAPI{activityLog: activityLogPublisher, interchange: interchangePublisher, operations: operationsQueue, tms: tms}
 	h.memories = &memoryAPI{
 		activityLog: activityLogPublisher,
 		interchange: memoryInterchangePublisher,
+		operations:  operationsQueue,
 		analytics:   newGAProductUsageTrackerFromEnv(),
 		tms:         tms,
 	}
@@ -179,12 +187,6 @@ func main() {
 	}
 	h.evalQueue = evalQueue
 	h.contentEditor = &editorCatAPI{matchPublisher: visualContextMatchPublisher, spellChecker: spellChecker, queries: h.issueSheets}
-	operationsQueue, operationsQueueErr := operations.PublisherFromEnv(context.Background())
-	if operationsQueueErr != nil {
-		slog.Warn("configure operations publisher failed", "error", operationsQueueErr)
-	} else if operationsQueue == nil {
-		slog.Warn("operations_publisher_disabled", "reason", "missing_queue_url", "environment_variable", operations.QueueURLEnv)
-	}
 	h.projects = &projectAPI{activityLog: activityLogPublisher, tms: tms, operations: operationsQueue}
 	h.conversations = &conversationAPI{}
 	h.automations = &automationAPI{activityLog: activityLogPublisher}

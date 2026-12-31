@@ -10,7 +10,7 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
-import type { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
+import type { McpServer } from "@modelcontextprotocol/server";
 
 import { mcpToolError } from "@/api/routes/mcp/mcp-tool-result";
 import { createLogger, serializeErrorForLog } from "@/lib/log";

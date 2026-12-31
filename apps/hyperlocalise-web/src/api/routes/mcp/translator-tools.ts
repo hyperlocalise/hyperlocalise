@@ -11,7 +11,7 @@
  * Version 2.0 or later.
  */
 import { mcpActivityActor } from "@/api/routes/mcp/mcp-activity-actor";
-import type { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
+import type { McpServer } from "@modelcontextprotocol/server";
 import { z } from "zod";
 
 import {

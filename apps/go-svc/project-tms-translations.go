@@ -7,7 +7,7 @@ import (
 	"strings"
 	"time"
 
-	"github.com/hyperlocalise/hyperlocalise/apps/go-svc/internal/tmscatalog"
+	"github.com/hyperlocalise/hyperlocalise/internal/tmscatalog"
 )
 
 // The route behind the web app's translation saves to a connected TMS: the agent's write-back
@@ -90,11 +90,11 @@ func (api *projectAPI) saveTMSTranslations(r *http.Request) (any, error) {
 	ctx, cancel := context.WithTimeout(r.Context(), tmsTranslationsTimeout)
 	defer cancel()
 	conn := tmsConnection{CredentialID: payload.CredentialID, ProviderKind: payload.ProviderKind, DisplayName: tmsProviderName(payload.ProviderKind)}
-	credentials, err := api.tms.credentials(ctx, api.pool, conn, payload.OrganizationID, "")
+	credentials, err := api.tms.Credentials(ctx, api.pool, conn, payload.OrganizationID, "")
 	if err != nil {
 		return nil, asProjectFailure(err)
 	}
-	writer, err := tmscatalog.NewTranslationWriter(conn.ProviderKind, credentials, api.tms.http)
+	writer, err := tmscatalog.NewTranslationWriter(conn.ProviderKind, credentials, api.tms.HTTP)
 	if err != nil {
 		return nil, projectFailure(http.StatusNotImplemented, "tms_provider_unsupported", "Saving translations to "+conn.DisplayName+" isn't supported here yet")
 	}

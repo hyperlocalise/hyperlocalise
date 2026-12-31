@@ -2,16 +2,19 @@ package main
 
 import (
 	"context"
+	"encoding/json"
 	"errors"
 	"net/http"
 	"net/http/httptest"
 	"testing"
 	"time"
 
-	"github.com/hyperlocalise/hyperlocalise/apps/go-svc/internal/tmsauth"
-	"github.com/hyperlocalise/hyperlocalise/apps/go-svc/internal/tmscatalog"
 	"github.com/hyperlocalise/hyperlocalise/internal/background"
+	"github.com/hyperlocalise/hyperlocalise/internal/interchangeruns"
 	"github.com/hyperlocalise/hyperlocalise/internal/testenv"
+	"github.com/hyperlocalise/hyperlocalise/internal/tmsauth"
+	"github.com/hyperlocalise/hyperlocalise/internal/tmscatalog"
+	"github.com/hyperlocalise/hyperlocalise/internal/tmsimport"
 	"github.com/stretchr/testify/require"
 )
 
@@ -104,12 +107,12 @@ func TestListTMSGlossariesAndMemories(t *testing.T) {
 		t.Cleanup(server.Close)
 
 		imports := &tmsImports{
-			tokens: stubTMSMinter{token: &tmsauth.AccessToken{
+			Tokens: stubTMSMinter{token: &tmsauth.AccessToken{
 				BaseURL:     server.URL,
 				HeaderName:  "Authorization",
 				HeaderValue: "Bearer token",
 			}},
-			http: server.Client(),
+			HTTP: server.Client(),
 		}
 
 		glossaryAPI, scope := glossaryTestAPI(t, "admin")
@@ -168,12 +171,12 @@ func TestImportFromTMSHandlers(t *testing.T) {
 		}))
 		t.Cleanup(server.Close)
 		imports := &tmsImports{
-			tokens: stubTMSMinter{token: &tmsauth.AccessToken{
+			Tokens: stubTMSMinter{token: &tmsauth.AccessToken{
 				BaseURL:     server.URL,
 				HeaderName:  "Authorization",
 				HeaderValue: "Bearer token",
 			}},
-			http: server.Client(),
+			HTTP: server.Client(),
 		}
 
 		glossaryAPI, glossaryScope := glossaryTestAPI(t, "admin")
@@ -219,9 +222,68 @@ func requireTMSImportOptions(t *testing.T, scope *testenv.Scope, glossaryID, mod
 	require.JSONEq(t, want, options)
 }
 
-func TestRunGlossaryAndMemoryTMSImport(t *testing.T) {
-	conn := tmsConnection{ProviderKind: "crowdin", DisplayName: "Crowdin"}
+func glossaryTMSImport(api *glossaryAPI, provider tmscatalog.Provider, runID, key string) tmsImport {
+	return tmsImport{
+		pool: api.pool, objects: api.objects, provider: provider, publish: api.publishImport,
+		request: tmsimport.Request{Kind: interchangeruns.Glossary, RunID: runID, Connection: tmsConnection{ProviderKind: "crowdin", DisplayName: "Crowdin"}, ObjectKey: key},
+	}
+}
 
+func memoryTMSImport(api *memoryAPI, provider tmscatalog.Provider, attemptID, key string) tmsImport {
+	return tmsImport{
+		pool: api.pool, objects: api.objects, provider: provider, publish: api.publishImport,
+		request: tmsimport.Request{Kind: interchangeruns.Memory, RunID: attemptID, Connection: tmsConnection{ProviderKind: "crowdin", DisplayName: "Crowdin"}, ObjectKey: key},
+	}
+}
+
+func TestTMSImportStartsAnOperation(t *testing.T) {
+	imports := &tmsImports{
+		Tokens: stubTMSMinter{token: &tmsauth.AccessToken{BaseURL: "https://tms.invalid", HeaderName: "Authorization", HeaderValue: "Bearer token"}},
+		HTTP:   http.DefaultClient,
+	}
+	operation := func(t *testing.T, scope *testenv.Scope, queue *recordingOperations, runID string) tmsimport.Request {
+		t.Helper()
+		require.Len(t, queue.ids, 1)
+		var params []byte
+		require.NoError(t, scope.Pool.QueryRow(t.Context(), `select params from operations where id=$1 and type='tms_import' and status='queued' and created_by_user_id=$2`,
+			queue.ids[0], scope.UserID).Scan(&params))
+		var request tmsimport.Request
+		require.NoError(t, json.Unmarshal(params, &request))
+		require.Equal(t, runID, request.RunID)
+		return request
+	}
+
+	t.Run("glossary", func(t *testing.T) {
+		api, scope := glossaryTestAPI(t, "admin")
+		queue := &recordingOperations{}
+		api.tms, api.objects, api.interchange, api.operations = imports, memoryObjectRegistry(t), &recordingGlossaryInterchangePublisher{}, queue
+		id, credential := scope.MustGlossary(t, "", "Product terms", "en-US"), mustOrgTMSCredential(t, scope)
+		rec := glossaryRequest(api, scope, http.MethodPost, scope.OrgPath("/glossaries/"+id+"/concepts/import/from-tms"), `{"credentialId":"`+credential+`","externalId":"g-1"}`)
+		require.Equal(t, http.StatusAccepted, rec.Code, rec.Body.String())
+		var body struct{ ReportID string }
+		require.NoError(t, json.Unmarshal(rec.Body.Bytes(), &body))
+		request := operation(t, scope, queue, body.ReportID)
+		require.Equal(t, interchangeruns.Glossary, request.Kind)
+		require.Equal(t, "g-1", request.ExternalID)
+		require.Equal(t, credential, request.Connection.CredentialID)
+		require.Equal(t, "upload_pending", glossaryImportStatus(t, scope, body.ReportID))
+	})
+
+	t.Run("memory", func(t *testing.T) {
+		api, scope := memoryTestAPI(t, "admin")
+		queue := &recordingOperations{}
+		api.tms, api.objects, api.interchange, api.operations = imports, memoryObjectRegistry(t), &recordingMemoryInterchangePublisher{}, queue
+		id, credential := scope.MustMemory(t, "", "Product TM"), mustOrgTMSCredential(t, scope)
+		rec := memoryRequest(api, scope, http.MethodPost, scope.OrgPath("/translation-memories/"+id+"/entries/import/from-tms"), `{"credentialId":"`+credential+`","externalId":"tm-1"}`)
+		require.Equal(t, http.StatusAccepted, rec.Code, rec.Body.String())
+		var body struct{ AttemptID string }
+		require.NoError(t, json.Unmarshal(rec.Body.Bytes(), &body))
+		require.Equal(t, interchangeruns.Memory, operation(t, scope, queue, body.AttemptID).Kind)
+		require.Equal(t, "upload_pending", memoryImportStatus(t, scope, body.AttemptID))
+	})
+}
+
+func TestRunGlossaryAndMemoryTMSImport(t *testing.T) {
 	t.Run("glossary export, store, and queue", func(t *testing.T) {
 		api, scope := glossaryTestAPI(t, "admin")
 		api.objects = memoryObjectRegistry(t)
@@ -231,16 +293,16 @@ func TestRunGlossaryAndMemoryTMSImport(t *testing.T) {
 		runID := insertPendingGlossaryImport(t, scope, glossaryID)
 		key := "glossary-interchange/" + scope.OrganizationID + "/" + glossaryID + "/import/" + runID + ".tbx"
 
-		api.runGlossaryTMSImport(t.Context(), conn, stubCatalogProvider{err: errors.New("crowdin down")}, "g-1", runID, key)
+		glossaryTMSImport(api, stubCatalogProvider{err: errors.New("crowdin down")}, runID, key).run(t.Context())
 		require.Equal(t, "failed", glossaryImportStatus(t, scope, runID))
 
 		runID = insertPendingGlossaryImport(t, scope, glossaryID)
-		api.runGlossaryTMSImport(t.Context(), conn, stubCatalogProvider{glossaryExport: tmscatalog.Export{Content: []byte("  ")}}, "g-1", runID, key)
+		glossaryTMSImport(api, stubCatalogProvider{glossaryExport: tmscatalog.Export{Content: []byte("  ")}}, runID, key).run(t.Context())
 		require.Equal(t, "failed", glossaryImportStatus(t, scope, runID))
 
 		runID = insertPendingGlossaryImport(t, scope, glossaryID)
 		key = "glossary-interchange/" + scope.OrganizationID + "/" + glossaryID + "/import/" + runID + ".tbx"
-		api.runGlossaryTMSImport(t.Context(), conn, stubCatalogProvider{glossaryExport: tmscatalog.Export{Content: []byte("<tbx/>")}}, "g-1", runID, key)
+		glossaryTMSImport(api, stubCatalogProvider{glossaryExport: tmscatalog.Export{Content: []byte("<tbx/>")}}, runID, key).run(t.Context())
 		require.Equal(t, "queued", glossaryImportStatus(t, scope, runID))
 		require.Equal(t, []glossaryInterchangeMessage{{SchemaVersion: 1, RunID: runID, Operation: "import"}}, publisher.messages)
 	})
@@ -254,16 +316,16 @@ func TestRunGlossaryAndMemoryTMSImport(t *testing.T) {
 		attemptID := insertPendingMemoryImport(t, scope, memoryID)
 		key := "memory-interchange/" + scope.OrganizationID + "/" + memoryID + "/import/" + attemptID + ".tmx"
 
-		api.runMemoryTMSImport(t.Context(), conn, stubCatalogProvider{err: errors.New("crowdin down")}, "tm-1", attemptID, key)
+		memoryTMSImport(api, stubCatalogProvider{err: errors.New("crowdin down")}, attemptID, key).run(t.Context())
 		require.Equal(t, "failed", memoryImportStatus(t, scope, attemptID))
 
 		attemptID = insertPendingMemoryImport(t, scope, memoryID)
-		api.runMemoryTMSImport(t.Context(), conn, stubCatalogProvider{memoryExport: tmscatalog.Export{Content: []byte("\n")}}, "tm-1", attemptID, key)
+		memoryTMSImport(api, stubCatalogProvider{memoryExport: tmscatalog.Export{Content: []byte("\n")}}, attemptID, key).run(t.Context())
 		require.Equal(t, "failed", memoryImportStatus(t, scope, attemptID))
 
 		attemptID = insertPendingMemoryImport(t, scope, memoryID)
 		key = "memory-interchange/" + scope.OrganizationID + "/" + memoryID + "/import/" + attemptID + ".tmx"
-		api.runMemoryTMSImport(t.Context(), conn, stubCatalogProvider{memoryExport: tmscatalog.Export{Content: []byte("<tmx/>")}}, "tm-1", attemptID, key)
+		memoryTMSImport(api, stubCatalogProvider{memoryExport: tmscatalog.Export{Content: []byte("<tmx/>")}}, attemptID, key).run(t.Context())
 		require.Equal(t, "queued", memoryImportStatus(t, scope, attemptID))
 		require.Equal(t, []memoryInterchangeMessage{{SchemaVersion: 1, AttemptID: attemptID, Operation: "import"}}, publisher.messages)
 	})
@@ -281,7 +343,6 @@ func (panickingCatalogProvider) ExportMemory(context.Context, string, int64) (tm
 }
 
 func TestTMSImportThatIsCutOffIsMarkedAsFailed(t *testing.T) {
-	conn := tmsConnection{ProviderKind: "crowdin", DisplayName: "Crowdin"}
 	interrupted, interrupt := context.WithCancelCause(t.Context())
 	interrupt(background.ErrInterrupted)
 	down := stubCatalogProvider{err: context.Canceled}
@@ -289,7 +350,7 @@ func TestTMSImportThatIsCutOffIsMarkedAsFailed(t *testing.T) {
 	t.Run("glossary, by a shutdown", func(t *testing.T) {
 		api, scope := glossaryTestAPI(t, "admin")
 		runID := insertPendingGlossaryImport(t, scope, scope.MustGlossary(t, "", "Product terms", "en-US"))
-		api.runGlossaryTMSImport(interrupted, conn, down, "g-1", runID, "key")
+		glossaryTMSImport(api, down, runID, "key").run(interrupted)
 
 		var status, code string
 		require.NoError(t, scope.Pool.QueryRow(t.Context(), `select status, error_code from glossary_import_runs where id=$1`, runID).Scan(&status, &code))
@@ -299,7 +360,7 @@ func TestTMSImportThatIsCutOffIsMarkedAsFailed(t *testing.T) {
 	t.Run("memory, by a shutdown", func(t *testing.T) {
 		api, scope := memoryTestAPI(t, "admin")
 		attemptID := insertPendingMemoryImport(t, scope, scope.MustMemory(t, "", "Product TM"))
-		api.runMemoryTMSImport(interrupted, conn, down, "tm-1", attemptID, "key")
+		memoryTMSImport(api, down, attemptID, "key").run(interrupted)
 
 		var status, code string
 		require.NoError(t, scope.Pool.QueryRow(t.Context(), `select status, failure_code from memory_import_attempts where id=$1`, attemptID).Scan(&status, &code))
@@ -309,7 +370,7 @@ func TestTMSImportThatIsCutOffIsMarkedAsFailed(t *testing.T) {
 	t.Run("glossary, by a panic", func(t *testing.T) {
 		api, scope := glossaryTestAPI(t, "admin")
 		runID := insertPendingGlossaryImport(t, scope, scope.MustGlossary(t, "", "Product terms", "en-US"))
-		api.startGlossaryTMSImport(t.Context(), conn, panickingCatalogProvider{}, "g-1", runID, "key")
+		glossaryTMSImport(api, panickingCatalogProvider{}, runID, "key").startHere(t.Context())
 		require.True(t, backgroundWork.Wait(t.Context()))
 		require.Equal(t, "failed", glossaryImportStatus(t, scope, runID))
 	})
@@ -317,7 +378,7 @@ func TestTMSImportThatIsCutOffIsMarkedAsFailed(t *testing.T) {
 	t.Run("memory, by a panic", func(t *testing.T) {
 		api, scope := memoryTestAPI(t, "admin")
 		attemptID := insertPendingMemoryImport(t, scope, scope.MustMemory(t, "", "Product TM"))
-		api.startMemoryTMSImport(t.Context(), conn, panickingCatalogProvider{}, "tm-1", attemptID, "key")
+		memoryTMSImport(api, panickingCatalogProvider{}, attemptID, "key").startHere(t.Context())
 		require.True(t, backgroundWork.Wait(t.Context()))
 		require.Equal(t, "failed", memoryImportStatus(t, scope, attemptID))
 	})
