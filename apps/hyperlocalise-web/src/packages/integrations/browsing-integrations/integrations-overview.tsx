@@ -13,7 +13,7 @@
 "use client";
 
 import { useState, type ReactNode } from "react";
-import { WarningIcon } from "@phosphor-icons/react";
+import { InfoIcon, WarningIcon } from "@phosphor-icons/react";
 import { FormattedMessage, useIntl } from "react-intl";
 
 import { Alert, AlertDescription } from "@/components/ui/alert";
@@ -82,12 +82,15 @@ function InUseSkeleton() {
 export function IntegrationsOverview({
   categories,
   hidesConnections = false,
+  notice,
   integrationLimit,
   failure,
 }: {
   categories: readonly IntegrationCategory[];
   /** The person may not see what the workspace has connected, so the page can't say it is nothing. */
   hidesConnections?: boolean;
+  /** Why people were sent to this page, when they asked for another. */
+  notice?: ReactNode;
   /** The integrations that are left on the plan. Null while it is not known. */
   integrationLimit?: PlanLimitProps | null;
   /** Why connecting a product did not work, for people who come back from it. */
@@ -124,6 +127,13 @@ export function IntegrationsOverview({
             />
           }
         />
+
+        {notice ? (
+          <Alert intent="neutral" announce="polite">
+            <InfoIcon />
+            <AlertDescription>{notice}</AlertDescription>
+          </Alert>
+        ) : null}
 
         {failure ? (
           <Alert variant="destructive">

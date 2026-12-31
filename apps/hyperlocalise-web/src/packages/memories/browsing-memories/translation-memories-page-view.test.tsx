@@ -48,6 +48,21 @@ function renderPage(overrides: Partial<Parameters<typeof TranslationMemoriesPage
 }
 
 describe("TranslationMemoriesPageView", () => {
+  it.each([
+    [
+      "can't connect a TMS",
+      { externalTmsEnabled: false, sourceCounts: { native: 1, external_tms: 3 } },
+    ],
+    [
+      "has not connected a TMS",
+      { externalTmsEnabled: true, sourceCounts: { native: 1, external_tms: 0 } },
+    ],
+  ])("doesn't speak of a TMS while the workspace %s", (_, props) => {
+    renderPage({ allowCreateMemories: false, ...props });
+    expect(screen.queryByRole("group", { name: "View" })).not.toBeInTheDocument();
+    expect(screen.queryByText(/TMS|provider/i)).not.toBeInTheDocument();
+  });
+
   it("explains the feature once on a first visit, with every way to start", () => {
     renderPage();
 
@@ -55,10 +70,6 @@ describe("TranslationMemoriesPageView", () => {
       screen.getByRole("heading", { name: "Translate each sentence once" }),
     ).toBeInTheDocument();
     expect(screen.queryByRole("table")).not.toBeInTheDocument();
-    expect(screen.getByRole("link", { name: "Connect a provider" })).toHaveAttribute(
-      "href",
-      "/org/acme/integrations",
-    );
   });
 
   it("keeps the lists for people who can't create a memory", () => {
@@ -99,11 +110,8 @@ describe("TranslationMemoriesPageView", () => {
       totals: memoryLibraryFixture.totals,
     });
 
-    expect(screen.getByRole("button", { name: "Provider 0" })).toHaveAttribute(
-      "aria-pressed",
-      "true",
-    );
-    expect(screen.getByRole("button", { name: "Filter" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Source: TMS. Change" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Filter 1" })).toBeInTheDocument();
     expect(screen.getByText("No translation memories match your filters")).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Clear filters" })).toBeInTheDocument();
     expect(screen.getByText("1 workspace · 2 provider-managed")).toBeInTheDocument();

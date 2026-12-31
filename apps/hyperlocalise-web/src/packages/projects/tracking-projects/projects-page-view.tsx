@@ -89,19 +89,6 @@ const LOADED_QUERY: ProjectListQuery = {
 
 const projectKey = (project: ProjectListRow) => project.id;
 
-function ProjectsSectionHeader({ title, description }: { title: string; description: string }) {
-  return (
-    <Rows spacing="0.5u">
-      <TypographyP size="small" weight="medium" tone="content">
-        {title}
-      </TypographyP>
-      <TypographyP lineHeight="loose" size="small" tone="subtle">
-        {description}
-      </TypographyP>
-    </Rows>
-  );
-}
-
 function RecentProjectsStrip({
   links,
   projects,
@@ -593,26 +580,8 @@ export const ProjectsPageView = observer(function ProjectsPageView({
     </>
   );
 
-  const connectProviderAction = (size?: "sm") => (
-    <Button render={links.integrations} variant="outline" size={size}>
-      <FormattedMessage {...projectsPageViewMessages.connectProvider} />
-    </Button>
-  );
   // With a TMS connected, the page keeps its table so both sources stay visible.
   const isFirstVisit = nativeQuery.isSuccess && tms.isKnown && !hasTmsConnection && !hasAnyProjects;
-
-  const connectTmsSection =
-    !hasTmsConnection && !isTmsProjectsLoading && tms.isKnown ? (
-      <Rows tagName="section" spacing="2u">
-        <ProjectsSectionHeader
-          title={intl.formatMessage(projectsPageViewMessages.connectTmsTitle)}
-          description={intl.formatMessage(projectsPageViewMessages.connectTmsDescription)}
-        />
-        <Box maxWidth="form" paddingY="2u">
-          {connectProviderAction("sm")}
-        </Box>
-      </Rows>
-    ) : null;
 
   const nativeTotal: TotalState = nativeQuery.isSuccess
     ? "ready"
@@ -768,10 +737,7 @@ export const ProjectsPageView = observer(function ProjectsPageView({
 
         {isFirstVisit ? (
           canEditProjects ? (
-            <ProjectsEmptyState
-              action={createProjectAction}
-              connectAction={connectProviderAction()}
-            />
+            <ProjectsEmptyState action={createProjectAction} />
           ) : (
             <ProjectsEmptyStateReadOnly />
           )
@@ -813,7 +779,6 @@ export const ProjectsPageView = observer(function ProjectsPageView({
               </ProjectsTableFrame>
             )}
             {listEnd}
-            {connectTmsSection}
           </>
         )}
 

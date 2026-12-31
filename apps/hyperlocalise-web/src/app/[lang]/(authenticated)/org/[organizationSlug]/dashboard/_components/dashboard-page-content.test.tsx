@@ -72,6 +72,7 @@ vi.mock("next/link", () => ({
 
 vi.mock("@/components/app-shell/store/app-shell-store-context", () => ({
   useAppShellStore: () => ({ chatDock: { openNewTab: vi.fn() } }),
+  useExternalTmsEnabled: () => true,
 }));
 
 vi.mock("@/components/user-preferences/user-preferences-provider", () => ({

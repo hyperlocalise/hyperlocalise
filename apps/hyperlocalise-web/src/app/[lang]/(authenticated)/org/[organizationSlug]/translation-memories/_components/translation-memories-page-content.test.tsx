@@ -40,6 +40,7 @@ const mocks = vi.hoisted(() => ({
   listProjectMemories: vi.fn(),
   projects: [] as Record<string, unknown>[],
   tms: null as { providerKind: string } | null,
+  externalTmsEnabled: true,
   addressListeners: new Set<() => void>(),
 }));
 
@@ -64,6 +65,13 @@ vi.mock("@/lib/navigation/use-org-router", () => ({
 }));
 
 vi.mock("sonner", () => ({ toast: { error: mocks.toastError, success: vi.fn() } }));
+
+vi.mock("@/components/app-shell/store/app-shell-store-context", async (importOriginal) => ({
+  ...(await importOriginal<
+    typeof import("@/components/app-shell/store/app-shell-store-context")
+  >()),
+  useExternalTmsEnabled: () => mocks.externalTmsEnabled,
+}));
 
 vi.mock("../../_hooks/use-active-tms-provider", () => ({
   useActiveTmsProvider: () => ({ data: mocks.tms, isLoading: false }),
@@ -157,6 +165,7 @@ describe("TranslationMemoriesPageContent", () => {
     mocks.listProjectMemories.mockReset().mockResolvedValue({ translationMemories: [] });
     mocks.projects = [];
     mocks.tms = null;
+    mocks.externalTmsEnabled = true;
     window.history.replaceState = (...args) => {
       replaceState(...args);
       for (const listener of mocks.addressListeners) listener();
@@ -179,6 +188,18 @@ describe("TranslationMemoriesPageContent", () => {
     await waitFor(() => expect(mocks.listMemories).toHaveBeenCalled());
     const sources = mocks.listMemories.mock.calls.map(([, query]) => query.source);
     expect(new Set(sources)).toEqual(new Set(["native"]));
+  });
+
+  it("lists only the workspace's own memories without external TMS access", async () => {
+    mocks.externalTmsEnabled = false;
+    renderPage("?source=external_tms");
+
+    await waitFor(() => expect(mocks.listMemories).toHaveBeenCalled());
+    const sources = mocks.listMemories.mock.calls.map(([, query]) => query.source);
+    expect(new Set(sources)).toEqual(new Set(["native"]));
+    expect(mocks.totals.mock.calls[0]?.[1]).toEqual({ source: "native" });
+    expect(await screen.findByText("Translate each sentence once")).toBeInTheDocument();
+    expect(screen.queryByRole("group", { name: "View" })).not.toBeInTheDocument();
   });
 
   it("stays in the library when a failed upload also removed the new memory", async () => {
@@ -253,7 +274,6 @@ describe("TranslationMemoriesPageContent", () => {
     expect(await screen.findByText("1 workspace · 2 provider-managed")).toBeInTheDocument();
     expect(screen.getByText("12")).toBeInTheDocument();
     expect(screen.getByText("Without 1 TM that reports no count")).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: "All sources 3" })).toBeInTheDocument();
     // Stored copies of the TMS's memories would show them twice.
     expect(mocks.listMemories.mock.lastCall![1]).toMatchObject({ source: "native" });
     expect(mocks.totals).toHaveBeenCalledWith("acme", { source: "native" }, expect.anything());

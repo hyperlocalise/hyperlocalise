@@ -12,6 +12,8 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { useActiveTmsProvider } from "../../../_hooks/use-active-tms-provider";
+import { useExternalTmsEnabled } from "@/components/app-shell/store/app-shell-store-context";
 import { useMemo, type ComponentProps } from "react";
 
 import {
@@ -43,7 +45,12 @@ export function VisualWorkflowEditor({
   ...editor
 }: Omit<
   ComponentProps<typeof WorkflowEditor>,
-  "testRuns" | "offersTestSettings" | "renderStepSettings" | "renderRuns" | "assistant"
+  | "testRuns"
+  | "offersTestSettings"
+  | "missesTms"
+  | "renderStepSettings"
+  | "renderRuns"
+  | "assistant"
 > & {
   organizationSlug?: string;
   visualWorkflowId?: string;
@@ -55,6 +62,10 @@ export function VisualWorkflowEditor({
   /** Display name of the project the workflow is in, for the assistant. */
   projectName?: string | null;
 }) {
+  const offersTms = useExternalTmsEnabled();
+  const tms = useActiveTmsProvider(organizationSlug ?? "", { enabled: Boolean(organizationSlug) });
+  // Nothing is said while the connection loads or can't be read.
+  const missesTms = !offersTms || (tms.isSuccess && tms.data === null);
   const saved = useMemo(
     () => (organizationSlug && visualWorkflowId ? { organizationSlug, visualWorkflowId } : null),
     [organizationSlug, visualWorkflowId],
@@ -91,10 +102,13 @@ export function VisualWorkflowEditor({
       {...editor}
       testRuns={testRuns}
       offersTestSettings={Boolean(organizationSlug)}
+      missesTms={missesTms}
       renderStepSettings={(settings) => (
         <VisualWorkflowConfigPanel
           organizationSlug={organizationSlug}
           visualWorkflowId={visualWorkflowId}
+          offersTms={offersTms}
+          missesTms={missesTms}
           {...settings}
         />
       )}

@@ -716,6 +716,7 @@ function SkillIcon({ className, skill }: { className?: string; skill: WorkspaceA
 
 function SkillsSettings({
   connections,
+  hidesCrowdin,
   disabled,
   error,
   form,
@@ -724,6 +725,8 @@ function SkillsSettings({
   onChange,
 }: {
   connections: WorkspaceAutomationSkillConnections;
+  /** The workspace can't connect Crowdin, so no skill that needs it is offered. */
+  hidesCrowdin: boolean;
   disabled?: boolean;
   error?: string;
   form: WorkspaceAutomationFormState;
@@ -799,72 +802,71 @@ function SkillsSettings({
                     </Box>
                   </DropdownMenuSubTrigger>
                   <DropdownMenuSubContent width="md">
-                    {WORKSPACE_AUTOMATION_SKILLS.filter((skill) => skill.category === category).map(
-                      (skill) => {
-                        const availability = resolveWorkspaceAutomationSkillAvailability(
-                          form,
-                          skill,
-                        );
-                        const missingIntegrations =
-                          availability === "available"
-                            ? listMissingWorkspaceAutomationSkillIntegrations(skill, connections)
-                            : [];
-                        return (
-                          <Tooltip key={skill.id}>
-                            {/* The wrapper takes the hover: a disabled item ignores the pointer. */}
-                            <TooltipTrigger render={<Box role="group" />}>
-                              <DropdownMenuItem
-                                disabled={
-                                  availability !== "available" || missingIntegrations.length > 0
-                                }
-                                align="start"
-                                onClick={() => onAddSkill(skill.id)}
+                    {WORKSPACE_AUTOMATION_SKILLS.filter(
+                      (skill) =>
+                        skill.category === category &&
+                        !(hidesCrowdin && skill.tools.includes("use_crowdin")),
+                    ).map((skill) => {
+                      const availability = resolveWorkspaceAutomationSkillAvailability(form, skill);
+                      const missingIntegrations =
+                        availability === "available"
+                          ? listMissingWorkspaceAutomationSkillIntegrations(skill, connections)
+                          : [];
+                      return (
+                        <Tooltip key={skill.id}>
+                          {/* The wrapper takes the hover: a disabled item ignores the pointer. */}
+                          <TooltipTrigger render={<Box role="group" />}>
+                            <DropdownMenuItem
+                              disabled={
+                                availability !== "available" || missingIntegrations.length > 0
+                              }
+                              align="start"
+                              onClick={() => onAddSkill(skill.id)}
+                            >
+                              <SkillIcon skill={skill} className="mt-0.5 shrink-0" />
+                              <Box
+                                tagName="span"
+                                display="flex"
+                                minWidth="0"
+                                flexSize="grow"
+                                flexDirection="column"
+                                spacing="0.25u"
                               >
-                                <SkillIcon skill={skill} className="mt-0.5 shrink-0" />
-                                <Box
-                                  tagName="span"
-                                  display="flex"
-                                  minWidth="0"
-                                  flexSize="grow"
-                                  flexDirection="column"
-                                  spacing="0.25u"
-                                >
-                                  <Text tagName="span" size="inherit">
-                                    {skill.name}
+                                <Text tagName="span" size="inherit">
+                                  {skill.name}
+                                </Text>
+                                {/* Under the name: beside it, the wording squeezes the name onto two lines. */}
+                                {availability === "trigger_mismatch" ? (
+                                  <Text tagName="span" size="xsmall" weight="medium">
+                                    <FormattedMessage
+                                      {...automationEditorMessages.skillNotApplicableHint}
+                                    />
                                   </Text>
-                                  {/* Under the name: beside it, the wording squeezes the name onto two lines. */}
-                                  {availability === "trigger_mismatch" ? (
-                                    <Text tagName="span" size="xsmall" weight="medium">
-                                      <FormattedMessage
-                                        {...automationEditorMessages.skillNotApplicableHint}
-                                      />
-                                    </Text>
-                                  ) : availability === "skill_exclusive" ? (
-                                    <Text tagName="span" size="xsmall" weight="medium">
-                                      <FormattedMessage
-                                        {...automationEditorMessages.skillExclusiveHint}
-                                      />
-                                    </Text>
-                                  ) : missingIntegrations.length > 0 ? (
-                                    <Text tagName="span" size="xsmall" weight="medium">
-                                      {formatSkillConnectFirstHint(intl, missingIntegrations)}
-                                    </Text>
-                                  ) : null}
-                                </Box>
-                                {availability === "attached" ? (
-                                  <DropdownMenuHint>
-                                    <FormattedMessage {...automationEditorMessages.addedShortcut} />
-                                  </DropdownMenuHint>
+                                ) : availability === "skill_exclusive" ? (
+                                  <Text tagName="span" size="xsmall" weight="medium">
+                                    <FormattedMessage
+                                      {...automationEditorMessages.skillExclusiveHint}
+                                    />
+                                  </Text>
+                                ) : missingIntegrations.length > 0 ? (
+                                  <Text tagName="span" size="xsmall" weight="medium">
+                                    {formatSkillConnectFirstHint(intl, missingIntegrations)}
+                                  </Text>
                                 ) : null}
-                              </DropdownMenuItem>
-                            </TooltipTrigger>
-                            <TooltipContent side="right" sideOffset={8}>
-                              {skill.description}
-                            </TooltipContent>
-                          </Tooltip>
-                        );
-                      },
-                    )}
+                              </Box>
+                              {availability === "attached" ? (
+                                <DropdownMenuHint>
+                                  <FormattedMessage {...automationEditorMessages.addedShortcut} />
+                                </DropdownMenuHint>
+                              ) : null}
+                            </DropdownMenuItem>
+                          </TooltipTrigger>
+                          <TooltipContent side="right" sideOffset={8}>
+                            {skill.description}
+                          </TooltipContent>
+                        </Tooltip>
+                      );
+                    })}
                   </DropdownMenuSubContent>
                 </DropdownMenuSub>
               );
@@ -1356,6 +1358,7 @@ export function AutomationEditor({
 
           <SkillsSettings
             connections={skillConnections}
+            hidesCrowdin={connections.hiddenTools?.includes("crowdin") ?? false}
             disabled={disabled}
             error={errors.skills}
             unsaved={unsaved.has("skills")}

@@ -10,6 +10,7 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { requireExternalTms } from "@/lib/flags/external-tms-access";
 import { and, eq, sql } from "drizzle-orm";
 
 import { db, schema } from "@/lib/database/client";
@@ -372,6 +373,7 @@ export class CrowdinAuth {
     authMode: string;
     fetchFn?: typeof fetch;
   }) {
+    await requireExternalTms(input.connection.organizationId);
     const connectionAuthMode = this.readAuthMode(input.connection);
 
     if (connectionAuthMode !== input.authMode) {

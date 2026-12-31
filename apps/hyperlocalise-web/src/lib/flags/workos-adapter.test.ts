@@ -119,6 +119,17 @@ describe("workosAdapter", () => {
       [Symbol.iterator]: () => [][Symbol.iterator](),
     } as unknown as ReadonlyRequestCookies;
   }
+  it("checks external TMS access for the organization alone", async () => {
+    isEnabled.mockResolvedValue(true);
+    const { externalTmsEnabled } = await import("./workspace-flags");
+    await expect(externalTmsEnabled("org_tms")).resolves.toBe(true);
+    expect(isEnabled).toHaveBeenCalledWith("workspace-external-tms", {
+      organizationId: "org_tms",
+      userId: undefined,
+    });
+    await expect(externalTmsEnabled("")).resolves.toBe(false);
+  });
+
   it("passes organization and user ids to the WorkOS runtime client", async () => {
     isEnabled.mockResolvedValue(true);
 
@@ -225,6 +236,7 @@ describe("annotateNavigationByWorkspaceFlags", () => {
       domainSearchData: false,
       glossarySearch: false,
       uxAudit: false,
+      externalTms: false,
     });
 
     const queriesItem = annotated
@@ -270,6 +282,7 @@ describe("annotateNavigationByWorkspaceFlags", () => {
       domainSearchData: true,
       glossarySearch: true,
       uxAudit: true,
+      externalTms: true,
     });
 
     const flaggedItems = annotated
@@ -294,6 +307,7 @@ describe("filterNavigationByWorkspaceFlags", () => {
       domainSearchData: false,
       glossarySearch: false,
       uxAudit: false,
+      externalTms: false,
     });
 
     const itemLabels = filtered.flatMap((group) => group.items.map((item) => item.label));
@@ -322,6 +336,7 @@ describe("filterNavigationByWorkspaceFlags", () => {
       domainSearchData: true,
       glossarySearch: true,
       uxAudit: true,
+      externalTms: true,
     });
 
     const itemLabels = filtered.flatMap((group) => group.items.map((item) => item.label));
@@ -349,6 +364,7 @@ describe("groupPreviewNavigationGroups", () => {
       domainSearchData: false,
       glossarySearch: false,
       uxAudit: false,
+      externalTms: false,
     });
     const grouped = groupPreviewNavigationGroups(groups, "Try");
 
@@ -382,6 +398,7 @@ describe("groupPreviewNavigationGroups", () => {
       domainSearchData: true,
       glossarySearch: true,
       uxAudit: true,
+      externalTms: true,
     });
     const grouped = groupPreviewNavigationGroups(groups, "Try");
 

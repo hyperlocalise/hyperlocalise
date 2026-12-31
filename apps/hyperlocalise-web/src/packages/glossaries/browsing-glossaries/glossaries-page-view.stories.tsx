@@ -12,7 +12,6 @@
  */
 import type { Meta, StoryObj } from "@storybook/nextjs-vite";
 import { useState } from "react";
-import { PlugIcon } from "@phosphor-icons/react";
 import { expect, fn, waitFor, within } from "storybook/test";
 
 import { Button } from "@/components/ui/button";
@@ -47,11 +46,9 @@ const meta = {
     externalQuery: { isLoading: false, isError: false, isSuccess: true, error: null },
     allowCreateGlossaries: true,
     hasConnectedProvider: true,
-    connectedProviderKinds: ["phrase", "crowdin"],
     useLiveProviderGlossaries: false,
     useLiveCrowdinGlossaries: false,
     isProviderProjectChosen: false,
-    renderProviderIcon: () => <PlugIcon className="size-4 text-muted-foreground" />,
     searchQuery: "",
     onSearchQueryChange: fn(),
     hasActiveFilters: false,
@@ -136,7 +133,6 @@ export const LiveProviderGlossary: Story = {
       </Button>
     ),
     useLiveCrowdinGlossaries: true,
-    connectedProviderKinds: ["crowdin"],
   },
   play: async ({ canvas }) => {
     await expect(canvas.getByText("Live Crowdin Glossary")).toBeInTheDocument();
@@ -189,6 +185,7 @@ export const Empty: Story = {
   },
 };
 
+/** Without a connected TMS the page doesn't speak of one. Integrations is where to connect it. */
 export const NoProviderConnected: Story = {
   args: {
     nativeGlossaries: [],
@@ -199,16 +196,10 @@ export const NoProviderConnected: Story = {
     externalQuery: { isLoading: false, isError: false, isSuccess: true, error: null },
     allowCreateGlossaries: false,
     hasConnectedProvider: false,
-    connectedProviderKinds: [],
   },
   play: async ({ canvas }) => {
-    await expect(await canvas.findByText("Hyperlocalise")).toBeInTheDocument();
-    await expect(await canvas.findByText("TMS")).toBeInTheDocument();
-    await expect(await canvas.findByText("No Hyperlocalise glossaries")).toBeInTheDocument();
-    await expect(await canvas.findByText("Connect a TMS provider")).toBeInTheDocument();
-    await expect(
-      (await canvas.findAllByRole("link", { name: "Connect a provider" })).length,
-    ).toBeGreaterThan(0);
+    await expect(await canvas.findByText("No glossaries yet")).toBeInTheDocument();
+    await expect(canvas.queryByText(/TMS|provider/)).not.toBeInTheDocument();
   },
 };
 
@@ -222,7 +213,6 @@ export const CanCreateWithoutProvider: Story = {
     externalQuery: { isLoading: false, isError: false, isSuccess: true, error: null },
     allowCreateGlossaries: true,
     hasConnectedProvider: false,
-    connectedProviderKinds: [],
   },
   play: async ({ canvas }) => {
     await expect(
@@ -230,10 +220,7 @@ export const CanCreateWithoutProvider: Story = {
         name: "Keep your brand terms the same in every language",
       }),
     ).toBeInTheDocument();
-    await expect(await canvas.findByRole("link", { name: "Connect a provider" })).toHaveAttribute(
-      "href",
-      "/org/acme/integrations",
-    );
+    await expect(canvas.queryByText(/TMS|provider/)).not.toBeInTheDocument();
   },
 };
 
@@ -242,6 +229,9 @@ export const ReadOnly: Story = {
     allowCreateGlossaries: false,
   },
   play: async ({ canvas }) => {
+    // One list for everyone, with glossaries of a TMS among the others.
+    await expect(canvas.getAllByRole("table")).toHaveLength(1);
+    await expect(canvas.getByText("Phrase Term Base")).toBeInTheDocument();
     await expect(canvas.queryByRole("button", { name: "Create glossary" })).not.toBeInTheDocument();
   },
 };
@@ -353,12 +343,11 @@ export const LiveAllProjects: Story = {
     externalQuery: { isLoading: false, isError: false, isSuccess: true, error: null },
     useLiveProviderGlossaries: false,
     useLiveCrowdinGlossaries: true,
-    connectedProviderKinds: ["crowdin"],
     allowCreateGlossaries: false,
   },
   play: async ({ canvas }) => {
-    await expect(canvas.getByText("Hyperlocalise")).toBeInTheDocument();
-    await expect(canvas.getByText("Crowdin")).toBeInTheDocument();
+    await expect(canvas.getByText("No glossaries yet")).toBeInTheDocument();
+    await expect(canvas.getAllByRole("table")).toHaveLength(1);
   },
 };
 

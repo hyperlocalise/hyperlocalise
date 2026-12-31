@@ -87,6 +87,7 @@ export const ALL_WORKSPACE_FEATURE_FLAGS: WorkspaceFeatureFlagState = {
   domainSearchData: true,
   glossarySearch: true,
   uxAudit: true,
+  externalTms: true,
 };
 
 export function buildAppShellStoryNavigationGroups(locale: string = "en") {

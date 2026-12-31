@@ -273,14 +273,18 @@ function filterCategories({
       options: [{ value: "true", label: intl.formatMessage(messages.chipSameAsSource) }],
     },
     ...(usage ? [usageCategory(intl, usage, Boolean(state.neverSuggested))] : []),
-    {
-      id: "provider",
-      label: intl.formatMessage(messages.providerLabel),
-      icon: <PlugIcon className="size-4" aria-hidden />,
-      choice: "one",
-      secondary: true,
-      options: providers.map((provider) => ({ value: provider, label: provider })),
-    },
+    ...(providers.length > 0
+      ? [
+          {
+            id: "provider" as const,
+            label: intl.formatMessage(messages.providerLabel),
+            icon: <PlugIcon className="size-4" aria-hidden />,
+            choice: "one" as const,
+            secondary: true,
+            options: providers.map((provider) => ({ value: provider, label: provider })),
+          },
+        ]
+      : []),
     // An import has no name to pick it by, so it is offered once an entry has led to it.
     ...(state.importBatchId
       ? [

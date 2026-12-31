@@ -40,6 +40,12 @@ export const VISUAL_WORKFLOW_TEMPLATE_IDS = [
   "late-tms-jobs",
 ] as const;
 
+/** Templates that need an external TMS, for a workspace that can connect one. */
+export const TMS_VISUAL_WORKFLOW_TEMPLATE_IDS: ReadonlySet<string> = new Set([
+  "translate-in-tms",
+  "late-tms-jobs",
+]);
+
 export type VisualWorkflowTemplateId = (typeof VISUAL_WORKFLOW_TEMPLATE_IDS)[number];
 
 /**

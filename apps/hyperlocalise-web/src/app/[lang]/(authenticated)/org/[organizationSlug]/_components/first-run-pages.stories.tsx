@@ -16,7 +16,6 @@ import { expect, fn } from "storybook/test";
 
 import { DictionariesEmptyState } from "@/packages/dictionaries/browsing-dictionaries/dictionaries-empty-state";
 import { GlossariesEmptyState } from "@/packages/glossaries/browsing-glossaries/glossaries-empty-state";
-import { ConnectProviderButton } from "@/packages/glossaries/browsing-glossaries/connect-provider-button";
 import { GuidelinesEmptyState } from "@/packages/guidelines/browsing-guidelines/guidelines-empty-state";
 import { PageShell } from "@/components/ui/page-shell";
 
@@ -32,12 +31,7 @@ type Story = StoryObj<typeof meta>;
 export const Glossaries: Story = {
   render: () => (
     <PageShell>
-      <GlossariesEmptyState
-        onCreate={fn()}
-        secondaryAction={
-          <ConnectProviderButton integrationsLink={<a href="/org/acme/integrations" />} />
-        }
-      />
+      <GlossariesEmptyState onCreate={fn()} />
     </PageShell>
   ),
   play: async ({ canvas }) => {

@@ -10,11 +10,18 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
-import { getActiveOrganizationExternalTmsProviderCredential } from "@/lib/providers/credentials/organization-external-tms-provider-credentials";
+import { externalTmsEnabled } from "@/lib/flags/external-tms-access";
+import { getWorkosOrganizationId } from "@/lib/flags/workspace-flags";
+import { listSavedExternalTmsProviderKinds } from "@/lib/providers/credentials/organization-external-tms-provider-credentials";
 
+/**
+ * Whether the assistant gets the TMS skill. Flags that can't be read count as off here, so that the
+ * assistant still answers. What the skill then does checks access again.
+ */
 export async function resolveOrganizationHasTmsIntegration(
   organizationId: string,
 ): Promise<boolean> {
-  const credential = await getActiveOrganizationExternalTmsProviderCredential(organizationId);
-  return credential !== null;
+  const kinds = await listSavedExternalTmsProviderKinds(organizationId);
+  if (kinds.length === 0) return false;
+  return externalTmsEnabled((await getWorkosOrganizationId(organizationId)) ?? "");
 }
