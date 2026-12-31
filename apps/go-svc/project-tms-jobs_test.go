@@ -10,7 +10,7 @@ import (
 	"sync/atomic"
 	"testing"
 
-	"github.com/hyperlocalise/hyperlocalise/apps/go-svc/internal/tmsauth"
+	"github.com/hyperlocalise/hyperlocalise/internal/tmsauth"
 	"github.com/stretchr/testify/require"
 )
 
@@ -103,13 +103,13 @@ func TestLiveCrowdinJobs(t *testing.T) {
 	api, scope := projectTestAPI(t)
 	mustOrgTMSCredential(t, scope)
 	api.tms = &tmsImports{
-		tokens: stubTMSMinter{token: &tmsauth.AccessToken{
+		Tokens: stubTMSMinter{token: &tmsauth.AccessToken{
 			BaseURL:     server.URL,
 			HeaderName:  "Authorization",
 			HeaderValue: "Bearer token",
 			AuthMode:    "api_key",
 		}},
-		http: server.Client(),
+		HTTP: server.Client(),
 	}
 
 	list := projectRequest(api, scope, scope.OrgPath("/projects/ext:crowdin:7/jobs"))
@@ -213,10 +213,10 @@ func TestLiveCrowdinMineJobsKeepTheProjectName(t *testing.T) {
 	api, scope := projectTestAPI(t)
 	mustOrgTMSCredential(t, scope)
 	api.tms = &tmsImports{
-		tokens: stubTMSMinter{token: &tmsauth.AccessToken{
+		Tokens: stubTMSMinter{token: &tmsauth.AccessToken{
 			BaseURL: server.URL, HeaderName: "Authorization", HeaderValue: "Bearer token", AuthMode: "oauth",
 		}},
-		http: server.Client(),
+		HTTP: server.Client(),
 	}
 	rec := projectRequest(api, scope, scope.OrgPath("/projects/ext:crowdin:7/jobs?mine=true"))
 	require.Equal(t, http.StatusOK, rec.Code, rec.Body.String())
@@ -228,10 +228,10 @@ func TestLiveCrowdinJobContractGuards(t *testing.T) {
 	api, scope := projectTestAPI(t)
 	mustOrgTMSCredential(t, scope)
 	api.tms = &tmsImports{
-		tokens: stubTMSMinter{token: &tmsauth.AccessToken{
+		Tokens: stubTMSMinter{token: &tmsauth.AccessToken{
 			BaseURL: "http://127.0.0.1", HeaderName: "Authorization", HeaderValue: "Bearer token",
 		}},
-		http: http.DefaultClient,
+		HTTP: http.DefaultClient,
 	}
 
 	missing := projectRequest(api, scope, scope.OrgPath("/jobs/ext:crowdin:7:abc"))
@@ -283,10 +283,10 @@ func TestLiveCrowdinClearsANullDescription(t *testing.T) {
 	api, scope := projectTestAPI(t)
 	mustOrgTMSCredential(t, scope)
 	api.tms = &tmsImports{
-		tokens: stubTMSMinter{token: &tmsauth.AccessToken{
+		Tokens: stubTMSMinter{token: &tmsauth.AccessToken{
 			BaseURL: server.URL, HeaderName: "Authorization", HeaderValue: "Bearer token",
 		}},
-		http: server.Client(),
+		HTTP: server.Client(),
 	}
 	rec := projectMutationRequest(api, scope, http.MethodPatch, scope.OrgPath("/jobs/ext:crowdin:7:10"), map[string]any{
 		"description": nil,
@@ -329,10 +329,10 @@ func TestLiveCrowdinPartialCreate(t *testing.T) {
 	api, scope := projectTestAPI(t)
 	mustOrgTMSCredential(t, scope)
 	api.tms = &tmsImports{
-		tokens: stubTMSMinter{token: &tmsauth.AccessToken{
+		Tokens: stubTMSMinter{token: &tmsauth.AccessToken{
 			BaseURL: server.URL, HeaderName: "Authorization", HeaderValue: "Bearer token",
 		}},
-		http: server.Client(),
+		HTTP: server.Client(),
 	}
 	rec := projectMutationRequest(api, scope, http.MethodPost, scope.OrgPath("/projects/ext:crowdin:7/jobs"), map[string]any{
 		"title": "Homepage", "targetLocales": []string{"fr", "de"}, "fileIds": []string{"1"},
@@ -370,10 +370,10 @@ func TestLiveCrowdinJobFilesKeepTaskOrder(t *testing.T) {
 	api, scope := projectTestAPI(t)
 	mustOrgTMSCredential(t, scope)
 	api.tms = &tmsImports{
-		tokens: stubTMSMinter{token: &tmsauth.AccessToken{
+		Tokens: stubTMSMinter{token: &tmsauth.AccessToken{
 			BaseURL: server.URL, HeaderName: "Authorization", HeaderValue: "Bearer token",
 		}},
-		http: server.Client(),
+		HTTP: server.Client(),
 	}
 	rec := projectRequest(api, scope, scope.OrgPath("/jobs/ext:crowdin:7:10/files"))
 	require.Equal(t, http.StatusOK, rec.Code, rec.Body.String())
@@ -447,11 +447,11 @@ func TestLiveSmartlingJobs(t *testing.T) {
 	api, scope := projectTestAPI(t)
 	mustOrgTMSCredentialFor(t, scope, "smartling", "Smartling")
 	api.tms = &tmsImports{
-		tokens: stubTMSMinter{token: &tmsauth.AccessToken{
+		Tokens: stubTMSMinter{token: &tmsauth.AccessToken{
 			BaseURL: server.URL, HeaderName: "Authorization", HeaderValue: "Bearer token",
 			AccountID: &account,
 		}},
-		http: server.Client(),
+		HTTP: server.Client(),
 	}
 
 	list := projectRequest(api, scope, scope.OrgPath("/projects/ext:smartling:proj-1/jobs"))
@@ -536,11 +536,11 @@ func TestLiveSmartlingPublishedStatus(t *testing.T) {
 	api, scope := projectTestAPI(t)
 	mustOrgTMSCredentialFor(t, scope, "smartling", "Smartling")
 	api.tms = &tmsImports{
-		tokens: stubTMSMinter{token: &tmsauth.AccessToken{
+		Tokens: stubTMSMinter{token: &tmsauth.AccessToken{
 			BaseURL: server.URL, HeaderName: "Authorization", HeaderValue: "Bearer token",
 			AccountID: &account,
 		}},
-		http: server.Client(),
+		HTTP: server.Client(),
 	}
 	rec := projectRequest(api, scope, scope.OrgPath("/projects/ext:smartling:proj-1/jobs"))
 	require.Equal(t, http.StatusOK, rec.Code, rec.Body.String())

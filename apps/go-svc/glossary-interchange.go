@@ -9,6 +9,7 @@ import (
 
 	"github.com/google/uuid"
 	"github.com/hyperlocalise/hyperlocalise/internal/glossaryimport"
+	"github.com/hyperlocalise/hyperlocalise/internal/interchangeruns"
 	"github.com/hyperlocalise/hyperlocalise/internal/objectstore"
 )
 
@@ -151,6 +152,10 @@ func (api *glossaryAPI) importGlossaryConceptsAsync(r *http.Request, actor gloss
 	if err != nil {
 		return nil, 0, err
 	}
+	// Checked before the run is queued: the operations sweep sends every queued run, also a refused one.
+	if api.interchange == nil {
+		return nil, 0, glossaryFailure(503, "glossary_interchange_unavailable", "Glossary interchange processing is unavailable")
+	}
 	if api.objects == nil {
 		return nil, 0, glossaryFailure(503, "object_storage_unavailable", "Glossary object storage is unavailable")
 	}
@@ -165,18 +170,14 @@ func (api *glossaryAPI) importGlossaryConceptsAsync(r *http.Request, actor gloss
 	if info.Size <= 0 || info.Size > glossaryInterchangeMaxBytes {
 		return nil, 0, glossaryImportSizeFailure()
 	}
-	updated, err := api.pool.Exec(r.Context(), `update glossary_import_runs set mode=$2, options=$3::jsonb, status='queued' where id=$1 and status='upload_pending'`, payload.ReportID, mode, options)
+	updated, err := api.pool.Exec(r.Context(), `update glossary_import_runs set mode=$2, options=$3::jsonb, `+interchangeruns.SetQueued+` where id=$1 and status='upload_pending'`, payload.ReportID, mode, options)
 	if err != nil {
 		return nil, 0, err
 	}
 	if updated.RowsAffected() == 0 {
 		return nil, 0, glossaryFailure(409, "glossary_import_not_queueable", "The glossary import is no longer waiting for upload")
 	}
-	if api.interchange == nil {
-		return nil, 0, glossaryFailure(503, "glossary_interchange_unavailable", "Glossary interchange processing is unavailable")
-	}
-	if err := api.interchange.Publish(r.Context(), glossaryInterchangeMessage{SchemaVersion: 1, RunID: payload.ReportID, Operation: "import"}); err != nil {
-		_, _ = api.pool.Exec(r.Context(), `update glossary_import_runs set status='failed', error_code='glossary_interchange_enqueue_failed', error_message=$2, completed_at=now() where id=$1`, payload.ReportID, err.Error())
+	if err := api.publishRun(r.Context(), payload.ReportID, "import"); err != nil {
 		return nil, 0, err
 	}
 	return map[string]any{"reportId": payload.ReportID, "operation": "import", "status": "queued"}, http.StatusAccepted, nil
@@ -211,16 +212,16 @@ func (api *glossaryAPI) createGlossaryExportHandler(r *http.Request, actor gloss
 	if err != nil {
 		return nil, 0, err
 	}
-	runID := uuid.NewString()
-	_, err = api.pool.Exec(r.Context(), `insert into glossary_import_runs (id, organization_id, glossary_id, created_by_user_id, operation, format, mode, status, options) values ($1,$2,$3,$4,'export',$5,'export','queued',$6::jsonb)`, runID, actor.organizationID, g.ID, actor.userID, format, optionsJSON)
-	if err != nil {
-		return nil, 0, err
-	}
+	// Checked before the run is queued: the operations sweep sends every queued run, also a refused one.
 	if api.interchange == nil {
 		return nil, 0, glossaryFailure(503, "glossary_interchange_unavailable", "Glossary interchange processing is unavailable")
 	}
-	if err := api.interchange.Publish(r.Context(), glossaryInterchangeMessage{SchemaVersion: 1, RunID: runID, Operation: "export"}); err != nil {
-		_, _ = api.pool.Exec(r.Context(), `update glossary_import_runs set status='failed', error_code='glossary_interchange_enqueue_failed', error_message=$2, completed_at=now() where id=$1`, runID, err.Error())
+	runID := uuid.NewString()
+	_, err = api.pool.Exec(r.Context(), `insert into glossary_import_runs (id, organization_id, glossary_id, created_by_user_id, operation, format, mode, status, options, `+interchangeruns.QueuedColumns+`) values ($1,$2,$3,$4,'export',$5,'export','queued',$6::jsonb, `+interchangeruns.QueuedValues+`)`, runID, actor.organizationID, g.ID, actor.userID, format, optionsJSON)
+	if err != nil {
+		return nil, 0, err
+	}
+	if err := api.publishRun(r.Context(), runID, "export"); err != nil {
 		return nil, 0, err
 	}
 	return map[string]any{"reportId": runID, "operation": "export", "status": "queued"}, http.StatusAccepted, nil

@@ -1048,6 +1048,7 @@ services:
       E2E_BLOB_STORE_URL: http://blob.localhost:4030
       E2E_BLOB_READ_WRITE_TOKEN: *blob-token
       E2E_GO_SVC_URL: http://go-svc:8080
+      E2E_WEB_INTERNAL_URL: http://web:3000
     volumes:
       - ./docker/floci-e2e/setup-aws.py:/etc/floci/init/ready.d/setup-aws.py:ro
       - workers:/opt/workers:ro

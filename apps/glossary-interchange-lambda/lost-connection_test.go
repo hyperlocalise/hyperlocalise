@@ -159,6 +159,9 @@ func TestGlossaryImportFailsOnItsLastDelivery(t *testing.T) {
 
 	require.True(t, f.deliverNth(t.Context(), t, runID, maxReceives-1))
 	require.Equal(t, "queued", f.state(t, runID).Status)
+	var waits bool
+	require.NoError(t, f.pool.QueryRow(t.Context(), `select attempts = 1 and send_after between now() + interval '9 minutes' and now() + interval '10 minutes' from glossary_import_runs where id=$1`, runID).Scan(&waits))
+	require.True(t, waits, "the sweep looks at it again")
 
 	require.True(t, f.deliverNth(t.Context(), t, runID, maxReceives), "the message goes to the dead-letter queue")
 	state := f.state(t, runID)

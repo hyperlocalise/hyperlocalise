@@ -35,8 +35,8 @@ go_library(
         "smartling_projects.go",
         "source-files.go",
     ],
-    importpath = "github.com/hyperlocalise/hyperlocalise/apps/go-svc/internal/tmscatalog",
-    visibility = ["//apps/go-svc:__subpackages__"],
+    importpath = "github.com/hyperlocalise/hyperlocalise/internal/tmscatalog",
+    visibility = ["//:__subpackages__"],
     deps = [
         "//internal/i18n/translationfileparser",
         "//internal/tmsapi",

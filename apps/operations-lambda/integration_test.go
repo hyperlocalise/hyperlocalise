@@ -5,14 +5,17 @@ import (
 	"encoding/json"
 	"errors"
 	"os"
+	"strings"
 	"testing"
 
 	"github.com/aws/aws-sdk-go-v2/service/secretsmanager"
 	"github.com/hyperlocalise/hyperlocalise/internal/branchops"
+	"github.com/hyperlocalise/hyperlocalise/internal/interchangeruns"
 	"github.com/hyperlocalise/hyperlocalise/internal/nativeproject"
 	"github.com/hyperlocalise/hyperlocalise/internal/operations"
 	secretstore "github.com/hyperlocalise/hyperlocalise/internal/secretsmanager"
 	"github.com/hyperlocalise/hyperlocalise/internal/testenv"
+	"github.com/jackc/pgx/v5/pgconn"
 	"github.com/jackc/pgx/v5/pgxpool"
 	"github.com/stretchr/testify/require"
 )
@@ -85,4 +88,35 @@ func TestBranchOperationsHoldOneDirectConnectionWhileTheyRun(t *testing.T) {
 		require.EqualValues(t, 1, pool.Stat().MaxConns())
 		require.Zero(t, pool.Stat().TotalConns(), "the connection is closed when the operation ends")
 	}
+}
+
+// brokenOperations refuses the statements that read the operations table.
+type brokenOperations struct{ *pgxpool.Pool }
+
+func (db brokenOperations) Exec(ctx context.Context, sql string, args ...any) (pgconn.CommandTag, error) {
+	if strings.Contains(sql, "from operations") {
+		return pgconn.CommandTag{}, errors.New("lock timeout")
+	}
+	return db.Pool.Exec(ctx, sql, args...)
+}
+
+type sentMessages struct{ bodies []string }
+
+func (q *sentMessages) Send(_ context.Context, _ string, bodies []string) error {
+	q.bodies = append(q.bodies, bodies...)
+	return nil
+}
+
+func TestLostRunsAreSentAgainWhenTheTMSImportSweepFails(t *testing.T) {
+	testenv.Require(t)
+	scope := testenv.Seed(t, testenv.Options{Role: "admin"})
+	var id string
+	require.NoError(t, scope.Pool.QueryRow(t.Context(), `
+		insert into memory_import_attempts (organization_id, memory_id, operation, format, mode, status, options, queued_at, send_after)
+		values ($1, $2, 'export', 'csv', 'export', 'queued', '{}', now(), now()) returning id::text`,
+		scope.OrganizationID, scope.MustMemory(t, "", "TM")).Scan(&id))
+	queue := &sentMessages{}
+	_, err := sweepRuns(t.Context(), brokenOperations{scope.Pool}, interchangeruns.Queues{interchangeruns.Memory: queue})
+	require.ErrorContains(t, err, "lock timeout")
+	require.Contains(t, strings.Join(queue.bodies, " "), id)
 }

@@ -9,6 +9,7 @@ import (
 	"testing"
 	"time"
 
+	"github.com/hyperlocalise/hyperlocalise/internal/interchangeruns"
 	"github.com/hyperlocalise/hyperlocalise/internal/operations"
 	"github.com/stretchr/testify/require"
 )
@@ -18,6 +19,7 @@ type fakeWorker struct {
 	outcome operations.Outcome
 	err     error
 	sweeps  int
+	runs    int
 }
 
 func (f *fakeWorker) Work(_ context.Context, id string) (operations.Outcome, error) {
@@ -30,8 +32,13 @@ func (f *fakeWorker) Sweep(context.Context, operations.Publisher) (operations.Sw
 	return operations.Swept{Failed: 1}, f.err
 }
 
+func (f *fakeWorker) sweepRuns(context.Context) (interchangeruns.Swept, error) {
+	f.runs++
+	return interchangeruns.Swept{}, nil
+}
+
 func newHandler(worker *fakeWorker) *operationHandler {
-	return &operationHandler{logger: slog.New(slog.NewTextHandler(io.Discard, nil)), worker: worker}
+	return &operationHandler{logger: slog.New(slog.NewTextHandler(io.Discard, nil)), worker: worker, sweepRuns: worker.sweepRuns}
 }
 
 func TestMessages(t *testing.T) {
@@ -86,9 +93,11 @@ func TestScheduleSweeps(t *testing.T) {
 	_, err := newHandler(worker).Handle(t.Context(), json.RawMessage(`{"source":"aws.scheduler"}`))
 	require.NoError(t, err)
 	require.Equal(t, 1, worker.sweeps)
+	require.Equal(t, 1, worker.runs)
 	worker.err = errors.New("broken")
 	_, err = newHandler(worker).Handle(t.Context(), json.RawMessage(`{}`))
 	require.Error(t, err)
+	require.Equal(t, 2, worker.runs, "one sweep that fails does not stop the other")
 	_, err = newHandler(worker).Handle(t.Context(), json.RawMessage(`[]`))
 	require.Error(t, err)
 }

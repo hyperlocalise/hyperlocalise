@@ -21,6 +21,14 @@ type noOperationQueue struct{}
 
 func (noOperationQueue) Publish(context.Context, string, string) error { return nil }
 
+// recordingOperations is an operations queue that keeps the IDs it got.
+type recordingOperations struct{ ids []string }
+
+func (q *recordingOperations) Publish(_ context.Context, _, operationID string) error {
+	q.ids = append(q.ids, operationID)
+	return nil
+}
+
 // asyncRequest asks for an operation in place of a slow answer.
 func asyncRequest(tb testing.TB, api *projectAPI, scope *testenv.Scope, path, key string, body any) *httptest.ResponseRecorder {
 	tb.Helper()

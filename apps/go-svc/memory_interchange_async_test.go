@@ -207,6 +207,18 @@ func TestCreateMemoryExportMarksFailedWhenPublishFails(t *testing.T) {
 	require.Equal(t, "memory_interchange_enqueue_failed", failureCode)
 }
 
+func TestCreateMemoryExportWaitsForTheSweepWhenPublishFails(t *testing.T) {
+	api, scope := memoryTestAPI(t, "admin")
+	api.interchange = &recordingMemoryInterchangePublisher{err: errors.New("sqs denied")}
+	api.operations = &recordingOperations{}
+	id := scope.MustMemory(t, "", "Product TM")
+	rec := memoryRequest(api, scope, "POST", scope.OrgPath("/translation-memories/"+id+"/entries/export"), "")
+	require.Equal(t, http.StatusAccepted, rec.Code, rec.Body.String())
+	var waiting bool
+	require.NoError(t, scope.Pool.QueryRow(t.Context(), `select status='queued' and send_after > now() and queued_at is not null from memory_import_attempts where memory_id=$1`, id).Scan(&waiting))
+	require.True(t, waiting)
+}
+
 func TestCreateMemoryExportAllowsMember(t *testing.T) {
 	api, scope := memoryTestAPI(t, "member")
 	api.interchange = &recordingMemoryInterchangePublisher{}

@@ -3,8 +3,8 @@ load("@rules_go//go:def.bzl", "go_library", "go_test")
 go_library(
     name = "tmsauth",
     srcs = ["client.go"],
-    importpath = "github.com/hyperlocalise/hyperlocalise/apps/go-svc/internal/tmsauth",
-    visibility = ["//apps/go-svc:__subpackages__"],
+    importpath = "github.com/hyperlocalise/hyperlocalise/internal/tmsauth",
+    visibility = ["//:__subpackages__"],
     deps = ["//internal/webworkflow"],
 )
 

@@ -25,6 +25,7 @@ go_library(
         "//internal/i18n/barelocale",
         "//internal/i18n/editor-export",
         "//internal/i18n/memoryinterchange",
+        "//internal/interchangeruns",
         "//internal/memoryentries",
         "//internal/objectstore",
         "//internal/objectstore/s3compat",

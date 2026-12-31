@@ -8,7 +8,7 @@ import (
 	"strings"
 	"time"
 
-	"github.com/hyperlocalise/hyperlocalise/apps/go-svc/internal/tmscatalog"
+	"github.com/hyperlocalise/hyperlocalise/internal/tmscatalog"
 )
 
 // The routes behind the content editor of a connected TMS project: listing
@@ -271,11 +271,11 @@ func (api *projectAPI) runTMSStringAction(r *http.Request) (any, error) {
 	ctx, cancel := context.WithTimeout(r.Context(), tmsStringsTimeout)
 	defer cancel()
 	conn := tmsConnection{CredentialID: payload.CredentialID, ProviderKind: strings.ToLower(payload.ProviderKind), DisplayName: tmsProviderName(payload.ProviderKind)}
-	credentials, err := api.tms.credentials(ctx, api.pool, conn, payload.OrganizationID, payload.ActorUserID)
+	credentials, err := api.tms.Credentials(ctx, api.pool, conn, payload.OrganizationID, payload.ActorUserID)
 	if err != nil {
 		return nil, asProjectFailure(err)
 	}
-	editor, err := tmscatalog.NewStringEditor(conn.ProviderKind, credentials, api.tms.http)
+	editor, err := tmscatalog.NewStringEditor(conn.ProviderKind, credentials, api.tms.HTTP)
 	// A file named by its id still opens on a connection without strings, such as
 	// Phrase TMS: nothing is read from the TMS.
 	named := r.PathValue("action") == "file" && payload.ExternalResourceID != ""
