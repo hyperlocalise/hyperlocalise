@@ -14,7 +14,7 @@
  */
 import { useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import Link from "next/link";
+import { OrgNavLink } from "@/components/app-shell/org-nav-link";
 import { useIntl } from "react-intl";
 
 import { useOptionalAppShellSession } from "@/components/app-shell/store/app-shell-session-context";
@@ -127,7 +127,7 @@ export function ProjectPeoplePanel({
         }}
         ownEmail={ownEmail}
         renderTeamLink={(teamId, props) => (
-          <Link href={`/org/${organizationSlug}/settings/teams/${teamId}`} {...props} />
+          <OrgNavLink href={`/org/${organizationSlug}/settings/teams/${teamId}`} {...props} />
         )}
         onRetry={() => void grantsQuery.refetch()}
         onReload={reload}

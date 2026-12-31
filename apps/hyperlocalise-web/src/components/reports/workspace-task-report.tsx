@@ -12,7 +12,7 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
-import Link from "next/link";
+import { OrgNavLink } from "@/components/app-shell/org-nav-link";
 import { useQueryClient } from "@tanstack/react-query";
 import { useEffect, useRef, useState } from "react";
 
@@ -133,12 +133,12 @@ export function WorkspaceTaskReport({
       onDownload={() => csv.taskReport(jobId, { unit, step, rateCard })}
       // A link, not a button: it goes to another page.
       renderReportsLink={(task, label) => (
-        <Link
+        <OrgNavLink
           className={buttonVariants({ variant: "outline" })}
           href={loaded ? reportsHref(organizationSlug, task, loaded) : ""}
         >
           {label}
-        </Link>
+        </OrgNavLink>
       )}
       renderLogTimeDialog={({ task, ...dialog }) =>
         loaded ? (

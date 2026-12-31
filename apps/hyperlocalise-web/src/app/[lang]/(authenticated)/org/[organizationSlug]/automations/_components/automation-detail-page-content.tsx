@@ -17,7 +17,6 @@ import { PageHeaderTitle } from "@/components/ui/page-header";
 import { LoadError } from "@/components/ui/load-error";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { DeleteDialog } from "@/components/ui/delete-dialog";
-import Link from "next/link";
 import { OrgNavLink } from "@/components/app-shell/org-nav-link";
 import {
   ArrowCounterClockwiseIcon,
@@ -656,7 +655,7 @@ export function AutomationDetailPageContent({
             variant="outline"
             render={
               // oxlint-disable-next-line hyperlocalise/own-pages-same-tab -- The chat is tried beside changes that are not saved yet.
-              <Link
+              <OrgNavLink
                 href={buildWorkspaceAutomationWebChatHref({
                   organizationSlug,
                   automationId,

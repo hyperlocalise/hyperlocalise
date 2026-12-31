@@ -23,7 +23,7 @@ import {
   QueuedIcon,
 } from "@/components/ui/app-icons";
 import { IconTile } from "@/components/ui/icon-tile";
-import Link from "next/link";
+import { OrgNavLink } from "@/components/app-shell/org-nav-link";
 import type { ReactNode } from "react";
 import {
   ArrowSquareOutIcon,
@@ -164,7 +164,7 @@ function TextLink({
   external?: boolean;
 }) {
   return (
-    <Link
+    <OrgNavLink
       href={href}
       target={external ? "_blank" : undefined}
       rel={external ? "noreferrer" : undefined}
@@ -172,7 +172,7 @@ function TextLink({
     >
       {children}
       {external ? <ArrowSquareOutIcon className="size-3.5" /> : <ForwardIcon className="size-4" />}
-    </Link>
+    </OrgNavLink>
   );
 }
 
@@ -580,7 +580,10 @@ function WorkActions({
         </>
       )}
       {openHref ? (
-        <Button render={<Link href={openHref} />} variant={agentOffered ? "outline" : "default"}>
+        <Button
+          render={<OrgNavLink href={openHref} />}
+          variant={agentOffered ? "outline" : "default"}
+        >
           {openLabel}
         </Button>
       ) : null}
@@ -695,11 +698,11 @@ export function ProjectOverviewFocusPanel(props: ProjectOverviewFocusPanelProps)
             />
           </Rows>
           <ActionsRow>
-            <Button render={<Link href={jobHref(focus.jobs[0]!)} />}>
+            <Button render={<OrgNavLink href={jobHref(focus.jobs[0]!)} />}>
               <FormattedMessage {...messages.viewRunDetails} />
             </Button>
             {props.editorHref ? (
-              <Button render={<Link href={props.editorHref} />} variant="outline">
+              <Button render={<OrgNavLink href={props.editorHref} />} variant="outline">
                 <FormattedMessage {...messages.openEditor} />
               </Button>
             ) : null}
@@ -754,7 +757,7 @@ export function ProjectOverviewFocusPanel(props: ProjectOverviewFocusPanelProps)
               </Button>
             )}
             {props.editorHref ? (
-              <Button render={<Link href={props.editorHref} />} variant="outline">
+              <Button render={<OrgNavLink href={props.editorHref} />} variant="outline">
                 <FormattedMessage {...messages.openEditor} />
               </Button>
             ) : null}
@@ -870,7 +873,7 @@ export function ProjectOverviewFocusPanel(props: ProjectOverviewFocusPanelProps)
           {props.reviewHref ? (
             <ActionsRow>
               {props.canReview ? (
-                <Button render={<Link href={props.reviewHref} />}>
+                <Button render={<OrgNavLink href={props.reviewHref} />}>
                   <FormattedMessage {...messages.reviewInEditor} />
                 </Button>
               ) : null}
@@ -919,7 +922,7 @@ export function ProjectOverviewFocusPanel(props: ProjectOverviewFocusPanelProps)
                   <DownloadSimpleIcon data-icon="inline-start" />
                   <FormattedMessage {...messages.downloadTranslations} />
                 </Button>
-                <Button render={<Link href={qaHref} />} variant="outline">
+                <Button render={<OrgNavLink href={qaHref} />} variant="outline">
                   <FormattedMessage {...messages.viewQaResults} />
                 </Button>
               </Row>
@@ -1070,11 +1073,11 @@ export function ProjectOverviewSetup({
         </EmptyHeader>
         <EmptyContent>
           <Row spacing="1u" wrap="wrap" align="center">
-            <Button render={<Link href={filesHref} />}>
+            <Button render={<OrgNavLink href={filesHref} />}>
               <UploadSimpleIcon data-icon="inline-start" />
               <FormattedMessage {...messages.uploadFiles} />
             </Button>
-            <Button render={<Link href={settingsHref} />} variant="outline">
+            <Button render={<OrgNavLink href={settingsHref} />} variant="outline">
               <GitBranchIcon data-icon="inline-start" />
               <FormattedMessage {...messages.connectRepository} />
             </Button>
@@ -1101,7 +1104,7 @@ export function ProjectOverviewSetup({
             }
             action={
               project.sourceLocaleLocked ? null : (
-                <Button render={<Link href={settingsHref} />} variant="outline" size="sm">
+                <Button render={<OrgNavLink href={settingsHref} />} variant="outline" size="sm">
                   <FormattedMessage {...messages.change} />
                 </Button>
               )
@@ -1113,7 +1116,7 @@ export function ProjectOverviewSetup({
             title={<FormattedMessage {...messages.setupTargetsTitle} />}
             description={<FormattedMessage {...messages.setupTargetsDescription} />}
             action={
-              <Button render={<Link href={settingsHref} />} variant="outline" size="sm">
+              <Button render={<OrgNavLink href={settingsHref} />} variant="outline" size="sm">
                 <FormattedMessage {...messages.addLanguages} />
               </Button>
             }
@@ -1124,7 +1127,7 @@ export function ProjectOverviewSetup({
             title={<FormattedMessage {...messages.setupImportTitle} />}
             description={<FormattedMessage {...messages.setupImportDescription} />}
             action={
-              <Button render={<Link href={filesHref} />} variant="outline" size="sm">
+              <Button render={<OrgNavLink href={filesHref} />} variant="outline" size="sm">
                 <FormattedMessage {...messages.viewFiles} />
               </Button>
             }

@@ -12,7 +12,7 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
-import Link from "next/link";
+import { OrgNavLink } from "@/components/app-shell/org-nav-link";
 import { useState } from "react";
 
 import { ReportEmailsButton } from "@/packages/reports/emailing-reports/report-emails-button";
@@ -88,12 +88,12 @@ function WorkspaceReportEmailsDialog({
       emails={toReportRead(useReportEmails(organizationSlug))}
       projects={settings.projects}
       renderReportLink={(state, name) => (
-        <Link
+        <OrgNavLink
           className="underline-offset-4 hover:underline"
           href={buildReportsHref(`/org/${organizationSlug}/reports`, state)}
         >
           {name}
-        </Link>
+        </OrgNavLink>
       )}
       onSave={(schedule) => save.mutateAsync(schedule)}
       onStop={(id, onStopped) => stop.mutateAsync({ id, onStopped })}

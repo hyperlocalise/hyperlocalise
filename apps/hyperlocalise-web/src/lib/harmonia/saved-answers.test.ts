@@ -137,6 +137,7 @@ describe("saved answers", () => {
     ["other workspaces", ["translation-projects", "zoo", "native"]],
     ["another system's projects", ["translation-projects", "acme", "tms-live"]],
     ["another system's files", ["project-files", "acme", "ext:crowdin:7"]],
+    ["another system's glossary", ["glossary", "acme", "crowdin:glossary:42"]],
     ["another system's memories", ["translation-memories", "acme", "live", "7", "crowdin"]],
     ["what a report's form starts from", ["reports", "acme", "rate-cards"]],
   ])("does not keep %s", async (_, queryKey) => {

@@ -32,7 +32,7 @@ import {
 } from "@/packages/workspace/loading-pages/page-skeleton";
 
 import { EarlyPage } from "./early-page";
-import { readOrgPagePath } from "./page-code";
+import { readOrgPageAddress } from "./page-code";
 
 /**
  * What every `loading.tsx` under the workspace shows as soon as a link is clicked.
@@ -59,37 +59,35 @@ export function WorkspacePageLoading() {
 export function SettingsPageLoading() {
   return (
     <SkeletonTransition>
-      <SettingsPageSkeleton />
+      <EarlyPage fallback={<SettingsPageSkeleton />} />
     </SkeletonTransition>
   );
 }
 
 function PageSkeleton({ pathname }: { pathname: string }) {
   // The app shell leaves the menu, padding and scrolling of settings pages to them.
-  if (isOrganizationSettingsPath(pathname)) {
-    return (
-      <SettingsLayoutFrame nav={<SettingsMenuSkeleton />}>
-        <SettingsPageSkeleton />
-      </SettingsLayoutFrame>
-    );
-  }
-  if (parseProjectRoute(pathname)?.section === "settings") {
-    return (
-      <SettingsLayoutFrame nav={<SettingsMenuSkeleton />}>
-        <SettingsPageSkeleton />
-      </SettingsLayoutFrame>
-    );
-  }
+  const settings = (
+    <SettingsLayoutFrame nav={<SettingsMenuSkeleton />}>
+      <SettingsPageSkeleton />
+    </SettingsLayoutFrame>
+  );
+  if (isOrganizationSettingsPath(pathname)) return settings;
+  // A project's settings bring their own menu.
+  if (parseProjectRoute(pathname)?.section === "settings") return <EarlyPage fallback={settings} />;
 
   return <EarlyPage fallback={detailPageSkeleton(pathname) ?? <ListPageSkeleton />} />;
 }
 
 /** The page of one thing shows the same shape while the server answers and while its data loads. */
 function detailPageSkeleton(pathname: string) {
-  const { section, projectId: id, projectSection, isDeeper } = readOrgPagePath(pathname);
-  if (id === undefined || projectSection || isDeeper) return null;
-  if (section === "translation-memories") return <MemoryPageSkeleton />;
-  if (section === "glossaries") return <GlossaryPageSkeleton />;
-  if (section === "automations" && id !== "new") return <AutomationPageSkeleton />;
-  return null;
+  switch (readOrgPageAddress(pathname)?.route) {
+    case "automations/[id]":
+      return <AutomationPageSkeleton />;
+    case "glossaries/[id]":
+      return <GlossaryPageSkeleton />;
+    case "translation-memories/[id]":
+      return <MemoryPageSkeleton />;
+    default:
+      return null;
+  }
 }

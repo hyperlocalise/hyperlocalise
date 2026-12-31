@@ -14,7 +14,7 @@
  */
 import { XIcon } from "@phosphor-icons/react";
 import { useCallback, useEffect, useMemo, useRef } from "react";
-import Link from "next/link";
+import { OrgNavLink } from "@/components/app-shell/org-nav-link";
 import { observer } from "mobx-react-lite";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { FormattedMessage, useIntl } from "react-intl";
@@ -358,7 +358,7 @@ export const ChatDockPanel = observer(function ChatDockPanel({
                 variant="ghost"
                 size="compact"
 
-                render={<Link href={`/org/${organizationSlug}/inbox/${tab.id}`} />}
+                render={<OrgNavLink href={`/org/${organizationSlug}/inbox/${tab.id}`} />}
               >
                 <FormattedMessage {...chatDockMessages.openInInbox} />
                 <ForwardIcon />

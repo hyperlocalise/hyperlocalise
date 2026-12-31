@@ -14,7 +14,7 @@
  */
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useInfiniteQuery, useQueries, useQuery, type InfiniteData } from "@tanstack/react-query";
-import Link from "next/link";
+import { OrgNavLink } from "@/components/app-shell/org-nav-link";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { useIntl } from "react-intl";
 import { toast } from "sonner";
@@ -563,7 +563,7 @@ export function ProjectScreenshotsPageContent({
         }
         isCoverageLoading={coverageQuery.isPending}
         editorLink={
-          <Link
+          <OrgNavLink
             href={buildContextCoverageEditorHref({
               organizationSlug,
               projectId,

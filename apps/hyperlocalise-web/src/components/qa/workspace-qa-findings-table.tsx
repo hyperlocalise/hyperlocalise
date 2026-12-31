@@ -13,7 +13,7 @@
  * Version 2.0 or later.
  */
 import type { ComponentProps } from "react";
-import Link from "next/link";
+import { OrgNavLink } from "@/components/app-shell/org-nav-link";
 import { useIntl } from "react-intl";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 
@@ -126,14 +126,14 @@ export function WorkspaceQaFindingsTable({
       openId={openId}
       onOpenChange={openFinding}
       actions={actions}
-      renderReviewLink={(finding) => <Link href={finding.editorHref} />}
+      renderReviewLink={(finding) => <OrgNavLink href={finding.editorHref} />}
       renderQueryLink={({ issueIdentifier, className }) => (
-        <Link
+        <OrgNavLink
           href={`/org/${encodeURIComponent(organizationSlug)}/issues/${encodeURIComponent(issueIdentifier)}`}
           className={className}
         >
           {issueIdentifier}
-        </Link>
+        </OrgNavLink>
       )}
       renderCheckSetting={(finding) => (
         <WorkspaceQaCheckSetting

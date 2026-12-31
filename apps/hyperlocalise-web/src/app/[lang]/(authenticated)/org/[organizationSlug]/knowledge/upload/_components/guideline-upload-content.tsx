@@ -15,7 +15,7 @@
 import { useMemo, useState } from "react";
 import { observer } from "mobx-react-lite";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import Link from "next/link";
+import { OrgNavLink } from "@/components/app-shell/org-nav-link";
 import { useRouter } from "next/navigation";
 import { useIntl } from "react-intl";
 import { toast } from "sonner";
@@ -121,7 +121,7 @@ export const GuidelineUploadContent = observer(function GuidelineUploadContent({
       localeSuggestions={localeSuggestions}
       projects={projectsQuery.data ?? []}
       loadingProjects={projectsQuery.isPending}
-      backLink={<Link href={backHref} />}
+      backLink={<OrgNavLink href={backHref} />}
       isSaved={isSaved}
       assigning={
         attachRun.progress && {

@@ -13,7 +13,7 @@
 "use client";
 
 import { useState } from "react";
-import Link from "next/link";
+import { OrgNavLink } from "@/components/app-shell/org-nav-link";
 import { useIntl } from "react-intl";
 
 import { buildProjectSourceFileContentEditorHref } from "@/lib/projects/project-file-content-editor-routing";
@@ -73,7 +73,7 @@ export function WorkspaceReleaseReviewDialog({
       locale,
       distribution.branchName,
     );
-    return <Link href={keyId ? `${href}&segment=${encodeURIComponent(keyId)}` : href} />;
+    return <OrgNavLink href={keyId ? `${href}&segment=${encodeURIComponent(keyId)}` : href} />;
   }
 
   return (

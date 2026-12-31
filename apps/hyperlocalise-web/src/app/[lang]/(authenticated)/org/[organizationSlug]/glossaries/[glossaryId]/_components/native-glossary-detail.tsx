@@ -23,7 +23,6 @@ import { useDoneMark } from "@/components/ui/done-mark";
 import { doneMarkMessages } from "@/components/ui/done-mark.messages";
 import { LoadError } from "@/components/ui/load-error";
 import { useMemo, useRef } from "react";
-import Link from "next/link";
 import { observer } from "mobx-react-lite";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useInfiniteQuery, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
@@ -503,7 +502,7 @@ const NativeGlossaryDetailView = observer(function NativeGlossaryDetailView({
         menu={
           canManage ? (
             <GlossaryMenu
-              historyLink={<Link href={`${glossaryHref}/imports`} />}
+              historyLink={<OrgNavLink href={`${glossaryHref}/imports`} />}
               exporting={exportGlossary.isPending}
               deleting={deleteGlossary.isPending}
               onImport={glossary.source === "native" ? importTerms : undefined}
@@ -545,7 +544,7 @@ const NativeGlossaryDetailView = observer(function NativeGlossaryDetailView({
             proposalCount={proposalCount}
             canFindTerms={canFindTerms}
             renderTabLink={(tab, props) => (
-              <Link href={store.tabHref(tab)} scroll={false} {...props} />
+              <OrgNavLink href={store.tabHref(tab)} scroll={false} {...props} />
             )}
           />
         }

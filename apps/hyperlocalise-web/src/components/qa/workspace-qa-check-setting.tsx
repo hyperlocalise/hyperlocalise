@@ -12,7 +12,7 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
-import Link from "next/link";
+import { OrgNavLink } from "@/components/app-shell/org-nav-link";
 import { useQuery } from "@tanstack/react-query";
 
 import { buildProjectPath } from "@/components/app-shell/navigation-config";
@@ -50,7 +50,7 @@ export function WorkspaceQaCheckSetting({
       checkType={checkType}
       locale={locale}
       settingsLink={
-        <Link
+        <OrgNavLink
           href={`${buildProjectPath(organizationSlug, projectId, "qa")}?settings=${encodeURIComponent(checkType)}`}
         />
       }

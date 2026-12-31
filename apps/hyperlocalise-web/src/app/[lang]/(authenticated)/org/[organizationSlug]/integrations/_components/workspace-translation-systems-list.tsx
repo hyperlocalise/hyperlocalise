@@ -13,7 +13,7 @@
 "use client";
 
 import { useMemo } from "react";
-import Link from "next/link";
+import { OrgNavLink } from "@/components/app-shell/org-nav-link";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useIntl } from "react-intl";
 
@@ -179,7 +179,7 @@ export function WorkspaceTranslationSystemsList({
       activeKind={credentialsQuery.data?.active?.providerKind ?? null}
       canManage={!disabled}
       isLoading={credentialsQuery.isLoading || savedKindsQuery.isLoading}
-      projectsLink={<Link href={`/org/${organizationSlug}/projects`} />}
+      projectsLink={<OrgNavLink href={`/org/${organizationSlug}/projects`} />}
       onSave={async (kind, input) => {
         const region = credentials?.find((item) => item.providerKind === kind)?.region ?? null;
         const response = await saveCredential(organizationSlug, kind, region, input);

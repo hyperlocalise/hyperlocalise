@@ -13,7 +13,7 @@
 "use client";
 
 import type { ComponentProps } from "react";
-import Link from "next/link";
+import { OrgNavLink } from "@/components/app-shell/org-nav-link";
 import { useIntl } from "react-intl";
 
 import { buildProjectPath } from "@/components/app-shell/navigation-config";
@@ -66,9 +66,9 @@ export function DistributionPath({
 export function ReleasesLink({
   onOpen,
   ...props
-}: ComponentProps<typeof Link> & { onOpen: () => void }) {
+}: ComponentProps<typeof OrgNavLink> & { onOpen: () => void }) {
   return (
-    <Link
+    <OrgNavLink
       {...props}
       onClick={(event) => {
         props.onClick?.(event);

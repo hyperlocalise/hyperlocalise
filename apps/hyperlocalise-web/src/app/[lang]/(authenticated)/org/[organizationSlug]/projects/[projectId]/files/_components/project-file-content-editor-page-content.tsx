@@ -12,7 +12,7 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
-import Link from "next/link";
+import { OrgNavLink } from "@/components/app-shell/org-nav-link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useEffect, useMemo, useRef, type ComponentProps } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
@@ -344,7 +344,7 @@ function ProjectFileContentEditorPageContentInner({
             <FormattedMessage {...messages.chooseSourceFile} />
           </TypographyP>
           <Box paddingTop="2u">
-            <Button variant="outline" size="sm" render={<Link href={filesHref} />}>
+            <Button variant="outline" size="sm" render={<OrgNavLink href={filesHref} />}>
               <BackIcon />
               <FormattedMessage {...messages.files} />
             </Button>
@@ -390,7 +390,7 @@ function ProjectFileContentEditorPageContentInner({
                 : intl.formatMessage(messages.unableToLoad)}
           </TypographyP>
           <Box paddingTop="2u">
-            <Button variant="outline" size="sm" render={<Link href={filesHref} />}>
+            <Button variant="outline" size="sm" render={<OrgNavLink href={filesHref} />}>
               <BackIcon />
               <FormattedMessage {...messages.files} />
             </Button>
@@ -425,7 +425,7 @@ function ProjectFileContentEditorPageContentInner({
             </TypographyP>
           </Box>
           <Box paddingTop="2u">
-            <Button variant="outline" size="sm" render={<Link href={filesHref} />}>
+            <Button variant="outline" size="sm" render={<OrgNavLink href={filesHref} />}>
               <BackIcon />
               <FormattedMessage {...messages.files} />
             </Button>
@@ -443,7 +443,7 @@ function ProjectFileContentEditorPageContentInner({
             <FormattedMessage {...messages.providerTypeUnsupported} />
           </TypographyP>
           <Box paddingTop="2u">
-            <Button variant="outline" size="sm" render={<Link href={filesHref} />}>
+            <Button variant="outline" size="sm" render={<OrgNavLink href={filesHref} />}>
               <BackIcon />
               <FormattedMessage {...messages.files} />
             </Button>
@@ -504,7 +504,7 @@ function ProjectFileContentEditorPageContentInner({
             <FormattedMessage {...messages.chooseTargetLocale} />
           </TypographyP>
           <Box paddingTop="2u">
-            <Button variant="outline" size="sm" render={<Link href={filesHref} />}>
+            <Button variant="outline" size="sm" render={<OrgNavLink href={filesHref} />}>
               <BackIcon />
               <FormattedMessage {...messages.files} />
             </Button>

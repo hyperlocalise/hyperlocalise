@@ -12,7 +12,7 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
-import Link from "next/link";
+import { OrgNavLink } from "@/components/app-shell/org-nav-link";
 import type { ComponentProps, ReactNode } from "react";
 
 import { buildOrganizationPath } from "@/components/app-shell/navigation-config";
@@ -103,11 +103,11 @@ export function WorkspaceAutomationEditor({
               }
             : undefined
         }
-        guidelineLink={<Link href={buildOrganizationPath(organizationSlug, "knowledge")} />}
+        guidelineLink={<OrgNavLink href={buildOrganizationPath(organizationSlug, "knowledge")} />}
         renderIntegrationsLink={(words) => (
-          <Link href={`/org/${organizationSlug}/integrations`} className="underline">
+          <OrgNavLink href={`/org/${organizationSlug}/integrations`} className="underline">
             {words}
-          </Link>
+          </OrgNavLink>
         )}
         renderOwner={
           mode === "detail" && automationId

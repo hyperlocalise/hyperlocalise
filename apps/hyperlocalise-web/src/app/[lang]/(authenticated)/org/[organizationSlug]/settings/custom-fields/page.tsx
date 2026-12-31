@@ -13,6 +13,7 @@
 import { generateAuthenticatedPageMetadata } from "@/lib/seo/authenticated-page-metadata";
 import { requireAppAuthContext } from "@/lib/workos/app-auth";
 
+import { pageAccess } from "../../_components/page-access";
 import { CustomFieldsPageContent } from "../_components/custom-fields-page-content";
 
 export async function generateMetadata({ params }: { params: Promise<{ lang: string }> }) {
@@ -35,11 +36,10 @@ async function CustomFieldsSettingsPageLoader({
   const { organizationSlug } = await params;
   const auth = await requireAppAuthContext({ organizationSlug });
 
-  // The custom field routes let workspace:update change fields; everyone else reads them.
   return (
     <CustomFieldsPageContent
       organizationSlug={organizationSlug}
-      canManage={auth.capabilities.includes("workspace:update")}
+      {...pageAccess.settingsCustomFields(auth.membership.role)}
     />
   );
 }

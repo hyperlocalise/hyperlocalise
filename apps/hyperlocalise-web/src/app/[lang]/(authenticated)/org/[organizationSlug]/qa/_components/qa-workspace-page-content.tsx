@@ -15,7 +15,7 @@
 import { useKeptFilters } from "@/components/app-shell/store/use-kept-filters";
 import { useFailureNotice } from "@/components/ui/failure-notice";
 import { QaIcon } from "@/components/ui/app-icons";
-import Link from "next/link";
+import { OrgNavLink } from "@/components/app-shell/org-nav-link";
 import { useMemo, useState } from "react";
 import { observer } from "mobx-react-lite";
 import { keepPreviousData, useInfiniteQuery, useMutation } from "@tanstack/react-query";
@@ -457,10 +457,10 @@ const QaWorkspacePageContentView = observer(function QaWorkspacePageContentView(
               reports={reports}
               onShowFindings={(id) => showFindingsFor({ projectId: id })}
               renderProjectLink={(id) => (
-                <Link href={buildProjectPath(organizationSlug, id, "qa")} />
+                <OrgNavLink href={buildProjectPath(organizationSlug, id, "qa")} />
               )}
               renderSettingsLink={(id) => (
-                <Link href={`${buildProjectPath(organizationSlug, id, "qa")}?settings=all`} />
+                <OrgNavLink href={`${buildProjectPath(organizationSlug, id, "qa")}?settings=all`} />
               )}
             />
           ) : null}

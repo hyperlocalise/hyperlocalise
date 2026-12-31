@@ -11,7 +11,7 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
-import Link from "next/link";
+import { OrgNavLink } from "@/components/app-shell/org-nav-link";
 
 import {
   useModelSettings,
@@ -45,6 +45,6 @@ export function useWinningModel(
     onUse: async () => {
       if (choice) await save({ capability: "translationByLocale", locale, choice });
     },
-    settingsLink: <Link href={`/org/${organizationSlug}/ai-engine`} />,
+    settingsLink: <OrgNavLink href={`/org/${organizationSlug}/ai-engine`} />,
   };
 }

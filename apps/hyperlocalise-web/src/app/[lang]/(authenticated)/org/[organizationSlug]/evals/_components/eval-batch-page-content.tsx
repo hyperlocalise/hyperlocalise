@@ -12,7 +12,7 @@
  * Version 2.0 or later.
  */
 import { useQueryClient } from "@tanstack/react-query";
-import Link from "next/link";
+import { OrgNavLink } from "@/components/app-shell/org-nav-link";
 import { useIntl } from "react-intl";
 
 import { withGoSvcErrorReason } from "@/lib/go-svc/go-svc-error";
@@ -48,7 +48,7 @@ export function EvalBatchPageContent({
       }}
       languageName={(locale) => formatLocaleDisplayName(intl, locale)}
       renderLink={({ run }, name) => (
-        <Link href={`/org/${organizationSlug}/evals/${run.id}`}>{name}</Link>
+        <OrgNavLink href={`/org/${organizationSlug}/evals/${run.id}`}>{name}</OrgNavLink>
       )}
     />
   );

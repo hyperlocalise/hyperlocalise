@@ -48,9 +48,9 @@ vi.mock("../projects/[projectId]/files/_components/project-file-content-editor-l
   ProjectFileContentEditorEarly: () => <p>editor</p>,
 }));
 
-import { loadPageCode } from "@/lib/navigation/page-code";
+import { loadPageAhead } from "@/lib/navigation/page-ahead";
 
-import { EarlyPage, earlyPageOf } from "./early-page";
+import { EarlyPage, earlyPageOf, pageAheadOf } from "./early-page";
 import { pageAccess } from "./page-access";
 import { pageCode } from "./page-code";
 
@@ -67,14 +67,19 @@ describe("earlyPageOf", () => {
     "/en/org/acme/projects/p1",
     "/en/org/acme/projects/p1/files",
     "/en/org/acme/projects/p1/files/content-editor",
+    "/en/org/acme/glossaries/g1",
+    "/en/org/acme/projects/p1/issue-sheet/q1",
+    "/en/org/acme/settings/teams",
   ])("has the page of %s", (pathname) => {
     expect(earlyPageOf(pathname, workspace)).toBeTruthy();
   });
 
   it.each([
-    ["a page that is not listed", "/en/org/acme/settings"],
+    ["a page that is not listed", "/en/org/acme/inbox"],
     ["a page below a listed one", "/en/org/acme/projects/p1/jobs/j1"],
-    ["something in another list than projects", "/en/org/acme/glossaries/g1"],
+    ["a page below one thing", "/en/org/acme/glossaries/g1/imports"],
+    ["a page that adds a thing", "/en/org/acme/glossaries/new"],
+    ["a glossary of another TMS", "/en/org/acme/glossaries/crowdin:glossary:42"],
     ["a project of another TMS", "/en/org/acme/projects/ext%3Acrowdin%3A99"],
   ])("has none for %s", (_, pathname) => {
     expect(earlyPageOf(pathname, workspace)).toBeFalsy();
@@ -83,6 +88,14 @@ describe("earlyPageOf", () => {
   it("has none for a page that the plan leaves out", () => {
     const plan = { ...workspace.plan, automations: false };
     expect(earlyPageOf("/en/org/acme/automations", { ...workspace, plan })).toBeFalsy();
+  });
+});
+
+describe("pageAheadOf", () => {
+  it("also has a page that needs the server, which never shows early", () => {
+    const pathname = "/en/org/acme/projects/p1/jobs/j1";
+    expect(pageAheadOf(pathname, workspace)).toBeTruthy();
+    expect(earlyPageOf(pathname, workspace)).toBeFalsy();
   });
 });
 
@@ -134,9 +147,9 @@ describe("EarlyPage", () => {
 describe("the code of a page about to be opened", () => {
   it("loads for a page that is listed", async () => {
     const load = vi.spyOn(pageCode, "glossaries");
-    loadPageCode("/en/org/acme/glossaries?sort=name");
-    loadPageCode("/en/org/acme/glossaries/g1");
-    loadPageCode("/en/org/acme/settings");
+    loadPageAhead("/en/org/acme/glossaries?sort=name");
+    loadPageAhead("/en/org/acme/glossaries/g1/imports");
+    loadPageAhead("/en/org/acme/inbox");
     expect(load).toHaveBeenCalledOnce();
   });
 });

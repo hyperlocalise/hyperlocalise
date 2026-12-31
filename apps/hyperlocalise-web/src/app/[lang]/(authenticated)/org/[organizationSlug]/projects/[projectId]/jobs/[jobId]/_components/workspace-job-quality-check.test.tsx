@@ -41,7 +41,10 @@ vi.mock("@/lib/go-svc/use-go-svc-client", () => {
   const client = { job: mocks };
   return { useGoSvcClient: () => ({ client, loading: false }) };
 });
-vi.mock("next/navigation", () => ({ useRouter: () => ({ push: vi.fn() }) }));
+vi.mock("next/navigation", () => ({
+  usePathname: () => null,
+  useRouter: () => ({ push: vi.fn() }),
+}));
 vi.mock("@/components/app-shell/store/use-app-shell-breadcrumb", () => ({
   useAppShellBreadcrumbAppend: () => undefined,
 }));

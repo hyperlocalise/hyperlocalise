@@ -12,7 +12,7 @@
  * Version 2.0 or later.
  */
 import { useQueryClient } from "@tanstack/react-query";
-import Link from "next/link";
+import { OrgNavLink } from "@/components/app-shell/org-nav-link";
 import { useState } from "react";
 
 import { withGoSvcErrorReason } from "@/lib/go-svc/go-svc-error";
@@ -59,12 +59,12 @@ export function EvalPageContent({
         await queryClient.invalidateQueries({ queryKey: evalQueryKeys.all(organizationSlug) });
       }}
       formatModel={formatModelName}
-      reviewLink={<Link href={reviewPath} />}
+      reviewLink={<OrgNavLink href={reviewPath} />}
       winner={winner}
       winningPrompt={winningPrompt}
       languagesLink={
         run?.batchId ? (
-          <Link href={`/org/${organizationSlug}/evals/batches/${run.batchId}`} />
+          <OrgNavLink href={`/org/${organizationSlug}/evals/batches/${run.batchId}`} />
         ) : undefined
       }
       reviewUrl={

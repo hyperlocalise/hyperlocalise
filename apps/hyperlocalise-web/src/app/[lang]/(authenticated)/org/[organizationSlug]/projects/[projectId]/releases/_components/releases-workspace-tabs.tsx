@@ -13,7 +13,7 @@
 "use client";
 
 import { useState, type ReactNode } from "react";
-import Link from "next/link";
+import { OrgNavLink } from "@/components/app-shell/org-nav-link";
 import { FlagIcon, FlaskIcon, UsersThreeIcon, type Icon } from "@phosphor-icons/react";
 import { useQuery } from "@tanstack/react-query";
 import { FormattedMessage, useIntl, type MessageDescriptor } from "react-intl";
@@ -197,7 +197,7 @@ export function ReleasesExperimentsTab({
         description={<FormattedMessage {...messages.experimentsEmptyDescription} />}
         action={
           canCreate ? (
-            <Button size="sm" render={<Link href={hyperlabHref} />}>
+            <Button size="sm" render={<OrgNavLink href={hyperlabHref} />}>
               <FormattedMessage {...messages.createInHyperlab} />
             </Button>
           ) : null
@@ -223,14 +223,14 @@ export function ReleasesExperimentsTab({
             </IconTile>
           }
           name={
-            <Link
+            <OrgNavLink
               href={buildHyperlabPath(
                 organizationSlug,
                 `experiments/${encodeURIComponent(experiment.id)}`,
               )}
             >
               <SearchMatch text={experiment.name} />
-            </Link>
+            </OrgNavLink>
           }
           fullName={experiment.name}
           mark={
@@ -333,7 +333,7 @@ export function ReleasesExperimentsTab({
         }
         actions={
           instead ? undefined : (
-            <Button size="sm" variant="outline" render={<Link href={hyperlabHref} />}>
+            <Button size="sm" variant="outline" render={<OrgNavLink href={hyperlabHref} />}>
               <FormattedMessage {...messages.openInHyperlab} />
             </Button>
           )

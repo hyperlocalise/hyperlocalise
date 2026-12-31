@@ -12,7 +12,7 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
-import Link from "next/link";
+import { OrgNavLink } from "@/components/app-shell/org-nav-link";
 import { useEffect, useMemo, useState, type ReactNode } from "react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { ArrowSquareOutIcon, FilesIcon, GitBranchIcon } from "@phosphor-icons/react";
@@ -342,7 +342,7 @@ export function TranslateConfirmDialog({
       aiCost={jobModel.cost}
       otherAction={
         isOutOfCredit(jobModel.cost) && editorHref ? (
-          <Button render={<Link href={editorHref} />} variant="ghost">
+          <Button render={<OrgNavLink href={editorHref} />} variant="ghost">
             <FormattedMessage {...messages.openEditor} />
           </Button>
         ) : fromSelection ? (
@@ -481,7 +481,7 @@ export function ReconnectTmsDialog({
       insteadOfConfirm={
         connectMethod === "oauth" ? undefined : (
           <Button
-            render={<Link href={buildProjectPath(organizationSlug, projectId, "settings")} />}
+            render={<OrgNavLink href={buildProjectPath(organizationSlug, projectId, "settings")} />}
           >
             <FormattedMessage {...messages.continueToProvider} values={values} />
           </Button>

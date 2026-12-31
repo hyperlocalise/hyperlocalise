@@ -13,7 +13,7 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
-import Link from "next/link";
+import { OrgNavLink } from "@/components/app-shell/org-nav-link";
 import { useSearchParams } from "next/navigation";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 
@@ -147,7 +147,7 @@ export function WorkspaceGitHubIntegrationRow({
         await refresh();
       }}
       renderProjectLink={({ projectId, ...link }) => (
-        <Link
+        <OrgNavLink
           href={`/org/${organizationSlug}/projects/${encodeURIComponent(projectId)}/settings?section=repositories`}
           {...link}
         />

@@ -12,7 +12,7 @@
  * Version 2.0 or later.
  */
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import Link from "next/link";
+import { OrgNavLink } from "@/components/app-shell/org-nav-link";
 import { useRouter } from "next/navigation";
 import { useMemo, useState } from "react";
 import { useIntl } from "react-intl";
@@ -74,7 +74,7 @@ export function EvalsPageContent({ organizationSlug }: { organizationSlug: strin
         error={runsQuery.isError}
         onRetry={() => void runsQuery.refetch()}
         onNew={() => setOpen(true)}
-        renderLink={({ run }, name) => <Link href={pageOf(run.id)}>{name}</Link>}
+        renderLink={({ run }, name) => <OrgNavLink href={pageOf(run.id)}>{name}</OrgNavLink>}
       />
       <NewEvalDialog
         open={open}

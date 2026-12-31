@@ -14,6 +14,7 @@
  */
 import { MembersIcon, WorkspaceIcon } from "@/components/ui/app-icons";
 import Link from "next/link";
+import { OrgNavLink } from "./org-nav-link";
 import { usePathname } from "next/navigation";
 import { Button } from "@/components/ui/button";
 import { VisuallyHidden } from "@/components/ui/visually-hidden";
@@ -166,7 +167,7 @@ export function OrganizationSwitcher({
             <DropdownMenuGroup>
               <DropdownMenuItem
                 onClick={closeMobileSidebar}
-                render={<Link href={buildOrganizationPath(activeSlug, "settings")} />}
+                render={<OrgNavLink href={buildOrganizationPath(activeSlug, "settings")} />}
               >
                 <GearIcon />
                 <FormattedMessage {...organizationSwitcherMessages.workspaceSettings} />
@@ -174,7 +175,9 @@ export function OrganizationSwitcher({
               {showMembersLink || canInviteMembers ? (
                 <DropdownMenuItem
                   onClick={closeMobileSidebar}
-                  render={<Link href={buildOrganizationPath(activeSlug, "settings/members")} />}
+                  render={
+                    <OrgNavLink href={buildOrganizationPath(activeSlug, "settings/members")} />
+                  }
                 >
                   {canInviteMembers ? (
                     <>

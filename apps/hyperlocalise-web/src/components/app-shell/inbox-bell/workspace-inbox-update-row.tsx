@@ -12,7 +12,7 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
-import Link from "next/link";
+import { OrgNavLink } from "@/components/app-shell/org-nav-link";
 import type { ComponentProps } from "react";
 
 import { failedRunPath } from "@/lib/notifications/failed-run-path";
@@ -71,8 +71,8 @@ export function WorkspaceInboxUpdateRow({
   return (
     <InboxUpdateRow
       {...props}
-      renderLink={href ? (link) => <Link href={href} prefetch={false} {...link} /> : null}
-      actionLink={actionHref ? <Link href={actionHref} prefetch={false} /> : null}
+      renderLink={href ? (link) => <OrgNavLink href={href} prefetch={false} {...link} /> : null}
+      actionLink={actionHref ? <OrgNavLink href={actionHref} prefetch={false} /> : null}
     />
   );
 }

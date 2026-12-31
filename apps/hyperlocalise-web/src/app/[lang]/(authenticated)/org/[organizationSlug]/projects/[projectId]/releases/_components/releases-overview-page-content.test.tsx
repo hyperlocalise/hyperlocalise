@@ -23,6 +23,7 @@ const searchParamsMock = vi.hoisted(() => ({ value: new URLSearchParams() }));
 const experimentsGetMock = vi.hoisted(() => vi.fn());
 
 vi.mock("next/navigation", () => ({
+  usePathname: () => null,
   useSearchParams: () => searchParamsMock.value,
 }));
 

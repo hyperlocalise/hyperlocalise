@@ -12,7 +12,7 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
-import Link from "next/link";
+import { OrgNavLink } from "@/components/app-shell/org-nav-link";
 
 import { buildPlanUsageHref } from "@/lib/billing/plan-usage";
 import { VISUAL_NODE_DESCRIPTIONS } from "@/lib/visual-workflows/catalog/node-descriptions";
@@ -149,12 +149,12 @@ export function WorkspaceAiUsageTab({ input, onChange }: TabProps) {
       usage={toReportRead(useAiUsage(input))}
       modelName={aiModelName}
       renderPlanLink={(label) => (
-        <Link
+        <OrgNavLink
           className="underline underline-offset-4"
           href={buildPlanUsageHref(input.organizationSlug)}
         >
           {label}
-        </Link>
+        </OrgNavLink>
       )}
       onDownload={() => csv.section("ai-usage", aiUsageQuery(input))}
       onChange={onChange}

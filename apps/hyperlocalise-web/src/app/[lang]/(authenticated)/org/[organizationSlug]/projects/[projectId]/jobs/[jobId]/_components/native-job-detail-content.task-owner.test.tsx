@@ -58,6 +58,7 @@ vi.mock("@/lib/go-svc/use-go-svc-client", () => ({
   }),
 }));
 vi.mock("next/navigation", () => ({
+  usePathname: () => null,
   useRouter: () => ({ replace: mocks.replace, push: vi.fn(), refresh: vi.fn() }),
 }));
 vi.mock("next/link", () => ({

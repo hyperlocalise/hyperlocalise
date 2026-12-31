@@ -15,7 +15,7 @@
 import { CaretUpIcon } from "@phosphor-icons/react";
 import { ForwardIcon } from "@/components/ui/app-icons";
 import { Column } from "@/components/ui/layout/column";
-import Link from "next/link";
+import { OrgNavLink } from "@/components/app-shell/org-nav-link";
 import { useMemo, useState } from "react";
 import { useCustomer, useListPlans } from "autumn-js/react";
 import { FormattedMessage, useIntl, type IntlShape } from "react-intl";
@@ -335,7 +335,7 @@ function AiCreditQuickView({
         </>
       ) : null}
 
-      <Link
+      <OrgNavLink
         href={
           !isLoading && !hasError && !meter && !planName
             ? buildAvailablePlansHref(organizationSlug)
@@ -350,7 +350,7 @@ function AiCreditQuickView({
           <FormattedMessage {...planUsageSummaryMessages.openBilling} />
         )}
         <ForwardIcon aria-hidden className="size-4" />
-      </Link>
+      </OrgNavLink>
     </>
   );
 }

@@ -14,7 +14,7 @@
  */
 import { useState } from "react";
 
-import Link from "next/link";
+import { OrgNavLink } from "@/components/app-shell/org-nav-link";
 import { useIntl } from "react-intl";
 
 import { engineNote } from "@/components/model-picker/engine-note";
@@ -202,7 +202,10 @@ export function AiEnginePageContent({
           />
           {canRunEvals ? (
             <SettingsItem label={t(messages.evals)} description={t(messages.evalsHint)}>
-              <Button variant="outline" render={<Link href={`/org/${organizationSlug}/evals`} />}>
+              <Button
+                variant="outline"
+                render={<OrgNavLink href={`/org/${organizationSlug}/evals`} />}
+              >
                 {t(messages.openEvals)}
               </Button>
             </SettingsItem>

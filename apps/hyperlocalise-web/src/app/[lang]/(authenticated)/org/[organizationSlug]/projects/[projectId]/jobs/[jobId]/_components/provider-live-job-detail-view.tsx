@@ -12,7 +12,7 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
-import Link from "next/link";
+import { OrgNavLink } from "@/components/app-shell/org-nav-link";
 import { type ReactNode } from "react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useIntl } from "react-intl";
@@ -206,7 +206,7 @@ export function ProviderLiveJobDetailView({
       isRefreshing={isRefreshing}
       isDeleting={isDeleting}
       editorLink={
-        showViewStrings && contentEditorHref ? <Link href={contentEditorHref} /> : undefined
+        showViewStrings && contentEditorHref ? <OrgNavLink href={contentEditorHref} /> : undefined
       }
       onRefresh={onRefresh}
       onDelete={onDelete}

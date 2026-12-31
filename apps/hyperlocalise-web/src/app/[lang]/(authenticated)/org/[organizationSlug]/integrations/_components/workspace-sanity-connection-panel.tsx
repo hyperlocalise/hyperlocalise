@@ -13,7 +13,7 @@
 "use client";
 
 import { useState } from "react";
-import Link from "next/link";
+import { OrgNavLink } from "@/components/app-shell/org-nav-link";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useIntl } from "react-intl";
 
@@ -92,7 +92,7 @@ export function WorkspaceSanityConnectionPanel({
       canManage={!disabled}
       isReady={!loading}
       expanded={expanded}
-      automationsLink={<Link href={buildAutomationsPath(organizationSlug)} />}
+      automationsLink={<OrgNavLink href={buildAutomationsPath(organizationSlug)} />}
       onExpandedChange={setExpanded}
       onConnect={async () => {
         const failed = intl.formatMessage(messages.authorizeUrlFailedToast);

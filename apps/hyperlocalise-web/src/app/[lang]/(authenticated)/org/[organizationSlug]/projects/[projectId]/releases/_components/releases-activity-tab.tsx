@@ -13,7 +13,7 @@
 "use client";
 
 import { useState, type ReactNode } from "react";
-import Link from "next/link";
+import { OrgNavLink } from "@/components/app-shell/org-nav-link";
 import { useSearchParams } from "next/navigation";
 
 import { buildHyperlabPath, buildProjectPath } from "@/components/app-shell/navigation-config";
@@ -96,7 +96,7 @@ export function ReleasesActivityTab({
             }
           : null
       }
-      entryLink={(entry) => <Link href={entryHref(scope, entry)} />}
+      entryLink={(entry) => <OrgNavLink href={entryHref(scope, entry)} />}
       onFiltersChange={setFilters}
     />
   );

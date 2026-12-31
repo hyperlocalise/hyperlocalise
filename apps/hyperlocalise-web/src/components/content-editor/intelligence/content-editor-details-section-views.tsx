@@ -13,7 +13,7 @@
  * Version 2.0 or later.
  */
 import { observer } from "mobx-react-lite";
-import Link from "next/link";
+import { OrgNavLink } from "@/components/app-shell/org-nav-link";
 import type { SentBytes } from "@/lib/file-storage/fetch-reporting-sent";
 import { QueriesIcon, TranslationMemoriesIcon } from "@/components/ui/app-icons";
 import { useMemo, useState } from "react";
@@ -712,7 +712,7 @@ export function ContentEditorDetailsVisualSection(props: ContentEditorDetailsSec
               renderEditTagsLink={
                 canUploadVisualContext && organizationSlug && projectId
                   ? ({ screenshotId, ...link }) => (
-                      <Link
+                      <OrgNavLink
                         href={`${buildProjectPath(organizationSlug, projectId, "screenshots")}?screenshot=${encodeURIComponent(screenshotId)}`}
                         {...link}
                       />

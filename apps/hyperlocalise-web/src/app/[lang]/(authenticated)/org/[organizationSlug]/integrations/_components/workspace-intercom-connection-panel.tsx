@@ -12,7 +12,7 @@
  */
 "use client";
 
-import Link from "next/link";
+import { OrgNavLink } from "@/components/app-shell/org-nav-link";
 import { useQuery } from "@tanstack/react-query";
 import { useIntl } from "react-intl";
 
@@ -61,7 +61,7 @@ export function WorkspaceIntercomConnectionPanel(props: ServiceConnectionPanelPr
     <IntercomConnectionPanel
       {...panel}
       details={details}
-      automationsLink={<Link href={buildAutomationsPath(organizationSlug)} />}
+      automationsLink={<OrgNavLink href={buildAutomationsPath(organizationSlug)} />}
       onConnect={async () => {
         window.location.href = await signInUrl(
           client,
