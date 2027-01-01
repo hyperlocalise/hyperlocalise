@@ -240,6 +240,7 @@ function Logo({ locale, onHero = false }: { locale: AppLocale; onHero?: boolean 
 }
 
 const HERO_NAV_SCROLL_THRESHOLD_PX = 16;
+const NAV_HEIGHT_PX = 64;
 
 function useHomeHeroNavTone() {
   const pathname = usePathname();
@@ -262,7 +263,13 @@ function useHomeHeroNavTone() {
     }
 
     const update = () => {
-      setOnHero(window.scrollY < HERO_NAV_SCROLL_THRESHOLD_PX);
+      // A scene that stays on screen while the page moves keeps the bar see-through to its end.
+      const scene = document.querySelector("[data-nav-over-picture]");
+      setOnHero(
+        scene
+          ? scene.getBoundingClientRect().bottom > NAV_HEIGHT_PX
+          : window.scrollY < HERO_NAV_SCROLL_THRESHOLD_PX,
+      );
     };
 
     update();
@@ -546,7 +553,8 @@ export function NavbarView({ auth }: { auth: NavbarAuthState }) {
         <div
           className={cn(
             "flex items-center gap-2 md:hidden",
-            onHero && "[&_button]:border-white/30 [&_button]:text-white",
+            onHero &&
+              "[&_button]:border-white/30 [&_button]:bg-white/10 [&_button]:text-white [&_button]:hover:bg-white/20",
           )}
         >
           <NavbarMobileAuthCta auth={auth} locale={locale} />
