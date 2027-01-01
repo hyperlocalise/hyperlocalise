@@ -11,6 +11,11 @@
  * Version 2.0 or later.
  */
 import Link from "next/link";
+import { buildCompareMatrix } from "@/components/marketing/compare/matrix/build-compare-matrix";
+import { CompareMatrix } from "@/components/marketing/compare/matrix/compare-matrix";
+import { matrixPageCopy } from "@/components/marketing/compare/matrix/compare-matrix.copy";
+import { MatrixIntro } from "@/components/marketing/compare/matrix/matrix-intro";
+import { getIntlShape } from "@/lib/app-i18n/intl";
 import {
   ArrowsLeftRightIcon,
   CaretDownIcon,
@@ -25,6 +30,7 @@ import Image from "next/image";
 import {
   getCompareCtaCopy,
   getCompareDetailCopy,
+  getComparePages,
   getRelatedComparePages,
   type ComparePage,
   type ComparePillar,
@@ -855,6 +861,10 @@ export function CompareDetailPage({ page, locale }: CompareDetailPageProps) {
     ? rewriteAppLocalePath(`/integrations/${page.integrationSlug}`, locale)
     : null;
   const relatedPages = getRelatedComparePages(locale, page);
+  const intl = getIntlShape(locale);
+  const matrix = buildCompareMatrix(locale, getComparePages(locale), page.slug);
+  // Dubbing and machine translation pages have one table, with every product of the same kind.
+  const onPlatforms = matrix.hasSources;
 
   return (
     <Box minHeight="screen" background="canvas" textColor="foreground">
@@ -869,33 +879,55 @@ export function CompareDetailPage({ page, locale }: CompareDetailPageProps) {
         <ShortAnswerSection copy={copy} page={page} />
       </CompareBand>
 
-      <CompareBand className="bg-muted-faint" dots id="comparison">
-        <div className="flex flex-col gap-10">
-          <div className="flex flex-col justify-between gap-6 lg:flex-row lg:items-end">
-            <SectionIntro body={copy.comparisonIntro} title={copy.comparisonHeading} />
-            <SupportLegend className="lg:justify-end" labels={copy.supportLabels} />
+      <section className="scroll-mt-16" id={onPlatforms ? "features" : "comparison"}>
+        <MatrixIntro
+          body={
+            onPlatforms ? intl.formatMessage(matrixPageCopy.platformLead) : copy.comparisonIntro
+          }
+          title={
+            onPlatforms
+              ? intl.formatMessage(matrixPageCopy.platformHeading, {
+                  competitor: page.competitorName,
+                })
+              : copy.comparisonHeading
+          }
+        />
+        <CompareMatrix
+          label={intl.formatMessage(matrixPageCopy.label)}
+          locale={locale}
+          matrix={matrix}
+        />
+      </section>
+
+      {onPlatforms ? (
+        <CompareBand className="bg-muted-faint" dots id="comparison">
+          <div className="flex flex-col gap-10">
+            <div className="flex flex-col justify-between gap-6 lg:flex-row lg:items-end">
+              <SectionIntro body={copy.comparisonIntro} title={copy.comparisonHeading} />
+              <SupportLegend className="lg:justify-end" labels={copy.supportLabels} />
+            </div>
+            <Rows spacing="3u">
+              {page.pillars.map((pillar, index) => (
+                <PillarCard
+                  key={pillar.key}
+                  copy={copy}
+                  index={index}
+                  meshSrc={mesh.hero}
+                  page={page}
+                  pillar={pillar}
+                />
+              ))}
+            </Rows>
+            <Link
+              className="inline-flex w-fit items-center gap-1.5 self-center rounded-full border border-border bg-background px-4 py-2 text-sm font-semibold shadow-resting transition-colors hover:bg-muted"
+              href={rewriteAppLocalePath("/iris", locale)}
+            >
+              {copy.irisLink}
+              <ForwardIcon aria-hidden className="size-3.5" />
+            </Link>
           </div>
-          <Rows spacing="3u">
-            {page.pillars.map((pillar, index) => (
-              <PillarCard
-                key={pillar.key}
-                copy={copy}
-                index={index}
-                meshSrc={mesh.hero}
-                page={page}
-                pillar={pillar}
-              />
-            ))}
-          </Rows>
-          <Link
-            className="inline-flex w-fit items-center gap-1.5 self-center rounded-full border border-border bg-background px-4 py-2 text-sm font-semibold shadow-resting transition-colors hover:bg-muted"
-            href={rewriteAppLocalePath("/iris", locale)}
-          >
-            {copy.irisLink}
-            <ForwardIcon aria-hidden className="size-3.5" />
-          </Link>
-        </div>
-      </CompareBand>
+        </CompareBand>
+      ) : null}
 
       <CompareBand>
         <StrengthsSection copy={copy} page={page} />

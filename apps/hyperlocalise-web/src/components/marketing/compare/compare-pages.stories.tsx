@@ -48,7 +48,10 @@ export const Index: Story = {
   play: async ({ canvas }) => {
     await waitFor(() =>
       expect(
-        canvas.getByRole("heading", { level: 1, name: "How Hyperlocalise compares" }),
+        canvas.getByRole("heading", {
+          level: 1,
+          name: "People keep asking their platform for this",
+        }),
       ).toBeVisible(),
     );
   },

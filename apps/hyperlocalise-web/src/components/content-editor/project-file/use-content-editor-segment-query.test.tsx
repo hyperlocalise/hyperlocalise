@@ -665,6 +665,7 @@ describe("useContentEditorSegmentQuery when the list cannot be read again", () =
       ? {
           owner: { userId: "user", organizationId: "org" },
           subscribe: () => () => {},
+          openItem: () => ({ setEditing: () => {}, close: () => {} }),
           subscribeToStatus: () => () => {},
           subscribeToQueries: () => () => {},
           subscribeToLanguage: () => () => {},

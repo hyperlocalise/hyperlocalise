@@ -202,6 +202,7 @@ export function JobDetailView({
   isLoading,
   jobId,
   metrics = [],
+  people,
   properties,
   renderBackLink,
   renderError = defaultRenderError,
@@ -220,6 +221,8 @@ export function JobDetailView({
   /** Stands in for a missing title. */
   jobId: string;
   metrics?: JobDetailViewMetric[];
+  /** Who else has the job open: `HereToo`, after the facts under the title. Null for nobody. */
+  people?: ReactNode;
   properties: JobDetailViewProperty[];
   renderBackLink?: JobDetailBackLinkRenderer;
   renderError?: JobDetailErrorRenderer;
@@ -309,12 +312,13 @@ export function JobDetailView({
           ) : (
             title
           )}
-          {metrics.length > 0 ? (
+          {metrics.length > 0 || people ? (
             <Box paddingTop="1u">
               <Row spacing="3u" spacingY="1u" alignY="center" wrap="wrap" constrainChildren={false}>
                 {metrics.map((metric) => (
                   <MetricItem key={metric.id} icon={metric.icon} label={metric.label} />
                 ))}
+                {people}
               </Row>
             </Box>
           ) : null}

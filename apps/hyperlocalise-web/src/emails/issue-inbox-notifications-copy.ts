@@ -566,6 +566,14 @@ function openLabelOf(intl: IntlShape, item: EmailNotificationItem): string {
   switch (item.type) {
     case "comment":
     case "mentioned":
+      if (item.isJobComment) {
+        return intl.formatMessage({
+          defaultMessage: "Open the job",
+          id: "1ljkv6RjdP",
+          description:
+            "Button of a notification email or Slack message. It opens what the message is about",
+        });
+      }
       return isAboutString(item)
         ? intl.formatMessage({
             defaultMessage: "Open the string",
@@ -1416,8 +1424,8 @@ type SentenceTags<T> = {
 };
 
 /** For someone who reaches a string only through their task, news about it is about that task. */
-function isAboutString({ subjectKind }: EmailNotificationItem): boolean {
-  return subjectKind === "string" || subjectKind === "job";
+function isAboutString(item: EmailNotificationItem): boolean {
+  return item.subjectKind === "string" || (item.subjectKind === "job" && !item.isJobComment);
 }
 
 /** What someone asks an admin for. The Inbox says the same, from messages that only the browser has. */
@@ -1545,6 +1553,16 @@ function sentenceOf<T>(
   const values = { ...tags, actor: item.actorName };
   switch (item.type) {
     case "comment":
+      if (item.isJobComment) {
+        return intl.formatMessage(
+          {
+            defaultMessage: "<name>{actor}</name> <link>commented on</link> the job",
+            id: "WpgPF3ug/9",
+            description: "Line of a notification email. The words in link open the notification",
+          },
+          values,
+        );
+      }
       return isAboutString(item)
         ? intl.formatMessage(
             {
@@ -1572,6 +1590,16 @@ function sentenceOf<T>(
         values,
       );
     case "mentioned":
+      if (item.isJobComment) {
+        return intl.formatMessage(
+          {
+            defaultMessage: "<name>{actor}</name> <link>mentioned you in</link> the job",
+            id: "a3GdT0Gci+",
+            description: "Line of a notification email. The words in link open the notification",
+          },
+          values,
+        );
+      }
       return isAboutString(item)
         ? intl.formatMessage(
             {

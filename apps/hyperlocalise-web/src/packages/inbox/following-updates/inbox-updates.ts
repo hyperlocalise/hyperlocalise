@@ -28,6 +28,7 @@ export type InboxNotification = {
     planFeatureId?: string;
     commentExcerpt?: string;
     translationKeyId?: string;
+    externalStringId?: string;
     targetLocale?: string | null;
     dueAt?: string | null;
     /** An approval request: the conversation it is answered in. */
@@ -217,8 +218,23 @@ export function isStringComment({
   type,
   jobId,
   translationCommentId,
-}: Pick<InboxNotification, "type" | "jobId" | "translationCommentId">): boolean {
-  return Boolean(translationCommentId || (jobId && COMMENT_TYPES.has(type)));
+  payload,
+}: Pick<InboxNotification, "type" | "jobId" | "translationCommentId" | "payload">): boolean {
+  if (translationCommentId) return true;
+  return Boolean(
+    jobId &&
+    COMMENT_TYPES.has(type) &&
+    (payload.translationKeyId || payload.externalStringId !== undefined),
+  );
+}
+
+/** A comment on a job itself, or a mention in one. It names no string. */
+export function isJobComment(
+  notification: Pick<InboxNotification, "type" | "jobId" | "translationCommentId" | "payload">,
+): boolean {
+  return Boolean(
+    notification.jobId && COMMENT_TYPES.has(notification.type) && !isStringComment(notification),
+  );
 }
 
 const DUE_TYPES = new Set(["job_due_soon", "job_overdue", "job_due_changed", "job_late"]);

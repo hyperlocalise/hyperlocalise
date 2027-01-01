@@ -962,7 +962,7 @@ These rules are for phones, below 640px. Between 640 and 1024px only side panels
   Example: [`conversation-message-list.stories.tsx`](apps/hyperlocalise-web/src/packages/inbox/following-conversations/conversation-message-list.stories.tsx).
   <!-- 2026-12-27: "Review the design language of agent, and have a look at way to make it more lively- claude and cursor add emoji reactions to user messages", then chose "Only the agent's side" (HL-2594) -->
 
-- **A page about one piece of work shows where it stands in a [`StatusPanel`](apps/hyperlocalise-web/src/components/ui/status-panel.tsx) beside the main content. The row's icon carries the only colour, and its text stays neutral. A row opens to its items only while someone needs to see them, such as a locale that failed. Each field has a small grey icon, so people can find one without reading them all; the same field has the same icon on every page. [Interaction](#interaction) says when a field also shows its name. Green means it went well, also when an agent did the work, as in the [status table](#surfaces).**
+- **A page about one piece of work shows where it stands in a [`StatusPanel`](apps/hyperlocalise-web/src/components/ui/status-panel.tsx) beside the main content. The row's icon carries the only colour, and its text stays neutral. A row opens to its items only while someone needs to see them, such as a locale that failed. Each field has a small grey icon, so people can find one without reading them all; the same field has the same icon on every page. [Interaction](#interaction) says when a field also shows its name. Green means it went well, also when an agent did the work, as in the [status table](#surfaces). Amber (`needed`) means a person has to do something. When that person is the reader, the status also says “Needs you”.**
   Why: people come back to see what needs them, and a settled row that stays one line lets the open one stand out.
   Example: [`job-agent-status-panel.tsx`](apps/hyperlocalise-web/src/app/[lang]/(authenticated)/org/[organizationSlug]/projects/[projectId]/jobs/[jobId]/_components/job-agent-status-panel.tsx), and [`content-editor-agent-context.tsx`](apps/hyperlocalise-web/src/packages/content-editor/describing-keys/agent-context.tsx) for one agent action inside a slim tool panel.
   <!-- 2026-12-23: "we want to have a design pattern for multiplayer and agents collaboration", then "the design accent, color cue and spacing" and "i like the mock"; 2026-12-24: the grey check for a finished agent became green, "work on all 5" -->
@@ -976,6 +976,17 @@ These rules are for phones, below 640px. Between 640 and 1024px only side panels
   Why: long runs started by mistake need a way out, and a closed dialog hides work that is still going on.
   Example: the delete dialog in [`tm-entry-explorer.tsx`](apps/hyperlocalise-web/src/app/[lang]/(authenticated)/org/[organizationSlug]/translation-memories/[memoryId]/_components/tm-entry-explorer.tsx).
   <!-- 2026-12-22: same request -->
+
+## Marketing pages
+
+- **Open with real people's words, each linked to where they said it. The evidence, such as a comparison table, comes after.** Quote word for word, in the language it was written in, and say who and when. The homepage is the exception: it opens with the product at work.
+  Why: people recognise their own problem in someone else's words, and then want the proof.
+  Example: [`compare-fall.tsx`](apps/hyperlocalise-web/src/components/marketing/compare/matrix/compare-fall.tsx).
+  <!-- 2027-01-01: "matrix is good but voices is great as initial hook", then "Write both" -->
+- **What a visitor types moves the way the page's own scene does.** On the compare pages a question falls into the table like the quotes before it. With reduced motion it is simply there.
+  Why: the visitor joins the story instead of using a search box beside it.
+  Example: [`ask-flight.ts`](apps/hyperlocalise-web/src/components/marketing/compare/matrix/ask-flight.ts).
+  <!-- 2027-01-01: "we want user to have a ask box too for search, and same animations can apply to user search", then "Write both" -->
 
 ## Motion
 

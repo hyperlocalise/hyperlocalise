@@ -239,6 +239,42 @@ export const jobManagerNotes = pgTable(
 );
 
 /**
+ * What people write to each other on a job of ours, in threads of one level. Everyone who may open
+ * the job's page reads them, a vendor included. Only go-svc's `project-job-comments.go` uses it.
+ */
+export const jobComments = pgTable(
+  "job_comments",
+  {
+    id: uuid("id").defaultRandom().primaryKey(),
+    organizationId: uuid("organization_id")
+      .notNull()
+      .references(() => organizations.id, { onDelete: "cascade" }),
+    jobId: text("job_id")
+      .notNull()
+      .references(() => jobs.id, { onDelete: "cascade" }),
+    /** The first comment of the thread. Null for that one. */
+    parentId: uuid("parent_id").references((): AnyPgColumn => jobComments.id, {
+      onDelete: "cascade",
+    }),
+    authorUserId: uuid("author_user_id").references(() => users.id, { onDelete: "set null" }),
+    body: text("body").notNull(),
+    mentionedUserIds: jsonb("mentioned_user_ids")
+      .$type<string[]>()
+      .notNull()
+      .default(sql`'[]'::jsonb`),
+    /** When the author last changed the text. */
+    editedAt: timestamp("edited_at", { withTimezone: true }),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (table) => [
+    index("idx_job_comments_job_created").on(table.jobId, table.createdAt, table.id),
+    index("idx_job_comments_organization").on(table.organizationId),
+    index("idx_job_comments_parent").on(table.parentId),
+    index("idx_job_comments_author").on(table.authorUserId),
+  ],
+);
+
+/**
  * Who may take a task for people (`jobs.assignment_mode` `claim`): any mix of people and teams,
  * each optionally narrowed to some workspace roles. Team membership is read live, so someone who
  * joins the team later can take the task. See `src/lib/projects/jobs/task-audience.ts` and

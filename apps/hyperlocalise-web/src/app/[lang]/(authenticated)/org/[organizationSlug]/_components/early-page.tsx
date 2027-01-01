@@ -14,6 +14,7 @@
  */
 import { usePathname, useSearchParams } from "next/navigation";
 import { lazy, Suspense, useState, useSyncExternalStore, type ReactNode } from "react";
+import { ErrorBoundary } from "react-error-boundary";
 
 import { useAppShellRole } from "@/components/app-shell/store/app-shell-role-context";
 import { useAppShellSession } from "@/components/app-shell/store/app-shell-session-context";
@@ -297,7 +298,11 @@ function EarlyPageOfRole({
     // oxlint-disable-next-line hyperlocalise/no-raw-html -- No box of its own, so the page keeps its layout.
     <div className="contents" inert>
       <InertPageActions>
-        <Suspense fallback={fallback}>{page}</Suspense>
+        {/* A lazy component keeps the error of code that didn't load, also when only `PageAhead`
+            asked for it. The page from the server loads its own code, so wait for that. */}
+        <ErrorBoundary fallback={fallback} resetKeys={[pathname]}>
+          <Suspense fallback={fallback}>{page}</Suspense>
+        </ErrorBoundary>
       </InertPageActions>
     </div>
   );

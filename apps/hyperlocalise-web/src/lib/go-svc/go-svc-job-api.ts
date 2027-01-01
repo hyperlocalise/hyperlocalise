@@ -209,6 +209,33 @@ export type GoSvcJobManagerNote = {
   updatedBy: { userId: string; name: string; avatarUrl: string | null } | null;
 };
 
+export type GoSvcJobCommentPerson = {
+  userId: string;
+  /** Null for a vendor when the person has only an email address. */
+  name: string | null;
+  avatarUrl: string | null;
+};
+
+export type GoSvcJobComment = {
+  id: string;
+  /** The first comment of the thread, and null for that one. */
+  parentId: string | null;
+  body: string;
+  author: GoSvcJobCommentPerson | null;
+  mentionedUserIds: string[];
+  createdAt: string;
+  editedAt: string | null;
+  canEdit: boolean;
+  canDelete: boolean;
+};
+
+/** What people write on a job of ours, from old to new. */
+export type GoSvcJobComments = {
+  comments: GoSvcJobComment[];
+  /** Whom a comment can mention because of this job: whoever has it, and who wrote here. */
+  people: GoSvcJobCommentPerson[];
+};
+
 export class GoSvcJobApi {
   constructor(private readonly request: GoSvcRequest) {}
 
@@ -436,6 +463,50 @@ export class GoSvcJobApi {
     return this.request.json<{ note: GoSvcJobManagerNote }>(
       orgPath(organizationSlug, "jobs", jobId, "manager-note"),
       { method: "PUT", body },
+    );
+  }
+
+  /**
+   * The comments on a native job, for anyone who may open its page. `/jobs/{id}/comments` is for
+   * the comments of a connected TMS.
+   */
+  comments(organizationSlug: string, jobId: string, options: GoSvcRequestOptions = {}) {
+    return this.request.json<GoSvcJobComments>(
+      orgPath(organizationSlug, "jobs", jobId, "job-comments"),
+      options,
+    );
+  }
+
+  /** Writes a comment, or a reply to the first comment of a thread. */
+  addComment(
+    organizationSlug: string,
+    jobId: string,
+    body: { body: string; parentId: string | null; mentionedUserIds: string[] },
+  ) {
+    return this.request.json<GoSvcJobComments>(
+      orgPath(organizationSlug, "jobs", jobId, "job-comments"),
+      { method: "POST", body },
+    );
+  }
+
+  /** For the person who wrote it. */
+  editComment(
+    organizationSlug: string,
+    jobId: string,
+    commentId: string,
+    body: { body: string; mentionedUserIds: string[] },
+  ) {
+    return this.request.json<GoSvcJobComments>(
+      orgPath(organizationSlug, "jobs", jobId, "job-comments", commentId),
+      { method: "PATCH", body },
+    );
+  }
+
+  /** For the person who wrote it and managers. The replies to a first comment go with it. */
+  deleteComment(organizationSlug: string, jobId: string, commentId: string) {
+    return this.request.json<GoSvcJobComments>(
+      orgPath(organizationSlug, "jobs", jobId, "job-comments", commentId),
+      { method: "DELETE" },
     );
   }
 

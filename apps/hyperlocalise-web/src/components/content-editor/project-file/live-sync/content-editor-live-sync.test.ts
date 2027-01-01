@@ -246,6 +246,7 @@ describe("ContentEditorLiveSync", () => {
         owner: { userId: "me", organizationId: "org" },
         userName: "Me",
         setFocus,
+        openItem: () => ({ setEditing: () => {}, close: () => {} }),
         subscribeToStatus: () => () => {},
         subscribeToQueries: () => () => {},
         subscribeToLanguage: () => () => {},

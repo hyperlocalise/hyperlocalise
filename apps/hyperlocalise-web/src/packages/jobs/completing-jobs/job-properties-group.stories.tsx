@@ -43,6 +43,26 @@ const meta = {
 export default meta;
 type Story = StoryObj<typeof meta>;
 
+/** The reader has the job, and nothing stops them from finishing it. */
+export const ReadyToFinish: Story = {
+  args: {
+    statusIcon: "needed",
+    turn: "ready",
+    statusActions: [{ id: "mark-done", icon: CheckCircleIcon, label: "Mark done", onSelect: fn() }],
+  },
+};
+
+/** The agent has the job, and a person gave it to them. */
+export const StartedByAPerson: Story = {
+  args: {
+    statusIcon: "failed",
+    statusLabel: "Failed",
+    turn: "needsYou",
+    assignee: { text: "Agent" },
+    startedBy: { userId: "user_mia", name: "Mia Chen" },
+  },
+};
+
 /** Someone who may not change the job reads the same fields as text. */
 export const ReadOnly: Story = {};
 

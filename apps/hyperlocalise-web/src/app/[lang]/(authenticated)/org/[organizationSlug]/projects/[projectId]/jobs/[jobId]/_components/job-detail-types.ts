@@ -13,6 +13,8 @@
 
 import { readJobFailureDetails } from "@/lib/projects/jobs/job-failure-details";
 import { isMarkableTask } from "@/lib/projects/jobs/person-task";
+import type { JobDoneChecks } from "@/packages/jobs/completing-jobs/job-turn";
+import type { NextJob } from "@/packages/jobs/following-jobs/job-next-steps";
 import { isClosedJobStatus } from "@/packages/jobs/tracking-jobs/job-status";
 import type { CustomFieldValues } from "@/packages/custom-fields/defining-fields/custom-field";
 
@@ -78,6 +80,10 @@ export type JobDetailRecord = {
   afterJobId?: string | null;
   /** On a job's own page: how many unfinished jobs come right after it. */
   laterOpenJobCount?: number;
+  /** On a job's own page, for the workspace's people: the first of those jobs, and who has each. */
+  nextJobs?: NextJob[];
+  /** On the page of an open task for a person: what Mark done would stop on. */
+  doneChecks?: JobDoneChecks;
   /**
    * `claim`: anyone eligible in `audience` takes the task; `auto`: the platform gives it to one of
    * them when it opens (`task-audience.ts`).

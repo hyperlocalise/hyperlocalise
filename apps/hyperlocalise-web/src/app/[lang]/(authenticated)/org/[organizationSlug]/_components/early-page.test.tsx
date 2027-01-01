@@ -13,7 +13,7 @@
  * Version 2.0 or later.
  */
 // @vitest-environment happy-dom
-import { act, cleanup, render, screen } from "@testing-library/react";
+import { act, cleanup, render, screen, waitFor } from "@testing-library/react";
 import { renderToString } from "react-dom/server";
 import { afterEach, describe, expect, it, vi } from "vite-plus/test";
 
@@ -41,6 +41,11 @@ vi.mock("../glossaries/_components/glossaries-page-content", () => ({
   GlossariesPageContent: (props: object) => <p>glossaries {JSON.stringify(props)}</p>,
 }));
 
+vi.mock("../dictionaries/_components/dictionaries-page-content", () => ({
+  get DictionariesPageContent(): never {
+    throw new Error("Failed to load chunk");
+  },
+}));
 vi.mock("../projects/[projectId]/files/_components/project-files-page-content", () => ({
   ProjectFilesPageContent: () => <p>files</p>,
 }));
@@ -125,6 +130,15 @@ describe("EarlyPage", () => {
     Object.assign(shell, { pathname: `/en/org/acme/projects/p1/${page}`, search });
     await act(async () => render(<EarlyPage fallback="skeleton" />));
     expect(await screen.findByText(text)).toBeInTheDocument();
+  });
+
+  it("keeps the general skeleton when the code of the page doesn't load", async () => {
+    const logged = vi.spyOn(console, "error").mockImplementation(() => {});
+    shell.pathname = "/en/org/acme/dictionaries";
+    const { container } = render(<EarlyPage fallback="skeleton" />);
+    await waitFor(() => expect(logged).toHaveBeenCalled());
+    expect(container.textContent).toBe("skeleton");
+    logged.mockRestore();
   });
 
   it("leaves the page out of the HTML, where the page itself follows", () => {

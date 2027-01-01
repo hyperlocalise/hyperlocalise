@@ -26,9 +26,9 @@ import { taskNotificationPath } from "@/lib/projects/issue-sheet/task-notificati
 import { buildProjectFileContentEditorAllFilesHref } from "@/lib/projects/project-file-content-editor-routing";
 import { relatedJobNotifications } from "@/packages/inbox/browsing-inbox/inbox-list-grouping";
 import type { InboxIssueNotification } from "@/packages/inbox/browsing-inbox/inbox-notification";
-import { notificationPreviewText } from "@/packages/inbox/browsing-inbox/inbox-notification-preview";
+import { commentNotificationSentence } from "@/packages/inbox/browsing-inbox/inbox-notification-preview";
 import { inboxNotificationsMessages as messages } from "@/packages/inbox/browsing-inbox/inbox-notifications.messages";
-import { isStringComment } from "@/packages/inbox/following-updates/inbox-updates";
+import { isJobComment, isStringComment } from "@/packages/inbox/following-updates/inbox-updates";
 import { ApprovalPanel } from "@/packages/inbox/reading-updates/approval-panel";
 import {
   GlossaryProposalPanel,
@@ -40,7 +40,7 @@ import { JobUpdatePanel } from "@/packages/inbox/reading-updates/job-update-pane
 import { QaUpdatePanel } from "@/packages/inbox/reading-updates/qa-update-panel";
 import { RunFailedPanel } from "@/packages/inbox/reading-updates/run-failed-panel";
 import { SourceChangedPanel } from "@/packages/inbox/reading-updates/source-changed-panel";
-import { StringCommentPanel } from "@/packages/inbox/reading-updates/string-comment-panel";
+import { CommentPanel } from "@/packages/inbox/reading-updates/comment-panel";
 import {
   isWorkspaceUpdate,
   WorkspaceUpdatePanel,
@@ -191,13 +191,13 @@ export function InboxNotificationPanel({
       />
     );
   }
-  if (isStringComment(notification)) {
+  if (isStringComment(notification) || isJobComment(notification)) {
     const actorName = notification.actor?.displayName || intl.formatMessage(messages.someone);
     return (
-      <StringCommentPanel
+      <CommentPanel
         notification={notification}
         link={linkTo(task ?? stringHref(organizationSlug, notification))}
-        summary={notificationPreviewText(notification, actorName, intl)}
+        summary={commentNotificationSentence(notification, actorName, intl)}
       />
     );
   }

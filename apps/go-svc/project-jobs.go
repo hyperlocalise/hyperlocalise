@@ -313,6 +313,10 @@ type jobRecord struct {
 	// Set on a job's own page: how many unfinished jobs come right after this one, so Cancel can
 	// offer to skip this step or cancel the later steps too.
 	LaterOpenJobCount *int `json:"laterOpenJobCount,omitempty"`
+	// Set on a job's own page: the first of those jobs, and who has each.
+	NextJobs []nextJob `json:"nextJobs,omitempty"`
+	// Set on the page of an open task for a person: what Mark done would stop on.
+	DoneChecks *jobDoneChecks `json:"doneChecks,omitempty"`
 	// Set on a job's own page: the file the job is on, as the editor names it.
 	TaskFile *jobTaskFile `json:"taskFile,omitempty"`
 	// Set on the page of a job on chosen strings: the files they are in, urgent ones first.
@@ -874,6 +878,14 @@ func (api *projectAPI) loadJobDetail(ctx context.Context, actor projectActor, jo
 		return jobWithProjectRecord{}, fmt.Errorf("count later jobs: %w", err)
 	}
 	jobs[0].LaterOpenJobCount = &later
+	if later > 0 {
+		if jobs[0].NextJobs, err = api.loadNextJobs(ctx, actor, jobID); err != nil {
+			return jobWithProjectRecord{}, err
+		}
+	}
+	if jobs[0].DoneChecks, err = loadJobDoneChecks(ctx, api.pool, actor.organizationID, jobs[0].jobRecord); err != nil {
+		return jobWithProjectRecord{}, err
+	}
 	if jobs[0].DeclinedBy, err = loadTaskDeclines(ctx, api.pool, actor, jobID); err != nil {
 		return jobWithProjectRecord{}, err
 	}

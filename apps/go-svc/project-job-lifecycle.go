@@ -639,12 +639,12 @@ func lockNextSteps(ctx context.Context, tx pgx.Tx, actor projectActor, jobID str
 // countUntranslatedTaskStrings counts the visible strings of a task with no translation, or only
 // blank text, in at least one of its languages: every string of its file for a task on a file,
 // its chosen strings for a task on strings.
-func countUntranslatedTaskStrings(ctx context.Context, tx pgx.Tx, organizationID string, job actionJob) (int, error) {
+func countUntranslatedTaskStrings(ctx context.Context, db dictionaryDB, organizationID string, job actionJob) (int, error) {
 	if len(job.TargetLocales) == 0 || job.ProjectID == nil {
 		return 0, nil
 	}
 	var count int
-	if err := tx.QueryRow(ctx, `
+	if err := db.QueryRow(ctx, `
         select count(*) from project_translation_keys k
         where k.organization_id = $2 and k.project_id = $3 and not k.is_hidden
             and (
@@ -674,9 +674,9 @@ func countUntranslatedTaskStrings(ctx context.Context, tx pgx.Tx, organizationID
 // read as the scan saw them: once someone edits the translation the finding waits for the next
 // scan, so fixing it unblocks the task. Each string, language and check counts once, however many
 // scans left it open. A task with no project file has none.
-func countOpenMustFixFindings(ctx context.Context, tx pgx.Tx, organizationID string, job actionJob) (int, error) {
+func countOpenMustFixFindings(ctx context.Context, db dictionaryDB, organizationID string, job actionJob) (int, error) {
 	var raw []byte
-	if err := tx.QueryRow(ctx, `select qa_check_policy from projects where id = $1 and organization_id = $2`,
+	if err := db.QueryRow(ctx, `select qa_check_policy from projects where id = $1 and organization_id = $2`,
 		job.projectID(), organizationID).Scan(&raw); err != nil {
 		return 0, fmt.Errorf("read QA check policy: %w", err)
 	}
@@ -705,7 +705,7 @@ func countOpenMustFixFindings(ctx context.Context, tx pgx.Tx, organizationID str
 		return 0, nil
 	}
 	var count int
-	if err := tx.QueryRow(ctx, `
+	if err := db.QueryRow(ctx, `
         select count(*) from (
             select distinct f.translation_key_id, f.target_locale, f.check_type
             from jobs j
@@ -727,12 +727,12 @@ func countOpenMustFixFindings(ctx context.Context, tx pgx.Tx, organizationID str
 
 // countOpenQueries counts the project's open queries on the task's languages, with the ones about a
 // string in every language.
-func countOpenQueries(ctx context.Context, tx pgx.Tx, organizationID string, job actionJob) (int, error) {
+func countOpenQueries(ctx context.Context, db dictionaryDB, organizationID string, job actionJob) (int, error) {
 	if len(job.TargetLocales) == 0 {
 		return 0, nil
 	}
 	var count int
-	if err := tx.QueryRow(ctx, `select count(*) from issue_sheet_issues i
+	if err := db.QueryRow(ctx, `select count(*) from issue_sheet_issues i
         where organization_id = $1 and project_id = $2 and status in ('open', 'in_progress')
             and `+queries.InLanguageSQL("any($3::text[])"),
 		organizationID, job.projectID(), job.TargetLocales).Scan(&count); err != nil {

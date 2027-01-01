@@ -12,7 +12,12 @@
  */
 import { describe, expect, it } from "vite-plus/test";
 
-import { arrangeInboxUpdates, isStringComment, type InboxNotification } from "./inbox-updates";
+import {
+  arrangeInboxUpdates,
+  isJobComment,
+  isStringComment,
+  type InboxNotification,
+} from "./inbox-updates";
 
 const NOW = Date.parse("2026-12-24T12:00:00Z");
 const hoursFromNow = (hours: number) => new Date(NOW + hours * 3_600_000).toISOString();
@@ -55,16 +60,39 @@ function arrange(...notifications: InboxNotification[]) {
   return { needsYou: names(needsYou), replies: names(replies), news: names(news) };
 }
 
+type CommentCase = [
+  type: string,
+  about: Pick<InboxNotification, "jobId" | "translationCommentId"> & {
+    payload?: Partial<InboxNotification["payload"]>;
+  },
+  expected: boolean,
+];
+
 describe("isStringComment", () => {
-  it.each([
+  it.each<CommentCase>([
     ["comment", { jobId: null, translationCommentId: "comment_1" }, true],
-    ["comment", { jobId: "job_1" }, true],
-    ["mentioned", { jobId: "job_1" }, true],
-    ["comment_resolved", { jobId: "job_1" }, true],
+    ["comment", { jobId: "job_1", payload: { externalStringId: "key_1" } }, true],
+    ["mentioned", { jobId: "job_1", payload: { translationKeyId: "key_1" } }, true],
+    ["comment_resolved", { jobId: "job_1", payload: { externalStringId: "key_1" } }, true],
+    ["comment", { jobId: "job_1" }, false],
     ["comment", { jobId: null }, false],
     ["job_assigned", { jobId: "job_1" }, false],
-  ])("%s with %j: %s", (type, about, expected) => {
-    expect(isStringComment({ type, ...about })).toBe(expected);
+  ])("%s with %j: %s", (type, { payload, ...about }, expected) => {
+    const given = { type, ...about, payload: { issueTitle: "Title", ...payload } };
+    expect(isStringComment(given)).toBe(expected);
+  });
+});
+
+describe("isJobComment", () => {
+  it.each<CommentCase>([
+    ["comment", { jobId: "job_1" }, true],
+    ["mentioned", { jobId: "job_1" }, true],
+    ["comment", { jobId: "job_1", payload: { externalStringId: "key_1" } }, false],
+    ["comment", { jobId: null }, false],
+    ["job_assigned", { jobId: "job_1" }, false],
+  ])("%s with %j: %s", (type, { payload, ...about }, expected) => {
+    const given = { type, ...about, payload: { issueTitle: "Title", ...payload } };
+    expect(isJobComment(given)).toBe(expected);
   });
 });
 

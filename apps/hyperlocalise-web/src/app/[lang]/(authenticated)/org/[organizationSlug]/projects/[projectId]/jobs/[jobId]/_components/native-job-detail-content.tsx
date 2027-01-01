@@ -127,9 +127,18 @@ import { JOB_ACTIVITY_POLL_INTERVAL_MS, useJobActivity } from "./use-job-activit
 import { WorkspaceJobManagerNote } from "./workspace-job-manager-note";
 import { WorkspaceJobQualityCheck } from "./workspace-job-quality-check";
 import { WorkspaceJobReferenceFiles } from "./workspace-job-reference-files";
+import { useAssignableIssueMembersQuery } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/_components/issue-detail/use-assignable-issue-members";
+import { HereToo } from "@/components/ui/here-too";
+import { useItemPeople } from "@/lib/harmonia/use-item-people";
+import { WorkspaceJobComments } from "./workspace-job-comments";
+import { editorWithFilter, WorkspaceJobDoneChecks } from "./workspace-job-done-checks";
+import { JobNextSteps } from "@/packages/jobs/following-jobs/job-next-steps";
+import { jobTurn } from "@/packages/jobs/completing-jobs/job-turn";
+import { useRoomBeside } from "@/components/ui/side-panel";
+import { useIsPhone } from "@/components/ui/use-is-phone";
 import { WorkspaceJobOpenQueriesNotice } from "./workspace-job-open-queries-notice";
 import type { TaskAnswerState } from "@/packages/jobs/completing-jobs/task-answer-actions";
-import { workspaceJobLink } from "./workspace-job-link";
+import { nextJobLink, workspaceJobLink } from "./workspace-job-link";
 import { WorkspaceTaskAnswerActions } from "./workspace-task-answer-actions";
 import { taskAnswerMessages } from "@/packages/jobs/completing-jobs/task-answer.messages";
 import { WorkspaceTaskAudienceDialog } from "./workspace-task-audience-dialog";
@@ -176,14 +185,6 @@ class UntranslatedStringsBlockMarkDoneError extends Error {
   }
 }
 
-/** The task's editor, showing only its strings that are not translated yet. */
-function untranslatedStringsHref(contentEditorHref: string) {
-  const [path, query = ""] = contentEditorHref.split("?");
-  const params = new URLSearchParams(query);
-  params.set("queueFilter", "untranslated");
-  return `${path}?${params.toString()}`;
-}
-
 /** Mark done stopped because queries are still open on the task's languages. */
 class OpenQueriesBlockMarkDoneError extends Error {
   constructor(readonly count: number) {
@@ -191,6 +192,12 @@ class OpenQueriesBlockMarkDoneError extends Error {
     this.name = "OpenQueriesBlockMarkDoneError";
   }
 }
+
+/**
+ * How often an open page reads a job again while nobody reports its changes: a colleague may finish
+ * it, answer a query or translate its last strings.
+ */
+const OPEN_JOB_REFRESH_MS = 30_000;
 
 /** Whether the job's agent is at work, so that its page has something to wait for. */
 const isAtWork = (job: JobDetailRecord | undefined) =>
@@ -240,6 +247,10 @@ export function NativeJobDetailContent({
   // the task anyway.
   const [markDoneBlock, setMarkDoneBlock] = useState<MarkDoneBlock | null>(null);
   const intl = useIntl();
+  const room = useRoomBeside();
+  const isPhone = useIsPhone();
+  const panelSlidesOver = !room && !isPhone;
+  const renderNextJobLink = nextJobLink(organizationSlug, projectId);
   // Under the header's buttons, or in the confirmation that is open.
   const failure = useFailureNotice();
   const done = useDoneMark();
@@ -304,10 +315,12 @@ export function NativeJobDetailContent({
       }
       return body.job;
     },
-    refetchInterval: (query) =>
-      isAtWork(query.state.data)
-        ? livePollInterval(isJobLive, query, JOB_ACTIVITY_POLL_INTERVAL_MS)
-        : false,
+    refetchInterval: (query) => {
+      const { data } = query.state;
+      if (isAtWork(data)) return livePollInterval(isJobLive, query, JOB_ACTIVITY_POLL_INTERVAL_MS);
+      return data && !isClosedJobStatus(data.status) ? OPEN_JOB_REFRESH_MS : false;
+    },
+    refetchOnWindowFocus: "always",
   });
   useProjectStatusChanges({
     projectId,
@@ -543,6 +556,11 @@ export function NativeJobDetailContent({
     job: job && hasActivity ? job : null,
   });
   const showAgentPanel = Boolean(job && hasActivity && isAgentAssignedJob(job));
+  const membersQuery = useAssignableIssueMembersQuery({
+    organizationSlug,
+    projectId,
+    enabled: showAgentPanel,
+  });
   const claimTask = useMutation({
     onMutate: clearFailures,
     mutationFn: async (action: "claim" | "release") => {
@@ -626,6 +644,11 @@ export function NativeJobDetailContent({
       ? canOpenJobContentEditor(job)
       : false;
   const isProviderBacked = Boolean(job && isProviderBackedJob(job));
+  const people = useItemPeople({
+    kind: "job",
+    projectId,
+    id: isProviderBacked ? undefined : job?.id,
+  });
   const openQueryLocales =
     job &&
     !isProviderBacked &&
@@ -633,6 +656,12 @@ export function NativeJobDetailContent({
     (job.status === "queued" || job.status === "running" || job.status === "waiting_for_review")
       ? readJobTargetLocales(job.inputPayload)
       : [];
+  // The side panel names them. Between a phone and a computer it is closed, so the page says it.
+  const showQueriesNotice = openQueryLocales.length > 0 && (!job?.doneChecks || panelSlidesOver);
+  const nextJobs = (job?.nextJobs ?? []).map((next) => ({
+    ...next,
+    isMine: currentUserId !== undefined && next.ownerUserId === currentUserId,
+  }));
   const isQualityCheck = Boolean(job && readSampledJobId(job));
   // Also on a task that a check sent back, for the errors in it.
   const showQualityCheck = Boolean(
@@ -945,6 +974,9 @@ export function NativeJobDetailContent({
     if (!value) return null;
     return editable ? { control: value } : { text: value };
   };
+  const starterName = showAgentPanel
+    ? membersQuery.data?.members.find(({ userId }) => userId === job?.createdByUserId)?.displayName
+    : undefined;
   const mayAssign = canHandOutTask || (isNativeEditable && !taskOwnerOnly);
   const panelProperties = {
     statusLabel: job ? intl.formatMessage(getJobDisplayStatusMessage(job)) : "",
@@ -956,6 +988,16 @@ export function NativeJobDetailContent({
       },
     })),
     statusDone: done.markAt("status"),
+    turn: job
+      ? jobTurn({
+          status: job.status,
+          isMine: currentUserId !== undefined && job.ownerUserId === currentUserId,
+          isUnanswered: answerState === "offered",
+          canRetry: showRetry,
+          checks: job.doneChecks,
+        })
+      : null,
+    startedBy: starterName ? { userId: job?.createdByUserId, name: starterName } : null,
     assignee:
       job?.assigneeType === "agent" && !mayAssign
         ? {
@@ -1088,6 +1130,7 @@ export function NativeJobDetailContent({
           />
         }
         metrics={layout?.metrics ?? []}
+        people={people.length > 0 ? <HereToo people={people} /> : null}
         properties={[...properties, ...modelProperties, ...aiCreditProperties].filter(
           ({ id }) => !id || !panelPropertyIds.includes(id),
         )}
@@ -1097,12 +1140,28 @@ export function NativeJobDetailContent({
               jobStatus={job.status}
               targetLocales={readJobTargetLocales(job.inputPayload)}
               laterOpenJobCount={laterOpenJobCount}
+              nextJobs={nextJobs}
+              renderJobLink={renderNextJobLink}
               activity={activity}
               properties={panelProperties}
             />
           ) : (
             <StatusPanel aria-label={intl.formatMessage(jobAgentStatusPanelMessages.panel)}>
               <JobPropertiesGroup {...panelProperties} statusIcon={jobStatusIcon(job.status)} />
+              {job.doneChecks ? (
+                <WorkspaceJobDoneChecks
+                  organizationSlug={organizationSlug}
+                  projectId={projectId}
+                  checks={job.doneChecks}
+                  targetLocales={readJobTargetLocales(job.inputPayload)}
+                  contentEditorHref={showCatAction ? contentEditorHref : null}
+                />
+              ) : null}
+              <JobNextSteps
+                count={laterOpenJobCount}
+                jobs={nextJobs}
+                renderLink={renderNextJobLink}
+              />
             </StatusPanel>
           )
         }
@@ -1187,10 +1246,7 @@ export function NativeJobDetailContent({
             : undefined
         }
         renderExtraMain={
-          showFailureNotice ||
-          showQualityCheck ||
-          openQueryLocales.length > 0 ||
-          (job && (isProviderBackedJob(job) || hasActivity || !taskOwnerOnly))
+          showFailureNotice || showQualityCheck || showQueriesNotice || job
             ? () => (
                 <>
                   {showQualityCheck ? (
@@ -1203,7 +1259,7 @@ export function NativeJobDetailContent({
                       jobQueryKey={jobQueryKey}
                     />
                   ) : null}
-                  {openQueryLocales.length > 0 ? (
+                  {showQueriesNotice ? (
                     <WorkspaceJobOpenQueriesNotice
                       organizationSlug={organizationSlug}
                       projectId={projectId}
@@ -1217,6 +1273,13 @@ export function NativeJobDetailContent({
                       id={jobId}
                       values={job.customFieldValues}
                       canEdit={canManageThisJob}
+                    />
+                  ) : null}
+                  {job && !isProviderBackedJob(job) ? (
+                    <WorkspaceJobComments
+                      organizationSlug={organizationSlug}
+                      projectId={projectId}
+                      jobId={jobId}
                     />
                   ) : null}
                   {job && hasActivity ? (
@@ -1294,7 +1357,7 @@ export function NativeJobDetailContent({
           canCompleteUntranslated={canMarkAnyTaskDone}
           renderUntranslatedLink={
             contentEditorHref
-              ? untranslatedLinkRenderer(untranslatedStringsHref(contentEditorHref))
+              ? untranslatedLinkRenderer(editorWithFilter(contentEditorHref, "untranslated"))
               : null
           }
           onMarkDone={(block) =>

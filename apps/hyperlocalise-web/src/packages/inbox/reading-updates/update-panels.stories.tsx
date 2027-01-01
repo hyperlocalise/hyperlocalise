@@ -33,7 +33,7 @@ import { NotificationUnavailablePanel } from "./notification-unavailable-panel";
 import { QaUpdatePanel } from "./qa-update-panel";
 import { RunFailedPanel } from "./run-failed-panel";
 import { SourceChangedPanel } from "./source-changed-panel";
-import { StringCommentPanel } from "./string-comment-panel";
+import { CommentPanel } from "./comment-panel";
 import { isWorkspaceUpdate, WorkspaceUpdatePanel } from "./workspace-update-panel";
 
 const meta = {
@@ -73,12 +73,33 @@ export const SourceChanged: Story = {
 
 export const StringComment: Story = {
   render: () => (
-    <StringCommentPanel
+    <CommentPanel
       notification={issueNotificationsFixture[1]!}
       link={<a href="/string" />}
       summary="Mina Chen mentioned you in a comment"
     />
   ),
+};
+
+export const JobComment: Story = {
+  render: () => (
+    <CommentPanel
+      notification={createInboxIssueNotification({
+        type: "comment",
+        issueId: null,
+        jobId: "job_1",
+        payload: {
+          issueTitle: "Post-edit checkout.json",
+          commentExcerpt: "Keep “Checkout” in English, the button is a brand name.",
+        },
+      })}
+      link={<a href="/job" />}
+      summary="Mina Chen commented on Post-edit checkout.json"
+    />
+  ),
+  play: async ({ canvas }) => {
+    await expect(canvas.getByRole("link", { name: "Open job" })).toHaveAttribute("href", "/job");
+  },
 };
 
 export const TermsWaiting: Story = {
