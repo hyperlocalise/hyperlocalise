@@ -3,7 +3,8 @@
 What opens next to the Inbox list for a notification, with a button to what it is about.
 
 - `job-update-panel.tsx`: `JobUpdatePanel`, a task and what happened to it before
-- `source-changed-panel.tsx`, `string-comment-panel.tsx`: strings to look at again, and a comment on a string
+- `source-changed-panel.tsx`, `comment-panel.tsx`: strings to look at again, and a comment on a
+  string or a job
 - `glossary-review-panel.tsx`, `glossary-proposal-panel.tsx`: terms that wait for a review, and what became of a proposal
 - `approval-panel.tsx`, `approval-request.tsx`: a workflow that waits for a decision, and the buttons to decide
 - `qa-update-panel.tsx`, `run-failed-panel.tsx`, `guideline-source-failed-panel.tsx`: something went wrong

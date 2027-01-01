@@ -1212,6 +1212,8 @@ func TestVendorIsAcceptedOnlyWhereListed(t *testing.T) {
 		"DELETE cat/comments/{commentId}",
 		// Leave a comment thread of the task, so that its replies are no longer news.
 		"DELETE cat/comments/{commentId}/follow",
+		// Take back a comment the person wrote on a job.
+		"DELETE orgRoutePrefix/jobs/{jobId}/job-comments/{commentId}",
 		// A vendor team's manager removing someone they brought in (vendor-team-members.go).
 		"DELETE vendorTeamMembers/{workosUserId}",
 		// The editor, held to the file and languages of an open task the person owns.
@@ -1238,6 +1240,8 @@ func TestVendorIsAcceptedOnlyWhereListed(t *testing.T) {
 		"GET orgRoutePrefix/jobs/{jobId}",
 		// Who a vendor team's manager can hand a task of the team to.
 		"GET orgRoutePrefix/jobs/{jobId}/assignable-owners",
+		// The comments of a job, which everyone who may open its page reads and writes.
+		"GET orgRoutePrefix/jobs/{jobId}/job-comments",
 		// The errors a quality check marked in the person's own task, once it is open again.
 		"GET orgRoutePrefix/jobs/{jobId}/quality-sample",
 		"GET orgRoutePrefix/jobs/{jobId}/quality-samples",
@@ -1247,6 +1251,7 @@ func TestVendorIsAcceptedOnlyWhereListed(t *testing.T) {
 		"GET vendorTeamMembers",
 		// Change a comment the person wrote on a string of the task.
 		"PATCH cat/comments/{commentId}",
+		"PATCH orgRoutePrefix/jobs/{jobId}/job-comments/{commentId}",
 		"POST cat/comments",
 		"POST cat/comments/images",
 		// Speak a translation of the task and get it back as text. Nothing is written.
@@ -1275,6 +1280,7 @@ func TestVendorIsAcceptedOnlyWhereListed(t *testing.T) {
 		"POST orgRoutePrefix/jobs/{jobId}/decline",
 		// A vendor team's manager handing a task of the team to a person in it.
 		"POST orgRoutePrefix/jobs/{jobId}/hand-out",
+		"POST orgRoutePrefix/jobs/{jobId}/job-comments",
 		// Finish an open task job the vendor owns (web mark-done parity).
 		"POST orgRoutePrefix/jobs/{jobId}/mark-done",
 		"POST orgRoutePrefix/jobs/{jobId}/release",

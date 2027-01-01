@@ -130,6 +130,7 @@ import { WorkspaceJobReferenceFiles } from "./workspace-job-reference-files";
 import { useAssignableIssueMembersQuery } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/_components/issue-detail/use-assignable-issue-members";
 import { HereToo } from "@/components/ui/here-too";
 import { useItemPeople } from "@/lib/harmonia/use-item-people";
+import { WorkspaceJobComments } from "./workspace-job-comments";
 import { editorWithFilter, WorkspaceJobDoneChecks } from "./workspace-job-done-checks";
 import { JobNextSteps } from "@/packages/jobs/following-jobs/job-next-steps";
 import { jobTurn } from "@/packages/jobs/completing-jobs/job-turn";
@@ -1245,10 +1246,7 @@ export function NativeJobDetailContent({
             : undefined
         }
         renderExtraMain={
-          showFailureNotice ||
-          showQualityCheck ||
-          showQueriesNotice ||
-          (job && (isProviderBackedJob(job) || hasActivity || !taskOwnerOnly))
+          showFailureNotice || showQualityCheck || showQueriesNotice || job
             ? () => (
                 <>
                   {showQualityCheck ? (
@@ -1275,6 +1273,13 @@ export function NativeJobDetailContent({
                       id={jobId}
                       values={job.customFieldValues}
                       canEdit={canManageThisJob}
+                    />
+                  ) : null}
+                  {job && !isProviderBackedJob(job) ? (
+                    <WorkspaceJobComments
+                      organizationSlug={organizationSlug}
+                      projectId={projectId}
+                      jobId={jobId}
                     />
                   ) : null}
                   {job && hasActivity ? (
