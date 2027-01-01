@@ -166,6 +166,97 @@ export const ChangesNotSaved: Story = {
   },
 };
 
+const acceptedTask: JobDetailRecord = {
+  ...offeredTask,
+  ownerAcceptedAt: "2026-06-10T09:00:00.000Z",
+  doneChecks: { untranslatedStrings: 3, mustFixFindings: 1, openQueries: 2 },
+  laterOpenJobCount: 1,
+  nextJobs: [
+    {
+      id: "job_publish_checkout",
+      title: "Final check of the checkout",
+      taskStep: "proofread",
+      status: "queued",
+      assigneeType: "user",
+      ownerUserId: "user_mia",
+      ownerName: "Mia Chen",
+    },
+  ],
+};
+
+const openQuery = {
+  id: "query_1",
+  title: "Is “Cart” formal on this page?",
+  status: "open",
+  assigneeUserId: "user_mia",
+  assignee: "Mia Chen",
+};
+
+/** What stops the reader from finishing, and who waits for it. */
+export const WorkLeft: Story = {
+  parameters: {
+    msw: {
+      handlers: [
+        http.get("*/v1/orgs/:organizationSlug/projects/:projectId/issue-sheet", () =>
+          HttpResponse.json({
+            issues: [
+              openQuery,
+              {
+                ...openQuery,
+                id: "query_2",
+                title: "Can “Hold my order” be shorter?",
+                assigneeUserId: null,
+                assignee: null,
+              },
+            ],
+            total: 2,
+          }),
+        ),
+        http.get("*/v1/orgs/:organizationSlug/jobs/:jobId/assignable-owners", () =>
+          HttpResponse.json({
+            members: [
+              {
+                userId: reader,
+                workosUserId: "workos_ana",
+                email: "ana@example.com",
+                displayName: "Ana Ruiz",
+                avatarUrl: null,
+                isCurrentUser: true,
+              },
+            ],
+          }),
+        ),
+        http.get("*/v1/orgs/:organizationSlug/jobs/:jobId/manager-note", () =>
+          HttpResponse.json({ note: { text: "", version: 0, updatedAt: null, updatedBy: null } }),
+        ),
+        http.get("*/v1/orgs/:organizationSlug/jobs/:jobId/quality-samples", () =>
+          HttpResponse.json({
+            samples: [],
+            choices: [],
+            reviewers: [],
+            translator: null,
+            canManage: false,
+          }),
+        ),
+        ...handlers(acceptedTask),
+      ],
+    },
+  },
+  args: { taskOwnerOnly: false, canEditJobFields: true, canManageAnyJobs: true },
+  play: async () => {
+    const panel = await screen.findByRole("region", { name: /job|status/i });
+    await expect(await within(panel).findByText("Needs you")).toBeVisible();
+    await waitFor(() =>
+      expect(within(panel).getByRole("link", { name: openQuery.title })).toBeVisible(),
+    );
+    await expect(within(panel).getByRole("link", { name: "3 left" })).toHaveAttribute(
+      "href",
+      expect.stringContaining("queueFilter=untranslated"),
+    );
+    await expect(screen.queryByText("2 queries are still open")).toBeNull();
+  },
+};
+
 const declinedTask: JobDetailRecord = {
   ...offeredTask,
   ownerUserId: null,

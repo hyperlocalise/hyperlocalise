@@ -32,8 +32,15 @@ import {
   type JobActivity,
   type JobActivityRun,
 } from "./job-activity";
-import { isRunActive, liveStatus, localeStatus, STAGE_LABEL } from "./job-activity-view";
+import {
+  isRunActive,
+  liveStatus,
+  localeStatus,
+  STAGE_LABEL,
+  type JobLinkRenderer,
+} from "./job-activity-view";
 import { jobActivityViewMessages } from "./job-activity-view.messages";
+import { JobNextSteps, type NextJob } from "./job-next-steps";
 import { jobAgentStatusPanelMessages as messages } from "./job-agent-status-panel.messages";
 import {
   JOB_PANEL_PROPERTY_IDS,
@@ -54,6 +61,7 @@ const MAX_LISTED_LOCALES = 5;
 const STATUS_LABEL = {
   waiting: messages.statusWaiting,
   working: messages.statusWorking,
+  needed: messages.statusNeeded,
   passed: messages.statusFinished,
   failed: messages.statusFailed,
   stopped: messages.statusStopped,
@@ -65,6 +73,7 @@ export function jobStatusIcon(status: string): StatusPanelStatus {
   if (status === "succeeded") return "passed";
   if (status === "failed") return "failed";
   if (status === "cancelled") return "stopped";
+  if (status === "waiting_for_review") return "needed";
   return "waiting";
 }
 
@@ -202,6 +211,8 @@ export function JobAgentStatusPanel({
   jobStatus,
   targetLocales,
   laterOpenJobCount,
+  nextJobs,
+  renderJobLink,
   activity,
   properties,
 }: {
@@ -209,6 +220,9 @@ export function JobAgentStatusPanel({
   targetLocales: readonly string[];
   /** Open tasks that start after this job. */
   laterOpenJobCount: number;
+  /** The first of those tasks, and who has each. */
+  nextJobs?: readonly NextJob[];
+  renderJobLink?: JobLinkRenderer;
   activity: JobActivity;
   properties: Omit<JobPropertiesGroupProps, "statusIcon" | "assigneeDetail">;
 }) {
@@ -265,18 +279,7 @@ export function JobAgentStatusPanel({
         </StatusPanelGroup>
       ) : null}
 
-      {laterOpenJobCount > 0 ? (
-        <StatusPanelGroup title={intl.formatMessage(messages.related)}>
-          <StatusPanelRow
-            status="waiting"
-            statusLabel={intl.formatMessage(messages.statusWaiting)}
-            label={<FormattedMessage {...messages.nextStep} />}
-            detail={
-              <FormattedMessage {...messages.nextStepCount} values={{ count: laterOpenJobCount }} />
-            }
-          />
-        </StatusPanelGroup>
-      ) : null}
+      <JobNextSteps count={laterOpenJobCount} jobs={nextJobs} renderLink={renderJobLink} />
     </StatusPanel>
   );
 }

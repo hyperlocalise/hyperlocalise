@@ -18,4 +18,19 @@ export const jobPropertiesGroupMessages = defineMessages({
     id: "YzeA1Ot+Qo",
     description: "Heading for the job detail properties sidebar card",
   },
+  needsYou: {
+    defaultMessage: "Needs you",
+    id: "9Y6myNJbxJ",
+    description: "Label beside a job's status when the person who reads it has to do something",
+  },
+  readyToFinish: {
+    defaultMessage: "Ready to finish",
+    id: "qI6LKLMIfe",
+    description: "Label beside a job's status when nothing stops its owner from marking it done",
+  },
+  startedIt: {
+    defaultMessage: "Started it",
+    id: "tGld6/UKbi",
+    description: "After the name of the person who gave the agent a job, in the job's side panel",
+  },
 });

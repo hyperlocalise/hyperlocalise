@@ -15,6 +15,7 @@ import { CheckIcon, CircleIcon, type Icon, ProhibitIcon, XIcon } from "@phosphor
 
 import { AgentLoader } from "@/components/ui/agent-progress";
 import { Collapsible, CollapsibleContent } from "@/components/ui/collapsible";
+import { StatusMark } from "@/components/ui/status-badge";
 import { VisuallyHidden } from "@/components/ui/visually-hidden";
 import { cn } from "@/lib/primitives/cn";
 import { assertNever } from "@/lib/primitives/assert-never/assert-never";
@@ -22,12 +23,13 @@ import { assertNever } from "@/lib/primitives/assert-never/assert-never";
 /**
  * - `working`: an agent is on it right now.
  * - `waiting`: not started, or no longer known to be going.
+ * - `needed`: a person has to do something. Amber, as `waiting` is on a `StatusBadge`.
  * - `passed`: it went well: an agent finished, a check passed, a person approved, or the result is
  *   saved. Green, as `done` is on a `StatusBadge`.
  * - `failed`: it needs a fix.
  * - `stopped`: it ended without a result.
  */
-export type StatusPanelStatus = "working" | "waiting" | "passed" | "failed" | "stopped";
+export type StatusPanelStatus = "working" | "waiting" | "needed" | "passed" | "failed" | "stopped";
 
 const DISC_CLASS_NAMES = {
   passed: "bg-success-muted text-success",
@@ -49,6 +51,8 @@ export function StatusIcon({ status, label }: { status: StatusPanelStatus; label
       return <AgentLoader label={label} />;
     case "waiting":
       return <CircleIcon {...a11y} className={quietClassName} />;
+    case "needed":
+      return <StatusMark status="waiting" label={label} />;
     case "stopped":
       return <ProhibitIcon {...a11y} className={quietClassName} />;
     case "passed":

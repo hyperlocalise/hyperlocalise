@@ -15,6 +15,7 @@ import { useState, type ReactElement, type ReactNode } from "react";
 import { FlagIcon, LayoutIcon, TranslateIcon, UserIcon, XIcon } from "@phosphor-icons/react";
 import { FormattedMessage, useIntl, type IntlShape, type MessageDescriptor } from "react-intl";
 
+import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Row } from "@/components/ui/layout/row";
 import { Rows } from "@/components/ui/layout/rows";
@@ -191,6 +192,7 @@ export function IssueStatusPanel({
   contentEditorLink,
   relationshipRows,
   statusSince = null,
+  needsYou = false,
   markAt,
   priority,
   projectLocales = [],
@@ -219,6 +221,8 @@ export function IssueStatusPanel({
   relationshipRows?: ReactNode;
   /** When it got its status. Null while that is not known. */
   statusSince?: string | null;
+  /** The person who reads it has the query, and it is not closed. */
+  needsYou?: boolean;
   /** The `markAt` of `useDoneMark`, with the key of the field that was saved. */
   markAt?: (field: string) => ReactNode;
   /** Left out where the project hides priorities. */
@@ -286,6 +290,11 @@ export function IssueStatusPanel({
   ) : (
     <TranslateIcon aria-hidden className="text-subtle-foreground" />
   );
+  const needsYouLabel = needsYou ? (
+    <Badge variant="secondary" size="sm">
+      <FormattedMessage {...messages.needsYou} />
+    </Badge>
+  ) : null;
   const stringLinked = Boolean(issue.key || issue.translationKeyId || issue.segmentId);
   const externalLink =
     issue.linkUrl && issue.linkUrl !== contentEditorHref && isHttpOrHttpsUrl(issue.linkUrl)
@@ -322,7 +331,7 @@ export function IssueStatusPanel({
       <StatusPanelGroup title={intl.formatMessage(issueDetailPanelMessages.properties)}>
         {canEdit ? (
           <>
-            <StatusPanelControl>
+            <StatusPanelControl detail={needsYouLabel}>
               <WithFailureNotice notice={null} done={markAt?.("status")}>
                 <PropertyMenu
                   {...menu("status")}
@@ -409,6 +418,7 @@ export function IssueStatusPanel({
             <StatusPanelRow
               icon={<IssueStatusIcon status={issue.status} />}
               label={issueStatusLabel(intl, issue.status)}
+              detail={needsYouLabel}
             />
             {priority ? (
               <StatusPanelRow

@@ -432,6 +432,11 @@ const IssueDetailPanelView = observer(
               />
             }
             statusSince={statusSince}
+            needsYou={
+              actorUserId !== undefined &&
+              issue.assigneeUserId === actorUserId &&
+              (issue.status === "open" || issue.status === "in_progress")
+            }
             markAt={done.markAt}
             priority={showPriorityField ? priority : undefined}
             projectLocales={projectQuery.data?.targetLocales ?? []}

@@ -17,13 +17,19 @@ import type { JobLinkRenderer } from "@/packages/jobs/following-jobs/job-activit
 import { buildJobDetailHref } from "../../../../../jobs/_components/jobs-view-helpers";
 
 /** Links to the page of another job in the same project. */
-export function workspaceJobLink(organizationSlug: string, projectId: string): JobLinkRenderer {
-  return function renderJobLink({ jobId, children }) {
-    const href = buildJobDetailHref(organizationSlug, projectId, jobId);
-    return href ? (
-      <OrgNavLink href={href} className="underline underline-offset-4">
-        {children}
-      </OrgNavLink>
-    ) : null;
-  };
+export const workspaceJobLink = jobLinkIn("underline underline-offset-4");
+
+/** The same for a row of the side panel, where the link reads as the row's own text. */
+export const nextJobLink = jobLinkIn("hover:underline");
+
+function jobLinkIn(className: string) {
+  return (organizationSlug: string, projectId: string): JobLinkRenderer =>
+    function renderJobLink({ jobId, children }) {
+      const href = buildJobDetailHref(organizationSlug, projectId, jobId);
+      return href ? (
+        <OrgNavLink href={href} className={className}>
+          {children}
+        </OrgNavLink>
+      ) : null;
+    };
 }

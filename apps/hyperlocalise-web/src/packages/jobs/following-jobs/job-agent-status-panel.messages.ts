@@ -28,21 +28,6 @@ export const jobAgentStatusPanelMessages = defineMessages({
     id: "9VpaoERBeO",
     description: "Job status panel: the agent has not started its run yet",
   },
-  related: {
-    defaultMessage: "Related",
-    id: "pmKY1r2vUC",
-    description: "Heading of the job side panel group with the work that depends on this job",
-  },
-  nextStep: {
-    defaultMessage: "Next step",
-    id: "u4OZDzjLHy",
-    description: "Job status panel row for the jobs that start after this job",
-  },
-  nextStepCount: {
-    defaultMessage: "{count, plural, one {# job} other {# jobs}}",
-    id: "g4hfrQcg6P",
-    description: "Job status panel: how many open jobs come after this job",
-  },
   locales: {
     defaultMessage: "Languages",
     id: "GATNXu9KPS",
@@ -97,6 +82,12 @@ export const jobAgentStatusPanelMessages = defineMessages({
     defaultMessage: "In progress",
     id: "ph+WhCpysS",
     description: "Accessible label of a job status panel row that an agent is working on",
+  },
+  statusNeeded: {
+    defaultMessage: "Needs a person",
+    id: "8MxlRenhYF",
+    description:
+      "Accessible label of a job status panel row that waits for someone to do something",
   },
   statusFinished: {
     defaultMessage: "Done",

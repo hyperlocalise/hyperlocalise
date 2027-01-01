@@ -12,9 +12,11 @@
  */
 import type { ReactNode } from "react";
 import { CalendarBlankIcon, UserIcon } from "@phosphor-icons/react";
-import { useIntl } from "react-intl";
+import { FormattedMessage, useIntl } from "react-intl";
 
 import { UrgentIcon } from "@/components/ui/app-icons";
+import { Badge } from "@/components/ui/badge";
+import { PersonAvatar, type Person } from "@/components/ui/person-avatar";
 import { WithFailureNotice } from "@/components/ui/failure-notice";
 import {
   StatusIcon,
@@ -25,6 +27,7 @@ import {
 } from "@/components/ui/status-panel";
 
 import { jobPropertiesGroupMessages as messages } from "./job-properties-group.messages";
+import type { JobTurn } from "./job-turn";
 import { JobStatusControl, type JobStatusAction } from "./job-status-control";
 
 /** A field as it stands in the panel: something to change it with, or only its text. */
@@ -37,6 +40,11 @@ export const JOB_PANEL_PROPERTY_IDS = ["status", "assignees", "due-date"];
 
 const URGENT_ICON = <UrgentIcon aria-hidden weight="fill" className="text-warning" />;
 
+const JOB_TURN_LABEL = {
+  needsYou: messages.needsYou,
+  ready: messages.readyToFinish,
+} as const satisfies Record<JobTurn, unknown>;
+
 export type JobPropertiesGroupProps = {
   statusIcon: StatusPanelStatus;
   statusLabel: string;
@@ -44,9 +52,13 @@ export type JobPropertiesGroupProps = {
   statusActions?: readonly JobStatusAction[];
   /** The `markAt()` of `useDoneMark`, for what those actions did. */
   statusDone?: ReactNode;
+  /** What the job waits for from the person who reads it. */
+  turn?: JobTurn | null;
   assignee: JobPanelField | null;
   /** What the assignee does right now, such as "Translating". */
   assigneeDetail?: ReactNode;
+  /** The person who gave the agent this job. */
+  startedBy?: Person | null;
   dueDate: JobPanelField | null;
   /** Whether the job is urgent. Null when it is not and the person cannot mark it. */
   urgent?: JobPanelField | null;
@@ -76,17 +88,24 @@ export function JobPropertiesGroup({
   statusLabel,
   statusActions = [],
   statusDone,
+  turn = null,
   assignee,
   assigneeDetail,
+  startedBy = null,
   dueDate,
   urgent = null,
   disabled = false,
 }: JobPropertiesGroupProps) {
   const intl = useIntl();
+  const turnLabel = turn ? (
+    <Badge variant="secondary" size="sm">
+      <FormattedMessage {...JOB_TURN_LABEL[turn]} />
+    </Badge>
+  ) : null;
   return (
     <StatusPanelGroup phoneLayout="pills" title={intl.formatMessage(messages.propertiesHeading)}>
       {statusActions.length > 0 ? (
-        <StatusPanelControl>
+        <StatusPanelControl detail={turnLabel}>
           <WithFailureNotice notice={null} done={statusDone}>
             <JobStatusControl
               statusLabel={statusLabel}
@@ -97,13 +116,20 @@ export function JobPropertiesGroup({
           </WithFailureNotice>
         </StatusPanelControl>
       ) : (
-        <StatusPanelRow status={statusIcon} label={statusLabel} detail={statusDone} />
+        <StatusPanelRow status={statusIcon} label={statusLabel} detail={statusDone ?? turnLabel} />
       )}
       <FieldRow
         field={assignee}
         icon={<UserIcon aria-hidden className="text-subtle-foreground" />}
         detail={assigneeDetail}
       />
+      {startedBy ? (
+        <StatusPanelRow
+          icon={<PersonAvatar {...startedBy} size="2xs" />}
+          label={startedBy.name}
+          detail={<FormattedMessage {...messages.startedIt} />}
+        />
+      ) : null}
       <FieldRow
         field={dueDate}
         icon={<CalendarBlankIcon aria-hidden className="text-subtle-foreground" />}

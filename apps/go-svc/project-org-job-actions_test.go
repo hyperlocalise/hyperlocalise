@@ -678,3 +678,46 @@ func TestReopenJob(t *testing.T) {
 		}
 	})
 }
+
+// The page of an open task says what Mark done would stop on, with the same counts.
+func TestJobPageShowsWhatMarkDoneChecks(t *testing.T) {
+	f := newTaskFixture(t, "admin")
+	task := f.mustTask(t, taskSeed{})
+	query, _ := mustIssueSheetIssue(t, f.scope, 1, "Query")
+	_, err := f.scope.Pool.Exec(t.Context(), `update issue_sheet_issues set target_locale = 'fr' where id = $1`, query)
+	require.NoError(t, err)
+	actor := orgActor(f.scope, "admin")
+	page := func(jobID string) jobWithProjectRecord {
+		body, _, err := f.jobs.orgJobDetailHandler(orgJobRequest(jobID, ""), actor)
+		require.NoError(t, err)
+		return body.(map[string]jobWithProjectRecord)["job"]
+	}
+
+	require.Equal(t, &jobDoneChecks{UntranslatedStrings: 1, OpenQueries: 1}, page(task).DoneChecks)
+	_, _, err = f.jobs.orgJobMarkDoneHandler(orgJobRequest(task, "acknowledgeOpenQueries=true&completeWithUntranslated=true"), actor)
+	require.NoError(t, err)
+	require.Nil(t, page(task).DoneChecks, "nobody marks a finished task done")
+}
+
+// The page of a job names the unfinished jobs that come after it, and who has them.
+func TestJobPageNamesTheNextJobs(t *testing.T) {
+	f := newTaskFixture(t, "admin")
+	task, next, done := f.mustTask(t, taskSeed{}), f.mustTask(t, taskSeed{}), f.mustTask(t, taskSeed{})
+	ctx := t.Context()
+	_, err := f.scope.Pool.Exec(ctx, `update jobs set after_job_id = $2,
+        status = case when id = $1 then 'queued' else 'succeeded' end::job_status, owner_user_id = $4,
+        input_payload = jsonb_set(input_payload, '{metadata}', coalesce(input_payload->'metadata', '{}') || '{"title":"Proofread checkout"}')
+        where id in ($1, $3)`, next, task, done, f.scope.UserID)
+	require.NoError(t, err)
+	_, err = f.scope.Pool.Exec(ctx, `update users set first_name = 'Ana', last_name = 'Ruiz' where id = $1`, f.scope.UserID)
+	require.NoError(t, err)
+
+	body, _, err := f.jobs.orgJobDetailHandler(orgJobRequest(task, ""), orgActor(f.scope, "admin"))
+	require.NoError(t, err)
+	jobs := body.(map[string]jobWithProjectRecord)["job"].NextJobs
+	require.Len(t, jobs, 1)
+	require.Equal(t, next, jobs[0].ID)
+	require.Equal(t, "Proofread checkout", *jobs[0].Title)
+	require.Equal(t, "queued", jobs[0].Status)
+	require.Equal(t, "Ana Ruiz", *jobs[0].OwnerName)
+}
