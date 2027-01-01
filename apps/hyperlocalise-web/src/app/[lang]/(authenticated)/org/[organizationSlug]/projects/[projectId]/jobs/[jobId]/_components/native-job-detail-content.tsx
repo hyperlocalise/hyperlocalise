@@ -128,6 +128,8 @@ import { WorkspaceJobManagerNote } from "./workspace-job-manager-note";
 import { WorkspaceJobQualityCheck } from "./workspace-job-quality-check";
 import { WorkspaceJobReferenceFiles } from "./workspace-job-reference-files";
 import { useAssignableIssueMembersQuery } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/_components/issue-detail/use-assignable-issue-members";
+import { HereToo } from "@/components/ui/here-too";
+import { useItemPeople } from "@/lib/harmonia/use-item-people";
 import { editorWithFilter, WorkspaceJobDoneChecks } from "./workspace-job-done-checks";
 import { JobNextSteps } from "@/packages/jobs/following-jobs/job-next-steps";
 import { jobTurn } from "@/packages/jobs/completing-jobs/job-turn";
@@ -641,6 +643,11 @@ export function NativeJobDetailContent({
       ? canOpenJobContentEditor(job)
       : false;
   const isProviderBacked = Boolean(job && isProviderBackedJob(job));
+  const people = useItemPeople({
+    kind: "job",
+    projectId,
+    id: isProviderBacked ? undefined : job?.id,
+  });
   const openQueryLocales =
     job &&
     !isProviderBacked &&
@@ -1122,6 +1129,7 @@ export function NativeJobDetailContent({
           />
         }
         metrics={layout?.metrics ?? []}
+        people={people.length > 0 ? <HereToo people={people} /> : null}
         properties={[...properties, ...modelProperties, ...aiCreditProperties].filter(
           ({ id }) => !id || !panelPropertyIds.includes(id),
         )}

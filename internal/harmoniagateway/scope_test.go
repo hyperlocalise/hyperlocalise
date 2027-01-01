@@ -192,3 +192,27 @@ func TestScopeWithAWatch(t *testing.T) {
 	require.Equal(t, http.StatusServiceUnavailable, code)
 	require.True(t, response.GetMessages()[0].GetError().GetRetryable())
 }
+
+func TestProjectScopesShowWhoHasAnItemOpen(t *testing.T) {
+	queries := harmoniav1.ScopeKind_SCOPE_KIND_PROJECT_QUERIES
+	all := &harmoniav1.Scope{OrganizationId: "org-1", ProjectId: "project-1", Kind: queries}
+	recent := &harmoniav1.Scope{OrganizationId: "org-1", ProjectId: "project-1", Kind: queries, RecentQueries: true}
+	require.NotEqual(t, scopeKey(all), scopeKey(recent))
+	require.Equal(t, presenceScopeKey(all), presenceScopeKey(recent), "clients that follow either see each other")
+	require.False(t, hasPresence(languageScope()))
+
+	presence := newFakePresence()
+	h := newHarness(t, func(cfg *Config) {
+		cfg.Presence = presence
+		cfg.People = fakePeople{Person{Name: "Ada Lovelace"}}
+		cfg.Scopes = map[harmoniav1.ScopeKind]ScopeSource{queries: languageSource(cfg.Authorizer)}
+	})
+	c := h.connect(t, testToken)
+	c.write(subscribeTo(2, "s1", recent, cursor(t, testCursorA)))
+	h.feed.next(t)
+	c.write(presenceUpdate("query-1", true))
+	require.Eventually(t, func() bool {
+		peer := presence.only(presenceScopeKey(all))
+		return peer.KeyID == "query-1" && peer.Editing && peer.UserName == "Ada Lovelace"
+	}, 2*time.Second, 5*time.Millisecond)
+}

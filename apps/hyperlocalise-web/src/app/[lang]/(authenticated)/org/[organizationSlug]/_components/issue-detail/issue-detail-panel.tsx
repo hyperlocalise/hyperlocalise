@@ -12,6 +12,8 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { HereToo } from "@/components/ui/here-too";
+import { useItemPeople } from "@/lib/harmonia/use-item-people";
 import { OrgNavLink } from "@/components/app-shell/org-nav-link";
 import { useDoneMark } from "@/components/ui/done-mark";
 import { useFailureNotice } from "@/components/ui/failure-notice";
@@ -204,6 +206,15 @@ const IssueDetailPanelView = observer(
     const descriptionDraft = draftStore.descriptionDraft;
     const ownerNoteDraft = draftStore.ownerNoteDraft;
     const customColumnDrafts = draftStore.customColumnDrafts;
+    const people = useItemPeople({
+      kind: "query",
+      projectId,
+      id: issue?.id,
+      // The last save of these wins, so the others should know.
+      editing:
+        issue !== undefined &&
+        (titleDraft !== issue.title || descriptionDraft !== issue.description),
+    });
     const [sidebarOpen, setSidebarOpen] = useIssueDetailSidebarOpen(
       sidebarStorageScope,
       issueId,
@@ -381,6 +392,7 @@ const IssueDetailPanelView = observer(
           onConfirm: confirmDelete,
           onReset: deleteIssue.reset,
         }}
+        people={<HereToo people={people} />}
         banner={
           <IssueDuplicateBanner
             relationships={relationshipsQuery.data ?? []}

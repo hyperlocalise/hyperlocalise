@@ -27,9 +27,10 @@ const (
 type PresenceUpdate struct {
 	state          protoimpl.MessageState `protogen:"open.v1"`
 	SubscriptionId string                 `protobuf:"bytes,1,opt,name=subscription_id,json=subscriptionId,proto3" json:"subscription_id,omitempty"`
-	// The focused key, or empty when nothing is focused.
+	// The focused key, or empty when nothing is focused. In a project's status it is the job someone
+	// has open, and in its queries the query.
 	KeyId string `protobuf:"bytes,2,opt,name=key_id,json=keyId,proto3" json:"key_id,omitempty"`
-	// True while the user is typing in the focused segment.
+	// True while the user is typing in the focused segment or query.
 	Editing       bool `protobuf:"varint,3,opt,name=editing,proto3" json:"editing,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache

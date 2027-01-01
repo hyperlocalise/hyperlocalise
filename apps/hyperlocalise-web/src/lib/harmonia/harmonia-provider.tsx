@@ -76,6 +76,9 @@ export type FollowedList =
   | { list: "files" | "progress"; projectId: string }
   | { list: Exclude<keyof typeof LIST_SCOPES, "files" | "progress"> };
 
+/** A job or query that someone has open. */
+export type OpenItem = { kind: "job" | "query"; projectId: string; id: string };
+
 export type HarmoniaReads = {
   owner: Owner;
   /** The person's name as others see it, or "" when they have not set one. */
@@ -103,6 +106,14 @@ export type HarmoniaReads = {
   canEditQueries: (projectId: string) => boolean;
   /** Queues an edit to a project's queries, as {@link edit} does. */
   editQueries: (projectId: string, intent: EditIntent, context?: EditContext) => Promise<string>;
+  /**
+   * Tells the others that this person has a job or query open, and calls back with who else has it
+   * open. It takes the focus, so an editor cannot be open at the same time.
+   */
+  openItem: (
+    item: OpenItem,
+    onPeers: (peers: readonly ScopePeer[]) => void,
+  ) => { setEditing: (editing: boolean) => void; close: () => void };
   /** Tells the others which string this person is on, or that they left it. */
   setFocus: (focus: HarmoniaFocusInput | null) => void;
   /**
@@ -232,6 +243,7 @@ function HarmoniaConnection({
         kind: ScopeKind.PROJECT_QUERIES,
         recentQueries: true,
       });
+    let openedItem: OpenItem | undefined;
     // Edits left from an earlier visit are sent without waiting for the editor to open.
     let disposed = false;
     if (typeof indexedDB !== "undefined") {
@@ -275,6 +287,33 @@ function HarmoniaConnection({
       canEditQueries: (projectId) => client?.canEdit(queriesScope(projectId)) ?? false,
       editQueries: (projectId, intent, context) =>
         connected().edit(queriesScope(projectId), intent, context),
+      openItem: (item, onPeers) => {
+        const scope =
+          item.kind === "query"
+            ? queriesScope(item.projectId)
+            : projectScope(item.projectId, ScopeKind.PROJECT_STATUS);
+        const unsubscribe = connected().subscribe(
+          scope,
+          () => {},
+          (peers) => onPeers(peers.filter(({ keyId }) => keyId === item.id)),
+        );
+        const focus = (editing: boolean) => client?.setFocus({ scope, keyId: item.id, editing });
+        openedItem = item;
+        focus(false);
+        return {
+          setEditing: (editing) => {
+            if (openedItem === item) focus(editing);
+          },
+          close: () => {
+            // The next page may have opened its own item already.
+            if (openedItem === item) {
+              openedItem = undefined;
+              client?.setFocus(null);
+            }
+            unsubscribe();
+          },
+        };
+      },
       setFocus: (focus) => client?.setFocus(focus && { ...focus, scope: toScope(focus.scope) }),
       edit: (scope, intent, context) => connected().edit(toScope(scope), intent, context),
       dismiss: async (mutationIds) => client?.dismiss(mutationIds),

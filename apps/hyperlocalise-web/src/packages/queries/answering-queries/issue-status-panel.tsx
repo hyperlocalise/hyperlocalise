@@ -291,7 +291,7 @@ export function IssueStatusPanel({
     <TranslateIcon aria-hidden className="text-subtle-foreground" />
   );
   const needsYouLabel = needsYou ? (
-    <Badge variant="secondary" size="sm">
+    <Badge variant="secondary">
       <FormattedMessage {...messages.needsYou} />
     </Badge>
   ) : null;

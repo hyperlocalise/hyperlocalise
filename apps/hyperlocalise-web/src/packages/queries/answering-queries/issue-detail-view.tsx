@@ -119,6 +119,7 @@ export const IssueDetailView = observer(function IssueDetailView({
   onSaveValue,
   deletion,
   banner,
+  people,
   contentEditorHref = null,
   contentEditorLink,
   discussion,
@@ -154,6 +155,8 @@ export const IssueDetailView = observer(function IssueDetailView({
   };
   /** Says that the query is a duplicate: `IssueDuplicateBanner`. */
   banner?: ReactNode;
+  /** Who else has the query open: `HereToo`, beside its number. */
+  people?: ReactNode;
   /** Where its string opens in the Content Editor: the main button on a phone. */
   contentEditorHref?: string | null;
   /** The app's own link to `contentEditorHref`, so that the editor opens without a reload. */
@@ -344,6 +347,7 @@ export const IssueDetailView = observer(function IssueDetailView({
                 {issue.identifier}
               </button>
               {done.markAt("title")}
+              {people}
             </Row>
             <Row spacing="0.5u" alignY="center" width="auto">
               {canDelete && canEdit ? (

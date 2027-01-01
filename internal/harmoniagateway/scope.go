@@ -162,13 +162,30 @@ func checkKeyIDs(scope *harmoniav1.Scope) error {
 	return nil
 }
 
-// presenceScopeKey names whose presence a scope shows. Everyone in a file sees each other, whether
-// they follow all of it or some of its strings.
-func presenceScopeKey(scope *harmoniav1.Scope) string {
-	if scope.GetKind() == kindFileActivity {
-		return fileKey(scope)
+// hasPresence reports whether a scope says who is in it: on which string of a file, or with which of
+// a project's jobs or queries open. Whoever follows some of a file's strings has it through the
+// file's activity.
+func hasPresence(scope *harmoniav1.Scope) bool {
+	switch scope.GetKind() {
+	case kindFile, kindFileActivity,
+		harmoniav1.ScopeKind_SCOPE_KIND_PROJECT_STATUS, harmoniav1.ScopeKind_SCOPE_KIND_PROJECT_QUERIES:
+		return true
+	default:
+		return false
 	}
-	return scopeKey(scope)
+}
+
+// presenceScopeKey names whose presence a scope shows. Everyone in a file sees each other, whether
+// they follow all of it or some of its strings, and so does everyone in a project's queries.
+func presenceScopeKey(scope *harmoniav1.Scope) string {
+	switch scope.GetKind() {
+	case kindFileActivity:
+		return fileKey(scope)
+	case harmoniav1.ScopeKind_SCOPE_KIND_PROJECT_QUERIES:
+		return fmt.Sprintf("%s/%d", fileKey(scope), scope.GetKind())
+	default:
+		return scopeKey(scope)
+	}
 }
 
 // fileKey is a file's Valkey presence key. Braces would break the key's hash tag.

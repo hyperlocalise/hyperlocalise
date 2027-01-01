@@ -334,6 +334,7 @@ go_library(
         "project-job-manager-note.go",
         "project-job-master-promotion.go",
         "project-job-models.go",
+        "project-job-page.go",
         "project-job-progress.go",
         "project-job-reference-file-opens.go",
         "project-job-reference-files.go",

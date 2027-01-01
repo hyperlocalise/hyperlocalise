@@ -98,7 +98,7 @@ export function JobPropertiesGroup({
 }: JobPropertiesGroupProps) {
   const intl = useIntl();
   const turnLabel = turn ? (
-    <Badge variant="secondary" size="sm">
+    <Badge variant="secondary">
       <FormattedMessage {...JOB_TURN_LABEL[turn]} />
     </Badge>
   ) : null;

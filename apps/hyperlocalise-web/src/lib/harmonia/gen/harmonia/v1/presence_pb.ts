@@ -27,14 +27,15 @@ export type PresenceUpdate = Message<"harmonia.v1.PresenceUpdate"> & {
   subscriptionId: string;
 
   /**
-   * The focused key, or empty when nothing is focused.
+   * The focused key, or empty when nothing is focused. In a project's status it is the job someone
+   * has open, and in its queries the query.
    *
    * @generated from field: string key_id = 2;
    */
   keyId: string;
 
   /**
-   * True while the user is typing in the focused segment.
+   * True while the user is typing in the focused segment or query.
    *
    * @generated from field: bool editing = 3;
    */
