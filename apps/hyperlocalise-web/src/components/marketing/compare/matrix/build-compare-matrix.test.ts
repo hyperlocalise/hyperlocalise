@@ -16,6 +16,9 @@ import { compareSlugs, getComparePages } from "@/components/marketing/compare/co
 import { SUPPORTED_APP_LOCALES } from "@/lib/app-i18n/locales";
 
 import { buildCompareMatrix, buildPlatformMatrix } from "./build-compare-matrix";
+import { matrixFeatures, matrixVoices } from "./compare-matrix-data";
+import { journeyFeatures, journeyVoices } from "./compare-matrix-journeys";
+import { isAhead } from "./is-ahead";
 
 describe("buildCompareMatrix", () => {
   const pages = getComparePages("en");
@@ -32,11 +35,26 @@ describe("buildCompareMatrix", () => {
     }
   });
 
-  it("keeps what the others have and we don't", () => {
-    const ahead = buildPlatformMatrix("en").groups.find((group) => group.id === "ahead");
+  it("keeps what the others have and we don't, with a source for each claim", () => {
+    const rows = buildPlatformMatrix("en").groups.flatMap((group) => group.rows);
+    const ahead = rows.filter((row) => row.us !== "yes");
 
-    expect(ahead?.rows.length).toBeGreaterThan(0);
-    expect(ahead?.rows.every((row) => row.us !== "yes")).toBe(true);
+    expect(ahead.length).toBeGreaterThan(50);
+    expect(ahead.filter(isAhead).length).toBeGreaterThan(50);
+    for (const row of rows) {
+      for (const cell of Object.values(row.cells)) {
+        expect(cell.support === "unknown" || Boolean(cell.sourceUrl), row.id).toBe(true);
+      }
+    }
+  });
+
+  it("has every row once, and every quote on a row", () => {
+    const rows = buildPlatformMatrix("en").groups.flatMap((group) => group.rows);
+    const shown = rows.flatMap((row) => Object.values(row.cells)).flatMap((cell) => cell.voices);
+
+    expect(new Set(rows.map((row) => row.id)).size).toBe(rows.length);
+    expect(new Set(rows.map((row) => row.name)).size).toBe(rows.length);
+    expect(shown).toHaveLength(matrixVoices.length + journeyVoices.length);
   });
 
   it("keeps every voice in the column of the platform it is about", () => {
@@ -59,7 +77,9 @@ describe("buildCompareMatrix", () => {
 
   it("resolves in every supported language", () => {
     for (const locale of SUPPORTED_APP_LOCALES) {
-      expect(buildPlatformMatrix(locale).groups.flatMap((group) => group.rows)).toHaveLength(65);
+      expect(buildPlatformMatrix(locale).groups.flatMap((group) => group.rows)).toHaveLength(
+        matrixFeatures.length + journeyFeatures.length,
+      );
     }
   });
 });

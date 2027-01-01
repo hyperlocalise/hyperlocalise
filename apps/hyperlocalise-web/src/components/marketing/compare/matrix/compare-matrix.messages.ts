@@ -109,6 +109,37 @@ export const compareMatrixMessages = defineMessages({
     description:
       "Compare matrix: filter button, followed by a count: show features that other platforms have and Hyperlocalise doesn’t",
   },
+  topic: {
+    defaultMessage: "Topic",
+    id: "zc2k8PEx0z",
+    description:
+      "Compare matrix: hidden label of the menu that shows the features of one topic, such as “Find the right strings”",
+  },
+  allTopics: {
+    defaultMessage: "All topics",
+    id: "xp5+HFnqC2",
+    description:
+      "Compare matrix: first choice in the menu of topics: show the features of every topic",
+  },
+  showMore: {
+    defaultMessage: "{count, plural, one {Show # more} other {Show # more}}",
+    id: "XJn18L4EkA",
+    description:
+      "Compare matrix: button under the first features of a topic. {count} is how many more there are",
+  },
+  moreAhead: {
+    defaultMessage:
+      "{count, plural, one {In # of them, others are ahead of us} other {In # of them, others are ahead of us}}",
+    id: "a7+iUQgqB9",
+    description:
+      "Compare matrix: beside the button that shows the other features of a topic. {count} is how many of those features are better covered by other platforms",
+  },
+  tellUs: {
+    defaultMessage: "Need this? Tell us",
+    id: "9agdl0J8Mf",
+    description:
+      "Compare matrix: link to the contact page, beside a feature that Hyperlocalise doesn’t have or has only in part",
+  },
   rowHint: {
     defaultMessage: "Select a row for the evidence",
     id: "q6V2d3OXbk",

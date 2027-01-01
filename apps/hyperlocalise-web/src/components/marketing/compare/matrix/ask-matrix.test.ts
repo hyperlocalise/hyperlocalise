@@ -42,6 +42,12 @@ describe("findAskMatch", () => {
     ["find and replace", "replace"],
     ["does it have webhooks", "webhooks"],
     ["give a job to a translator", "tasks"],
+    ["search with regex", "regex"],
+    ["filter by fuzzy match score", "matchfilter"],
+    ["dark mode", "darkmode"],
+    ["Adobe InDesign files", "indesign"],
+    ["do you connect to Salesforce", "salesforce"],
+    ["add another language to a project", "addlang"],
   ])("answers “%s”", (question, id) => {
     expect(answer(question)).toBe(id);
   });

@@ -13,7 +13,6 @@
 import { defineMessage, type MessageDescriptor } from "@formatjs/intl";
 
 import type {
-  MatrixAheadId,
   MatrixExtraId,
   MatrixFeatureId,
   MatrixGroupId,
@@ -24,7 +23,7 @@ import type {
 type NamedCopy = { name: MessageDescriptor; description: MessageDescriptor };
 
 export const matrixGroupCopy: Record<
-  MatrixGroupId | "ahead",
+  MatrixGroupId,
   { name: MessageDescriptor; lead?: MessageDescriptor }
 > = {
   grow: {
@@ -99,32 +98,71 @@ export const matrixGroupCopy: Record<
       description: "Compare matrix: one sentence beside the name of the group “Know what it costs”",
     }),
   },
-  basics: {
+  filters: {
     name: defineMessage({
-      defaultMessage: "The basics",
-      id: "gK/7Cg107w",
-      description:
-        "Compare matrix: name of the group of features that nearly every localization platform has",
-    }),
-    lead: defineMessage({
-      defaultMessage:
-        "Nearly every platform does these, and so do we. They are in the order a project needs them.",
-      id: "z5hyGqe5OA",
-      description: "Compare matrix: one sentence beside the name of the group “The basics”",
+      defaultMessage: "Find the right strings",
+      id: "epYjv7NydE",
+      description: "Compare matrix: name of a group of features, written as what a team does",
     }),
   },
-  ahead: {
+  people: {
     name: defineMessage({
-      defaultMessage: "Where they are ahead",
-      id: "0mLoGfFnyI",
-      description:
-        "Compare matrix: name of the group of features that other platforms have and Hyperlocalise does not",
+      defaultMessage: "Set up the team",
+      id: "51/BjDDZic",
+      description: "Compare matrix: name of a group of features, written as what a team does",
+    }),
+  },
+  files: {
+    name: defineMessage({
+      defaultMessage: "Bring content in",
+      id: "iOEvWr75tI",
+      description: "Compare matrix: name of a group of features, written as what a team does",
+    }),
+  },
+  jobs: {
+    name: defineMessage({
+      defaultMessage: "Share out the work",
+      id: "92uV05V5uN",
+      description: "Compare matrix: name of a group of features, written as what a team does",
+    }),
+  },
+  translate: {
+    name: defineMessage({
+      defaultMessage: "Translate with AI and memory",
+      id: "82n6m/lXlJ",
+      description: "Compare matrix: name of a group of features, written as what a team does",
     }),
     lead: defineMessage({
-      defaultMessage: "If one of these decides it for you, we would rather you know today.",
-      id: "v2UezpTUNc",
+      defaultMessage: "The engine is your choice. So is the right to see why it chose those words.",
+      id: "dkM4XCeF5d",
       description:
-        "Compare matrix: sentence beside the group of features that other platforms have and Hyperlocalise does not",
+        "Compare matrix: one sentence beside the name of the group “Translate with AI and memory”",
+    }),
+  },
+  knowledge: {
+    name: defineMessage({
+      defaultMessage: "Keep words consistent",
+      id: "UcOoeup+uh",
+      description: "Compare matrix: name of a group of features, written as what a team does",
+    }),
+  },
+  connect: {
+    name: defineMessage({
+      defaultMessage: "Connect your tools",
+      id: "Qi09LjIkge",
+      description: "Compare matrix: name of a group of features, written as what a team does",
+    }),
+  },
+  deliver: {
+    name: defineMessage({
+      defaultMessage: "Ship it",
+      id: "wR/1KzEP1f",
+      description: "Compare matrix: name of a group of features, written as what a team does",
+    }),
+    lead: defineMessage({
+      defaultMessage: "The last step is the one your customers see.",
+      id: "/spnj+xmo2",
+      description: "Compare matrix: one sentence beside the name of the group “Ship it”",
     }),
   },
 };
@@ -889,133 +927,7 @@ export const matrixFeatureCopy: Record<MatrixFeatureId, NamedCopy> = {
   },
 };
 
-export const matrixAheadCopy: Record<MatrixAheadId, NamedCopy> = {
-  order: {
-    name: defineMessage({
-      defaultMessage: "Order human translation inside the product",
-      id: "4Huk+t5+RZ",
-      description:
-        "Compare matrix: name of a feature that other platforms have and Hyperlocalise lacks",
-    }),
-    description: defineMessage({
-      defaultMessage: "Bring your own language team or agency. Both can work in Hyperlocalise.",
-      id: "SF6ku5fTfy",
-      description:
-        "Compare matrix: what Hyperlocalise has instead of “Order human translation inside the product”",
-    }),
-  },
-  dataRegion: {
-    name: defineMessage({
-      defaultMessage: "Choose the region where your data is kept",
-      id: "IzQa6Joy4R",
-      description:
-        "Compare matrix: name of a feature that other platforms have and Hyperlocalise lacks",
-    }),
-    description: defineMessage({
-      defaultMessage: "Not offered today.",
-      id: "ThCTHTkip4",
-      description:
-        "Compare matrix: what Hyperlocalise has instead of “Choose the region where your data is kept”",
-    }),
-  },
-  liveWebsite: {
-    name: defineMessage({
-      defaultMessage: "Edit on top of the live website",
-      id: "Kn0yi54Mor",
-      description:
-        "Compare matrix: name of a feature that other platforms have and Hyperlocalise lacks",
-    }),
-    description: defineMessage({
-      defaultMessage: "You see the page beside the text, but you don’t edit on the site itself.",
-      id: "mzB55fINw9",
-      description:
-        "Compare matrix: what Hyperlocalise has instead of “Edit on top of the live website”",
-    }),
-  },
-  mobileKits: {
-    name: defineMessage({
-      defaultMessage: "Mobile kits for iOS and Android",
-      id: "8O2KYkVS38",
-      description:
-        "Compare matrix: name of a feature that other platforms have and Hyperlocalise lacks",
-    }),
-    description: defineMessage({
-      defaultMessage: "Updates over the air for JavaScript. Native kits are not there yet.",
-      id: "EPhjgiY1lm",
-      description:
-        "Compare matrix: what Hyperlocalise has instead of “Mobile kits for iOS and Android”",
-    }),
-  },
-  ownServers: {
-    name: defineMessage({
-      defaultMessage: "Run it on your own servers",
-      id: "7DsN+KWhS3",
-      description:
-        "Compare matrix: name of a feature that other platforms have and Hyperlocalise lacks",
-    }),
-    description: defineMessage({
-      defaultMessage: "Cloud only.",
-      id: "LzDel2tA1a",
-      description: "Compare matrix: what Hyperlocalise has instead of “Run it on your own servers”",
-    }),
-  },
-  clientPortal: {
-    name: defineMessage({
-      defaultMessage: "A portal for your clients",
-      id: "t7tUwLME5O",
-      description:
-        "Compare matrix: name of a feature that other platforms have and Hyperlocalise lacks",
-    }),
-    description: defineMessage({
-      defaultMessage: "Made for agencies. We build for the company that owns the words.",
-      id: "+UHVsODdSQ",
-      description: "Compare matrix: what Hyperlocalise has instead of “A portal for your clients”",
-    }),
-  },
-  appStore: {
-    name: defineMessage({
-      defaultMessage: "A public app store",
-      id: "zvJYOjBsJ5",
-      description:
-        "Compare matrix: name of a feature that other platforms have and Hyperlocalise lacks",
-    }),
-    description: defineMessage({
-      defaultMessage: "Integrations are built in, and there is an API for the rest.",
-      id: "B72chnm9Ny",
-      description: "Compare matrix: what Hyperlocalise has instead of “A public app store”",
-    }),
-  },
-  ownShortcuts: {
-    name: defineMessage({
-      defaultMessage: "Change every keyboard shortcut",
-      id: "IAk/YpYwrY",
-      description:
-        "Compare matrix: name of a feature that other platforms have and Hyperlocalise lacks",
-    }),
-    description: defineMessage({
-      defaultMessage: "Shortcuts are fixed for now.",
-      id: "VKtp8Rq3Gs",
-      description:
-        "Compare matrix: what Hyperlocalise has instead of “Change every keyboard shortcut”",
-    }),
-  },
-};
-
 export const matrixExtraCopy: Record<MatrixExtraId, NamedCopy> = {
-  why: {
-    name: defineMessage({
-      defaultMessage: "See why AI wrote it",
-      id: "uOPfppwUxT",
-      description: "Compare matrix: name of a feature, shown as the answer to a visitor’s question",
-    }),
-    description: defineMessage({
-      defaultMessage:
-        "The terms, earlier work and context it used are marked on the words themselves.",
-      id: "bmz0fr79Z1",
-      description:
-        "Compare matrix: what the feature “See why AI wrote it” does, shown as the answer to a visitor’s question",
-    }),
-  },
   docs: {
     name: defineMessage({
       defaultMessage: "Drop in a PDF or a PowerPoint",
@@ -1042,19 +954,6 @@ export const matrixExtraCopy: Record<MatrixExtraId, NamedCopy> = {
       id: "9sKR+hDGAV",
       description:
         "Compare matrix: what the feature “Questions that don’t get missed” does, shown as the answer to a visitor’s question",
-    }),
-  },
-  addlang: {
-    name: defineMessage({
-      defaultMessage: "Add a language at any time",
-      id: "JtX+syCEKR",
-      description: "Compare matrix: name of a feature, shown as the answer to a visitor’s question",
-    }),
-    description: defineMessage({
-      defaultMessage: "Open the project’s settings and choose it. The work you have stays.",
-      id: "WLXCmFLMVR",
-      description:
-        "Compare matrix: what the feature “Add a language at any time” does, shown as the answer to a visitor’s question",
     }),
   },
 };
@@ -1120,6 +1019,51 @@ export const matrixNoteCopy: Record<MatrixNoteKey, MessageDescriptor> = {
     id: "aksXccDp4T",
     description: "Compare matrix: short remark on how another platform covers a feature",
   }),
+  shotSize: defineMessage({
+    defaultMessage: "A picture of another size loses the place of every string.",
+    id: "InwC97HOq8",
+    description: "Compare matrix: short remark on how another platform covers a feature",
+  }),
+  alwaysInApp: defineMessage({
+    defaultMessage: "Notices inside the app can’t be turned off.",
+    id: "0k+th8rppZ",
+    description: "Compare matrix: short remark on how another platform covers a feature",
+  }),
+  overwritesEdits: defineMessage({
+    defaultMessage: "An edit made there is overwritten by the next delivery.",
+    id: "BfREiAqPN/",
+    description: "Compare matrix: short remark on how another platform covers a feature",
+  }),
+  branchJobsLost: defineMessage({
+    defaultMessage: "Open jobs of a branch are lost when it is merged.",
+    id: "Hpl9lMxftX",
+    description: "Compare matrix: short remark on how another platform covers a feature",
+  }),
+  stringProjectsOnly: defineMessage({
+    defaultMessage: "Only in projects made of strings, not of files.",
+    id: "bKS8jspuzt",
+    description: "Compare matrix: short remark on how another platform covers a feature",
+  }),
+  noRegexOrBackup: defineMessage({
+    defaultMessage: "No regular expressions, and no copy is kept from before.",
+    id: "9U1dVIuL7Y",
+    description: "Compare matrix: short remark on how another platform covers a feature",
+  }),
+  adobeXd: defineMessage({
+    defaultMessage: "For Adobe XD only.",
+    id: "+cvg7GfPyv",
+    description: "Compare matrix: short remark on how another platform covers a feature",
+  }),
+  partnerScore: defineMessage({
+    defaultMessage: "Through TAUS or ModelFront.",
+    id: "U18AnrERV+",
+    description: "Compare matrix: short remark on how another platform covers a feature",
+  }),
+  ownSubscription: defineMessage({
+    defaultMessage: "With a subscription of its own.",
+    id: "FxyVc7dktZ",
+    description: "Compare matrix: short remark on how another platform covers a feature",
+  }),
 };
 
 export const matrixVoiceRoleCopy: Record<MatrixVoiceRole, MessageDescriptor> = {
@@ -1158,6 +1102,41 @@ export const matrixVoiceRoleCopy: Record<MatrixVoiceRole, MessageDescriptor> = {
     id: "iaLm7GBP33",
     description: "Compare matrix: who wrote a quoted review or request about another platform",
   }),
+  localizer: defineMessage({
+    defaultMessage: "Localizer",
+    id: "OXVCqZyQe9",
+    description: "Compare matrix: who wrote a quoted review or request about another platform",
+  }),
+  programmer: defineMessage({
+    defaultMessage: "Programmer",
+    id: "dpF2fmSETs",
+    description: "Compare matrix: who wrote a quoted review or request about another platform",
+  }),
+  projectManager: defineMessage({
+    defaultMessage: "Project manager",
+    id: "Wn/aZARhMo",
+    description: "Compare matrix: who wrote a quoted review or request about another platform",
+  }),
+  designLead: defineMessage({
+    defaultMessage: "Design team lead",
+    id: "PPJWAscR0d",
+    description: "Compare matrix: who wrote a quoted review or request about another platform",
+  }),
+  marketingDirector: defineMessage({
+    defaultMessage: "Marketing director",
+    id: "o88bpQkuQk",
+    description: "Compare matrix: who wrote a quoted review or request about another platform",
+  }),
+  publishingLead: defineMessage({
+    defaultMessage: "Technical lead at a publisher",
+    id: "gFCWDBeF8O",
+    description: "Compare matrix: who wrote a quoted review or request about another platform",
+  }),
+  gamesCompany: defineMessage({
+    defaultMessage: "Reviewer at a games company",
+    id: "iqiptWPVDF",
+    description: "Compare matrix: who wrote a quoted review or request about another platform",
+  }),
 };
 
 /** Words around the matrix on the compare pages. */
@@ -1170,10 +1149,9 @@ export const matrixPageCopy = {
   }),
   indexLead: defineMessage({
     defaultMessage:
-      "{features} things your team needs, {platforms} other platforms, the basics that everyone has, and the places where they are ahead of us. The marked cells are where somebody asked.",
-    id: "5uaSJlMHFn",
-    description:
-      "Compare matrix: intro above the full table on the compare index. {features} and {platforms} are numbers above 5",
+      "{total, plural, one {The # step} other {The # steps}} of a localisation team’s work that we compared, also where others are ahead of us. Where a cell is marked, people asked for it, and you can read their words.",
+    id: "81MJtJ5GbI",
+    description: "Compare matrix: intro above the full table on the compare index",
   }),
   platformHeading: defineMessage({
     defaultMessage: "{competitor} and Hyperlocalise, feature by feature",
@@ -1183,8 +1161,8 @@ export const matrixPageCopy = {
   }),
   platformLead: defineMessage({
     defaultMessage:
-      "Ask for what you need, or open a row for the evidence. The other platforms are beside it, and the places where they are ahead of us are at the end.",
-    id: "EKh7vs0ORJ",
+      "Ask for what you need, or open a row for the evidence. The other platforms are beside it, also where they are ahead of us.",
+    id: "WvehBjidTE",
     description: "Compare matrix: intro above the full table on a compare page",
   }),
   label: defineMessage({

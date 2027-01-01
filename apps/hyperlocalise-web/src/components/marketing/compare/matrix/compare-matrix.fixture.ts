@@ -76,6 +76,8 @@ export const worstCaseMessages: Record<string, string> = {
   [compareMatrixMessages.filterAsked.id]: "Worum andere Anbieter gebeten wurden",
   [compareMatrixMessages.filterShared.id]: "Was alle Plattformen können",
   [compareMatrixMessages.filterAhead.id]: "Wo andere Plattformen uns voraus sind",
+  [compareMatrixMessages.allTopics.id]: "Sämtliche Themenbereiche",
+  [compareMatrixMessages.tellUs.id]: "Brauchen Sie das? Sagen Sie es uns",
   [compareMatrixMessages.partial.id]: "Teilweise vorhanden",
   [compareMatrixMessages.unknown.id]: "Nicht gefunden",
   [compareMatrixMessages.askedFor.id]: "Ausdrücklich gewünscht",

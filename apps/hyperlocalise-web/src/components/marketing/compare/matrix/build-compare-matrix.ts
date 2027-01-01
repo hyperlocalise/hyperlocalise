@@ -16,7 +16,6 @@ import type { ComparePage } from "@/components/marketing/compare/compare-page-co
 import { getIntlShape } from "@/lib/app-i18n/intl";
 
 import {
-  matrixAheadCopy,
   matrixExtraCopy,
   matrixFeatureCopy,
   matrixGroupCopy,
@@ -25,17 +24,25 @@ import {
 } from "./compare-matrix.copy";
 import {
   MATRIX_DOCS_URL,
-  matrixAhead,
   matrixAskWords,
   matrixExtras,
   matrixFeatures,
   matrixPlatforms,
   matrixVoices,
   type MatrixDemoId,
+  type MatrixFeatureId,
   type MatrixGroupId,
   type MatrixPlatformId,
   type MatrixSupport,
+  type PlatformCell,
 } from "./compare-matrix-data";
+import {
+  journeyAskWords,
+  journeyFeatures,
+  journeyVoices,
+  type JourneyFeatureId,
+} from "./compare-matrix-journeys";
+import { journeyFeatureCopy } from "./compare-matrix-journeys.copy";
 
 export type MatrixVoice = {
   quote: string;
@@ -90,24 +97,52 @@ export type CompareMatrixData = {
   hasSources: boolean;
 };
 
+type FeatureId = MatrixFeatureId | JourneyFeatureId;
+type Feature = {
+  id: FeatureId;
+  group: MatrixGroupId;
+  us?: "partial" | "no";
+  demo?: MatrixDemoId;
+  docsPath?: string;
+  cells: Partial<Record<MatrixPlatformId, PlatformCell>>;
+};
+
+const featureCopy = { ...matrixFeatureCopy, ...journeyFeatureCopy };
+const askWords = { ...matrixAskWords, ...journeyAskWords };
+const voices = [...matrixVoices, ...journeyVoices];
+
 const GROUP_ORDER: readonly MatrixGroupId[] = [
   "context",
   "editor",
+  "filters",
   "quality",
   "agents",
   "grow",
   "creative",
   "cost",
-  "basics",
+  "people",
+  "files",
+  "jobs",
+  "translate",
+  "knowledge",
+  "connect",
+  "deliver",
 ];
 
 /** The voice beside each group's name. */
-const GROUP_VOICE: Partial<Record<MatrixGroupId, { feature: string; platform: MatrixPlatformId }>> =
-  {
-    context: { feature: "agentq", platform: "crowdin" },
-    editor: { feature: "live", platform: "memoq" },
-    quality: { feature: "ignore", platform: "smartling" },
-  };
+const GROUP_VOICE: Partial<
+  Record<MatrixGroupId, { feature: FeatureId; platform: MatrixPlatformId }>
+> = {
+  context: { feature: "agentq", platform: "crowdin" },
+  editor: { feature: "live", platform: "memoq" },
+  filters: { feature: "or", platform: "phrase" },
+  quality: { feature: "ignore", platform: "smartling" },
+  people: { feature: "notify", platform: "phrase" },
+  files: { feature: "pdf", platform: "memoq" },
+  jobs: { feature: "managernote", platform: "phrase" },
+  knowledge: { feature: "termpropose", platform: "phrase" },
+  connect: { feature: "webflow", platform: "crowdin" },
+};
 
 function firstOf<Item extends { id: string }>(items: readonly Item[], id: string | undefined) {
   return [...items].sort((a, b) => Number(b.id === id) - Number(a.id === id));
@@ -119,7 +154,7 @@ export function buildPlatformMatrix(locale: string, firstId?: string): CompareMa
   const text = (message: MessageDescriptor) => intl.formatMessage(message);
   const platformName = (id: MatrixPlatformId) =>
     matrixPlatforms.find((platform) => platform.id === id)?.name ?? id;
-  const voice = (entry: (typeof matrixVoices)[number]): MatrixVoice => ({
+  const voice = (entry: (typeof voices)[number]): MatrixVoice => ({
     quote: entry.quote,
     role: text(matrixVoiceRoleCopy[entry.role]),
     platformName: platformName(entry.platform),
@@ -130,30 +165,24 @@ export function buildPlatformMatrix(locale: string, firstId?: string): CompareMa
     url: entry.url,
   });
   const voicesFor = (feature: string, platform: string) =>
-    matrixVoices
-      .filter((entry) => entry.feature === feature && entry.platform === platform)
-      .map(voice);
+    voices.filter((entry) => entry.feature === feature && entry.platform === platform).map(voice);
 
-  const featureRows = matrixFeatures.map((feature) => {
-    const name = text(matrixFeatureCopy[feature.id].name);
-    const cells: Partial<
-      Record<
-        MatrixPlatformId,
-        { support: MatrixSupport; sourceUrl?: string; note?: keyof typeof matrixNoteCopy }
-      >
-    > = feature.cells;
+  const features: readonly Feature[] = [...matrixFeatures, ...journeyFeatures];
+  const featureRows = features.map((feature) => {
+    const copy = featureCopy[feature.id];
+    const name = text(copy.name);
     return {
       group: feature.group,
       row: {
         id: feature.id,
         name,
-        description: text(matrixFeatureCopy[feature.id].description),
-        us: "yes" as const,
-        docsUrl: `${MATRIX_DOCS_URL}${feature.docsPath}`,
-        demo: "demo" in feature ? feature.demo : undefined,
+        description: text(copy.description),
+        us: feature.us ?? "yes",
+        docsUrl: feature.docsPath ? `${MATRIX_DOCS_URL}${feature.docsPath}` : undefined,
+        demo: feature.demo,
         cells: Object.fromEntries(
           matrixPlatforms.map(({ id }) => {
-            const cell = cells[id];
+            const cell = feature.cells[id];
             return [
               id,
               {
@@ -165,7 +194,7 @@ export function buildPlatformMatrix(locale: string, firstId?: string): CompareMa
             ];
           }),
         ),
-        askText: `${name} ${matrixAskWords[feature.id]}`,
+        askText: `${name} ${askWords[feature.id]}`,
       } satisfies MatrixRow,
     };
   });
@@ -173,7 +202,7 @@ export function buildPlatformMatrix(locale: string, firstId?: string): CompareMa
   const groups: MatrixGroup[] = GROUP_ORDER.map((id) => {
     const { name, lead } = matrixGroupCopy[id];
     const chosen = GROUP_VOICE[id];
-    const entry = matrixVoices.find(
+    const entry = voices.find(
       (candidate) =>
         candidate.feature === chosen?.feature && candidate.platform === chosen.platform,
     );
@@ -184,36 +213,6 @@ export function buildPlatformMatrix(locale: string, firstId?: string): CompareMa
       voice: entry ? voice(entry) : undefined,
       rows: featureRows.filter((feature) => feature.group === id).map((feature) => feature.row),
     };
-  });
-
-  groups.push({
-    id: "ahead",
-    name: text(matrixGroupCopy.ahead.name),
-    lead: matrixGroupCopy.ahead.lead ? text(matrixGroupCopy.ahead.lead) : undefined,
-    rows: matrixAhead.map((feature) => {
-      const name = text(matrixAheadCopy[feature.id].name);
-      const has = (list: readonly MatrixPlatformId[], id: MatrixPlatformId) => list.includes(id);
-      return {
-        id: feature.id,
-        name,
-        description: text(matrixAheadCopy[feature.id].description),
-        us: feature.us,
-        cells: Object.fromEntries(
-          matrixPlatforms.map(({ id }) => [
-            id,
-            {
-              support: has(feature.yes, id)
-                ? "yes"
-                : has(feature.partial, id)
-                  ? "partial"
-                  : "unknown",
-              voices: [],
-            } satisfies MatrixCell,
-          ]),
-        ),
-        askText: `${name} ${matrixAskWords[feature.id]}`,
-      };
-    }),
   });
 
   return {

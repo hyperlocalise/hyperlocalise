@@ -15,21 +15,29 @@
 import { Fragment, useEffect, useId, useImperativeHandle, useRef, useState, type Ref } from "react";
 import {
   ArrowSquareOutIcon,
+  BookOpenIcon,
   CaretDownIcon,
   ChartLineUpIcon,
   ChatTextIcon,
   CoinsIcon,
+  FilesIcon,
+  FunnelIcon,
+  FunnelSimpleIcon,
   ImageSquareIcon,
   InfoIcon,
+  KanbanIcon,
   PencilSimpleLineIcon,
+  PlugsConnectedIcon,
   RobotIcon,
+  RocketLaunchIcon,
   SealCheckIcon,
-  SignpostIcon,
-  StackIcon,
+  TranslateIcon,
+  UsersThreeIcon,
   type Icon,
 } from "@phosphor-icons/react";
 import dynamic from "next/dynamic";
 import Link from "next/link";
+import { flushSync } from "react-dom";
 import { FormattedMessage, useIntl } from "react-intl";
 
 import { BrandLockup } from "@/components/brand/brand-lockup";
@@ -48,6 +56,7 @@ import type {
 } from "./build-compare-matrix";
 import { compareMatrixMessages as m } from "./compare-matrix.messages";
 import styles from "./compare-matrix.module.css";
+import { isAhead } from "./is-ahead";
 import { SupportMark } from "./support-mark";
 import { useFewColumns } from "./use-few-columns";
 
@@ -57,6 +66,17 @@ const NAVBAR_PX = 64;
 /** Opened from the start, so that the first thing people see is the product at work. */
 const FIRST_OPEN_ROW = "agentq";
 
+/** What a topic shows before it is opened, besides the first row where somebody is ahead of us. */
+const FIRST_ROWS = 5;
+const ALL_TOPICS = "all";
+
+/** Never folds away every place where others are ahead: one of them always stays in sight. */
+function firstRows(rows: readonly MatrixRow[]) {
+  const first = rows.slice(0, FIRST_ROWS);
+  const ahead = first.some(isAhead) ? undefined : rows.slice(FIRST_ROWS).find(isAhead);
+  return ahead ? [...first, ahead] : first;
+}
+
 const GROUP_ICONS: Record<string, Icon> = {
   grow: ChartLineUpIcon,
   context: InfoIcon,
@@ -65,8 +85,14 @@ const GROUP_ICONS: Record<string, Icon> = {
   creative: ImageSquareIcon,
   agents: RobotIcon,
   cost: CoinsIcon,
-  basics: StackIcon,
-  ahead: SignpostIcon,
+  filters: FunnelIcon,
+  people: UsersThreeIcon,
+  files: FilesIcon,
+  jobs: KanbanIcon,
+  translate: TranslateIcon,
+  knowledge: BookOpenIcon,
+  connect: PlugsConnectedIcon,
+  deliver: RocketLaunchIcon,
 };
 
 type FilterId = "all" | "only" | "asked" | "shared" | "ahead";
@@ -94,7 +120,7 @@ function passes(row: MatrixRow, filter: FilterId) {
     case "shared":
       return row.us === "yes" && Object.values(row.cells).every(({ support }) => support === "yes");
     case "ahead":
-      return row.us !== "yes";
+      return isAhead(row);
   }
 }
 
@@ -139,8 +165,10 @@ function Evidence({
   row,
   columns,
   skipVoice,
+  locale,
 }: {
   row: MatrixRow;
+  locale: AppLocale;
   columns: CompareMatrixData["columns"];
   /** Already shown beside the name of the group. */
   skipVoice?: MatrixVoice;
@@ -155,6 +183,11 @@ function Evidence({
       <div>
         <p className={styles.lead}>
           {row.description} {row.docsUrl ? <DocsLink href={row.docsUrl} /> : null}
+          {row.us === "yes" ? null : (
+            <Link className={styles.docs} href={rewriteAppLocalePath("/contact", locale)}>
+              <FormattedMessage {...m.tellUs} />
+            </Link>
+          )}
         </p>
         {voices.map((voice) => (
           <Voice key={voice.quote} voice={voice} />
@@ -214,6 +247,8 @@ export function CompareMatrix({
   const table = useRef<HTMLTableElement>(null);
   const stopMotion = useRef<() => void>(null);
   const [filter, setFilter] = useState<FilterId>("all");
+  const [topic, setTopic] = useState(ALL_TOPICS);
+  const [unfolded, setUnfolded] = useState<readonly string[]>([]);
   const [openId, setOpenId] = useState<string | null>(FIRST_OPEN_ROW);
   const [askedId, setAskedId] = useState<string | null>(null);
   const [reply, setReply] = useState<AskReply | null>(null);
@@ -221,11 +256,20 @@ export function CompareMatrix({
 
   const rows = matrix.groups.flatMap((group) => group.rows);
   const columns = few ? matrix.columns.filter((column) => column.id === rival) : matrix.columns;
-  const canOpen = (row: MatrixRow) => matrix.hasSources && Boolean(row.docsUrl);
+  const canOpen = (row: MatrixRow) =>
+    matrix.hasSources &&
+    (Boolean(row.docsUrl) || Object.values(row.cells).some((cell) => cell.sourceUrl));
+  const inTopic = matrix.groups.filter((group) => topic === ALL_TOPICS || group.id === topic);
   const filters = FILTERS.map((option) => ({
     ...option,
-    count: rows.filter((row) => passes(row, option.id)).length,
-  })).filter(({ count }) => count > 0);
+    count: inTopic.flatMap((group) => group.rows).filter((row) => passes(row, option.id)).length,
+  }));
+  const isFolded = (group: MatrixGroup) =>
+    matrix.hasSources &&
+    filter === "all" &&
+    topic === ALL_TOPICS &&
+    !unfolded.includes(group.id) &&
+    firstRows(group.rows).length < group.rows.length;
 
   useEffect(() => () => stopMotion.current?.(), []);
 
@@ -240,9 +284,25 @@ export function CompareMatrix({
       : window.scrollY;
   };
   const show = (rowId: string) => {
-    setFilter("all");
-    setOpenId(rowId);
+    const group = matrix.groups.find((candidate) => candidate.rows.some(({ id }) => id === rowId));
+    // The row has to be there before the page can go to it.
+    flushSync(() => {
+      setFilter("all");
+      setTopic(ALL_TOPICS);
+      setUnfolded((ids) => (group ? [...ids, group.id] : ids));
+      setOpenId(rowId);
+    });
     stopMotion.current?.();
+  };
+
+  const unfold = (group: MatrixGroup) => {
+    const shown = firstRows(group.rows);
+    const next = group.rows.find((row) => !shown.includes(row));
+    flushSync(() => setUnfolded((ids) => [...ids, group.id]));
+    // The button is gone, so the keyboard goes on at the first row that it brought.
+    if (next) {
+      findRow(next.id)?.querySelector("button")?.focus({ preventScroll: true });
+    }
   };
 
   useImperativeHandle(ref, () => ({
@@ -282,10 +342,30 @@ export function CompareMatrix({
         <AskBox className={styles.askInTools} onAsk={ask} />
         {matrix.hasSources ? (
           <div aria-label={intl.formatMessage(m.filters)} className={styles.filters} role="group">
+            <span className={styles.topic}>
+              <FunnelSimpleIcon aria-hidden />
+              <label className="sr-only" htmlFor={`${id}-topic`}>
+                <FormattedMessage {...m.topic} />
+              </label>
+              <select
+                id={`${id}-topic`}
+                onChange={(event) => setTopic(event.target.value)}
+                value={topic}
+              >
+                <option value={ALL_TOPICS}>{intl.formatMessage(m.allTopics)}</option>
+                {matrix.groups.map((group) => (
+                  <option key={group.id} value={group.id}>
+                    {group.name}
+                  </option>
+                ))}
+              </select>
+              <CaretDownIcon aria-hidden />
+            </span>
             {filters.map((option) => (
               <button
                 key={option.id}
                 aria-pressed={filter === option.id}
+                disabled={option.count === 0 && filter !== option.id}
                 onClick={() => setFilter(option.id)}
                 type="button"
               >
@@ -367,8 +447,14 @@ export function CompareMatrix({
             ))}
           </tr>
         </thead>
-        {matrix.groups.map((group) => {
-          const shown = group.rows.filter((row) => passes(row, filter));
+        {inTopic.map((group) => {
+          const folded = isFolded(group);
+          const shown = folded
+            ? firstRows(group.rows)
+            : group.rows.filter((row) => passes(row, filter));
+          const foldedAhead = group.rows.filter(
+            (row) => isAhead(row) && !shown.includes(row),
+          ).length;
           return shown.length > 0 ? (
             <tbody key={group.id}>
               <GroupRow columns={columns.length} group={group} showVoice={!few} />
@@ -386,7 +472,7 @@ export function CompareMatrix({
                       ) : null}
                     </span>
                     <span className={styles.description}>{row.description}</span>
-                    {!matrix.hasSources && note ? (
+                    {note ? (
                       <span className={styles.description}>
                         {columns[0]?.name}: {note}
                       </span>
@@ -433,7 +519,7 @@ export function CompareMatrix({
                                 </span>
                               </button>
                             ) : null}
-                            {!matrix.hasSources && !few && cell?.note ? (
+                            {!few && cell?.note ? (
                               <p className={styles.cellNote}>{cell.note}</p>
                             ) : null}
                           </td>
@@ -445,6 +531,7 @@ export function CompareMatrix({
                         <td colSpan={columns.length + 2}>
                           <Evidence
                             columns={matrix.columns}
+                            locale={locale}
                             row={row}
                             skipVoice={few ? undefined : group.voice}
                           />
@@ -454,6 +541,25 @@ export function CompareMatrix({
                   </Fragment>
                 );
               })}
+              {folded ? (
+                <tr className={styles.more}>
+                  <th scope="row">
+                    <button onClick={() => unfold(group)} type="button">
+                      <FormattedMessage
+                        {...m.showMore}
+                        values={{ count: group.rows.length - shown.length }}
+                      />
+                      <CaretDownIcon aria-hidden />
+                    </button>
+                  </th>
+                  <td data-us />
+                  <td colSpan={columns.length}>
+                    {!few && foldedAhead > 0 ? (
+                      <FormattedMessage {...m.moreAhead} values={{ count: foldedAhead }} />
+                    ) : null}
+                  </td>
+                </tr>
+              ) : null}
             </tbody>
           ) : null;
         })}

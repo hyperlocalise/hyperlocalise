@@ -43,13 +43,14 @@ const start = (word: string) => (word.length > START_LENGTH ? word.slice(0, STAR
  * Finds the entry that best answers a question, or null when nothing fits well enough. It is better
  * to say that we don't know than to answer something else.
  */
-export function findAskMatch<Entry extends { askText: string }>(
+export function findAskMatch<Entry extends { askText: string; name?: string }>(
   question: string,
   entries: readonly Entry[],
 ): Entry | null {
   const asked = [...new Set(askWords(question))];
   let best: Entry | null = null;
   let bestScore = 0;
+  let bestFocus = 0;
 
   for (const entry of entries) {
     const words = new Set(askWords(entry.askText));
@@ -58,9 +59,13 @@ export function findAskMatch<Entry extends { askText: string }>(
       (total, word) => total + (words.has(word) ? EXACT : starts.has(start(word)) ? SAME_START : 0),
       0,
     );
-    if (score > bestScore) {
+    // Of two that fit as well, the one with the closest name is the answer.
+    const name = askWords(entry.name ?? "");
+    const focus = name.filter((word) => asked.includes(word)).length / Math.max(name.length, 1);
+    if (score > bestScore || (score === bestScore && focus > bestFocus)) {
       best = entry;
       bestScore = score;
+      bestFocus = focus;
     }
   }
 

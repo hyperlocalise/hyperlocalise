@@ -93,6 +93,34 @@ export const Filters: Story = {
   },
 };
 
+/** A topic starts short, with one place where others are ahead, and opens in full. */
+export const Topics: Story = {
+  play: async ({ canvas }) => {
+    const table = canvas.getByRole("table", { name: "Features" });
+    await expect(within(table).getByText("Find a text in every project at once")).toBeVisible();
+    await expect(within(table).queryByText("Search for a whole word")).toBeNull();
+
+    await userEvent.selectOptions(
+      canvas.getByRole("combobox", { name: "Topic" }),
+      "Find the right strings",
+    );
+    await expect(within(table).getByText("Search for a whole word")).toBeVisible();
+    await expect(within(table).queryByText("Ship it")).toBeNull();
+  },
+};
+
+export const ShowMore: Story = {
+  play: async ({ canvas }) => {
+    const table = canvas.getByRole("table", { name: "Features" });
+    const more = within(table).getAllByRole("button", { name: /^Show \d+ more$/ });
+    await userEvent.click(more[0]!);
+    await expect(within(table).getAllByRole("button", { name: /^Show \d+ more$/ })).toHaveLength(
+      more.length - 1,
+    );
+    await expect(document.activeElement?.closest("[data-row]")).not.toBeNull();
+  },
+};
+
 /** Long words, long labels, one-word texts, and a quote nobody can break. */
 export const WorstCase: Story = {
   args: { matrix: buildWorstCaseMatrix() },

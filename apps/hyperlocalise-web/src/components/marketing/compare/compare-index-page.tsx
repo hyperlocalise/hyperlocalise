@@ -143,10 +143,7 @@ export function CompareIndexPage({ pages, locale }: CompareIndexPageProps) {
         intro={
           <MatrixIntro
             body={intl.formatMessage(matrixPageCopy.indexLead, {
-              features: matrix.groups
-                .flatMap((group) => group.rows)
-                .filter((row) => row.us === "yes").length,
-              platforms: matrix.columns.length,
+              total: matrix.groups.flatMap((group) => group.rows).length,
             })}
             title={intl.formatMessage(matrixPageCopy.indexHeading)}
           />

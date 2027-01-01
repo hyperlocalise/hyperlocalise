@@ -35,7 +35,11 @@ export const matrixPlatforms = [
 export type MatrixPlatformId = (typeof matrixPlatforms)[number]["id"];
 export type MatrixSupport = "yes" | "partial" | "no" | "unknown";
 
-type PlatformCell = { support: "yes" | "partial" | "no"; sourceUrl?: string; note?: MatrixNoteKey };
+export type PlatformCell = {
+  support: "yes" | "partial" | "no";
+  sourceUrl?: string;
+  note?: MatrixNoteKey;
+};
 
 export type MatrixNoteKey =
   | "blogGuide"
@@ -49,7 +53,16 @@ export type MatrixNoteKey =
   | "requested"
   | "javascriptCode"
   | "dubbingOnly"
-  | "notifications";
+  | "notifications"
+  | "shotSize"
+  | "alwaysInApp"
+  | "overwritesEdits"
+  | "branchJobsLost"
+  | "stringProjectsOnly"
+  | "noRegexOrBackup"
+  | "adobeXd"
+  | "partnerScore"
+  | "ownSubscription";
 export type MatrixGroupId =
   | "grow"
   | "context"
@@ -58,7 +71,14 @@ export type MatrixGroupId =
   | "creative"
   | "agents"
   | "cost"
-  | "basics";
+  | "filters"
+  | "people"
+  | "files"
+  | "jobs"
+  | "translate"
+  | "knowledge"
+  | "connect"
+  | "deliver";
 export type MatrixDemoId =
   | "grow"
   | "question"
@@ -208,7 +228,7 @@ export const matrixFeatures = [
       },
     },
   },
-  { id: "or", group: "editor", demo: "filter", docsPath: "platform/cat", cells: {} },
+  { id: "or", group: "filters", demo: "filter", docsPath: "platform/cat", cells: {} },
   {
     id: "grammar",
     group: "editor",
@@ -351,8 +371,17 @@ export const matrixFeatures = [
         support: "yes",
         sourceUrl: "https://help.smartling.com/en-us/articles/16966200",
       },
-      memoq: { support: "yes" },
-      trados: { support: "yes" },
+      memoq: {
+        support: "yes",
+        sourceUrl:
+          "https://taus.net/resources/blog/taus-memoq-partnership-enables-machine-translation-quality-estimation-in-memoq",
+        note: "partnerScore",
+      },
+      trados: {
+        support: "yes",
+        sourceUrl: "https://www.trados.com/product/features/machine-translation-quality-estimation",
+        note: "ownSubscription",
+      },
       crowdin: {
         support: "partial",
         sourceUrl: "https://support.crowdin.com/enterprise/ai-qa-check/",
@@ -545,11 +574,9 @@ export const matrixFeatures = [
       },
     },
   },
-  // What every platform is expected to do, in the order people need it: people, files, jobs, the
-  // editor, quality, shared words, connections and reports. Keep it honest, also when it is not special.
   {
     id: "roles",
-    group: "basics",
+    group: "people",
     docsPath: "platform/workspace/roles",
     cells: {
       crowdin: { support: "yes", sourceUrl: "https://support.crowdin.com/enterprise/roles/" },
@@ -575,7 +602,7 @@ export const matrixFeatures = [
   },
   {
     id: "signin",
-    group: "basics",
+    group: "people",
     docsPath: "platform/getting-started/admins#single-sign-on-and-user-sync",
     cells: {
       crowdin: { support: "yes", sourceUrl: "https://support.crowdin.com/enterprise/saml/" },
@@ -606,7 +633,7 @@ export const matrixFeatures = [
   },
   {
     id: "formats",
-    group: "basics",
+    group: "files",
     docsPath: "platform/file-formats",
     cells: {
       crowdin: { support: "yes", sourceUrl: "https://support.crowdin.com/supported-formats/" },
@@ -637,7 +664,7 @@ export const matrixFeatures = [
   },
   {
     id: "tasks",
-    group: "basics",
+    group: "jobs",
     docsPath: "platform/translation/jobs",
     cells: {
       crowdin: { support: "yes", sourceUrl: "https://support.crowdin.com/tasks/" },
@@ -668,7 +695,7 @@ export const matrixFeatures = [
   },
   {
     id: "second",
-    group: "basics",
+    group: "jobs",
     docsPath: "platform/translation/job-templates",
     cells: {
       crowdin: { support: "yes", sourceUrl: "https://support.crowdin.com/enterprise/workflows/" },
@@ -698,7 +725,7 @@ export const matrixFeatures = [
   },
   {
     id: "prefill",
-    group: "basics",
+    group: "translate",
     docsPath: "platform/projects/pre-translation",
     cells: {
       crowdin: {
@@ -730,7 +757,7 @@ export const matrixFeatures = [
   },
   {
     id: "engines",
-    group: "basics",
+    group: "translate",
     docsPath: "platform/workspace/ai-engine",
     cells: {
       crowdin: {
@@ -762,7 +789,7 @@ export const matrixFeatures = [
   },
   {
     id: "search",
-    group: "basics",
+    group: "filters",
     docsPath: "platform/cat#filter-the-queue",
     cells: {
       crowdin: {
@@ -795,7 +822,7 @@ export const matrixFeatures = [
   },
   {
     id: "replace",
-    group: "basics",
+    group: "editor",
     docsPath: "platform/cat",
     cells: {
       crowdin: {
@@ -809,6 +836,7 @@ export const matrixFeatures = [
       lokalise: {
         support: "yes",
         sourceUrl: "https://docs.lokalise.com/en/articles/5432380-find-and-replace",
+        note: "noRegexOrBackup",
       },
       smartling: {
         support: "yes",
@@ -827,7 +855,7 @@ export const matrixFeatures = [
   },
   {
     id: "history",
-    group: "basics",
+    group: "editor",
     docsPath: "platform/cat",
     cells: {
       crowdin: {
@@ -855,7 +883,7 @@ export const matrixFeatures = [
   },
   {
     id: "limit",
-    group: "basics",
+    group: "editor",
     docsPath: "platform/translation/qa-checks",
     cells: {
       crowdin: {
@@ -887,7 +915,7 @@ export const matrixFeatures = [
   },
   {
     id: "comments",
-    group: "basics",
+    group: "context",
     docsPath: "platform/cat#comments",
     cells: {
       crowdin: { support: "yes", sourceUrl: "https://support.crowdin.com/online-editor/" },
@@ -916,7 +944,7 @@ export const matrixFeatures = [
   },
   {
     id: "qa",
-    group: "basics",
+    group: "quality",
     docsPath: "platform/translation/qa-checks",
     cells: {
       crowdin: {
@@ -948,7 +976,7 @@ export const matrixFeatures = [
   },
   {
     id: "glossary",
-    group: "basics",
+    group: "knowledge",
     docsPath: "platform/knowledge/glossaries",
     cells: {
       crowdin: { support: "yes", sourceUrl: "https://support.crowdin.com/glossary/" },
@@ -977,7 +1005,7 @@ export const matrixFeatures = [
   },
   {
     id: "memory",
-    group: "basics",
+    group: "knowledge",
     docsPath: "platform/knowledge/translation-memory",
     cells: {
       crowdin: { support: "yes", sourceUrl: "https://support.crowdin.com/translation-memory/" },
@@ -1008,7 +1036,7 @@ export const matrixFeatures = [
   },
   {
     id: "takeout",
-    group: "basics",
+    group: "knowledge",
     docsPath: "platform/translation-memory-import-export",
     cells: {
       crowdin: { support: "yes", sourceUrl: "https://support.crowdin.com/translation-memory/" },
@@ -1038,7 +1066,7 @@ export const matrixFeatures = [
   },
   {
     id: "xliff",
-    group: "basics",
+    group: "deliver",
     docsPath: "platform/translation/download",
     cells: {
       crowdin: {
@@ -1069,7 +1097,7 @@ export const matrixFeatures = [
   },
   {
     id: "github",
-    group: "basics",
+    group: "connect",
     docsPath: "platform/connections/github",
     cells: {
       crowdin: {
@@ -1097,7 +1125,7 @@ export const matrixFeatures = [
   },
   {
     id: "figma",
-    group: "basics",
+    group: "connect",
     docsPath: "platform/connections/figma",
     cells: {
       crowdin: {
@@ -1126,7 +1154,7 @@ export const matrixFeatures = [
   },
   {
     id: "api",
-    group: "basics",
+    group: "deliver",
     docsPath: "platform/developers/api-overview",
     cells: {
       crowdin: {
@@ -1158,7 +1186,7 @@ export const matrixFeatures = [
   },
   {
     id: "webhooks",
-    group: "basics",
+    group: "deliver",
     docsPath: "platform/developers/webhooks",
     cells: {
       crowdin: { support: "yes", sourceUrl: "https://support.crowdin.com/enterprise/webhooks/" },
@@ -1183,7 +1211,7 @@ export const matrixFeatures = [
   },
   {
     id: "wordcount",
-    group: "basics",
+    group: "cost",
     docsPath: "platform/workspace/reports",
     cells: {
       crowdin: {
@@ -1224,31 +1252,10 @@ export const matrixFeatures = [
 
 export type MatrixFeatureId = (typeof matrixFeatures)[number]["id"];
 
-/** What the others have and we don't, or only partly. Always shown in full. */
-export const matrixAhead = [
-  { id: "order", us: "no", yes: ["phrase", "crowdin", "lokalise", "smartling"], partial: [] },
-  { id: "dataRegion", us: "no", yes: ["phrase", "crowdin", "trados"], partial: [] },
-  { id: "liveWebsite", us: "no", yes: ["phrase", "crowdin", "lokalise"], partial: ["smartling"] },
-  { id: "mobileKits", us: "partial", yes: ["phrase", "crowdin", "lokalise"], partial: [] },
-  { id: "ownServers", us: "no", yes: ["memoq", "trados"], partial: [] },
-  { id: "clientPortal", us: "no", yes: ["phrase", "smartling", "memoq", "trados"], partial: [] },
-  { id: "appStore", us: "no", yes: ["crowdin", "lokalise", "trados"], partial: [] },
-  { id: "ownShortcuts", us: "no", yes: ["phrase", "crowdin", "smartling", "memoq"], partial: [] },
-] as const satisfies readonly {
-  id: string;
-  us: "partial" | "no";
-  yes: readonly MatrixPlatformId[];
-  partial: readonly MatrixPlatformId[];
-}[];
-
-export type MatrixAheadId = (typeof matrixAhead)[number]["id"];
-
 /** Answers to requests that have no row of their own, because we haven't compared them yet. */
 export const matrixExtras = [
-  { id: "why", docsPath: "platform/cat" },
   { id: "docs", docsPath: "platform/file-formats" },
   { id: "threads", docsPath: "platform/cat#queries" },
-  { id: "addlang", docsPath: "platform/projects/languages" },
 ] as const;
 
 export type MatrixExtraId = (typeof matrixExtras)[number]["id"];
@@ -1260,7 +1267,14 @@ export type MatrixVoiceRole =
   | "featureRequest"
   | "linguist"
   | "productLead"
-  | "smallCompanyReviewer";
+  | "smallCompanyReviewer"
+  | "localizer"
+  | "programmer"
+  | "projectManager"
+  | "designLead"
+  | "marketingDirector"
+  | "publishingLead"
+  | "gamesCompany";
 
 /** Real requests and reviews, word for word and never translated. Each is one person's view. */
 export const matrixVoices = [
@@ -1397,7 +1411,7 @@ export const matrixVoices = [
 }[];
 
 /** English words people use for each thing, so that a question in their own words finds its row. */
-export const matrixAskWords: Record<MatrixFeatureId | MatrixAheadId | MatrixExtraId, string> = {
+export const matrixAskWords: Record<MatrixFeatureId | MatrixExtraId, string> = {
   seo: "search demand keyword keywords rank ranking rankings seo google market markets grow growth traffic where expand launch",
   audit: "check website site audit address mistakes scan",
   hyperlab: "test ab a/b experiment wording variant convert conversion visitors headline",
@@ -1415,7 +1429,7 @@ export const matrixAskWords: Record<MatrixFeatureId | MatrixAheadId | MatrixExtr
   nextqa: "jump next warning segment keyboard",
   textsize: "text size bigger larger font zoom small read",
   ignore:
-    "ignore dismiss false positive positives warning warnings qa checks repetitive not errors",
+    "stop flagging errors ignore dismiss false positive positives warning warnings qa checks repetitive not errors",
   guideline: "guideline guidelines style guide tone brand voice",
   owncheck: "own custom check rule regex",
   score: "score quality estimate lqa",
@@ -1456,16 +1470,6 @@ export const matrixAskWords: Record<MatrixFeatureId | MatrixAheadId | MatrixExtr
   api: "api rest developer token tokens programmatically script",
   webhooks: "webhook event events notify callback",
   wordcount: "words count counts wordcount report reports reporting statistics analysis volume",
-  why: "why ai black box explain reason wrote trust",
   docs: "pdf powerpoint pptx word document documents scanned slides",
   threads: "miss missed comments notifications inbox",
-  addlang: "add new language languages existing project",
-  order: "order buy human translators linguists agency freelancers",
-  dataRegion: "data region residency eu europe gdpr hosted stored",
-  liveWebsite: "live website edit on page in-context overlay",
-  mobileKits: "ios android mobile sdk app kit swift kotlin",
-  ownServers: "on-premise premise own servers self-host self-hosted server",
-  clientPortal: "client clients portal customer",
-  appStore: "app store marketplace plugins apps",
-  ownShortcuts: "shortcuts shortcut keys customise customize remap",
 };
