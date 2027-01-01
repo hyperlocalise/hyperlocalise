@@ -553,7 +553,8 @@ export function NavbarView({ auth }: { auth: NavbarAuthState }) {
         <div
           className={cn(
             "flex items-center gap-2 md:hidden",
-            onHero && "[&_button]:border-white/30 [&_button]:text-white",
+            onHero &&
+              "[&_button]:border-white/30 [&_button]:bg-white/10 [&_button]:text-white [&_button]:hover:bg-white/20",
           )}
         >
           <NavbarMobileAuthCta auth={auth} locale={locale} />
