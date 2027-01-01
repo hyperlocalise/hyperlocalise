@@ -99,6 +99,20 @@ export const matrixGroupCopy: Record<
       description: "Compare matrix: one sentence beside the name of the group “Know what it costs”",
     }),
   },
+  basics: {
+    name: defineMessage({
+      defaultMessage: "The basics",
+      id: "gK/7Cg107w",
+      description:
+        "Compare matrix: name of the group of features that nearly every localization platform has",
+    }),
+    lead: defineMessage({
+      defaultMessage:
+        "Nearly every platform does these, and so do we. They are in the order a project needs them.",
+      id: "z5hyGqe5OA",
+      description: "Compare matrix: one sentence beside the name of the group “The basics”",
+    }),
+  },
   ahead: {
     name: defineMessage({
       defaultMessage: "Where they are ahead",
@@ -577,6 +591,302 @@ export const matrixFeatureCopy: Record<MatrixFeatureId, NamedCopy> = {
         "Compare matrix: what the feature “Compare two AI models on your own work” does in Hyperlocalise",
     }),
   },
+  roles: {
+    name: defineMessage({
+      defaultMessage: "Roles for each person",
+      id: "eOOVkjW/K2",
+      description: "Compare matrix: name of a feature in the first column",
+    }),
+    description: defineMessage({
+      defaultMessage:
+        "Developers, translators, reviewers and managers each see and do what their role allows.",
+      id: "CeeHG4Efzm",
+      description:
+        "Compare matrix: what the feature \u201cRoles for each person\u201d does in Hyperlocalise",
+    }),
+  },
+  signin: {
+    name: defineMessage({
+      defaultMessage: "Company sign-in",
+      id: "3OK+0l0Toa",
+      description: "Compare matrix: name of a feature in the first column",
+    }),
+    description: defineMessage({
+      defaultMessage:
+        "People sign in with their work account, through SAML or OpenID Connect. On the Enterprise plan.",
+      id: "7Ocsd5OU4I",
+      description:
+        "Compare matrix: what the feature \u201cCompany sign-in\u201d does in Hyperlocalise",
+    }),
+  },
+  formats: {
+    name: defineMessage({
+      defaultMessage: "The file formats you already use",
+      id: "pJYjXBSe+g",
+      description: "Compare matrix: name of a feature in the first column",
+    }),
+    description: defineMessage({
+      defaultMessage:
+        "App strings, catalogs and documents, such as JSON, XLIFF and Word. Each one comes back in its own format.",
+      id: "pnd3i3DaB4",
+      description:
+        "Compare matrix: what the feature \u201cThe file formats you already use\u201d does in Hyperlocalise",
+    }),
+  },
+  tasks: {
+    name: defineMessage({
+      defaultMessage: "Give work to people",
+      id: "ijI/QpnNML",
+      description: "Compare matrix: name of a feature in the first column",
+    }),
+    description: defineMessage({
+      defaultMessage:
+        "Assign files and languages to someone, with a due date. They are told, and it waits in their list.",
+      id: "jyDSYp6+a4",
+      description:
+        "Compare matrix: what the feature \u201cGive work to people\u201d does in Hyperlocalise",
+    }),
+  },
+  second: {
+    name: defineMessage({
+      defaultMessage: "A second person reviews",
+      id: "W4+sg+XKkV",
+      description: "Compare matrix: name of a feature in the first column",
+    }),
+    description: defineMessage({
+      defaultMessage:
+        "One person translates and another reviews. You can stop people from reviewing their own work.",
+      id: "+0PEfmlYQh",
+      description:
+        "Compare matrix: what the feature \u201cA second person reviews\u201d does in Hyperlocalise",
+    }),
+  },
+  prefill: {
+    name: defineMessage({
+      defaultMessage: "Translate a whole file automatically",
+      id: "VqnJ30L+dQ",
+      description: "Compare matrix: name of a feature in the first column",
+    }),
+    description: defineMessage({
+      defaultMessage:
+        "Your translation memory fills what it knows first, then AI translates the rest.",
+      id: "r2Cufpgm8r",
+      description:
+        "Compare matrix: what the feature \u201cTranslate a whole file automatically\u201d does in Hyperlocalise",
+    }),
+  },
+  engines: {
+    name: defineMessage({
+      defaultMessage: "Bring your own translation engine",
+      id: "EWauHq79d1",
+      description: "Compare matrix: name of a feature in the first column",
+    }),
+    description: defineMessage({
+      defaultMessage:
+        "Connect your own account with OpenAI, Anthropic, Google Gemini, DeepL or Google Translate.",
+      id: "rSif7W/5gF",
+      description:
+        "Compare matrix: what the feature \u201cBring your own translation engine\u201d does in Hyperlocalise",
+    }),
+  },
+  search: {
+    name: defineMessage({
+      defaultMessage: "Search and filter strings",
+      id: "JbRmVUrY8S",
+      description: "Compare matrix: name of a feature in the first column",
+    }),
+    description: defineMessage({
+      defaultMessage: "Find strings by their words, key, status, comments and more.",
+      id: "oBChO5mmbq",
+      description:
+        "Compare matrix: what the feature \u201cSearch and filter strings\u201d does in Hyperlocalise",
+    }),
+  },
+  replace: {
+    name: defineMessage({
+      defaultMessage: "Find and replace",
+      id: "PtRrCDhG8b",
+      description: "Compare matrix: name of a feature in the first column",
+    }),
+    description: defineMessage({
+      defaultMessage:
+        "Change a word in every translation that has it, and see each change before you make it.",
+      id: "N6pbHTHJKi",
+      description:
+        "Compare matrix: what the feature \u201cFind and replace\u201d does in Hyperlocalise",
+    }),
+  },
+  history: {
+    name: defineMessage({
+      defaultMessage: "Go back to an older version",
+      id: "BAF9h1bMJQ",
+      description: "Compare matrix: name of a feature in the first column",
+    }),
+    description: defineMessage({
+      defaultMessage: "Every string keeps its earlier versions, with who wrote each one.",
+      id: "WPDSXh5YD/",
+      description:
+        "Compare matrix: what the feature \u201cGo back to an older version\u201d does in Hyperlocalise",
+    }),
+  },
+  limit: {
+    name: defineMessage({
+      defaultMessage: "Character limits",
+      id: "qeYakO/zVF",
+      description: "Compare matrix: name of a feature in the first column",
+    }),
+    description: defineMessage({
+      defaultMessage:
+        "Set how long a text may be. The editor won’t save a longer one unless you allow it.",
+      id: "JHJp5GupUf",
+      description:
+        "Compare matrix: what the feature \u201cCharacter limits\u201d does in Hyperlocalise",
+    }),
+  },
+  comments: {
+    name: defineMessage({
+      defaultMessage: "Comments on a string",
+      id: "8r6foB9aq4",
+      description: "Compare matrix: name of a feature in the first column",
+    }),
+    description: defineMessage({
+      defaultMessage: "Write beside the string and mention the person who can help.",
+      id: "VuqvxvsHBc",
+      description:
+        "Compare matrix: what the feature \u201cComments on a string\u201d does in Hyperlocalise",
+    }),
+  },
+  qa: {
+    name: defineMessage({
+      defaultMessage: "Automatic QA checks",
+      id: "0D9k0s1Agg",
+      description: "Compare matrix: name of a feature in the first column",
+    }),
+    description: defineMessage({
+      defaultMessage:
+        "Missing placeholders, wrong numbers, broken tags and more are caught before they ship.",
+      id: "1j/6/YtX0H",
+      description:
+        "Compare matrix: what the feature \u201cAutomatic QA checks\u201d does in Hyperlocalise",
+    }),
+  },
+  glossary: {
+    name: defineMessage({
+      defaultMessage: "Glossary",
+      id: "iEgUhD3xkv",
+      description: "Compare matrix: name of a feature in the first column",
+    }),
+    description: defineMessage({
+      defaultMessage:
+        "Your brand and product terms in every language. AI follows them, people see them, and QA checks them.",
+      id: "eH7JEutQsx",
+      description: "Compare matrix: what the feature \u201cGlossary\u201d does in Hyperlocalise",
+    }),
+  },
+  memory: {
+    name: defineMessage({
+      defaultMessage: "Translation memory",
+      id: "ZusVPLLmee",
+      description: "Compare matrix: name of a feature in the first column",
+    }),
+    description: defineMessage({
+      defaultMessage:
+        "What your team approved once is offered again, exact or close, so that nobody translates it twice.",
+      id: "V+QOo3ejpL",
+      description:
+        "Compare matrix: what the feature \u201cTranslation memory\u201d does in Hyperlocalise",
+    }),
+  },
+  takeout: {
+    name: defineMessage({
+      defaultMessage: "Take your memory with you",
+      id: "nKGfG7SZPG",
+      description: "Compare matrix: name of a feature in the first column",
+    }),
+    description: defineMessage({
+      defaultMessage:
+        "Import and export your translation memory as TMX, so that it is never stuck in one platform.",
+      id: "xkjW3ovECX",
+      description:
+        "Compare matrix: what the feature \u201cTake your memory with you\u201d does in Hyperlocalise",
+    }),
+  },
+  xliff: {
+    name: defineMessage({
+      defaultMessage: "Hand work to another CAT tool",
+      id: "STyTVmwF6N",
+      description: "Compare matrix: name of a feature in the first column",
+    }),
+    description: defineMessage({
+      defaultMessage: "Download a file as XLIFF, work on it elsewhere, and bring it back.",
+      id: "poas1lp2Bf",
+      description:
+        "Compare matrix: what the feature \u201cHand work to another CAT tool\u201d does in Hyperlocalise",
+    }),
+  },
+  github: {
+    name: defineMessage({
+      defaultMessage: "GitHub sync",
+      id: "trdOlru3po",
+      description: "Compare matrix: name of a feature in the first column",
+    }),
+    description: defineMessage({
+      defaultMessage: "A push brings in new text, and translations come back as a pull request.",
+      id: "OqQzlHMEmO",
+      description: "Compare matrix: what the feature \u201cGitHub sync\u201d does in Hyperlocalise",
+    }),
+  },
+  figma: {
+    name: defineMessage({
+      defaultMessage: "Figma plugin",
+      id: "+SPxLqEz7T",
+      description: "Compare matrix: name of a feature in the first column",
+    }),
+    description: defineMessage({
+      defaultMessage: "Send text from a design, and put the translations back in it.",
+      id: "F5NuH4tzDl",
+      description:
+        "Compare matrix: what the feature \u201cFigma plugin\u201d does in Hyperlocalise",
+    }),
+  },
+  api: {
+    name: defineMessage({
+      defaultMessage: "API",
+      id: "e2KWKdw0AK",
+      description: "Compare matrix: name of a feature in the first column",
+    }),
+    description: defineMessage({
+      defaultMessage: "Upload files, start work and download translations from your own code.",
+      id: "npLyjWOQSn",
+      description: "Compare matrix: what the feature \u201cAPI\u201d does in Hyperlocalise",
+    }),
+  },
+  webhooks: {
+    name: defineMessage({
+      defaultMessage: "Webhooks",
+      id: "kqM2K74SkK",
+      description: "Compare matrix: name of a feature in the first column",
+    }),
+    description: defineMessage({
+      defaultMessage: "Your own systems hear about it when a job, a file or a translation changes.",
+      id: "KcWuyAtPAy",
+      description: "Compare matrix: what the feature \u201cWebhooks\u201d does in Hyperlocalise",
+    }),
+  },
+  wordcount: {
+    name: defineMessage({
+      defaultMessage: "Word counts by memory match",
+      id: "xiVjFSYRM0",
+      description: "Compare matrix: name of a feature in the first column",
+    }),
+    description: defineMessage({
+      defaultMessage:
+        "See how many words are new, close or already translated, for each language and project.",
+      id: "0oEntnK4g+",
+      description:
+        "Compare matrix: what the feature \u201cWord counts by memory match\u201d does in Hyperlocalise",
+    }),
+  },
 };
 
 export const matrixAheadCopy: Record<MatrixAheadId, NamedCopy> = {
@@ -860,8 +1170,8 @@ export const matrixPageCopy = {
   }),
   indexLead: defineMessage({
     defaultMessage:
-      "{features} things your team needs, {platforms} other platforms, and the places where they are ahead of us. The marked cells are where somebody asked.",
-    id: "TrPzMJmAyK",
+      "{features} things your team needs, {platforms} other platforms, the basics that everyone has, and the places where they are ahead of us. The marked cells are where somebody asked.",
+    id: "5uaSJlMHFn",
     description:
       "Compare matrix: intro above the full table on the compare index. {features} and {platforms} are numbers above 5",
   }),

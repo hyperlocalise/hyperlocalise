@@ -57,7 +57,8 @@ export type MatrixGroupId =
   | "quality"
   | "creative"
   | "agents"
-  | "cost";
+  | "cost"
+  | "basics";
 export type MatrixDemoId =
   | "grow"
   | "question"
@@ -544,6 +545,675 @@ export const matrixFeatures = [
       },
     },
   },
+  // What every platform is expected to do, in the order people need it: people, files, jobs, the
+  // editor, quality, shared words, connections and reports. Keep it honest, also when it is not special.
+  {
+    id: "roles",
+    group: "basics",
+    docsPath: "platform/workspace/roles",
+    cells: {
+      crowdin: { support: "yes", sourceUrl: "https://support.crowdin.com/enterprise/roles/" },
+      phrase: {
+        support: "yes",
+        sourceUrl: "https://support.phrase.com/hc/en-us/articles/5709756503196",
+      },
+      lokalise: {
+        support: "yes",
+        sourceUrl: "https://docs.lokalise.com/en/articles/1400449-teams-and-roles",
+      },
+      smartling: {
+        support: "yes",
+        sourceUrl: "https://help.smartling.com/en-us/articles/16965746",
+      },
+      memoq: {
+        support: "yes",
+        sourceUrl:
+          "https://docs.memoq.com/current/en/Concepts/concepts-server-users-and-groups.html",
+      },
+      trados: { support: "yes", sourceUrl: "https://trados.com/product/features" },
+    },
+  },
+  {
+    id: "signin",
+    group: "basics",
+    docsPath: "platform/getting-started/admins#single-sign-on-and-user-sync",
+    cells: {
+      crowdin: { support: "yes", sourceUrl: "https://support.crowdin.com/enterprise/saml/" },
+      phrase: {
+        support: "yes",
+        sourceUrl:
+          "https://support.phrase.com/hc/en-us/articles/5784117127580-Phrase-Identity-Management",
+      },
+      lokalise: {
+        support: "yes",
+        sourceUrl: "https://docs.lokalise.com/en/articles/3339495-saml-based-single-sign-on-sso",
+      },
+      smartling: {
+        support: "yes",
+        sourceUrl:
+          "https://help.smartling.com/hc/en-us/articles/360008033954-Integrating-Single-Sign-On-SSO",
+      },
+      memoq: {
+        support: "yes",
+        sourceUrl: "https://docs.memoq.com/current/en/Concepts/concepts-sso.html",
+      },
+      trados: {
+        support: "yes",
+        sourceUrl:
+          "https://docs.rws.com/en-US/trados-enterprise-accelerate-791595/sso-for-federated-users-1033887",
+      },
+    },
+  },
+  {
+    id: "formats",
+    group: "basics",
+    docsPath: "platform/file-formats",
+    cells: {
+      crowdin: { support: "yes", sourceUrl: "https://support.crowdin.com/supported-formats/" },
+      phrase: {
+        support: "yes",
+        sourceUrl:
+          "https://support.phrase.com/hc/en-us/articles/5709621471516-Supported-File-Formats-TMS",
+      },
+      lokalise: {
+        support: "yes",
+        sourceUrl: "https://docs.lokalise.com/en/articles/1400492-uploading-translation-files",
+      },
+      smartling: {
+        support: "yes",
+        sourceUrl: "https://help.smartling.com/hc/en-us/articles/360008000593-CSV",
+      },
+      memoq: {
+        support: "yes",
+        sourceUrl:
+          "https://docs.memoq.com/current/en/Concepts/concepts-supported-source-document-form.html",
+      },
+      trados: {
+        support: "yes",
+        sourceUrl:
+          "https://docs.rws.com/en-US/trados-enterprise-accelerate-791601/supported-file-types-and-their-settings-748820",
+      },
+    },
+  },
+  {
+    id: "tasks",
+    group: "basics",
+    docsPath: "platform/translation/jobs",
+    cells: {
+      crowdin: { support: "yes", sourceUrl: "https://support.crowdin.com/tasks/" },
+      phrase: {
+        support: "yes",
+        sourceUrl: "https://support.phrase.com/hc/en-us/articles/10825587738268",
+      },
+      lokalise: {
+        support: "yes",
+        sourceUrl: "https://docs.lokalise.com/en/articles/1457259-tasks",
+      },
+      smartling: {
+        support: "yes",
+        sourceUrl:
+          "https://help.smartling.com/hc/en-us/articles/4574258483483-Assign-Work-to-Your-Translators",
+      },
+      memoq: {
+        support: "yes",
+        sourceUrl:
+          "https://docs.memoq.com/current/en/Workspace/assign-selected-documents-online.html",
+      },
+      trados: {
+        support: "yes",
+        sourceUrl:
+          "https://docs.rws.com/en-US/trados-enterprise-accelerate-791595/assigning-users-and-groups-to-workflow-tasks-743481",
+      },
+    },
+  },
+  {
+    id: "second",
+    group: "basics",
+    docsPath: "platform/translation/job-templates",
+    cells: {
+      crowdin: { support: "yes", sourceUrl: "https://support.crowdin.com/enterprise/workflows/" },
+      phrase: {
+        support: "yes",
+        sourceUrl: "https://support.phrase.com/hc/en-us/articles/5709717879324-Workflow-TMS",
+      },
+      lokalise: {
+        support: "yes",
+        sourceUrl: "https://docs.lokalise.com/en/articles/2540766-multiple-revision-cycles",
+      },
+      smartling: {
+        support: "yes",
+        sourceUrl: "https://help.smartling.com/en-us/articles/16965887",
+      },
+      memoq: {
+        support: "yes",
+        sourceUrl:
+          "https://docs.memoq.com/current/en/Workspace/assign-selected-documents-online.html",
+      },
+      trados: {
+        support: "yes",
+        sourceUrl:
+          "https://docs.rws.com/en-US/trados-enterprise-accelerate-791595/default-workflow-templates-743215",
+      },
+    },
+  },
+  {
+    id: "prefill",
+    group: "basics",
+    docsPath: "platform/projects/pre-translation",
+    cells: {
+      crowdin: {
+        support: "yes",
+        sourceUrl: "https://support.crowdin.com/enterprise/auto-translation/",
+      },
+      phrase: {
+        support: "yes",
+        sourceUrl: "https://support.phrase.com/hc/en-us/articles/5709717749788",
+      },
+      lokalise: {
+        support: "yes",
+        sourceUrl: "https://docs.lokalise.com/en/articles/8011393-ai-translations",
+      },
+      smartling: {
+        support: "yes",
+        sourceUrl: "https://help.smartling.com/en-us/articles/16966398",
+      },
+      memoq: {
+        support: "yes",
+        sourceUrl: "https://docs.memoq.com/current/en/Workspace/pre-translate-and-statistics.html",
+      },
+      trados: {
+        support: "yes",
+        sourceUrl:
+          "https://docs.rws.com/en-US/trados-studio-2022-sr1-1076802/automated-translation-341064",
+      },
+    },
+  },
+  {
+    id: "engines",
+    group: "basics",
+    docsPath: "platform/workspace/ai-engine",
+    cells: {
+      crowdin: {
+        support: "yes",
+        sourceUrl: "https://support.crowdin.com/enterprise/machine-translation/",
+      },
+      phrase: {
+        support: "yes",
+        sourceUrl: "https://support.phrase.com/hc/en-us/articles/5709692009884",
+      },
+      lokalise: {
+        support: "yes",
+        sourceUrl: "https://docs.lokalise.com/en/articles/5166158-machine-translation",
+      },
+      smartling: {
+        support: "yes",
+        sourceUrl: "https://help.smartling.com/en-us/articles/16966112",
+      },
+      memoq: {
+        support: "yes",
+        sourceUrl: "https://docs.memoq.com/current/en/Workspace/mt-settings.html",
+      },
+      trados: {
+        support: "yes",
+        sourceUrl:
+          "https://docs.rws.com/en-US/trados-enterprise-accelerate-791595/creating-translation-engines-753167",
+      },
+    },
+  },
+  {
+    id: "search",
+    group: "basics",
+    docsPath: "platform/cat#filter-the-queue",
+    cells: {
+      crowdin: {
+        support: "yes",
+        sourceUrl: "https://support.crowdin.com/enterprise/online-editor/",
+      },
+      phrase: {
+        support: "yes",
+        sourceUrl: "https://support.phrase.com/hc/en-us/articles/5709720416796-Filtering-TMS",
+      },
+      lokalise: {
+        support: "yes",
+        sourceUrl: "https://docs.lokalise.com/en/articles/1400616-filter",
+      },
+      smartling: {
+        support: "yes",
+        sourceUrl: "https://help.smartling.com/en-us/articles/16966294",
+      },
+      memoq: {
+        support: "yes",
+        sourceUrl:
+          "https://docs.memoq.com/current/en/webNext-help/memoQeditor-advanced-filters.html",
+      },
+      trados: {
+        support: "yes",
+        sourceUrl:
+          "https://docs.rws.com/en-US/trados-studio-2024-1145319/editing-with-advanced-display-filter-2-0-536803",
+      },
+    },
+  },
+  {
+    id: "replace",
+    group: "basics",
+    docsPath: "platform/cat",
+    cells: {
+      crowdin: {
+        support: "yes",
+        sourceUrl: "https://support.crowdin.com/enterprise/online-editor/",
+      },
+      phrase: {
+        support: "yes",
+        sourceUrl: "https://support.phrase.com/hc/en-us/articles/5709683847964",
+      },
+      lokalise: {
+        support: "yes",
+        sourceUrl: "https://docs.lokalise.com/en/articles/5432380-find-and-replace",
+      },
+      smartling: {
+        support: "yes",
+        sourceUrl: "https://help.smartling.com/en-us/articles/16966318",
+      },
+      memoq: {
+        support: "yes",
+        sourceUrl: "https://docs.memoq.com/current/en/Workspace/advanced-find-and-replace.html",
+      },
+      trados: {
+        support: "yes",
+        sourceUrl:
+          "https://docs.rws.com/en-US/trados-studio-2024-1145319/editing-with-find-and-replace-536795",
+      },
+    },
+  },
+  {
+    id: "history",
+    group: "basics",
+    docsPath: "platform/cat",
+    cells: {
+      crowdin: {
+        support: "yes",
+        sourceUrl: "https://support.crowdin.com/enterprise/online-editor/",
+      },
+      phrase: {
+        support: "partial",
+        sourceUrl: "https://support.phrase.com/hc/en-us/articles/5709700120476",
+      },
+      lokalise: {
+        support: "yes",
+        sourceUrl: "https://docs.lokalise.com/en/articles/2107561-translation-history",
+      },
+      smartling: {
+        support: "yes",
+        sourceUrl: "https://help.smartling.com/en-us/articles/16966246",
+      },
+      memoq: { support: "yes", sourceUrl: "https://www.memoq.com/memoq-features-you-missed/" },
+      trados: {
+        support: "yes",
+        sourceUrl: "https://docs.rws.com/en-US/trados-team-795494/viewing-segment-history-1247316",
+      },
+    },
+  },
+  {
+    id: "limit",
+    group: "basics",
+    docsPath: "platform/translation/qa-checks",
+    cells: {
+      crowdin: {
+        support: "yes",
+        sourceUrl: "https://support.crowdin.com/enterprise/online-editor/",
+      },
+      phrase: {
+        support: "yes",
+        sourceUrl: "https://support.phrase.com/hc/en-us/articles/5709703799324",
+      },
+      lokalise: {
+        support: "yes",
+        sourceUrl: "https://docs.lokalise.com/en/articles/1929443-character-limit",
+      },
+      smartling: {
+        support: "yes",
+        sourceUrl: "https://help.smartling.com/en-us/articles/16966447",
+      },
+      memoq: {
+        support: "yes",
+        sourceUrl: "https://docs.memoq.com/current/en/Workspace/edit-qa-settings.html",
+      },
+      trados: {
+        support: "yes",
+        sourceUrl:
+          "https://docs.rws.com/en-US/sdl-trados-studio-783545/specifying-settings-for-qa-checker-359765",
+      },
+    },
+  },
+  {
+    id: "comments",
+    group: "basics",
+    docsPath: "platform/cat#comments",
+    cells: {
+      crowdin: { support: "yes", sourceUrl: "https://support.crowdin.com/online-editor/" },
+      phrase: {
+        support: "yes",
+        sourceUrl: "https://support.phrase.com/hc/en-us/articles/5709700374044-Comments-TMS",
+      },
+      lokalise: {
+        support: "yes",
+        sourceUrl: "https://docs.lokalise.com/en/articles/1400643-comments",
+      },
+      smartling: {
+        support: "yes",
+        sourceUrl: "https://help.smartling.com/en-us/articles/16966332",
+      },
+      memoq: {
+        support: "yes",
+        sourceUrl: "https://docs.memoq.com/current/en/Workspace/notes-and-discussions.html",
+      },
+      trados: {
+        support: "yes",
+        sourceUrl:
+          "https://docs.rws.com/en-US/trados-enterprise-accelerate-791605/adding-comments-505269",
+      },
+    },
+  },
+  {
+    id: "qa",
+    group: "basics",
+    docsPath: "platform/translation/qa-checks",
+    cells: {
+      crowdin: {
+        support: "yes",
+        sourceUrl: "https://support.crowdin.com/enterprise/project-settings/qa-checks/",
+      },
+      phrase: {
+        support: "yes",
+        sourceUrl: "https://support.phrase.com/hc/en-us/articles/5709703799324",
+      },
+      lokalise: {
+        support: "yes",
+        sourceUrl: "https://docs.lokalise.com/en/articles/2564656-qa-checks",
+      },
+      smartling: {
+        support: "yes",
+        sourceUrl: "https://help.smartling.com/en-us/articles/16965967",
+      },
+      memoq: {
+        support: "yes",
+        sourceUrl: "https://docs.memoq.com/current/en/Workspace/edit-qa-settings.html",
+      },
+      trados: {
+        support: "yes",
+        sourceUrl:
+          "https://docs.rws.com/en-US/sdl-trados-studio-2021-sr1-813470/verifying-translations-359741",
+      },
+    },
+  },
+  {
+    id: "glossary",
+    group: "basics",
+    docsPath: "platform/knowledge/glossaries",
+    cells: {
+      crowdin: { support: "yes", sourceUrl: "https://support.crowdin.com/glossary/" },
+      phrase: {
+        support: "yes",
+        sourceUrl: "https://support.phrase.com/hc/en-us/articles/5709733372188",
+      },
+      lokalise: {
+        support: "yes",
+        sourceUrl: "https://docs.lokalise.com/en/articles/1400629-glossary",
+      },
+      smartling: {
+        support: "yes",
+        sourceUrl: "https://help.smartling.com/en-us/articles/16965993",
+      },
+      memoq: {
+        support: "yes",
+        sourceUrl: "https://docs.memoq.com/current/en/Workspace/edit-term-base.html",
+      },
+      trados: {
+        support: "yes",
+        sourceUrl:
+          "https://docs.rws.com/en-US/trados-enterprise-accelerate-791595/termbase-entries-634330",
+      },
+    },
+  },
+  {
+    id: "memory",
+    group: "basics",
+    docsPath: "platform/knowledge/translation-memory",
+    cells: {
+      crowdin: { support: "yes", sourceUrl: "https://support.crowdin.com/translation-memory/" },
+      phrase: {
+        support: "yes",
+        sourceUrl:
+          "https://support.phrase.com/hc/en-us/articles/9386879736604-Create-a-Translation-Memory-TMS",
+      },
+      lokalise: {
+        support: "yes",
+        sourceUrl: "https://docs.lokalise.com/en/articles/1409589-translation-memory",
+      },
+      smartling: {
+        support: "yes",
+        sourceUrl:
+          "https://help.smartling.com/hc/en-us/articles/115003145013-Create-a-Translation-Memory",
+      },
+      memoq: {
+        support: "yes",
+        sourceUrl: "https://docs.memoq.com/current/en/Workspace/new-translation-memory.html",
+      },
+      trados: {
+        support: "yes",
+        sourceUrl:
+          "https://docs.rws.com/en-US/trados-enterprise-accelerate-791595/translation-memories-category-920999",
+      },
+    },
+  },
+  {
+    id: "takeout",
+    group: "basics",
+    docsPath: "platform/translation-memory-import-export",
+    cells: {
+      crowdin: { support: "yes", sourceUrl: "https://support.crowdin.com/translation-memory/" },
+      phrase: {
+        support: "yes",
+        sourceUrl:
+          "https://support.phrase.com/hc/en-us/articles/5709739829532-Modify-or-Import-to-Translation-Memories-TMS",
+      },
+      lokalise: {
+        support: "yes",
+        sourceUrl: "https://docs.lokalise.com/en/articles/1409589-translation-memory",
+      },
+      smartling: {
+        support: "yes",
+        sourceUrl: "https://help.smartling.com/en-us/articles/17603603-smartling-mcp-server-tools",
+      },
+      memoq: {
+        support: "yes",
+        sourceUrl:
+          "https://docs.memoq.com/current/en/Workspace/export-translation-memories-on.html",
+      },
+      trados: {
+        support: "yes",
+        sourceUrl: "https://docs.rws.com/en-US/sdl-trados-studio-783545/exporting-tm-data-361163",
+      },
+    },
+  },
+  {
+    id: "xliff",
+    group: "basics",
+    docsPath: "platform/translation/download",
+    cells: {
+      crowdin: {
+        support: "yes",
+        sourceUrl: "https://support.crowdin.com/enterprise/offline-translation/",
+      },
+      phrase: {
+        support: "yes",
+        sourceUrl: "https://support.phrase.com/hc/en-us/articles/5709739992860",
+      },
+      lokalise: {
+        support: "yes",
+        sourceUrl: "https://docs.lokalise.com/en/articles/2561895-offline-translation",
+      },
+      smartling: {
+        support: "yes",
+        sourceUrl: "https://help.smartling.com/en-us/articles/16966385",
+      },
+      memoq: {
+        support: "yes",
+        sourceUrl: "https://docs.memoq.com/current/en/Workspace/bilingual-export-wizard.html",
+      },
+      trados: {
+        support: "yes",
+        sourceUrl: "https://docs.rws.com/en-US/trados-studio-2022-980998/project-packages-332692",
+      },
+    },
+  },
+  {
+    id: "github",
+    group: "basics",
+    docsPath: "platform/connections/github",
+    cells: {
+      crowdin: {
+        support: "yes",
+        sourceUrl: "https://support.crowdin.com/enterprise/github-integration/",
+      },
+      phrase: {
+        support: "yes",
+        sourceUrl: "https://support.phrase.com/hc/en-us/articles/5709656771356",
+      },
+      lokalise: {
+        support: "yes",
+        sourceUrl: "https://docs.lokalise.com/en/articles/1684090-github",
+      },
+      smartling: {
+        support: "yes",
+        sourceUrl: "https://help.smartling.com/en-us/collections/19751284-github-connector",
+      },
+      memoq: {
+        support: "yes",
+        sourceUrl: "https://helpcenter.memoq.com/hc/en-us/articles/360019498159",
+      },
+      trados: { support: "yes", sourceUrl: "https://www.trados.com/integrations/github/" },
+    },
+  },
+  {
+    id: "figma",
+    group: "basics",
+    docsPath: "platform/connections/figma",
+    cells: {
+      crowdin: {
+        support: "yes",
+        sourceUrl: "https://support.crowdin.com/enterprise/figma-plugin/",
+      },
+      phrase: {
+        support: "yes",
+        sourceUrl: "https://support.phrase.com/hc/en-us/articles/5709627523356",
+      },
+      lokalise: {
+        support: "yes",
+        sourceUrl: "https://docs.lokalise.com/en/articles/3732824-figma",
+      },
+      smartling: {
+        support: "yes",
+        sourceUrl: "https://help.smartling.com/en-us/collections/19751283-figma-design-plugin",
+      },
+      memoq: {
+        support: "yes",
+        sourceUrl:
+          "https://www.memoq.com/integrations/interface-design-tool/integration-with-figma/",
+      },
+      trados: { support: "yes", sourceUrl: "https://www.trados.com/integrations/figma/" },
+    },
+  },
+  {
+    id: "api",
+    group: "basics",
+    docsPath: "platform/developers/api-overview",
+    cells: {
+      crowdin: {
+        support: "yes",
+        sourceUrl: "https://support.crowdin.com/enterprise/user-access-tokens/",
+      },
+      phrase: {
+        support: "yes",
+        sourceUrl: "https://support.phrase.com/hc/en-us/articles/5808341130268",
+      },
+      lokalise: {
+        support: "yes",
+        sourceUrl: "https://docs.lokalise.com/en/articles/1400695-lokalise-api-v2",
+      },
+      smartling: {
+        support: "yes",
+        sourceUrl: "https://help.smartling.com/en-us/articles/16966164",
+      },
+      memoq: {
+        support: "yes",
+        sourceUrl: "https://docs.memoq.com/current/api-docs/resapi/APIHelp.html",
+      },
+      trados: {
+        support: "yes",
+        sourceUrl:
+          "https://developers.rws.com/languagecloud-api-docs/articles/LCPublicAPI/docs/Service-users-and-custom-applications.html",
+      },
+    },
+  },
+  {
+    id: "webhooks",
+    group: "basics",
+    docsPath: "platform/developers/webhooks",
+    cells: {
+      crowdin: { support: "yes", sourceUrl: "https://support.crowdin.com/enterprise/webhooks/" },
+      phrase: {
+        support: "yes",
+        sourceUrl: "https://support.phrase.com/hc/en-us/articles/5784125630620",
+      },
+      lokalise: {
+        support: "yes",
+        sourceUrl: "https://docs.lokalise.com/en/articles/3184756-webhooks",
+      },
+      smartling: {
+        support: "yes",
+        sourceUrl: "https://help.smartling.com/en-us/articles/16965819",
+      },
+      trados: {
+        support: "yes",
+        sourceUrl:
+          "https://developers.rws.com/languagecloud-api-docs/articles/webhooks/Webhooks-setup.html",
+      },
+    },
+  },
+  {
+    id: "wordcount",
+    group: "basics",
+    docsPath: "platform/workspace/reports",
+    cells: {
+      crowdin: {
+        support: "yes",
+        sourceUrl: "https://support.crowdin.com/enterprise/project-reports/",
+      },
+      phrase: {
+        support: "yes",
+        sourceUrl: "https://support.phrase.com/hc/en-us/articles/5709712007708",
+      },
+      lokalise: {
+        support: "yes",
+        sourceUrl:
+          "https://docs.lokalise.com/en/articles/2510074-translation-reports-and-word-count",
+      },
+      smartling: {
+        support: "yes",
+        sourceUrl: "https://help.smartling.com/en-us/articles/16965857",
+      },
+      memoq: {
+        support: "yes",
+        sourceUrl: "https://docs.memoq.com/current/en/Workspace/statistics.html",
+      },
+      trados: {
+        support: "yes",
+        sourceUrl:
+          "https://docs.rws.com/en-US/trados-studio-2022-980998/analyze-files-report-651532",
+      },
+    },
+  },
 ] as const satisfies readonly {
   id: string;
   group: MatrixGroupId;
@@ -754,7 +1424,7 @@ export const matrixAskWords: Record<MatrixFeatureId | MatrixAheadId | MatrixExtr
   vidtext: "video videos subtitle subtitles captions screen",
   lips: "dub dubbing lip lips voiceover voice video",
   lottie: "lottie animation animations",
-  prbot: "pull request review code github hard-coded hardcoded merge bot",
+  prbot: "pull request review code hard-coded hardcoded merge bot",
   describe: "workflow workflows automate automation describe build steps",
   ownagent: "claude codex cursor own agent",
   email: "email mail send file",
@@ -764,6 +1434,28 @@ export const matrixAskWords: Record<MatrixFeatureId | MatrixAheadId | MatrixExtr
   budget: "budget spend spent money forecast",
   aicost: "ai cost credits price before run estimate",
   evals: "compare model models prompt prompts test which best",
+  roles: "role roles permission permissions access rights member members",
+  signin: "sso saml oidc okta single sign sign-on login log scim",
+  formats: "format formats json xliff yaml csv excel upload import supported",
+  tasks: "assign assigned assignment task tasks job jobs due deadline translator",
+  second: "reviewer proofread proofreading proofreader approve approval step steps",
+  prefill: "pre-translate pretranslate pre-translation auto automatic machine translation mt bulk",
+  engines: "engine engines deepl openai gemini anthropic gpt llm own key provider",
+  search: "string strings untranslated status narrow",
+  replace: "replace replacement everywhere",
+  history: "history version versions previous undo restore revert older",
+  limit: "character characters limit limits length long max maximum",
+  comments: "comment comments mention discuss discussion talk reply",
+  qa: "quality assurance placeholder placeholders tags numbers punctuation validate automatic",
+  glossary: "glossaries term terms terminology termbase tbx brand words",
+  memory: "tm memories memory reuse repeat fuzzy translated before",
+  takeout: "tmx export import migrate migration move switch leave lock lock-in",
+  xliff: "cat tool tools xliff xlf bilingual desktop",
+  github: "git gitlab bitbucket repository repo sync commit push branch",
+  figma: "design designs designer designers plugin mockup",
+  api: "api rest developer token tokens programmatically script",
+  webhooks: "webhook event events notify callback",
+  wordcount: "words count counts wordcount report reports reporting statistics analysis volume",
   why: "why ai black box explain reason wrote trust",
   docs: "pdf powerpoint pptx word document documents scanned slides",
   threads: "miss missed comments notifications inbox",

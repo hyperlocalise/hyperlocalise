@@ -59,7 +59,7 @@ describe("buildCompareMatrix", () => {
 
   it("resolves in every supported language", () => {
     for (const locale of SUPPORTED_APP_LOCALES) {
-      expect(buildPlatformMatrix(locale).groups.flatMap((group) => group.rows)).toHaveLength(43);
+      expect(buildPlatformMatrix(locale).groups.flatMap((group) => group.rows)).toHaveLength(65);
     }
   });
 });

@@ -34,6 +34,14 @@ describe("findAskMatch", () => {
     ["native iOS SDK", "mobileKits"],
     ["stop flagging things that are not errors", "ignore"],
     ["agent that reviews pull requests", "prbot"],
+    ["do you have translation memory", "memory"],
+    ["glossary", "glossary"],
+    ["can we connect github", "github"],
+    ["single sign-on with Okta", "signin"],
+    ["export our TMX", "takeout"],
+    ["find and replace", "replace"],
+    ["does it have webhooks", "webhooks"],
+    ["give a job to a translator", "tasks"],
   ])("answers “%s”", (question, id) => {
     expect(answer(question)).toBe(id);
   });

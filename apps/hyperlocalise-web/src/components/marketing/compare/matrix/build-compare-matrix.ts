@@ -98,6 +98,7 @@ const GROUP_ORDER: readonly MatrixGroupId[] = [
   "grow",
   "creative",
   "cost",
+  "basics",
 ];
 
 /** The voice beside each group's name. */

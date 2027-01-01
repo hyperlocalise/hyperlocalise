@@ -25,6 +25,7 @@ import {
   RobotIcon,
   SealCheckIcon,
   SignpostIcon,
+  StackIcon,
   type Icon,
 } from "@phosphor-icons/react";
 import dynamic from "next/dynamic";
@@ -64,14 +65,16 @@ const GROUP_ICONS: Record<string, Icon> = {
   creative: ImageSquareIcon,
   agents: RobotIcon,
   cost: CoinsIcon,
+  basics: StackIcon,
   ahead: SignpostIcon,
 };
 
-type FilterId = "all" | "only" | "asked" | "ahead";
+type FilterId = "all" | "only" | "asked" | "shared" | "ahead";
 const FILTERS = [
   { id: "all", label: m.filterAll },
   { id: "only", label: m.filterOnly },
   { id: "asked", label: m.filterAsked },
+  { id: "shared", label: m.filterShared },
   { id: "ahead", label: m.filterAhead },
 ] as const satisfies readonly { id: FilterId; label: unknown }[];
 
@@ -88,6 +91,8 @@ function passes(row: MatrixRow, filter: FilterId) {
       );
     case "asked":
       return isAsked(row);
+    case "shared":
+      return row.us === "yes" && Object.values(row.cells).every(({ support }) => support === "yes");
     case "ahead":
       return row.us !== "yes";
   }

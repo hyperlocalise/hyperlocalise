@@ -97,6 +97,12 @@ export const compareMatrixMessages = defineMessages({
     description:
       "Compare matrix: filter button, followed by a count: show features that users of other platforms asked for",
   },
+  filterShared: {
+    defaultMessage: "Everyone has it",
+    id: "XFHgMMyf/D",
+    description:
+      "Compare matrix: filter button, followed by a count: show features that Hyperlocalise and every other platform have",
+  },
   filterAhead: {
     defaultMessage: "Where they are ahead",
     id: "U/F5Mp2MXT",
