@@ -207,6 +207,8 @@
 }
 
 .matrix table {
+  /* The icon of a mark and the gap after it: what is under a mark starts where its word does. */
+  --mark-indent: 1.5rem;
   width: 100%;
   border-collapse: separate;
   border-spacing: 0;
@@ -242,6 +244,11 @@
   padding-inline: 1.25rem;
   border-color: var(--primary-solid);
   background: var(--primary-solid);
+}
+@media (min-width: 900px) {
+  .matrix thead [data-us] > * {
+    display: flex;
+  }
 }
 .matrix tbody :is(th, td):not([data-us]) {
   border-bottom: 1px solid var(--border);
@@ -288,11 +295,24 @@
 
 .matrix .row th {
   padding: 0;
+  vertical-align: top;
+}
+/* Every mark stands on the line of the feature's name, whatever is written under it. */
+.matrix .row td {
+  padding-block: 1rem 0.875rem;
+  vertical-align: top;
+}
+.row td .mark {
+  display: flex;
+}
+/* The drawing starts a little inside its box: this puts it under the column's name. */
+.row td .mark svg {
+  margin-inline: -0.125rem 0.125rem;
 }
 .row th > * {
   display: grid;
   grid-template-columns: minmax(0, 1fr) auto;
-  align-items: center;
+  align-items: start;
   gap: 0.125rem 1rem;
   width: 100%;
   padding-block: 0.875rem;
@@ -320,7 +340,8 @@
   text-wrap: pretty;
 }
 .row th svg {
-  grid-area: 1 / 2 / 3;
+  grid-area: 1 / 2;
+  margin-top: 0.1875rem;
   color: var(--muted-foreground);
   transition: transform 200ms var(--ease-out-quint);
 }
@@ -341,15 +362,20 @@
 }
 .cellNote {
   margin-top: 0.25rem;
+  padding-inline-start: var(--mark-indent);
   color: var(--muted-foreground);
   font-size: 0.9375rem;
   line-height: 1.4;
   text-wrap: pretty;
 }
+.matrix table[data-sides="6"] .cellNote {
+  font-size: 0.8125rem;
+  line-height: 1.35;
+}
 .heard {
   display: flex;
   align-items: center;
-  gap: 0.3125rem;
+  gap: 0.5rem;
   min-height: 1.75rem;
   color: light-dark(#8a4b00, #ffcf6b);
   font-size: 0.8125rem;
@@ -359,6 +385,8 @@
 }
 .heard svg {
   flex: none;
+  width: 1rem;
+  height: 1rem;
 }
 .heard:hover span {
   text-decoration: underline;
@@ -391,7 +419,6 @@
   padding: 0.25rem 1rem 0.25rem var(--gutter);
 }
 .matrix .more td:not([data-us]) {
-  padding-inline-start: 1.25rem;
   color: var(--muted-foreground);
   font-size: 0.9375rem;
 }
@@ -426,7 +453,7 @@
   flex: none;
 }
 .matrix .group td:not([data-us]) {
-  padding: 3rem var(--gutter) 1.125rem 1.25rem;
+  padding: 3rem var(--gutter) 1.125rem 0.5rem;
   color: var(--muted-foreground);
   vertical-align: bottom;
 }
@@ -536,6 +563,12 @@
   .matrix table[data-sides="6"] thead th {
     font-size: 0.9375rem;
   }
+  .matrix table[data-sides="6"] {
+    --mark-indent: 0;
+  }
+  .matrix table[data-sides="6"] .heard {
+    gap: 0.25rem;
+  }
   .matrix table[data-sides="6"] .row td:not([data-us]) .mark {
     display: grid;
     justify-items: start;
@@ -597,6 +630,9 @@
     justify-items: center;
     gap: 0.0625rem;
     font-size: 0.8125rem;
+  }
+  .matrix .row td .mark svg {
+    margin-inline: 0;
   }
   .matrix .row [data-us] {
     padding-inline: 0.25rem;
