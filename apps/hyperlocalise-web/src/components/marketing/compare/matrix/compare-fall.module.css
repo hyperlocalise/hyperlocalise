@@ -1,0 +1,427 @@
+/*
+ * Copyright (c) 2026 Hyperlocalise Pty Ltd
+ *
+ * Use of this software is governed by the Business Source License 1.1
+ * included in this application's LICENSE file.
+ *
+ * Change Date: Four years after publication of the applicable version.
+ *
+ * On the Change Date, in accordance with the Business Source License, use
+ * of this software will be governed by the GNU General Public License
+ * Version 2.0 or later.
+ */
+
+.scene {
+  position: relative;
+  height: 420svh;
+  margin-top: -4rem;
+  color: #fff;
+}
+.pin {
+  position: sticky;
+  top: 0;
+  overflow: hidden;
+  height: 100svh;
+  min-height: 35rem;
+  background: rgb(15 16 20 / 0.35);
+}
+.pin :focus-visible:not(input) {
+  outline: 3px solid #fff;
+  outline-offset: 3px;
+}
+
+/* The table they fall into. Hidden until the scene starts. */
+.last {
+  position: absolute;
+  inset: 4.75rem 0 1.5rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+}
+.seats {
+  flex: 1;
+  display: grid;
+  align-items: start;
+  justify-items: center;
+  min-height: 0;
+  padding-inline: clamp(1rem, 4vw, 4rem);
+  opacity: 0;
+}
+.seats table {
+  width: 100%;
+  max-width: 73.75rem;
+  height: 100%;
+  max-height: 42rem;
+  border-collapse: separate;
+  border-spacing: 0;
+  table-layout: fixed;
+}
+.seats :is(th, td) {
+  position: relative;
+  padding: 0 0.25rem;
+  border-bottom: 1px solid rgb(255 255 255 / 0.12);
+  background: rgb(15 16 20 / 0.88);
+  font-weight: 400;
+  text-align: center;
+}
+.seats tr > :first-child {
+  overflow-wrap: anywhere;
+  hyphens: auto;
+  hyphenate-limit-chars: 12 5 5;
+  width: 32%;
+  padding-inline-start: 1.25rem;
+  color: #b8bcc2;
+  font-size: clamp(0.875rem, 1.25vw, 1.125rem);
+  line-height: 1.2;
+  text-align: start;
+  transition: color 300ms;
+}
+.seats thead th {
+  height: 2.75rem;
+  color: #dfe1e4;
+  font-size: 0.9375rem;
+}
+.seats [data-us] {
+  width: 15%;
+  background: rgb(15 16 20 / 0.4);
+}
+.seats thead [data-us] {
+  color: #fff;
+  font-weight: 600;
+}
+.seats td > svg {
+  margin: auto;
+  color: #ffcf6b;
+  opacity: 0;
+  transform: scale(0.6);
+  transition:
+    transform 300ms var(--ease-out-quint),
+    opacity 200ms;
+}
+.seats tr[data-landed] > :first-child {
+  color: #fff;
+}
+.seats tr[data-landed] td > svg {
+  opacity: 1;
+  transform: none;
+}
+.seats tr[data-landed] [data-us] {
+  background: rgb(15 16 20 / 0.18);
+}
+.seats [data-support] {
+  justify-content: center;
+}
+.seats [data-support="yes"] {
+  color: #5fd598;
+}
+.seats [data-support="partial"] {
+  color: #ffb454;
+}
+.seats [data-support="no"] {
+  color: #ff8a85;
+}
+.seats [data-support="unknown"] {
+  color: #9097a0;
+}
+.seat {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  display: grid;
+  place-items: center;
+  height: min(2.125rem, calc(100% - 0.25rem));
+  aspect-ratio: 1;
+  translate: -50% -50%;
+  border-radius: 0.625rem;
+  background: #fff;
+  color: #15161a;
+  opacity: 0;
+  transform: scale(0.9);
+  transition:
+    transform 200ms var(--ease-out-quint),
+    opacity 150ms;
+}
+.seats [data-landed] > .seat {
+  opacity: 1;
+  transform: none;
+}
+.seats [data-landed] > .seat + *,
+.seats [data-seat][data-landed] > [data-support] {
+  opacity: 0;
+}
+
+/* The first row waits for the visitor's own question. */
+.yours > * {
+  height: 3.75rem;
+  border-bottom: 2px solid #ffcf6b !important;
+}
+.yours > :first-child {
+  color: #ffcf6b !important;
+  font-weight: 500;
+}
+.yours > :first-child span {
+  display: -webkit-box;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  overflow-wrap: anywhere;
+}
+.yours [data-us] {
+  background: rgb(15 16 20 / 0.18);
+}
+.yours[data-answered] > :first-child {
+  color: #fff !important;
+}
+.yours[data-answered] td:not([data-us]) > * {
+  animation: show 300ms 120ms backwards;
+}
+.ourAnswer {
+  display: grid;
+  place-items: center;
+  animation: land 350ms var(--ease-out-quint);
+}
+.seats .ourAnswer[data-support="yes"] {
+  color: #ffcf6b;
+}
+@keyframes land {
+  from {
+    opacity: 0;
+    transform: scale(0.6);
+  }
+}
+@keyframes show {
+  from {
+    opacity: 0;
+  }
+}
+
+/* A voice. */
+.card {
+  position: absolute;
+  inset-block-start: var(--y);
+  left: var(--x);
+  z-index: 2;
+  width: clamp(11.875rem, 18vw, 16.375rem);
+  padding: 0.875rem 1rem;
+  border-radius: 0.875rem;
+  background: #fff;
+  color: #15161a;
+  will-change: transform;
+}
+.card blockquote {
+  display: -webkit-box;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 5;
+  overflow-wrap: anywhere;
+  font-size: 1rem;
+  line-height: 1.3;
+  text-wrap: pretty;
+}
+.card figcaption {
+  overflow-wrap: anywhere;
+  margin-top: 0.375rem;
+  color: #555b62;
+  font-size: 0.8125rem;
+  line-height: 1.3;
+}
+
+/* The first screen: headline, box, and a way past. */
+.opening {
+  position: absolute;
+  inset: 0;
+  z-index: 3;
+  display: grid;
+  place-content: center;
+  justify-items: center;
+  gap: 1.75rem;
+  padding: 4rem 1rem 0;
+  text-align: center;
+  pointer-events: none;
+}
+.opening :is(form, button, a) {
+  pointer-events: auto;
+}
+.opening h1 {
+  max-width: min(13em, 100%);
+  overflow-wrap: break-word;
+  hyphens: auto;
+  hyphenate-limit-chars: 12 5 5;
+  font-family: var(--font-heading);
+  font-size: clamp(2.5rem, 5.2vw, 5rem);
+  letter-spacing: -0.045em;
+  line-height: 1;
+  text-shadow:
+    0 0 40px #0f1014,
+    0 0 12px #0f1014;
+  text-wrap: balance;
+}
+.actions {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+.askPlace {
+  width: min(34rem, calc(100vw - 2rem));
+}
+
+/* The last screen: the answer, and room for the box above the table. */
+.end {
+  position: relative;
+  z-index: 3;
+  display: grid;
+  justify-items: center;
+  gap: 0.625rem;
+  padding-inline: 1rem;
+  opacity: 0;
+  text-align: center;
+  pointer-events: none;
+}
+.end :is(a, button) {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+  font-weight: 500;
+  text-decoration: underline;
+  text-underline-offset: 4px;
+  pointer-events: auto;
+}
+.verdict {
+  display: grid;
+  align-content: center;
+  min-height: 4rem;
+  max-width: 62rem;
+}
+.verdict p {
+  font-size: 1.0625rem;
+  line-height: 1.4;
+}
+.verdict .endTitle {
+  font-family: var(--font-heading);
+  font-size: clamp(1.375rem, 2.3vw, 2rem);
+  letter-spacing: -0.03em;
+  line-height: 1.15;
+}
+.slot {
+  height: 3.75rem;
+}
+
+@media (max-height: 780px) and (min-width: 900px) {
+  .yours > * {
+    height: 2.75rem;
+  }
+  .opening {
+    gap: 1.25rem;
+  }
+  .opening h1 {
+    font-size: clamp(2.25rem, 4.4vw, 4rem);
+  }
+}
+
+@media (max-width: 899.98px) {
+  .last {
+    inset-block-end: 4.75rem;
+  }
+  .seats {
+    padding-inline: 0.75rem;
+  }
+  .onlyWide {
+    display: none;
+  }
+  .card {
+    width: 44vw;
+    padding: 0.625rem 0.75rem;
+  }
+  .card blockquote {
+    font-size: 0.875rem;
+    line-height: 1.25;
+  }
+  .card figcaption {
+    margin-top: 0.1875rem;
+  }
+  .card {
+    inset-block-start: var(--phone-y);
+    left: var(--phone-x);
+  }
+  .card[data-wide],
+  .seats tr[data-wide] {
+    display: none;
+  }
+  .opening {
+    place-content: start center;
+    gap: 1.25rem;
+    padding-top: 6rem;
+  }
+  .opening h1 {
+    font-size: clamp(1.75rem, 9.6vw, 3.25rem);
+  }
+
+  .seats table {
+    max-height: 36rem;
+  }
+  .seats tr > :first-child {
+    width: 38%;
+    padding-inline-start: 0.75rem;
+  }
+  .seats [data-us] {
+    width: 13%;
+  }
+  .seats thead th {
+    height: 7.25rem;
+    padding-bottom: 0.5rem;
+    vertical-align: bottom;
+  }
+  .seats thead th span {
+    font-size: 0.875rem;
+    transform: rotate(180deg);
+    overflow: hidden;
+    max-height: 6.5rem;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+    writing-mode: vertical-rl;
+  }
+  .seat {
+    height: 1.75rem;
+    border-radius: 0.5rem;
+  }
+  .verdict {
+    min-height: 5.25rem;
+  }
+  .verdict p {
+    font-size: 0.9375rem;
+  }
+  .verdict .endTitle {
+    font-size: 1.25rem;
+  }
+}
+
+/* Small phones: only the lower cards have room under the headline. */
+@media (max-width: 899.98px) and (max-height: 720px) {
+  .card[data-upper] {
+    display: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .scene {
+    height: 200svh;
+  }
+  .seats,
+  .end,
+  .card,
+  .opening > * {
+    transition: opacity 200ms;
+  }
+  .ourAnswer {
+    animation-name: show;
+  }
+  .seats td > svg,
+  .seat {
+    transform: none;
+  }
+}
+
+/* A white ring, because the blue one is lost on the picture. */
+.askPlace form:has(input:focus-visible) {
+  outline-color: #fff;
+}

@@ -240,6 +240,7 @@ function Logo({ locale, onHero = false }: { locale: AppLocale; onHero?: boolean 
 }
 
 const HERO_NAV_SCROLL_THRESHOLD_PX = 16;
+const NAV_HEIGHT_PX = 64;
 
 function useHomeHeroNavTone() {
   const pathname = usePathname();
@@ -262,7 +263,13 @@ function useHomeHeroNavTone() {
     }
 
     const update = () => {
-      setOnHero(window.scrollY < HERO_NAV_SCROLL_THRESHOLD_PX);
+      // A scene that stays on screen while the page moves keeps the bar see-through to its end.
+      const scene = document.querySelector("[data-nav-over-picture]");
+      setOnHero(
+        scene
+          ? scene.getBoundingClientRect().bottom > NAV_HEIGHT_PX
+          : window.scrollY < HERO_NAV_SCROLL_THRESHOLD_PX,
+      );
     };
 
     update();

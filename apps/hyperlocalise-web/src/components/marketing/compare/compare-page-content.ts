@@ -578,23 +578,6 @@ export function getCompareIndexCopy(locale: string) {
       id: "/+1AnuLDZq",
       description: "Headline on the compare index page",
     }),
-    subcopy: intl.formatMessage({
-      defaultMessage:
-        "Translation tools handle language. Entering a market also takes culture and regulation. See how Hyperlocalise compares, and where it runs on top of the tools you already use.",
-      id: "dEyotZy7+v",
-      description: "Intro under the compare index headline",
-    }),
-    pillarsHeading: intl.formatMessage({
-      defaultMessage: "What every comparison covers",
-      id: "rtJ09Cuqk2",
-      description:
-        "Heading above the language, culture and regulation summary on the compare index",
-    }),
-    pillars: COMPARE_PILLAR_ORDER.map((pillarKey) => ({
-      key: pillarKey,
-      title: intl.formatMessage(comparePillarCopy[pillarKey].title),
-      summary: intl.formatMessage(comparePillarCopy[pillarKey].summary),
-    })),
     worksWithBadge: intl.formatMessage({
       defaultMessage: "Works with Hyperlocalise",
       id: "NdxF6lcNWb",

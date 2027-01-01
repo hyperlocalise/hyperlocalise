@@ -10,21 +10,19 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
-import Image from "next/image";
+import { TourfinderTestimonialSection } from "@/components/marketing/tourfinder-testimonial-section";
+import { buildPlatformMatrix } from "@/components/marketing/compare/matrix/build-compare-matrix";
+import { matrixPageCopy } from "@/components/marketing/compare/matrix/compare-matrix.copy";
+import { CompareMethod } from "@/components/marketing/compare/matrix/compare-method";
+import { CompareScene } from "@/components/marketing/compare/matrix/compare-scene";
+import { MatrixIntro } from "@/components/marketing/compare/matrix/matrix-intro";
+import { getIntlShape } from "@/lib/app-i18n/intl";
 import Link from "next/link";
-import {
-  ArrowsLeftRightIcon,
-  GlobeHemisphereWestIcon,
-  PlugsConnectedIcon,
-  ScalesIcon,
-  TranslateIcon,
-  UsersThreeIcon,
-} from "@phosphor-icons/react/ssr";
+import { ArrowsLeftRightIcon, PlugsConnectedIcon } from "@phosphor-icons/react/ssr";
 
 import {
   COMPARE_CATEGORY_ORDER,
   getCompareCtaCopy,
-  getCompareDetailCopy,
   getCompareIndexCopy,
   type ComparePage,
 } from "@/components/marketing/compare/compare-page-content";
@@ -32,11 +30,9 @@ import {
   COMPARE_BRAND_NAME,
   COMPARE_SECTION_INNER_CLASS,
   CompareBand,
-  CompareHeroShell,
   MeshPanel,
   SectionIntro,
   SupportBar,
-  SupportLegend,
   competitorSupports,
   countSupport,
   getCompareMesh,
@@ -60,76 +56,6 @@ type CompareIndexPageProps = {
   pages: ComparePage[];
   locale: AppLocale;
 };
-
-const PILLAR_ICONS = [TranslateIcon, UsersThreeIcon, ScalesIcon, GlobeHemisphereWestIcon];
-
-/** Hero card: every competitor's coverage stacked against Hyperlocalise. */
-function CoverageBoard({
-  pages,
-  locale,
-  supportLabels,
-}: {
-  pages: ComparePage[];
-  locale: AppLocale;
-  supportLabels: ReturnType<typeof getCompareDetailCopy>["supportLabels"];
-}) {
-  const first = pages[0];
-
-  return (
-    <Box position="relative">
-      <div
-        aria-hidden
-        className="pointer-events-none absolute -inset-6 -z-10 rounded-[2.5rem] bg-white/10 blur-2xl"
-      />
-      <div className="overflow-hidden rounded-[1.75rem] border border-white/20 bg-background/95 p-5 text-foreground shadow-floating backdrop-blur-xl sm:p-7">
-        {first ? (
-          <div className="relative isolate flex items-center gap-3 overflow-hidden rounded-2xl border border-primary-border bg-primary-solid/[0.04] p-3 shadow-[0_24px_60px_-32px_rgba(37,99,235,0.45)]">
-            <div
-              aria-hidden
-              className="absolute inset-x-0 top-0 -z-10 h-1 bg-gradient-to-r from-primary via-info to-purple-600"
-            />
-            <IntegrationLogoMark logoSrc={brandLogomarkSrc} name={COMPARE_BRAND_NAME} size="sm" />
-            <span className="w-24 shrink-0 truncate text-sm font-semibold sm:w-28">
-              {COMPARE_BRAND_NAME}
-            </span>
-            <SupportBar className="flex-1" supports={hyperlocaliseSupports(first.pillars)} />
-            <span className="w-10 text-end text-sm font-semibold tabular-nums text-success">
-              {first.pillars.reduce((total, pillar) => total + pillar.rows.length, 0)}
-            </span>
-          </div>
-        ) : null}
-        <ul className="mt-2 flex flex-col">
-          {pages.map((page) => {
-            const supports = competitorSupports(page.pillars);
-            const counts = countSupport(supports);
-            return (
-              <li key={page.slug}>
-                <Link
-                  className="group flex items-center gap-3 rounded-2xl p-3 transition-colors hover:bg-muted"
-                  href={rewriteAppLocalePath(`/compare/${page.slug}`, locale)}
-                >
-                  <IntegrationLogoMark
-                    logoSrc={page.logoSrc}
-                    name={page.competitorName}
-                    size="sm"
-                  />
-                  <span className="w-24 shrink-0 truncate text-sm font-medium sm:w-28">
-                    {page.competitorName}
-                  </span>
-                  <SupportBar className="flex-1" supports={supports} />
-                  <span className="w-10 text-end text-sm font-semibold tabular-nums text-muted-foreground group-hover:text-foreground">
-                    {counts.yes}
-                  </span>
-                </Link>
-              </li>
-            );
-          })}
-        </ul>
-        <SupportLegend className="mt-4 border-t border-border pt-4" labels={supportLabels} />
-      </div>
-    </Box>
-  );
-}
 
 function CompareCard({
   page,
@@ -203,7 +129,8 @@ function CompareCard({
 export function CompareIndexPage({ pages, locale }: CompareIndexPageProps) {
   const copy = getCompareIndexCopy(locale);
   const ctaCopy = getCompareCtaCopy(locale);
-  const supportLabels = getCompareDetailCopy(locale, "").supportLabels;
+  const intl = getIntlShape(locale);
+  const matrix = buildPlatformMatrix(locale);
   const mesh = getCompareMesh();
   const groups = COMPARE_CATEGORY_ORDER.map((category) => ({
     category,
@@ -212,88 +139,26 @@ export function CompareIndexPage({ pages, locale }: CompareIndexPageProps) {
 
   return (
     <Box minHeight="screen" background="canvas" textColor="foreground">
-      <CompareHeroShell meshSrc={mesh.hero}>
-        <div className="grid items-center gap-12 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)] lg:gap-14">
-          <div className="flex flex-col gap-6 text-white">
-            <div className="flex w-fit items-center gap-2 rounded-2xl border border-white/20 bg-white/10 p-2 pe-3 backdrop-blur-md">
-              <IntegrationLogoMark logoSrc={brandLogomarkSrc} name={COMPARE_BRAND_NAME} size="sm" />
-              <ArrowsLeftRightIcon aria-hidden className="size-4 text-white/70" />
-              <div className="flex -space-x-2">
-                {pages.map((page) => (
-                  <div key={page.slug} className="rounded-[0.6rem] ring-2 ring-white/20">
-                    <IntegrationLogoMark
-                      logoSrc={page.logoSrc}
-                      name={page.competitorName}
-                      size="sm"
-                    />
-                  </div>
-                ))}
-              </div>
-            </div>
-            <h1 className="font-heading text-[clamp(2.4rem,4.8vw,4.25rem)] leading-[1.03] tracking-[-0.035em] text-balance">
-              {copy.headline}
-            </h1>
-            <p className="max-w-xl text-base leading-7 text-pretty text-white/80 sm:text-lg sm:leading-8">
-              {copy.subcopy}
-            </p>
-            <MarketingConversionCtaButtons
-              className="flex flex-col items-start gap-3 pt-1 sm:flex-row sm:items-center"
-              shape="pill"
-              surface="dark"
-            />
-          </div>
-          <CoverageBoard locale={locale} pages={pages} supportLabels={supportLabels} />
-        </div>
-      </CompareHeroShell>
-
-      <CompareBand bordered={false} className="pt-6 lg:pt-10">
-        <Rows spacing="6u">
-          <SectionIntro title={copy.pillarsHeading} />
-          <ul className="grid gap-4 md:grid-cols-3">
-            {copy.pillars.map((pillar, index) => {
-              const PillarIcon = PILLAR_ICONS[index % PILLAR_ICONS.length] ?? TranslateIcon;
-              return (
-                <li
-                  key={pillar.key}
-                  className="group relative isolate flex flex-col gap-4 overflow-hidden rounded-[1.5rem] border border-border bg-background p-6 transition-shadow duration-300 hover:shadow-floating"
-                >
-                  <DotGrid
-                    className="opacity-0 transition-opacity duration-500 group-hover:opacity-100"
-                    fade="radial"
-                  />
-                  <Row spacing="0" alignX="spaceBetween" alignY="center">
-                    <span className="relative isolate flex size-11 items-center justify-center overflow-hidden rounded-xl text-white shadow-raised">
-                      <Image
-                        alt=""
-                        className="-z-10 object-cover"
-                        fill
-                        sizes="44px"
-                        src={mesh.hero}
-                        unoptimized
-                      />
-                      <span aria-hidden className="absolute inset-0 -z-10 bg-black/25" />
-                      <PillarIcon aria-hidden className="size-5" weight="duotone" />
-                    </span>
-                    <Text
-                      tagName="span"
-                      size="small"
-                      weight="semibold"
-                      tone="subtle"
-                      numeric="tabular"
-                    >
-                      {String(index + 1).padStart(2, "0")}
-                    </Text>
-                  </Row>
-                  <h3 className="text-lg font-semibold tracking-[-0.02em]">{pillar.title}</h3>
-                  <Text lineHeight="loose" size="small" tone="subtle">
-                    {pillar.summary}
-                  </Text>
-                </li>
-              );
+      <CompareScene
+        intro={
+          <MatrixIntro
+            body={intl.formatMessage(matrixPageCopy.indexLead, {
+              features: matrix.groups
+                .flatMap((group) => group.rows)
+                .filter((row) => row.us === "yes").length,
+              platforms: matrix.columns.length,
             })}
-          </ul>
-        </Rows>
-      </CompareBand>
+            title={intl.formatMessage(matrixPageCopy.indexHeading)}
+          />
+        }
+        label={intl.formatMessage(matrixPageCopy.label)}
+        locale={locale}
+        matrix={matrix}
+      />
+
+      <TourfinderTestimonialSection />
+
+      <CompareMethod locale={locale} />
 
       {groups.map((group, index) => (
         <CompareBand
