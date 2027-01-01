@@ -28,11 +28,11 @@ export function jobOpenQueriesQueryKey(
   return ["job-open-queries", organizationSlug, projectId, [...targetLocales].sort()] as const;
 }
 
-/**
- * `JobOpenQueriesNotice` with the open queries on a task's languages. Hidden when
- * there are none, or when the person cannot read the project's queries.
- */
-export function WorkspaceJobOpenQueriesNotice({
+/** How many of the open queries a page names. */
+const LISTED_QUERIES = 5;
+
+/** The open queries on a task's languages. None for someone who cannot read the project's queries. */
+export function useJobOpenQueries({
   organizationSlug,
   projectId,
   targetLocales,
@@ -48,23 +48,35 @@ export function WorkspaceJobOpenQueriesNotice({
     retry: false,
     queryFn: async () => {
       // One request, because a query for all languages is in the list of each.
-      const body = await goSvcClient.issueSheet.list(organizationSlug, projectId, {
+      const { total, issues } = await goSvcClient.issueSheet.list(organizationSlug, projectId, {
         view: "all_open",
         locale: [...targetLocales],
-        limit: 1,
+        limit: LISTED_QUERIES,
       });
-      return body.total;
+      return { total, queries: issues };
     },
   });
+  return openQueries.data ?? { total: 0, queries: [] };
+}
 
-  const count = openQueries.data ?? 0;
-  if (count === 0) {
+/** `JobOpenQueriesNotice` with the open queries on a task's languages. Hidden when there are none. */
+export function WorkspaceJobOpenQueriesNotice({
+  organizationSlug,
+  projectId,
+  targetLocales,
+}: {
+  organizationSlug: string;
+  projectId: string;
+  targetLocales: readonly string[];
+}) {
+  const { total } = useJobOpenQueries({ organizationSlug, projectId, targetLocales });
+  if (total === 0) {
     return null;
   }
 
   return (
     <JobOpenQueriesNotice
-      count={count}
+      count={total}
       targetLocales={targetLocales}
       renderQueriesLink={(props) => (
         <OrgNavLink

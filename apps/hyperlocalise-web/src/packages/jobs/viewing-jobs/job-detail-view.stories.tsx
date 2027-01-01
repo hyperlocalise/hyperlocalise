@@ -10,6 +10,7 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { HereToo } from "@/components/ui/here-too";
 import { CalendarBlankIcon, FileIcon, TagIcon } from "@phosphor-icons/react";
 import type { Meta, StoryObj } from "@storybook/nextjs-vite";
 import { expect } from "storybook/test";
@@ -46,6 +47,11 @@ type Story = StoryObj<typeof meta>;
 
 /** The title and buttons, the work, and the details beside it. */
 export const Default: Story = {};
+
+/** A colleague has the job open at the same time. */
+export const SomeoneElseHere: Story = {
+  args: { people: <HereToo people={[{ userId: "user_mia", name: "Mia Chen" }]} /> },
+};
 
 /** Details that few people need stay behind "Show more". */
 export const MoreDetails: Story = {

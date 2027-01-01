@@ -51,6 +51,9 @@ const meta = {
 export default meta;
 type Story = StoryObj<typeof meta>;
 
+/** The reader has the query, and it is not answered yet. */
+export const NeedsYou: Story = { args: { needsYou: true } };
+
 export const Default: Story = {
   play: async ({ canvas, userEvent, args }) => {
     await userEvent.click(canvas.getByRole("button", { name: /Open/ }));

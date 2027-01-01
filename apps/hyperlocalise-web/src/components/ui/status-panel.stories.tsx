@@ -143,7 +143,7 @@ export const Pills: Story = {
 export const Statuses: Story = {
   render: () => (
     <Rows spacing="1u">
-      {(["waiting", "working", "passed", "failed", "stopped"] as const).map((status) => (
+      {(["waiting", "working", "needed", "passed", "failed", "stopped"] as const).map((status) => (
         <Row key={status} spacing="1u" alignY="center">
           <StatusIcon status={status} />
           <Text size="small">{status}</Text>

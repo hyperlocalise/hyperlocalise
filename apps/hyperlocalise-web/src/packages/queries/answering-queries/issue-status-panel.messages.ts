@@ -131,4 +131,9 @@ export const issueStatusPanelMessages = defineMessages({
     id: "aNV+Jl5Lpj",
     description: "Query status panel row when the query is not linked to a string",
   },
+  needsYou: {
+    defaultMessage: "Needs you",
+    id: "ZW6kud1hHI",
+    description: "Label beside an open query's status when the person who reads it is its assignee",
+  },
 });

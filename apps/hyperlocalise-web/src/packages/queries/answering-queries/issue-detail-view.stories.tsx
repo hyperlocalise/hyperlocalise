@@ -12,6 +12,7 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { HereToo } from "@/components/ui/here-too";
 import { useState } from "react";
 import type { Meta, StoryObj } from "@storybook/nextjs-vite";
 import { expect, fn } from "storybook/test";
@@ -121,6 +122,13 @@ export const Duplicate: Story = {
 };
 
 export const ReadOnly: Story = { args: { canEdit: false, canDelete: false } };
+
+/** A colleague is changing the title or the description. */
+export const SomeoneElseWriting: Story = {
+  args: {
+    people: <HereToo people={[{ userId: "user_mia", name: "Mia Chen", editing: true }]} />,
+  },
+};
 
 export const PanelClosed: Story = { args: { sidebarOpen: false } };
 

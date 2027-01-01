@@ -38,7 +38,7 @@ type subscription struct {
 	scope       *harmoniav1.Scope
 	source      ScopeSource
 	key         string // the scope's key
-	presenceKey string // whose peers it shows; only a file has presence
+	presenceKey string // whose peers it shows, when it has presence
 
 	ctx    context.Context
 	cancel context.CancelFunc
@@ -457,12 +457,11 @@ func subscriptionError(code harmoniav1.ErrorCode, message string, retryable bool
 	return failure
 }
 
-// joinPresence lists the connection in its scope and sends the scope's peers. Only a file has
-// presence: it says who is on which string. Whoever follows some of its strings has it through the
-// file's activity.
+// joinPresence lists the connection in its scope and sends the scope's peers, for a scope that has
+// presence.
 func (s *subscription) joinPresence() {
 	g := s.c.g
-	if g.cfg.Presence == nil || s.scope.GetKind() != kindFile && s.scope.GetKind() != kindFileActivity {
+	if g.cfg.Presence == nil || !hasPresence(s.scope) {
 		return
 	}
 	person, err := s.person()

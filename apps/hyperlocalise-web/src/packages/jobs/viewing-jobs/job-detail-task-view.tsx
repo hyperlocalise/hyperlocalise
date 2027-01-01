@@ -66,6 +66,7 @@ export function JobDetailTaskView({
   jobId,
   managerNote,
   metrics = [],
+  people,
   properties,
   renderBackLink,
   renderDescriptionField,
@@ -94,6 +95,8 @@ export function JobDetailTaskView({
    */
   managerNote?: ReactNode;
   metrics?: JobDetailViewMetric[];
+  /** Who else has the job open: `HereToo`. Null for nobody. */
+  people?: ReactNode;
   properties: JobDetailViewProperty[];
   renderBackLink?: JobDetailBackLinkRenderer;
   renderDescriptionField?: JobDetailTaskDescriptionRenderer;
@@ -256,6 +259,7 @@ export function JobDetailTaskView({
       jobId={jobId}
       title={title}
       metrics={metrics}
+      people={people}
       properties={properties}
       secondaryProperties={secondaryProperties}
       statusPanel={statusPanel}

@@ -35,6 +35,7 @@ const mocks = vi.hoisted(() => ({
   cancel: vi.fn(),
   replace: vi.fn(),
   toastInfo: vi.fn(),
+  listIssues: vi.fn(),
 }));
 
 vi.mock("@/lib/go-svc/use-go-svc-client", () => ({
@@ -53,6 +54,7 @@ vi.mock("@/lib/go-svc/use-go-svc-client", () => ({
         retry: mocks.retry,
         cancel: mocks.cancel,
       },
+      issueSheet: { list: mocks.listIssues },
     },
     loading: false,
   }),
@@ -602,7 +604,7 @@ describe("answering a task given to the reader", () => {
     expect(await screen.findByRole("button", { name: "Give back" })).toBeTruthy();
     expect(screen.queryByRole("button", { name: "Accept" })).toBeNull();
     expect(screen.queryByRole("button", { name: "Decline" })).toBeNull();
-    expect(screen.getByText("Accepted Nov 17")).toBeTruthy();
+    expect(screen.getByText(/^Accepted Nov 17/)).toBeTruthy();
   });
 
   it("sends the reason and leaves the page when the task was all they could see", async () => {
@@ -689,5 +691,70 @@ describe("the task page for someone who may not change it", () => {
     renderPage({});
     expect(await screen.findByText("Rita Lopez")).toBeTruthy();
     expect(screen.queryByRole("button", { name: /^Select assignee/ })).toBeNull();
+  });
+});
+
+describe("what is left on an open task", () => {
+  const left = {
+    ...task,
+    ownerAcceptedAt: "2026-11-17T00:00:00.000Z",
+    doneChecks: { untranslatedStrings: 3, mustFixFindings: 0, openQueries: 1 },
+    laterOpenJobCount: 1,
+    nextJobs: [
+      {
+        id: "job_2",
+        title: "Final check",
+        taskStep: "proofread",
+        status: "queued",
+        assigneeType: "user",
+        ownerUserId: "user_2",
+        ownerName: "Rita Lopez",
+      },
+    ],
+  };
+  const query = {
+    id: "query_1",
+    title: "Is this formal?",
+    status: "open",
+    assigneeUserId: null,
+    assignee: null,
+  };
+
+  it("names what stops Mark done, and who waits for it", async () => {
+    mocks.getJob.mockResolvedValue({ job: left });
+    mocks.listIssues.mockResolvedValue({ total: 1, issues: [query] });
+    renderPage({ canMarkOwnTaskDone: true });
+
+    expect((await screen.findByRole("link", { name: "3 left" })).getAttribute("href")).toContain(
+      "queueFilter=untranslated",
+    );
+    expect(
+      (await screen.findByRole("link", { name: "Is this formal?" })).getAttribute("href"),
+    ).toBe("/org/acme/projects/project_1/issue-sheet/query_1");
+    expect(screen.getByText("Needs you")).toBeTruthy();
+    expect(screen.getByRole("link", { name: "Final check" }).getAttribute("href")).toContain(
+      "job_2",
+    );
+    expect(screen.getByText("Rita Lopez")).toBeTruthy();
+  });
+
+  it("is ready to finish once a colleague has dealt with the rest", async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    try {
+      mocks.getJob.mockResolvedValueOnce({ job: left }).mockResolvedValue({
+        job: {
+          ...left,
+          doneChecks: { untranslatedStrings: 0, mustFixFindings: 0, openQueries: 0 },
+        },
+      });
+      mocks.listIssues.mockResolvedValue({ total: 1, issues: [query] });
+      renderPage({ canMarkOwnTaskDone: true });
+      await screen.findByText("Needs you");
+      await vi.advanceTimersByTimeAsync(31_000);
+      expect(await screen.findByText("Ready to finish")).toBeTruthy();
+      expect(screen.queryByRole("link", { name: "Is this formal?" })).toBeNull();
+    } finally {
+      vi.useRealTimers();
+    }
   });
 });
