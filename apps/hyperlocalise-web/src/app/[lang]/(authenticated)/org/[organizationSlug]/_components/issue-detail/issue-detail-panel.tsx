@@ -206,15 +206,6 @@ const IssueDetailPanelView = observer(
     const descriptionDraft = draftStore.descriptionDraft;
     const ownerNoteDraft = draftStore.ownerNoteDraft;
     const customColumnDrafts = draftStore.customColumnDrafts;
-    const people = useItemPeople({
-      kind: "query",
-      projectId,
-      id: issue?.id,
-      // The last save of these wins, so the others should know.
-      editing:
-        issue !== undefined &&
-        (titleDraft !== issue.title || descriptionDraft !== issue.description),
-    });
     const [sidebarOpen, setSidebarOpen] = useIssueDetailSidebarOpen(
       sidebarStorageScope,
       issueId,
@@ -242,6 +233,14 @@ const IssueDetailPanelView = observer(
     useEffect(() => {
       draftStore.syncCustomColumns(issue, detailColumns);
     }, [draftStore, issue, detailColumns]);
+
+    const people = useItemPeople({
+      kind: "query",
+      projectId,
+      id: issue?.id,
+      // The last save of these wins, so the others should know.
+      editing: draftStore.isHandleDirty(issue, detailColumns),
+    });
 
     useEffect(() => {
       if (!onDirtyChange) {
