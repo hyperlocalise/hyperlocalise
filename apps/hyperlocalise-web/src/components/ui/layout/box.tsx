@@ -119,6 +119,7 @@ const backgroundClassNames = {
   canvas: "bg-background",
   surface: "bg-card",
   muted: "bg-muted",
+  mutedOpaque: "bg-muted-opaque",
   faint: "bg-muted-faint",
   primary: "bg-primary-muted",
   info: "bg-info-muted",

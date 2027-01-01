@@ -166,6 +166,7 @@ import {
   sideBySideGrid,
   sideBySideMatchAreaClassName,
 } from "@/packages/content-editor/editing-side-by-side/columns";
+import { TargetSurface } from "@/packages/content-editor/editing-side-by-side/target-surface";
 import { RowContextNote } from "@/packages/content-editor/describing-keys/row-context-note";
 import {
   StringScreenshotThumbnail,
@@ -775,7 +776,7 @@ export const ContentEditorSideBySideRow = observer(function ContentEditorSideByS
           isFocused
             ? "ms-auto"
             : // oxlint-disable-next-line hyperlocalise/no-hover-only -- a tap opens the row, which shows them
-              "absolute inset-y-0 end-1 bg-background opacity-0 transition-opacity group-focus-within/row:opacity-100 group-hover/row:opacity-100",
+              "absolute inset-y-0 end-1 bg-muted-opaque opacity-0 transition-opacity group-focus-within/row:opacity-100 group-hover/row:opacity-100",
         )}
       >
         {copyClearButtons}
@@ -1225,7 +1226,15 @@ export const ContentEditorSideBySideRow = observer(function ContentEditorSideByS
       className={cn(
         grid.className,
         "group/row relative gap-y-(--editor-row-gap) border-b border-border px-(--editor-cell-px) py-(--editor-row-py) transition-colors",
-        isFocused ? "bg-primary-muted" : isActive && "bg-muted-faint",
+        isCompact
+          ? isFocused
+            ? "bg-primary-muted-hover"
+            : isActive
+              ? "bg-secondary-hover"
+              : "bg-muted-opaque"
+          : isFocused
+            ? "bg-primary-muted"
+            : isActive && "bg-muted-faint",
         // The line box follows the row's own line height, so Compact sets it here too.
         isCompact && CELL_TEXT_CLASS_NAME,
       )}
@@ -1425,7 +1434,7 @@ export const ContentEditorSideBySideRow = observer(function ContentEditorSideByS
               />
             </>
           ) : (
-            <Box overflow="hidden" borderRadius="medium" border="standard" background="canvas">
+            <Box overflow="hidden" borderRadius="medium" border="standard" background="mutedOpaque">
               {/* As high as in CELL_BOX_CLASS_NAME, so source and target lines sit side by side. */}
               {/* oxlint-disable-next-line hyperlocalise/spacing-steps */}
               <Box paddingX="1.5u" paddingY="0.75u">
@@ -1489,6 +1498,7 @@ export const ContentEditorSideBySideRow = observer(function ContentEditorSideByS
         </Rows>
       </div>
 
+      {isCompact ? <TargetSurface place="row" locked={isReadOnly} /> : null}
       <div
         onKeyDown={(event) => {
           if (event.key !== "Escape" || !aiSuggestion?.isOpen) return;
@@ -1500,7 +1510,7 @@ export const ContentEditorSideBySideRow = observer(function ContentEditorSideByS
         className={cn(
           SIDE_BY_SIDE_TARGET_AREA_CLASS_NAME,
           "relative",
-          isCompact && "border-s border-border-faint ps-(--editor-cell-px)",
+          isCompact && "border-s border-transparent ps-(--editor-cell-px)",
           // Room for the name flag under a wrapped translation. Kept while nobody is here, so that
           // rows do not move as people come and go.
           isCompact && hasLiveSync && "mb-2",

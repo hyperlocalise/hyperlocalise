@@ -261,19 +261,28 @@ function TranslationMemoryRow({
             suggestion={match.targetText}
           />
           {showSource ? (
-            <Text
-              wrapStyle="pretty"
-              preserveWhitespace
-              breakBehavior="anywhere"
-              lineHeight="relaxed"
-              lineClamp={clamp ? 2 : undefined}
-              size="small"
-              tone="content"
-              dir="auto"
-              lang={contentLang(sourceLocale)}
+            // On grey, as the source is in the list of strings, so nobody takes it for the translation.
+            <Box
+              width="full"
+              background="mutedOpaque"
+              borderRadius="medium"
+              paddingX="1u"
+              paddingY="0.5u"
             >
-              {sourceNode}
-            </Text>
+              <Text
+                wrapStyle="pretty"
+                preserveWhitespace
+                breakBehavior="anywhere"
+                lineHeight="relaxed"
+                lineClamp={clamp ? 2 : undefined}
+                size="small"
+                tone="content"
+                dir="auto"
+                lang={contentLang(sourceLocale)}
+              >
+                {sourceNode}
+              </Text>
+            </Box>
           ) : null}
           {isLong ? (
             <Button
