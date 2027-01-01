@@ -29,6 +29,11 @@ import { getIntlShape } from "@/lib/app-i18n/intl";
 import { buildJobContentEditorHref } from "@/lib/projects/job-content-editor-routing";
 import { readJobFailureDetails } from "@/lib/projects/jobs/job-failure-details";
 
+import { JobComments } from "@/packages/jobs/discussing-jobs/job-comments";
+import {
+  jobCommentActionsFixture,
+  jobCommentsFixture,
+} from "@/packages/jobs/discussing-jobs/job-comments.fixture";
 import { JobManagerNote } from "@/packages/jobs/editing-jobs/job-manager-note";
 import { JobDescriptionField } from "@/packages/jobs/editing-jobs/job-description-field";
 import {
@@ -299,6 +304,25 @@ export const NoteForManagers: Story = {
   play: async ({ canvas }) => {
     await expect(canvas.getByText("Everyone on this job sees this")).toBeVisible();
     await expect(canvas.getByText("Only managers see this")).toBeVisible();
+  },
+};
+
+/** What the people on a job write to each other, a vendor included. */
+export const Comments: Story = {
+  args: {
+    ...NoteForManagers.args,
+    renderExtraMain: () => (
+      <JobComments
+        jobId={waitingForReviewJob.id}
+        comments={jobCommentsFixture}
+        actions={jobCommentActionsFixture()}
+        showReaders
+      />
+    ),
+  },
+  play: async ({ canvas }) => {
+    await expect(canvas.getByRole("heading", { name: "Comments" })).toBeVisible();
+    await expect(canvas.getByText("Everyone on this job sees these")).toBeVisible();
   },
 };
 

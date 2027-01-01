@@ -22,6 +22,7 @@ import {
 } from "@/packages/inbox/following-updates/inbox-update-row";
 import {
   approvalStatus,
+  isJobComment,
   isStringComment,
   type ApprovalStatus,
 } from "@/packages/inbox/following-updates/inbox-updates";
@@ -216,20 +217,12 @@ export function notificationPreviewText(
       return intl.formatMessage(inboxBellMessages.guidelineSourceFailed);
     // The comment alone would read as a new one.
     case "comment_resolved":
-      return intl.formatMessage(inboxNotificationsMessages.stringCommentsResolved, {
-        actor: actorName,
-        key: notification.payload.issueTitle,
-      });
+      return commentNotificationSentence(notification, actorName, intl);
     default:
-      if (isStringComment(notification)) {
+      if (isStringComment(notification) || isJobComment(notification)) {
         return notificationSecondaryText(
           notification.payload.commentExcerpt,
-          intl.formatMessage(
-            notification.type === "mentioned"
-              ? inboxNotificationsMessages.stringMentioned
-              : inboxNotificationsMessages.stringComment,
-            { actor: actorName, key: notification.payload.issueTitle },
-          ),
+          commentNotificationSentence(notification, actorName, intl),
         );
       }
       return notificationSecondaryText(
@@ -240,6 +233,31 @@ export function notificationPreviewText(
         }),
       );
   }
+}
+
+/** Who wrote a comment on a string or a job, and where, without what they wrote. */
+export function commentNotificationSentence(
+  notification: InboxIssueNotification,
+  actorName: string,
+  intl: IntlShape,
+): string {
+  const { type, payload } = notification;
+  if (isJobComment(notification)) {
+    return intl.formatMessage(
+      type === "mentioned"
+        ? inboxNotificationsMessages.jobMentioned
+        : inboxNotificationsMessages.jobComment,
+      { actor: actorName, job: payload.issueTitle },
+    );
+  }
+  return intl.formatMessage(
+    type === "comment_resolved"
+      ? inboxNotificationsMessages.stringCommentsResolved
+      : type === "mentioned"
+        ? inboxNotificationsMessages.stringMentioned
+        : inboxNotificationsMessages.stringComment,
+    { actor: actorName, key: payload.issueTitle },
+  );
 }
 
 function issueNotificationPreviewMessage(type: InboxIssueNotification["type"]): MessageDescriptor {

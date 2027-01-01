@@ -521,6 +521,17 @@ export const inboxNotificationsMessages = defineMessages({
     description:
       "Inbox notification preview for a comment on a string the reader translated or has a job on, or a reply in a thread they are in",
   },
+  jobMentioned: {
+    defaultMessage: "{actor} mentioned you on {job}",
+    id: "F8+JBC9Ijo",
+    description:
+      "Inbox notification preview for a mention in a comment on a job. {job} is its name",
+  },
+  jobComment: {
+    defaultMessage: "{actor} commented on {job}",
+    id: "mEixGrQWLD",
+    description: "Inbox notification preview for a comment on a job. {job} is its name",
+  },
   stringCommentsResolved: {
     defaultMessage: "{actor} resolved the comments on string {key}",
     id: "ITgIiWIg7q",
@@ -536,6 +547,11 @@ export const inboxNotificationsMessages = defineMessages({
     defaultMessage: "Open job",
     id: "sDe98niZmR",
     description: "Button in the inbox job notification panel that opens the job",
+  },
+  jobCommentPanelLabel: {
+    defaultMessage: "Job comment notification",
+    id: "kvdxa8JlZY",
+    description: "Accessible label for the inbox panel showing a comment on a job",
   },
   stringPanelLabel: {
     defaultMessage: "String comment notification",

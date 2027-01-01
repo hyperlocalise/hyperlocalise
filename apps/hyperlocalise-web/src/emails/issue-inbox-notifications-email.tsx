@@ -66,6 +66,8 @@ export type EmailNotificationItem = {
   type: IssueNotificationType;
   /** What the notification is about. Defaults to an issue, or QA when there is no issue. */
   subjectKind?: EmailNotificationSubjectKind;
+  /** A `comment` or `mentioned` on the job itself. Others about a job are on one of its strings. */
+  isJobComment?: boolean;
   /** Notifications with the same key are listed under one heading. */
   groupKey?: string;
   /** Null for QA alerts, which belong to a project rather than an issue. */
