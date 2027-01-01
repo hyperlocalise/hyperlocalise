@@ -15,7 +15,6 @@ import { buildCompareMatrix } from "@/components/marketing/compare/matrix/build-
 import { CompareMatrix } from "@/components/marketing/compare/matrix/compare-matrix";
 import { matrixPageCopy } from "@/components/marketing/compare/matrix/compare-matrix.copy";
 import { MatrixIntro } from "@/components/marketing/compare/matrix/matrix-intro";
-import { PictureWindow } from "@/components/marketing/compare/matrix/picture-window";
 import { getIntlShape } from "@/lib/app-i18n/intl";
 import {
   ArrowsLeftRightIcon,
@@ -881,25 +880,23 @@ export function CompareDetailPage({ page, locale }: CompareDetailPageProps) {
       </CompareBand>
 
       <section className="scroll-mt-16" id={onPlatforms ? "features" : "comparison"}>
-        <PictureWindow>
-          <MatrixIntro
-            body={
-              onPlatforms ? intl.formatMessage(matrixPageCopy.platformLead) : copy.comparisonIntro
-            }
-            title={
-              onPlatforms
-                ? intl.formatMessage(matrixPageCopy.platformHeading, {
-                    competitor: page.competitorName,
-                  })
-                : copy.comparisonHeading
-            }
-          />
-          <CompareMatrix
-            label={intl.formatMessage(matrixPageCopy.label)}
-            locale={locale}
-            matrix={matrix}
-          />
-        </PictureWindow>
+        <MatrixIntro
+          body={
+            onPlatforms ? intl.formatMessage(matrixPageCopy.platformLead) : copy.comparisonIntro
+          }
+          title={
+            onPlatforms
+              ? intl.formatMessage(matrixPageCopy.platformHeading, {
+                  competitor: page.competitorName,
+                })
+              : copy.comparisonHeading
+          }
+        />
+        <CompareMatrix
+          label={intl.formatMessage(matrixPageCopy.label)}
+          locale={locale}
+          matrix={matrix}
+        />
       </section>
 
       {onPlatforms ? (

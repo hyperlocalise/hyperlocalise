@@ -23,7 +23,18 @@
   overflow: hidden;
   height: 100svh;
   min-height: 35rem;
-  background: rgb(15 16 20 / 0.35);
+  background: #181a33;
+}
+/* Only behind the first screen. It fades to the plain color before the table is there. */
+.picture {
+  position: absolute;
+  inset: 0;
+}
+.picture::after {
+  position: absolute;
+  inset: 0;
+  background: rgb(18 19 42 / 0.45);
+  content: "";
 }
 .pin :focus-visible:not(input) {
   outline: 3px solid #fff;
@@ -60,7 +71,6 @@
   position: relative;
   padding: 0 0.25rem;
   border-bottom: 1px solid rgb(255 255 255 / 0.12);
-  background: rgb(15 16 20 / 0.88);
   font-weight: 400;
   text-align: center;
 }
@@ -83,7 +93,7 @@
 }
 .seats [data-us] {
   width: 15%;
-  background: rgb(15 16 20 / 0.4);
+  background: var(--primary-solid);
 }
 .seats thead [data-us] {
   color: #fff;
@@ -91,7 +101,7 @@
 }
 .seats td > svg {
   margin: auto;
-  color: #ffcf6b;
+  color: #fff;
   opacity: 0;
   transform: scale(0.6);
   transition:
@@ -104,9 +114,6 @@
 .seats tr[data-landed] td > svg {
   opacity: 1;
   transform: none;
-}
-.seats tr[data-landed] [data-us] {
-  background: rgb(15 16 20 / 0.18);
 }
 .seats [data-support] {
   justify-content: center;
@@ -165,9 +172,6 @@
   -webkit-box-orient: vertical;
   -webkit-line-clamp: 2;
   overflow-wrap: anywhere;
-}
-.yours [data-us] {
-  background: rgb(15 16 20 / 0.18);
 }
 .yours[data-answered] > :first-child {
   color: #fff !important;
@@ -252,8 +256,8 @@
   letter-spacing: -0.045em;
   line-height: 1;
   text-shadow:
-    0 0 40px #0f1014,
-    0 0 12px #0f1014;
+    0 0 40px #12132a,
+    0 0 12px #12132a;
   text-wrap: balance;
 }
 .actions {

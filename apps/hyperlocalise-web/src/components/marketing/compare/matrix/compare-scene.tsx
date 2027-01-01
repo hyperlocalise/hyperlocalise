@@ -20,9 +20,8 @@ import { glideTo } from "./ask-flight";
 import type { CompareMatrixData } from "./build-compare-matrix";
 import { CompareFall } from "./compare-fall";
 import { CompareMatrix, type CompareMatrixHandle } from "./compare-matrix";
-import { PictureWindow } from "./picture-window";
 
-/** The voices falling into place, and under them the whole matrix, over one picture. */
+/** The voices falling into place, and under them the whole matrix. */
 export function CompareScene({
   matrix,
   locale,
@@ -38,7 +37,7 @@ export function CompareScene({
   const table = useRef<CompareMatrixHandle>(null);
   const start = useRef<HTMLDivElement>(null);
   return (
-    <PictureWindow priority>
+    <>
       <CompareFall
         locale={locale}
         matrix={matrix}
@@ -52,6 +51,6 @@ export function CompareScene({
         {intro}
         <CompareMatrix ref={table} label={label} locale={locale} matrix={matrix} />
       </div>
-    </PictureWindow>
+    </>
   );
 }

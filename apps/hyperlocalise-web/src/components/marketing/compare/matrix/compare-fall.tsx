@@ -14,6 +14,7 @@
  */
 import { useEffect, useRef, useState } from "react";
 import { ArrowDownIcon, ArrowRightIcon, ChatTextIcon, CheckIcon } from "@phosphor-icons/react";
+import Image from "next/image";
 import Link from "next/link";
 import { FormattedMessage, useIntl } from "react-intl";
 
@@ -102,6 +103,7 @@ function playScene(scene: HTMLElement) {
   const end = find("end");
   const slot = find("slot");
   const seats = find("seats");
+  const picture = find("picture");
   const cards = [...scene.querySelectorAll<HTMLElement>("[data-card]")];
   const rows = [...scene.querySelectorAll<HTMLElement>("[data-seat-row]")];
   const seatOf = (card: HTMLElement) =>
@@ -166,8 +168,13 @@ function playScene(scene: HTMLElement) {
     if (ask) {
       ask.style.transform = `translateY(${askShift * easeInOut(clamp(progress / FALL_LENGTH))}px)`;
     }
+    // The picture belongs to the first screen only. The table stands on plain color.
+    const tableOpacity = clamp((progress - FIRST_FALL) / TITLE_GONE);
     if (seats) {
-      seats.style.opacity = String(clamp((progress - FIRST_FALL) / TITLE_GONE));
+      seats.style.opacity = String(tableOpacity);
+    }
+    if (picture) {
+      picture.style.opacity = String(1 - tableOpacity);
     }
     if (end) {
       const opacity = clamp((progress - END_IN) / END_FADE);
@@ -299,6 +306,16 @@ export function CompareFall({
   return (
     <section ref={scene} className={styles.scene} data-nav-over-picture>
       <div className={styles.pin}>
+        <div aria-hidden className={styles.picture} data-part="picture">
+          <Image
+            alt=""
+            className="object-cover"
+            fill
+            priority
+            sizes="100vw"
+            src="/images/scenes/kente-ghana.webp"
+          />
+        </div>
         <div className={styles.last}>
           <div className={styles.end} data-part="end">
             <div aria-live="polite" className={styles.verdict} data-part="verdict">

@@ -11,21 +11,6 @@
  * Version 2.0 or later.
  */
 
-/* One picture, held still. Everything that isn't the picture has its own background. */
-.window {
-  position: relative;
-  clip-path: inset(0);
-  background: #15161a;
-}
-.picture {
-  position: fixed;
-  inset: 0;
-  height: 100lvh;
-}
-.window > :not(.picture) {
-  position: relative;
-}
-
 .matrix,
 .intro {
   --gutter: clamp(1rem, 4vw, 4rem);
@@ -222,8 +207,8 @@
 .matrix thead [data-us] {
   width: 12.5rem;
   padding-inline: 1.25rem;
-  border-color: #15161a;
-  background: #15161a;
+  border-color: var(--primary-solid);
+  background: var(--primary-solid);
 }
 .matrix tbody :is(th, td):not([data-us]) {
   border-bottom: 1px solid var(--border);
@@ -234,8 +219,8 @@
 }
 .matrix tbody [data-us] {
   padding-inline: 1.25rem;
-  border-bottom: 1px solid rgb(255 255 255 / 0.16);
-  background: rgb(14 15 18 / 0.62);
+  border-bottom: 1px solid rgb(255 255 255 / 0.2);
+  background: var(--primary-solid);
 }
 
 .mark {
@@ -265,7 +250,7 @@
   font-weight: 500;
 }
 .matrix [data-us] .mark svg {
-  color: #ffcf6b;
+  color: inherit;
 }
 
 .matrix .row th {
