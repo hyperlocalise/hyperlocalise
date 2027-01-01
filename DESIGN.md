@@ -982,6 +982,17 @@ These rules are for phones, below 640px. Between 640 and 1024px only side panels
   Example: the delete dialog in [`tm-entry-explorer.tsx`](apps/hyperlocalise-web/src/app/[lang]/(authenticated)/org/[organizationSlug]/translation-memories/[memoryId]/_components/tm-entry-explorer.tsx).
   <!-- 2026-12-22: same request -->
 
+## Marketing pages
+
+- **Open with real people's words, each linked to where they said it. The evidence, such as a comparison table, comes after.** Quote word for word, in the language it was written in, and say who and when. The homepage is the exception: it opens with the product at work.
+  Why: people recognise their own problem in someone else's words, and then want the proof.
+  Example: [`compare-fall.tsx`](apps/hyperlocalise-web/src/components/marketing/compare/matrix/compare-fall.tsx).
+  <!-- 2027-01-01: "matrix is good but voices is great as initial hook", then "Write both" -->
+- **What a visitor types moves the way the page's own scene does.** On the compare pages a question falls into the table like the quotes before it. With reduced motion it is simply there.
+  Why: the visitor joins the story instead of using a search box beside it.
+  Example: [`ask-flight.ts`](apps/hyperlocalise-web/src/components/marketing/compare/matrix/ask-flight.ts).
+  <!-- 2027-01-01: "we want user to have a ask box too for search, and same animations can apply to user search", then "Write both" -->
+
 ## Motion
 
 Token values are in [`DESIGN-TOKENS.md`](apps/hyperlocalise-web/DESIGN-TOKENS.md#motion).

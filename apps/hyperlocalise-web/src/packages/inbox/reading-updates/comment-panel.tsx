@@ -19,20 +19,22 @@ import { FormattedMessage, useIntl } from "react-intl";
 import { Button } from "@/components/ui/button";
 import { Language } from "@/components/ui/language";
 import { Box } from "@/components/ui/layout/box";
+import { Rows } from "@/components/ui/layout/rows";
 import { Text } from "@/components/ui/typography";
 import type { InboxIssueNotification } from "@/packages/inbox/browsing-inbox/inbox-notification";
 import { inboxNotificationsMessages as messages } from "@/packages/inbox/browsing-inbox/inbox-notifications.messages";
+import { isJobComment } from "@/packages/inbox/following-updates/inbox-updates";
 
 import { UpdatePanelFrame, UpdatePanelHeader } from "./framing-panels/update-panel-frame";
 
-/** Someone mentioned the reader in a string comment, or commented on their string or in their thread. */
-export function StringCommentPanel({
+/** Someone mentioned the reader in a comment on a string or a job, or wrote where they take part. */
+export function CommentPanel({
   notification,
   link,
   summary,
 }: {
   notification: InboxIssueNotification;
-  /** To the string in the editor. */
+  /** To the string in the editor, or the job. */
   link: ReactElement | null;
   /** Who wrote it and where, as in the list. */
   summary: string;
@@ -41,9 +43,13 @@ export function StringCommentPanel({
   const { targetLocale, commentExcerpt } = notification.payload;
 
   return (
-    <UpdatePanelFrame label={intl.formatMessage(messages.stringPanelLabel)}>
+    <UpdatePanelFrame
+      label={intl.formatMessage(
+        isJobComment(notification) ? messages.jobCommentPanelLabel : messages.stringPanelLabel,
+      )}
+    >
       <UpdatePanelHeader notification={notification} icon={<ChatTextIcon className="size-4" />} />
-      <div className="flex flex-col gap-2 text-sm leading-6 text-pretty text-foreground">
+      <Rows spacing="1u" textSize="small">
         <Text size="inherit">{summary}</Text>
         {commentExcerpt ? (
           <Box borderRadius="standard" background="muted" paddingX="1.5u" paddingY="1u">
@@ -60,10 +66,10 @@ export function StringCommentPanel({
             />
           </Text>
         ) : null}
-      </div>
+      </Rows>
       {link ? (
         <Button render={link} size="sm" variant="outline" width="content">
-          {intl.formatMessage(messages.openString)}
+          {intl.formatMessage(isJobComment(notification) ? messages.openTask : messages.openString)}
         </Button>
       ) : null}
     </UpdatePanelFrame>

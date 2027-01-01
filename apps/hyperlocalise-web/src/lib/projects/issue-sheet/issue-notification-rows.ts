@@ -43,6 +43,8 @@ import { vendorTeamMemberSql } from "@/lib/workos/vendor-membership";
 
 import { AGENT_DISPLAY_NAME } from "./issue-comment-agent";
 import { userHasIssueProjectAccess } from "./issue-sheet-assignee";
+import { isJobComment } from "@/packages/inbox/following-updates/inbox-updates";
+
 import { taskNotificationPath } from "./task-notification-path";
 
 /**
@@ -81,6 +83,7 @@ export type NotificationRow = {
     actorKind?: "agent";
     queryId?: string;
     translationKeyId?: string;
+    externalStringId?: string;
     targetLocale?: string | null;
     targetLocales?: string[];
     errorsChange?: number;
@@ -277,6 +280,7 @@ export function toEmailItem(
     id: row.id,
     type: row.type,
     subjectKind: kind,
+    isJobComment: isJobComment(row),
     groupKey: subjectGroupKey(row, kind),
     issueId: row.issueId,
     issueTitle: row.payload.issueTitle,

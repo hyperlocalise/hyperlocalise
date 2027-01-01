@@ -258,6 +258,10 @@ POST /v1/orgs/{}/jobs/{}/cancel
 POST /v1/orgs/{}/jobs/{}/claim
 POST /v1/orgs/{}/jobs/{}/decline
 GET /v1/orgs/{}/jobs/{}/events
+GET /v1/orgs/{}/jobs/{}/job-comments
+POST /v1/orgs/{}/jobs/{}/job-comments
+DELETE /v1/orgs/{}/jobs/{}/job-comments/{}
+PATCH /v1/orgs/{}/jobs/{}/job-comments/{}
 GET /v1/orgs/{}/jobs/{}/manager-note
 PUT /v1/orgs/{}/jobs/{}/manager-note
 POST /v1/orgs/{}/jobs/{}/mark-done

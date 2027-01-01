@@ -109,6 +109,20 @@ describe("issue inbox notifications email strings sent back", () => {
     },
   );
 
+  it.each(["comment", "mentioned"] as const)("names the job of a %s on it", async (type) => {
+    const item = qaItem({
+      type,
+      subjectKind: "job",
+      isJobComment: true,
+      issueTitle: "Translate checkout.json",
+    });
+    const html = await render(IssueInboxNotificationsEmail(props([item])));
+
+    expect(html).toContain("Open the job");
+    expect(html).not.toContain("the string");
+    expect(html).not.toContain("the query");
+  });
+
   it.each([
     [1, "The source text of an approved string changed."],
     [12, "The source text of 12 approved strings changed."],
