@@ -878,6 +878,9 @@
   "+imNjDj2UT": {
     "defaultMessage": "작업 생성"
   },
+  "+j1PV9OIOK": {
+    "defaultMessage": "이 자동 업데이트가 적용된 이유를 설명해 주세요. 2,000자 이내로 작성해 주세요."
+  },
   "+j42r84I4Z": {
     "defaultMessage": "시간 (일정의 시간대 기준)"
   },
@@ -1594,6 +1597,9 @@
   },
   "/LUmtjuJsT": {
     "defaultMessage": "네. 연결된 가이드라인 파일을 기준으로 제품 문구와 게시된 페이지를 확인하도록 매일 Automation을 예약하세요. 검토자는 아침에 표시된 플래그를 확인할 수 있습니다."
+  },
+  "/LqfEuCN8Y": {
+    "defaultMessage": "크레딧을 모두 사용한 후에도 계약에 명시된 한도까지 AI 작업은 계속됩니다. 한도를 초과해 사용한 금액은 청구서에 추가되므로, 이전 청구서에 이미 일부가 포함되어 있을 수 있습니다."
   },
   "/M/3meDDLe": {
     "defaultMessage": "페이지를 찾을 수 없습니다"
@@ -9983,6 +9989,9 @@
   "6mGUyzamQK": {
     "defaultMessage": "동영상"
   },
+  "6n8CdynaB/": {
+    "defaultMessage": "다른 쓰기 작업으로 작업 버전이 더 높아지면 업데이트가 실패합니다."
+  },
   "6nDRuZiUYw": {
     "defaultMessage": "파일을 불러오는 중"
   },
@@ -12763,6 +12772,9 @@
   },
   "9IMokqLA/d": {
     "defaultMessage": "법률 및 신뢰"
+  },
+  "9IaFMjPKdV": {
+    "defaultMessage": "감사 메모"
   },
   "9J0I8HNSJA": {
     "defaultMessage": "다시 시도하세요"
@@ -17312,6 +17324,9 @@
   "DJ+NyeGJmh": {
     "defaultMessage": "민속 자수에서 영감을 받은 멕시코"
   },
+  "DJ07bU1Gw+": {
+    "defaultMessage": "계약을 변경하거나 해지하려면 문의해 주세요."
+  },
   "DJ0RTVgMIN": {
     "defaultMessage": "아시아 태평양"
   },
@@ -18346,6 +18361,9 @@
   },
   "EIacs18WvM": {
     "defaultMessage": "프로젝트 접근 권한이 제거됨"
+  },
+  "EIhCeVCLa/": {
+    "defaultMessage": "오류:VEVENT"
   },
   "EIpgZS0MVO": {
     "defaultMessage": "매시간"
@@ -21659,6 +21677,9 @@
   "HB9qoFZK03": {
     "defaultMessage": "온보딩 이메일"
   },
+  "HBXGah79dY": {
+    "defaultMessage": "현재 상태 유지"
+  },
   "HBqZ8s4NdU": {
     "defaultMessage": "녹음 내용 듣기"
   },
@@ -22570,6 +22591,9 @@
   },
   "I2HgBtrE18": {
     "defaultMessage": "각 시장이 원하는 것을 알아보세요"
+  },
+  "I2KXcZt8iO": {
+    "defaultMessage": "상태, 소유권, 메타데이터, 출력 또는 오류 업데이트를 조건부로 적용합니다."
   },
   "I2X0NI6aJ0": {
     "defaultMessage": "문서 검색"
@@ -24322,6 +24346,9 @@
   },
   "JkeZ8jQZmi": {
     "defaultMessage": "키와 컨텍스트가 없으면 이 파일을 다시 가져올 때 중복 항목이 추가될 수 있습니다."
+  },
+  "Jl4H5FRhOE": {
+    "defaultMessage": "예상 버전"
   },
   "Jl5PjBsqL8": {
     "defaultMessage": "화면에 녹화됨"
@@ -33284,6 +33311,9 @@
   "S1MfpnIgXd": {
     "defaultMessage": "이전에 그 일을 맡았던 사람은 아니야"
   },
+  "S1Tp4Otkan": {
+    "defaultMessage": "다음으로 전환"
+  },
   "S1XVL1U/IP": {
     "defaultMessage": "이 프로젝트에서 번역 메모리를 사용하는 방식을 변경하려면 관리자 또는 현지화 관리자에게 문의하세요."
   },
@@ -34735,6 +34765,9 @@
   },
   "TNBqL1bCOI": {
     "defaultMessage": "다시 가져오기"
+  },
+  "TNDOy6WoYQ": {
+    "defaultMessage": "작업 결과로 저장되는 구조화된 JSON입니다. 변경하지 않으려면 비워 두고, 지우려면 null을 입력하세요."
   },
   "TNHT82Z4fc": {
     "defaultMessage": "감사를 시작할 수 없습니다. URL을 확인하고 다시 시도하세요."
@@ -39773,6 +39806,9 @@
   "XkRPJWBwWG": {
     "defaultMessage": "영어 문서는 매주 바뀝니다. 번역본은 몇 주씩 뒤처집니다."
   },
+  "XkRgm/hWYh": {
+    "defaultMessage": "문의하기"
+  },
   "XkUGXjKZYn": {
     "defaultMessage": "국가 검색"
   },
@@ -43546,6 +43582,9 @@
   },
   "b9CYYxO2DQ": {
     "defaultMessage": "항목을 불러올 수 없습니다"
+  },
+  "b9aV88AwQO": {
+    "defaultMessage": "현재 상태가 있나요?"
   },
   "b9kGPi5PPk": {
     "defaultMessage": "변동"
@@ -48326,6 +48365,9 @@
   "fGBJseqxlm": {
     "defaultMessage": "번역에는 용어집과 달리 해당 항목들이 없습니다."
   },
+  "fGEiDDtr2o": {
+    "defaultMessage": "신용 한도를 {amount} 초과합니다"
+  },
   "fGFUjGMfDi": {
     "defaultMessage": "소스 파일을 업로드하거나 저장된 위치에서 동기화하세요."
   },
@@ -48448,6 +48490,9 @@
   },
   "fLmZzaPkdA": {
     "defaultMessage": "출처"
+  },
+  "fLxOtpCzSj": {
+    "defaultMessage": "출력"
   },
   "fM2wynVWWB": {
     "defaultMessage": "멤버 검색…"
@@ -51763,9 +51808,6 @@
   },
   "iJafNKgVVz": {
     "defaultMessage": "Search Console을 연결하여 소유권이 확인된 도메인의 클릭수, 노출수, 검색어를 가져오세요."
-  },
-  "iJtjQD5vxd": {
-    "defaultMessage": "새 담당자를 지정하거나 새 제목을 설정하거나 둘 다 설정합니다."
   },
   "iJugkYnd2S": {
     "defaultMessage": "작업"
@@ -58757,6 +58799,9 @@
   "oYlQkAtEBG": {
     "defaultMessage": "보고서 보기"
   },
+  "oYqlVIdLp9": {
+    "defaultMessage": "예상 현재 상태"
+  },
   "oZOIQRrkIN": {
     "defaultMessage": "최대 {max, plural, one {#개의 파일 또는 폴더} other {#개의 파일 및 폴더}}까지 선택하세요. 여러 항목을 한 번에 포함하려면 상위 폴더를 선택하세요."
   },
@@ -61185,7 +61230,7 @@
     "defaultMessage": "대행사 또는 프리랜서"
   },
   "qhuLtg0BBQ": {
-    "defaultMessage": "{languages} +{count}"
+    "defaultMessage": "{languages} 외 {count}개"
   },
   "qiHDKYN9fp": {
     "defaultMessage": "실험"
@@ -63133,6 +63178,9 @@
   },
   "sO0j2c7vex": {
     "defaultMessage": "실제 방문자를 대상으로 로컬 변형을 원본과 비교 테스트하세요."
+  },
+  "sO2moRLNh6": {
+    "defaultMessage": "제한된 실패 세부 정보로 저장되는 구조화된 JSON."
   },
   "sO6xemyzpF": {
     "defaultMessage": "{count, plural, one {문제 #개를 무시했습니다} other {문제 #개를 무시했습니다}}"
@@ -69346,6 +69394,9 @@
   },
   "y1C2SgVloj": {
     "defaultMessage": "{total, plural, one {로드된 항목 #개 선택} other {로드된 항목 #개 모두 선택}}"
+  },
+  "y1K20Y+Kc8": {
+    "defaultMessage": "신용 한도를 {amount}만큼 초과했습니다."
   },
   "y1PtdJTpSc": {
     "defaultMessage": "{panel} 위에"

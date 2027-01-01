@@ -878,6 +878,9 @@
   "+imNjDj2UT": {
     "defaultMessage": "求人を作成"
   },
+  "+j1PV9OIOK": {
+    "defaultMessage": "この自動更新が適用された理由を説明してください。2,000文字以内。"
+  },
   "+j42r84I4Z": {
     "defaultMessage": "時間（スケジュールのタイムゾーン）"
   },
@@ -1594,6 +1597,9 @@
   },
   "/LUmtjuJsT": {
     "defaultMessage": "はい。毎日実行されるオートメーションを設定して、商品コピーと公開中のページを接続済みのガイドラインファイルと照合できます。レビュー担当者は朝にフラグを確認できます。"
+  },
+  "/LqfEuCN8Y": {
+    "defaultMessage": "クレジットを使い切った後も、契約で定められた上限まではAIの作業が続きます。上限を超えて利用した分は請求書に加算されるため、過去の請求書にすでに一部が含まれている場合があります。"
   },
   "/M/3meDDLe": {
     "defaultMessage": "ページが見つかりませんでした。"
@@ -9983,6 +9989,9 @@
   "6mGUyzamQK": {
     "defaultMessage": "動画"
   },
+  "6n8CdynaB/": {
+    "defaultMessage": "別の書き込みによってジョブのバージョンが進んでいる場合、更新は失敗します。"
+  },
   "6nDRuZiUYw": {
     "defaultMessage": "ファイルを読み込み中"
   },
@@ -12763,6 +12772,9 @@
   },
   "9IMokqLA/d": {
     "defaultMessage": "法務・信頼性"
+  },
+  "9IaFMjPKdV": {
+    "defaultMessage": "監査メモ"
   },
   "9J0I8HNSJA": {
     "defaultMessage": "再試行"
@@ -17312,6 +17324,9 @@
   "DJ+NyeGJmh": {
     "defaultMessage": "メキシコの民俗刺繍に着想を得た"
   },
+  "DJ07bU1Gw+": {
+    "defaultMessage": "契約の変更または解約をご希望の場合は、お問い合わせください。"
+  },
   "DJ0RTVgMIN": {
     "defaultMessage": "アジア太平洋"
   },
@@ -18346,6 +18361,9 @@
   },
   "EIacs18WvM": {
     "defaultMessage": "プロジェクトへのアクセス権が削除されました"
+  },
+  "EIhCeVCLa/": {
+    "defaultMessage": "エラー数"
   },
   "EIpgZS0MVO": {
     "defaultMessage": "毎時間"
@@ -21659,6 +21677,9 @@
   "HB9qoFZK03": {
     "defaultMessage": "オンボーディングメール"
   },
+  "HBXGah79dY": {
+    "defaultMessage": "現在のステータスを維持する"
+  },
   "HBqZ8s4NdU": {
     "defaultMessage": "録音を読み込んでいます"
   },
@@ -22571,6 +22592,9 @@
   "I2HgBtrE18": {
     "defaultMessage": "各市場が何を求めているかを知る"
   },
+  "I2KXcZt8iO": {
+    "defaultMessage": "ステータス、所有権、メタデータ、出力、またはエラーの更新を、条件を確認したうえで適用します。"
+  },
   "I2X0NI6aJ0": {
     "defaultMessage": "記事を検索"
   },
@@ -23313,7 +23337,7 @@
     "defaultMessage": "用語集をすべてエクスポート"
   },
   "IrSQ6vE36K": {
-    "defaultMessage": "GPT-5.6 Luna"
+    "defaultMessage": "GPT-5.6 ルナ"
   },
   "IreTmJO2L0": {
     "defaultMessage": "HeyGenは、話者のクローン音声を使って動画をさまざまな言語に翻訳します。カメラに映る人物にはリップシンクを適用でき、画面外の話者向けには音声のみのオプションもあります。ブランド用語集では、翻訳しない用語を指定したり、用語の翻訳を必須にしたり、発音を設定したりできます。"
@@ -24322,6 +24346,9 @@
   },
   "JkeZ8jQZmi": {
     "defaultMessage": "キーとコンテキストがない状態でこのファイルを再度インポートすると、エントリが重複して追加される可能性があります。"
+  },
+  "Jl4H5FRhOE": {
+    "defaultMessage": "想定バージョン"
   },
   "Jl5PjBsqL8": {
     "defaultMessage": "画面録画済み"
@@ -33284,6 +33311,9 @@
   "S1MfpnIgXd": {
     "defaultMessage": "以前その仕事をしていた人ではなく"
   },
+  "S1Tp4Otkan": {
+    "defaultMessage": "移行先"
+  },
   "S1XVL1U/IP": {
     "defaultMessage": "このプロジェクトでの翻訳メモリ（TM）の使用方法を変更するには、管理者またはローカライズマネージャーに依頼してください。"
   },
@@ -34735,6 +34765,9 @@
   },
   "TNBqL1bCOI": {
     "defaultMessage": "戻す"
+  },
+  "TNDOy6WoYQ": {
+    "defaultMessage": "ジョブの結果として保存された構造化 JSON。変更しない場合は空欄のままにし、クリアする場合は null にします。"
   },
   "TNHT82Z4fc": {
     "defaultMessage": "監査を開始できませんでした。URLを確認して、もう一度お試しください。"
@@ -39773,6 +39806,9 @@
   "XkRPJWBwWG": {
     "defaultMessage": "英語の記事は毎週更新されます。翻訳は数週間遅れています。"
   },
+  "XkRgm/hWYh": {
+    "defaultMessage": "お問い合わせ"
+  },
   "XkUGXjKZYn": {
     "defaultMessage": "国を検索する"
   },
@@ -43546,6 +43582,9 @@
   },
   "b9CYYxO2DQ": {
     "defaultMessage": "アイテムを読み込めませんでした。"
+  },
+  "b9aV88AwQO": {
+    "defaultMessage": "現在のステータス"
   },
   "b9kGPi5PPk": {
     "defaultMessage": "変更"
@@ -48326,6 +48365,9 @@
   "fGBJseqxlm": {
     "defaultMessage": "その翻訳には、用語集にあるそれらが含まれていません。"
   },
+  "fGEiDDtr2o": {
+    "defaultMessage": "クレジット限度額を{amount}超過しています"
+  },
   "fGFUjGMfDi": {
     "defaultMessage": "ソースファイルをアップロードするか、保存されている場所から同期してください。"
   },
@@ -48448,6 +48490,9 @@
   },
   "fLmZzaPkdA": {
     "defaultMessage": "ソース"
+  },
+  "fLxOtpCzSj": {
+    "defaultMessage": "出力"
   },
   "fM2wynVWWB": {
     "defaultMessage": "メンバーを検索…"
@@ -49221,7 +49266,7 @@
     "defaultMessage": "クエリ · この文字列"
   },
   "g1U487fra7": {
-    "defaultMessage": "{form}: {finding}"
+    "defaultMessage": "{form}：{finding}"
   },
   "g1VP8cRMBD": {
     "defaultMessage": "住所形式"
@@ -51763,9 +51808,6 @@
   },
   "iJafNKgVVz": {
     "defaultMessage": "Search Consoleを接続して、所有権を確認済みのドメインのクリック数、表示回数、検索クエリをインポートします。"
-  },
-  "iJtjQD5vxd": {
-    "defaultMessage": "新しい担当者、新しいタイトル、またはその両方を設定します。"
   },
   "iJugkYnd2S": {
     "defaultMessage": "操作"
@@ -55587,7 +55629,7 @@
     "defaultMessage": "{name}を読み込み中"
   },
   "lniIGEIVe0": {
-    "defaultMessage": "{name}: {values}"
+    "defaultMessage": "{name}：{values}"
   },
   "lnpu+nisbE": {
     "defaultMessage": "SERPを確認する"
@@ -58756,6 +58798,9 @@
   },
   "oYlQkAtEBG": {
     "defaultMessage": "レポートを表示"
+  },
+  "oYqlVIdLp9": {
+    "defaultMessage": "現在のステータスを確認してください"
   },
   "oZOIQRrkIN": {
     "defaultMessage": "最大で{max, plural, one {# 個のファイルまたはフォルダー} other {# 個のファイルとフォルダー}}を選択してください。一度に複数を対象にするには、親フォルダーを確認してください。"
@@ -63133,6 +63178,9 @@
   },
   "sO0j2c7vex": {
     "defaultMessage": "実際の訪問者を対象に、ローカルバリアントをオリジナルとテストしましょう。"
+  },
+  "sO2moRLNh6": {
+    "defaultMessage": "構造化 JSON は、サイズ制限付きの失敗詳細として保存されます。変更しない場合は空欄のままにし、クリアするには null を指定してください。"
   },
   "sO6xemyzpF": {
     "defaultMessage": "{count, plural, one {問題を # 件無視しました} other {問題を # 件無視しました}}"
@@ -69346,6 +69394,9 @@
   },
   "y1C2SgVloj": {
     "defaultMessage": "{total, plural, one {読み込み済みの#件を選択} other {読み込み済みの#件すべてを選択}}"
+  },
+  "y1K20Y+Kc8": {
+    "defaultMessage": "{amount}がご利用限度額を超えています"
   },
   "y1PtdJTpSc": {
     "defaultMessage": "{panel}の上"
