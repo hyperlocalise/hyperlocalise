@@ -878,6 +878,9 @@
   "+imNjDj2UT": {
     "defaultMessage": "Créer une tâche"
   },
+  "+j1PV9OIOK": {
+    "defaultMessage": "Expliquez pourquoi cette mise à jour automatique a été appliquée. 2 000 caractères maximum."
+  },
   "+j42r84I4Z": {
     "defaultMessage": "Heure (dans le fuseau horaire du planning)"
   },
@@ -1594,6 +1597,9 @@
   },
   "/LUmtjuJsT": {
     "defaultMessage": "Oui. Planifiez une Automation quotidienne pour vérifier les textes des produits et les pages en ligne par rapport aux fichiers de directives connectés. Les réviseurs voient les signalements le matin."
+  },
+  "/LqfEuCN8Y": {
+    "defaultMessage": "L’utilisation de l’IA se poursuit une fois votre crédit épuisé, dans la limite prévue par votre contrat. Toute utilisation au-delà de ce crédit est ajoutée à vos factures, qui peuvent donc déjà en inclure une partie."
   },
   "/M/3meDDLe": {
     "defaultMessage": "Aucune page trouvée"
@@ -9983,6 +9989,9 @@
   "6mGUyzamQK": {
     "defaultMessage": "Vidéos"
   },
+  "6n8CdynaB/": {
+    "defaultMessage": "La mise à jour échoue si une autre écriture a fait évoluer la version de la tâche."
+  },
   "6nDRuZiUYw": {
     "defaultMessage": "Chargement des fichiers"
   },
@@ -12763,6 +12772,9 @@
   },
   "9IMokqLA/d": {
     "defaultMessage": "Mentions légales et confiance"
+  },
+  "9IaFMjPKdV": {
+    "defaultMessage": "Note d’audit"
   },
   "9J0I8HNSJA": {
     "defaultMessage": "Réessayer"
@@ -17312,6 +17324,9 @@
   "DJ+NyeGJmh": {
     "defaultMessage": "Inspiré par la broderie folklorique du Mexique"
   },
+  "DJ07bU1Gw+": {
+    "defaultMessage": "Contactez-nous pour modifier ou résilier votre contrat."
+  },
   "DJ0RTVgMIN": {
     "defaultMessage": "Asie-Pacifique"
   },
@@ -18346,6 +18361,9 @@
   },
   "EIacs18WvM": {
     "defaultMessage": "Accès au projet supprimé"
+  },
+  "EIhCeVCLa/": {
+    "defaultMessage": "Erreurs"
   },
   "EIpgZS0MVO": {
     "defaultMessage": "Toutes les heures"
@@ -21659,6 +21677,9 @@
   "HB9qoFZK03": {
     "defaultMessage": "E-mails d’intégration"
   },
+  "HBXGah79dY": {
+    "defaultMessage": "Conserver le statut actuel"
+  },
   "HBqZ8s4NdU": {
     "defaultMessage": "Lecture de l’enregistrement"
   },
@@ -22570,6 +22591,9 @@
   },
   "I2HgBtrE18": {
     "defaultMessage": "Découvrez ce que souhaite chaque marché"
+  },
+  "I2KXcZt8iO": {
+    "defaultMessage": "Appliquez des mises à jour conditionnelles du statut, de la propriété, des métadonnées, de la sortie ou des erreurs."
   },
   "I2X0NI6aJ0": {
     "defaultMessage": "Rechercher des articles"
@@ -24195,7 +24219,7 @@
     "defaultMessage": "Importez les articles du centre d’aide selon un calendrier, traduisez-les dans Jobs, puis publiez les traductions approuvées lorsque vous êtes prêt."
   },
   "JdbyW4qn3s": {
-    "defaultMessage": "Gemini 4 Neon"
+    "defaultMessage": "Gemini 4 Néon"
   },
   "Jdl6MY6wrO": {
     "defaultMessage": "{count, plural, one {# horaire suggéré} other {# horaires suggérés}}"
@@ -24322,6 +24346,9 @@
   },
   "JkeZ8jQZmi": {
     "defaultMessage": "Sans clés ni contexte, importer à nouveau ce fichier peut ajouter des entrées en double."
+  },
+  "Jl4H5FRhOE": {
+    "defaultMessage": "Version attendue"
   },
   "Jl5PjBsqL8": {
     "defaultMessage": "Enregistré à l’écran"
@@ -33284,6 +33311,9 @@
   "S1MfpnIgXd": {
     "defaultMessage": "Pas la personne qui occupait le poste auparavant."
   },
+  "S1Tp4Otkan": {
+    "defaultMessage": "Passer à"
+  },
   "S1XVL1U/IP": {
     "defaultMessage": "Demandez à un administrateur ou à un responsable de la localisation de modifier la façon dont ce projet utilise ses mémoires de traduction."
   },
@@ -34735,6 +34765,9 @@
   },
   "TNBqL1bCOI": {
     "defaultMessage": "Ramener"
+  },
+  "TNDOy6WoYQ": {
+    "defaultMessage": "JSON structuré enregistré comme résultat de la tâche. Laissez vide pour le conserver inchangé ; null l’efface."
   },
   "TNHT82Z4fc": {
     "defaultMessage": "Impossible de démarrer l’audit. Vérifiez l’URL et réessayez."
@@ -39773,6 +39806,9 @@
   "XkRPJWBwWG": {
     "defaultMessage": "Les articles en anglais changent chaque semaine. Les traductions accusent plusieurs semaines de retard."
   },
+  "XkRgm/hWYh": {
+    "defaultMessage": "Contactez-nous"
+  },
   "XkUGXjKZYn": {
     "defaultMessage": "Rechercher des pays"
   },
@@ -43546,6 +43582,9 @@
   },
   "b9CYYxO2DQ": {
     "defaultMessage": "Impossible de charger les éléments"
+  },
+  "b9aV88AwQO": {
+    "defaultMessage": "Y a-t-il un statut actuel ?"
   },
   "b9kGPi5PPk": {
     "defaultMessage": "Variation"
@@ -48326,6 +48365,9 @@
   "fGBJseqxlm": {
     "defaultMessage": "La traduction ne les contient pas, contrairement au glossaire."
   },
+  "fGEiDDtr2o": {
+    "defaultMessage": "{amount} au-dessus de votre limite de crédit"
+  },
   "fGFUjGMfDi": {
     "defaultMessage": "Importez vos fichiers source ou synchronisez-les depuis leur emplacement."
   },
@@ -48448,6 +48490,9 @@
   },
   "fLmZzaPkdA": {
     "defaultMessage": "SOURCE"
+  },
+  "fLxOtpCzSj": {
+    "defaultMessage": "Sorties"
   },
   "fM2wynVWWB": {
     "defaultMessage": "Rechercher des membres…"
@@ -51763,9 +51808,6 @@
   },
   "iJafNKgVVz": {
     "defaultMessage": "Connectez Search Console pour importer les clics, les impressions et les requêtes des domaines que vous avez validés."
-  },
-  "iJtjQD5vxd": {
-    "defaultMessage": "Définissez un nouveau responsable, un nouveau titre, ou les deux."
   },
   "iJugkYnd2S": {
     "defaultMessage": "Actions"
@@ -58757,6 +58799,9 @@
   "oYlQkAtEBG": {
     "defaultMessage": "Voir le rapport"
   },
+  "oYqlVIdLp9": {
+    "defaultMessage": "Statut actuel attendu"
+  },
   "oZOIQRrkIN": {
     "defaultMessage": "Choisissez au maximum {max, plural, one {# fichier ou dossier} other {# fichiers et dossiers}}. Sélectionnez un dossier parent pour en inclure plusieurs à la fois."
   },
@@ -63133,6 +63178,9 @@
   },
   "sO0j2c7vex": {
     "defaultMessage": "Testez une variante locale par rapport à l’original auprès de vrais visiteurs."
+  },
+  "sO2moRLNh6": {
+    "defaultMessage": "JSON structuré enregistré comme détails d’échec à taille limitée. Laissez vide pour conserver la valeur actuelle ; null l’efface."
   },
   "sO6xemyzpF": {
     "defaultMessage": "{count, plural, one {# problème ignoré} other {# problèmes ignorés}}"
@@ -69346,6 +69394,9 @@
   },
   "y1C2SgVloj": {
     "defaultMessage": "{total, plural, one {Sélectionner # élément chargé} other {Sélectionner tous les # éléments chargés}}"
+  },
+  "y1K20Y+Kc8": {
+    "defaultMessage": "{amount} au-delà de votre crédit"
   },
   "y1PtdJTpSc": {
     "defaultMessage": "Au-dessus de {panel}"

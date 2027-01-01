@@ -878,6 +878,9 @@
   "+imNjDj2UT": {
     "defaultMessage": "创建任务"
   },
+  "+j1PV9OIOK": {
+    "defaultMessage": "请说明应用此自动更新的原因。限 2,000 个字符。"
+  },
   "+j42r84I4Z": {
     "defaultMessage": "小时（按日程时区）"
   },
@@ -1594,6 +1597,9 @@
   },
   "/LUmtjuJsT": {
     "defaultMessage": "是的。安排每日自动化任务，根据已连接的指南文件检查产品文案和在线页面。审核人员会在早上看到标记。"
+  },
+  "/LqfEuCN8Y": {
+    "defaultMessage": "您的额度用完后，AI 仍会继续工作，直至达到合同约定的限额。超出额度的用量会计入账单，因此之前的账单可能已经包含其中一部分。"
   },
   "/M/3meDDLe": {
     "defaultMessage": "未找到页面"
@@ -9983,6 +9989,9 @@
   "6mGUyzamQK": {
     "defaultMessage": "视频"
   },
+  "6n8CdynaB/": {
+    "defaultMessage": "如果另一次写入已使作业版本更新，则更新会失败。"
+  },
   "6nDRuZiUYw": {
     "defaultMessage": "正在加载文件"
   },
@@ -12763,6 +12772,9 @@
   },
   "9IMokqLA/d": {
     "defaultMessage": "法律与信任"
+  },
+  "9IaFMjPKdV": {
+    "defaultMessage": "审计备注"
   },
   "9J0I8HNSJA": {
     "defaultMessage": "重试"
@@ -17312,6 +17324,9 @@
   "DJ+NyeGJmh": {
     "defaultMessage": "灵感源自墨西哥民间刺绣"
   },
+  "DJ07bU1Gw+": {
+    "defaultMessage": "请联系我们更改或终止您的合同。"
+  },
   "DJ0RTVgMIN": {
     "defaultMessage": "亚太地区"
   },
@@ -18346,6 +18361,9 @@
   },
   "EIacs18WvM": {
     "defaultMessage": "项目访问权限已移除"
+  },
+  "EIhCeVCLa/": {
+    "defaultMessage": "错误"
   },
   "EIpgZS0MVO": {
     "defaultMessage": "每小时"
@@ -21659,6 +21677,9 @@
   "HB9qoFZK03": {
     "defaultMessage": "新用户引导邮件"
   },
+  "HBXGah79dY": {
+    "defaultMessage": "保持当前状态"
+  },
   "HBqZ8s4NdU": {
     "defaultMessage": "正在读取录音"
   },
@@ -22570,6 +22591,9 @@
   },
   "I2HgBtrE18": {
     "defaultMessage": "了解各个市场的需求"
+  },
+  "I2KXcZt8iO": {
+    "defaultMessage": "应用带保护机制的状态、所有权、元数据、输出或错误更新。"
   },
   "I2X0NI6aJ0": {
     "defaultMessage": "搜索文章"
@@ -24322,6 +24346,9 @@
   },
   "JkeZ8jQZmi": {
     "defaultMessage": "没有密钥和上下文，再次导入此文件可能会添加重复条目。"
+  },
+  "Jl4H5FRhOE": {
+    "defaultMessage": "预期版本"
   },
   "Jl5PjBsqL8": {
     "defaultMessage": "屏幕录制的"
@@ -33284,6 +33311,9 @@
   "S1MfpnIgXd": {
     "defaultMessage": "而不是之前担任这份工作的人"
   },
+  "S1Tp4Otkan": {
+    "defaultMessage": "过渡到"
+  },
   "S1XVL1U/IP": {
     "defaultMessage": "请联系管理员或本地化经理，更改此项目使用翻译记忆库的方式。"
   },
@@ -34736,6 +34766,9 @@
   "TNBqL1bCOI": {
     "defaultMessage": "带回来"
   },
+  "TNDOy6WoYQ": {
+    "defaultMessage": "将结构化 JSON 保存为作业结果。留空以保持不变；null 将清除它。"
+  },
   "TNHT82Z4fc": {
     "defaultMessage": "无法启动审计。请检查 URL 并重试。"
   },
@@ -35448,7 +35481,7 @@
     "defaultMessage": "正在翻译"
   },
   "U+Ow6sxMYf": {
-    "defaultMessage": "{panel}, {count, number}"
+    "defaultMessage": "{panel}，{count, number}"
   },
   "U/0qudoSWq": {
     "defaultMessage": "每封电子邮件"
@@ -39773,6 +39806,9 @@
   "XkRPJWBwWG": {
     "defaultMessage": "英文文章每周都会更新。翻译却要滞后好几周。"
   },
+  "XkRgm/hWYh": {
+    "defaultMessage": "联系我们"
+  },
   "XkUGXjKZYn": {
     "defaultMessage": "搜索国家"
   },
@@ -43546,6 +43582,9 @@
   },
   "b9CYYxO2DQ": {
     "defaultMessage": "无法加载项目"
+  },
+  "b9aV88AwQO": {
+    "defaultMessage": "目前有什么最新状态？"
   },
   "b9kGPi5PPk": {
     "defaultMessage": "变化"
@@ -48326,6 +48365,9 @@
   "fGBJseqxlm": {
     "defaultMessage": "译文中没有这些内容，但术语表里有。"
   },
+  "fGEiDDtr2o": {
+    "defaultMessage": "{amount} 超出您的信用额度"
+  },
   "fGFUjGMfDi": {
     "defaultMessage": "上传您的源文件，或从其存放位置同步。"
   },
@@ -48448,6 +48490,9 @@
   },
   "fLmZzaPkdA": {
     "defaultMessage": "来源"
+  },
+  "fLxOtpCzSj": {
+    "defaultMessage": "输出"
   },
   "fM2wynVWWB": {
     "defaultMessage": "搜索成员…"
@@ -51763,9 +51808,6 @@
   },
   "iJafNKgVVz": {
     "defaultMessage": "连接 Search Console，以导入已认领域名的点击次数、展示次数和查询词。"
-  },
-  "iJtjQD5vxd": {
-    "defaultMessage": "设置新的负责人、新标题，或同时设置两者。"
   },
   "iJugkYnd2S": {
     "defaultMessage": "Actions"
@@ -58757,6 +58799,9 @@
   "oYlQkAtEBG": {
     "defaultMessage": "查看报告"
   },
+  "oYqlVIdLp9": {
+    "defaultMessage": "预期当前状态"
+  },
   "oZOIQRrkIN": {
     "defaultMessage": "最多选择 {max, plural, one {# 个文件或文件夹} other {# 个文件和文件夹}}。选择一个父文件夹即可一次涵盖多个。"
   },
@@ -63133,6 +63178,9 @@
   },
   "sO0j2c7vex": {
     "defaultMessage": "使用真实访客测试本地变体，并与原版进行对比。"
+  },
+  "sO2moRLNh6": {
+    "defaultMessage": "结构化 JSON，保存为受限的失败详情。留空以保持不变；null 会清除它。"
   },
   "sO6xemyzpF": {
     "defaultMessage": "{count, plural, one {已忽略 # 个问题} other {已忽略 # 个问题}}"
@@ -69346,6 +69394,9 @@
   },
   "y1C2SgVloj": {
     "defaultMessage": "{total, plural, one {选择已加载的 # 个项目} other {选择全部已加载的 # 个项目}}"
+  },
+  "y1K20Y+Kc8": {
+    "defaultMessage": "{amount} 超出您的信用额度"
   },
   "y1PtdJTpSc": {
     "defaultMessage": "置于{panel}上方"

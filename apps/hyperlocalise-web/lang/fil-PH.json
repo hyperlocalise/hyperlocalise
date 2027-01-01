@@ -878,6 +878,9 @@
   "+imNjDj2UT": {
     "defaultMessage": "Gumawa ng trabaho"
   },
+  "+j1PV9OIOK": {
+    "defaultMessage": "Ipaliwanag kung bakit inilapat ang awtomatikong update na ito. Limitado sa 2,000 character."
+  },
   "+j42r84I4Z": {
     "defaultMessage": "Oras (sa time zone ng iskedyul)"
   },
@@ -1594,6 +1597,9 @@
   },
   "/LUmtjuJsT": {
     "defaultMessage": "Oo. Mag-iskedyul ng pang-araw-araw na Automation para suriin ang teksto ng produkto at mga live na pahina kumpara sa mga nakakonektang file ng gabay. Makikita ng mga reviewer ang mga flag sa umaga."
+  },
+  "/LqfEuCN8Y": {
+    "defaultMessage": "Patuloy na gagana ang AI kapag naubos na ang credit mo, hanggang sa limitasyong nakasaad sa kontrata mo. Idinadagdag sa mga invoice mo ang anumang paggamit na lampas dito, kaya maaaring may kasama na ang mga naunang invoice."
   },
   "/M/3meDDLe": {
     "defaultMessage": "Walang nakitang mga pahina."
@@ -9983,6 +9989,9 @@
   "6mGUyzamQK": {
     "defaultMessage": "Mga video"
   },
+  "6n8CdynaB/": {
+    "defaultMessage": "Mabibigo ang update kung may isa pang write na nag-advance sa bersyon ng job."
+  },
   "6nDRuZiUYw": {
     "defaultMessage": "Naglo-load ang mga file"
   },
@@ -12763,6 +12772,9 @@
   },
   "9IMokqLA/d": {
     "defaultMessage": "Legal at Tiwala"
+  },
+  "9IaFMjPKdV": {
+    "defaultMessage": "Tala sa pag-audit"
   },
   "9J0I8HNSJA": {
     "defaultMessage": "Subukan muli"
@@ -17312,6 +17324,9 @@
   "DJ+NyeGJmh": {
     "defaultMessage": "May inspirasyon mula sa tradisyonal na pagbuburda ng Mexico"
   },
+  "DJ07bU1Gw+": {
+    "defaultMessage": "Makipag-ugnayan sa amin para baguhin o tapusin ang iyong kontrata."
+  },
   "DJ0RTVgMIN": {
     "defaultMessage": "Asya-Pasipiko"
   },
@@ -18346,6 +18361,9 @@
   },
   "EIacs18WvM": {
     "defaultMessage": "Inalis ang access sa proyekto"
+  },
+  "EIhCeVCLa/": {
+    "defaultMessage": "Mga error"
   },
   "EIpgZS0MVO": {
     "defaultMessage": "Bawat oras"
@@ -21659,6 +21677,9 @@
   "HB9qoFZK03": {
     "defaultMessage": "Mga email para sa onboarding"
   },
+  "HBXGah79dY": {
+    "defaultMessage": "Panatilihin ang kasalukuyang status"
+  },
   "HBqZ8s4NdU": {
     "defaultMessage": "Pagbasa sa recording"
   },
@@ -22570,6 +22591,9 @@
   },
   "I2HgBtrE18": {
     "defaultMessage": "Alamin kung ano ang gusto ng bawat merkado"
+  },
+  "I2KXcZt8iO": {
+    "defaultMessage": "Ilapat ang mga update sa status, pagmamay-ari, metadata, output, o error nang may mga kundisyon."
   },
   "I2X0NI6aJ0": {
     "defaultMessage": "Maghanap ng mga artikulo"
@@ -24323,6 +24347,9 @@
   "JkeZ8jQZmi": {
     "defaultMessage": "Kung walang mga susi at konteksto, maaaring magdagdag ng mga dobleng entry ang muling pag-import ng file na ito."
   },
+  "Jl4H5FRhOE": {
+    "defaultMessage": "Inaasahang bersyon"
+  },
   "Jl5PjBsqL8": {
     "defaultMessage": "Naitala sa screen"
   },
@@ -24993,7 +25020,7 @@
     "defaultMessage": "Pangwakas na bantas"
   },
   "KMFSdYMdm6": {
-    "defaultMessage": "Android XML"
+    "defaultMessage": "XML ng Android"
   },
   "KMHz9taC6c": {
     "defaultMessage": "Hindi nasuri"
@@ -33284,6 +33311,9 @@
   "S1MfpnIgXd": {
     "defaultMessage": "Hindi kung sino man ang may hawak ng trabaho dati"
   },
+  "S1Tp4Otkan": {
+    "defaultMessage": "Lumipat sa"
+  },
   "S1XVL1U/IP": {
     "defaultMessage": "Hilingin sa isang admin o localization manager na baguhin kung paano ginagamit ng proyektong ito ang mga TM nito."
   },
@@ -34735,6 +34765,9 @@
   },
   "TNBqL1bCOI": {
     "defaultMessage": "Ibalik"
+  },
+  "TNDOy6WoYQ": {
+    "defaultMessage": "Na-save ang structured JSON bilang resulta ng trabaho. Iwanang blangko para hindi ito baguhin; aalisin ito kapag null ang inilagay."
   },
   "TNHT82Z4fc": {
     "defaultMessage": "Hindi masimulan ang audit. Suriin ang URL at subukang muli."
@@ -39773,6 +39806,9 @@
   "XkRPJWBwWG": {
     "defaultMessage": "Nagbabago ang mga artikulong Ingles bawat linggo. Ilang linggo naman ang pagkaantala ng mga salin."
   },
+  "XkRgm/hWYh": {
+    "defaultMessage": "Makipag-ugnayan sa amin"
+  },
   "XkUGXjKZYn": {
     "defaultMessage": "Maghanap ng mga bansa"
   },
@@ -43546,6 +43582,9 @@
   },
   "b9CYYxO2DQ": {
     "defaultMessage": "Hindi ma-load ang mga item"
+  },
+  "b9aV88AwQO": {
+    "defaultMessage": "May kasalukuyang status ba?"
   },
   "b9kGPi5PPk": {
     "defaultMessage": "Pagbabago"
@@ -48326,6 +48365,9 @@
   "fGBJseqxlm": {
     "defaultMessage": "Wala ang mga ito sa salin, pero nasa glossary ang mga ito."
   },
+  "fGEiDDtr2o": {
+    "defaultMessage": "May {amount} na lampas sa iyong credit"
+  },
   "fGFUjGMfDi": {
     "defaultMessage": "I-upload ang iyong mga source file, o i-sync ang mga ito mula sa kung saan nakaimbak ang mga ito."
   },
@@ -48448,6 +48490,9 @@
   },
   "fLmZzaPkdA": {
     "defaultMessage": "PINAGMULAN"
+  },
+  "fLxOtpCzSj": {
+    "defaultMessage": "Mga output"
   },
   "fM2wynVWWB": {
     "defaultMessage": "Maghanap ng mga miyembro…"
@@ -51763,9 +51808,6 @@
   },
   "iJafNKgVVz": {
     "defaultMessage": "Ikonekta ang Search Console para mag-import ng mga click, impression, at query para sa mga na-claim na domain."
-  },
-  "iJtjQD5vxd": {
-    "defaultMessage": "Magtakda ng bagong itatalaga, bagong pamagat, o pareho."
   },
   "iJugkYnd2S": {
     "defaultMessage": "Mga Aksyon"
@@ -58757,6 +58799,9 @@
   "oYlQkAtEBG": {
     "defaultMessage": "Tingnan ang ulat"
   },
+  "oYqlVIdLp9": {
+    "defaultMessage": "Inaasahang kasalukuyang status"
+  },
   "oZOIQRrkIN": {
     "defaultMessage": "Pumili ng hanggang {max, plural, one {# file o folder} other {# mga file at folder}}. Tingnan ang parent folder para maisama ang ilan nang sabay-sabay."
   },
@@ -63133,6 +63178,9 @@
   },
   "sO0j2c7vex": {
     "defaultMessage": "Subukan ang isang lokal na variant laban sa orihinal gamit ang mga tunay na bisita."
+  },
+  "sO2moRLNh6": {
+    "defaultMessage": "Naka-save ang nakaayos na JSON bilang mga limitadong detalye ng pagkabigo. Iwanang blangko para hindi ito mabago; inaalis ito ng null."
   },
   "sO6xemyzpF": {
     "defaultMessage": "{count, plural, one {Hindi pinansin ang # isyu} other {Hindi pinansin ang # isyu}}"
@@ -69346,6 +69394,9 @@
   },
   "y1C2SgVloj": {
     "defaultMessage": "{total, plural, one {Piliin ang # na na-load} other {Piliin ang lahat ng # na na-load}}"
+  },
+  "y1K20Y+Kc8": {
+    "defaultMessage": "Lampas sa iyong credit ang {amount}"
   },
   "y1PtdJTpSc": {
     "defaultMessage": "Sa itaas ng {panel}"

@@ -878,6 +878,9 @@
   "+imNjDj2UT": {
     "defaultMessage": "Tạo công việc"
   },
+  "+j1PV9OIOK": {
+    "defaultMessage": "Hãy giải thích lý do áp dụng bản cập nhật tự động này. Tối đa 2.000 ký tự."
+  },
   "+j42r84I4Z": {
     "defaultMessage": "Giờ (theo múi giờ của lịch)"
   },
@@ -1594,6 +1597,9 @@
   },
   "/LUmtjuJsT": {
     "defaultMessage": "Có. Lên lịch Automation hằng ngày để kiểm tra nội dung sản phẩm và các trang đang hoạt động theo những tệp hướng dẫn đã kết nối. Người đánh giá sẽ thấy các cảnh báo vào buổi sáng."
+  },
+  "/LqfEuCN8Y": {
+    "defaultMessage": "Các tác vụ AI vẫn tiếp tục khi bạn dùng hết credit, trong phạm vi giới hạn trong hợp đồng. Phần sử dụng vượt quá mức đó sẽ được cộng vào hóa đơn, vì vậy các hóa đơn trước đây có thể đã bao gồm một phần khoản này."
   },
   "/M/3meDDLe": {
     "defaultMessage": "Không tìm thấy trang nào"
@@ -8742,7 +8748,7 @@
     "defaultMessage": "{count, plural, one {Thuật ngữ đã được phê duyệt} other {# thuật ngữ đã được phê duyệt}}"
   },
   "5aglMpEhYv": {
-    "defaultMessage": "ID {name}"
+    "defaultMessage": "Mã định danh {name}"
   },
   "5aty/MUNCf": {
     "defaultMessage": "Tự động hóa kho lưu trữ"
@@ -9982,6 +9988,9 @@
   },
   "6mGUyzamQK": {
     "defaultMessage": "Video"
+  },
+  "6n8CdynaB/": {
+    "defaultMessage": "Bản cập nhật không thành công nếu một thao tác ghi khác đã làm tăng phiên bản của tác vụ."
   },
   "6nDRuZiUYw": {
     "defaultMessage": "Đang tải tệp"
@@ -12763,6 +12772,9 @@
   },
   "9IMokqLA/d": {
     "defaultMessage": "Pháp lý & Độ tin cậy"
+  },
+  "9IaFMjPKdV": {
+    "defaultMessage": "Ghi chú kiểm tra"
   },
   "9J0I8HNSJA": {
     "defaultMessage": "Thử lại"
@@ -17312,6 +17324,9 @@
   "DJ+NyeGJmh": {
     "defaultMessage": "Lấy cảm hứng từ nghệ thuật thêu dân gian Mexico"
   },
+  "DJ07bU1Gw+": {
+    "defaultMessage": "Liên hệ với chúng tôi để thay đổi hoặc chấm dứt hợp đồng của bạn."
+  },
   "DJ0RTVgMIN": {
     "defaultMessage": "Châu Á Thái Bình Dương"
   },
@@ -18346,6 +18361,9 @@
   },
   "EIacs18WvM": {
     "defaultMessage": "Đã xóa quyền truy cập dự án"
+  },
+  "EIhCeVCLa/": {
+    "defaultMessage": "Lỗi"
   },
   "EIpgZS0MVO": {
     "defaultMessage": "Mỗi giờ"
@@ -21659,6 +21677,9 @@
   "HB9qoFZK03": {
     "defaultMessage": "Email hướng dẫn bắt đầu"
   },
+  "HBXGah79dY": {
+    "defaultMessage": "Giữ nguyên trạng thái hiện tại"
+  },
   "HBqZ8s4NdU": {
     "defaultMessage": "Đọc bản ghi âm"
   },
@@ -22570,6 +22591,9 @@
   },
   "I2HgBtrE18": {
     "defaultMessage": "Tìm hiểu xem từng thị trường muốn gì"
+  },
+  "I2KXcZt8iO": {
+    "defaultMessage": "Áp dụng các cập nhật có điều kiện đối với trạng thái, quyền sở hữu, siêu dữ liệu, đầu ra hoặc lỗi."
   },
   "I2X0NI6aJ0": {
     "defaultMessage": "Tìm kiếm bài viết"
@@ -24322,6 +24346,9 @@
   },
   "JkeZ8jQZmi": {
     "defaultMessage": "Nếu không có khóa và ngữ cảnh, việc nhập lại tệp này có thể tạo các mục trùng lặp."
+  },
+  "Jl4H5FRhOE": {
+    "defaultMessage": "Phiên bản dự kiến"
   },
   "Jl5PjBsqL8": {
     "defaultMessage": "Đã ghi lại trên màn hình"
@@ -33284,6 +33311,9 @@
   "S1MfpnIgXd": {
     "defaultMessage": "Không phải người từng đảm nhiệm công việc đó trước đây"
   },
+  "S1Tp4Otkan": {
+    "defaultMessage": "Chuyển đến"
+  },
   "S1XVL1U/IP": {
     "defaultMessage": "Hãy yêu cầu quản trị viên hoặc quản lý bản địa hóa thay đổi cách dự án này sử dụng các bộ nhớ dịch."
   },
@@ -34735,6 +34765,9 @@
   },
   "TNBqL1bCOI": {
     "defaultMessage": "Mang trở lại"
+  },
+  "TNDOy6WoYQ": {
+    "defaultMessage": "JSON có cấu trúc được lưu làm kết quả công việc. Để trống để giữ nguyên; null sẽ xóa nội dung."
   },
   "TNHT82Z4fc": {
     "defaultMessage": "Không thể bắt đầu kiểm tra. Hãy kiểm tra URL và thử lại."
@@ -39773,6 +39806,9 @@
   "XkRPJWBwWG": {
     "defaultMessage": "Các bài viết tiếng Anh thay đổi hàng tuần. Bản dịch thường chậm hơn vài tuần."
   },
+  "XkRgm/hWYh": {
+    "defaultMessage": "Liên hệ với chúng tôi"
+  },
   "XkUGXjKZYn": {
     "defaultMessage": "Tìm kiếm quốc gia"
   },
@@ -43546,6 +43582,9 @@
   },
   "b9CYYxO2DQ": {
     "defaultMessage": "Không thể tải các mục"
+  },
+  "b9aV88AwQO": {
+    "defaultMessage": "Trạng thái hiện tại nào"
   },
   "b9kGPi5PPk": {
     "defaultMessage": "Thay đổi"
@@ -48326,6 +48365,9 @@
   "fGBJseqxlm": {
     "defaultMessage": "Bản dịch không có những thuật ngữ đó như trong bảng thuật ngữ."
   },
+  "fGEiDDtr2o": {
+    "defaultMessage": "{amount} vượt quá hạn mức tín dụng của bạn"
+  },
   "fGFUjGMfDi": {
     "defaultMessage": "Tải lên các tệp nguồn của bạn hoặc đồng bộ hóa chúng từ nơi lưu trữ."
   },
@@ -48448,6 +48490,9 @@
   },
   "fLmZzaPkdA": {
     "defaultMessage": "NGUỒN"
+  },
+  "fLxOtpCzSj": {
+    "defaultMessage": "Đầu ra"
   },
   "fM2wynVWWB": {
     "defaultMessage": "Tìm kiếm thành viên…"
@@ -51763,9 +51808,6 @@
   },
   "iJafNKgVVz": {
     "defaultMessage": "Kết nối Search Console để nhập số lượt nhấp, lượt hiển thị và truy vấn cho các miền đã xác minh."
-  },
-  "iJtjQD5vxd": {
-    "defaultMessage": "Đặt người được giao mới, tiêu đề mới hoặc cả hai."
   },
   "iJugkYnd2S": {
     "defaultMessage": "Actions"
@@ -58757,6 +58799,9 @@
   "oYlQkAtEBG": {
     "defaultMessage": "Xem báo cáo"
   },
+  "oYqlVIdLp9": {
+    "defaultMessage": "Trạng thái hiện tại dự kiến"
+  },
   "oZOIQRrkIN": {
     "defaultMessage": "Chọn tối đa {max, plural, one {# tệp hoặc thư mục} other {# tệp và thư mục}}. Đánh dấu một thư mục cha để bao gồm nhiều mục cùng lúc."
   },
@@ -63133,6 +63178,9 @@
   },
   "sO0j2c7vex": {
     "defaultMessage": "Thử nghiệm một phiên bản địa phương với khách truy cập thực tế, đối chiếu với phiên bản gốc."
+  },
+  "sO2moRLNh6": {
+    "defaultMessage": "JSON có cấu trúc được lưu dưới dạng thông tin chi tiết lỗi có giới hạn. Để trống để giữ nguyên; null sẽ xóa."
   },
   "sO6xemyzpF": {
     "defaultMessage": "{count, plural, one {Đã bỏ qua # sự cố} other {Đã bỏ qua # sự cố}}"
@@ -69346,6 +69394,9 @@
   },
   "y1C2SgVloj": {
     "defaultMessage": "{total, plural, one {Chọn # mục đã tải} other {Chọn tất cả # mục đã tải}}"
+  },
+  "y1K20Y+Kc8": {
+    "defaultMessage": "{amount} vượt quá hạn mức tín dụng của bạn"
   },
   "y1PtdJTpSc": {
     "defaultMessage": "Phía trên {panel}"

@@ -878,6 +878,9 @@
   "+imNjDj2UT": {
     "defaultMessage": "Auftrag erstellen"
   },
+  "+j1PV9OIOK": {
+    "defaultMessage": "Erläutern Sie, warum dieses automatische Update angewendet wurde. Maximal 2.000 Zeichen."
+  },
   "+j42r84I4Z": {
     "defaultMessage": "Stunde (in der Zeitzone des Zeitplans)"
   },
@@ -1594,6 +1597,9 @@
   },
   "/LUmtjuJsT": {
     "defaultMessage": "Ja. Planen Sie eine tägliche Automation, um Produkttexte und live geschaltete Seiten mit den verbundenen Richtliniendateien abzugleichen. Prüfer sehen die Hinweise am Morgen."
+  },
+  "/LqfEuCN8Y": {
+    "defaultMessage": "Die KI-Arbeit wird fortgesetzt, wenn dein Guthaben aufgebraucht ist – bis zu einem etwaigen Limit in deinem Vertrag. Die darüber hinausgehende Nutzung wird deinen Rechnungen hinzugefügt, sodass frühere Rechnungen möglicherweise bereits einen Teil davon enthalten."
   },
   "/M/3meDDLe": {
     "defaultMessage": "Keine Seiten gefunden"
@@ -9983,6 +9989,9 @@
   "6mGUyzamQK": {
     "defaultMessage": "Videos"
   },
+  "6n8CdynaB/": {
+    "defaultMessage": "Das Update schlägt fehl, wenn ein anderer Schreibvorgang die Version des Jobs erhöht hat."
+  },
   "6nDRuZiUYw": {
     "defaultMessage": "Dateien werden geladen."
   },
@@ -12763,6 +12772,9 @@
   },
   "9IMokqLA/d": {
     "defaultMessage": "Rechtliches & Vertrauen"
+  },
+  "9IaFMjPKdV": {
+    "defaultMessage": "Auditnotiz"
   },
   "9J0I8HNSJA": {
     "defaultMessage": "Erneut versuchen"
@@ -17312,6 +17324,9 @@
   "DJ+NyeGJmh": {
     "defaultMessage": "Inspiriert von der Volksstickerei Mexikos"
   },
+  "DJ07bU1Gw+": {
+    "defaultMessage": "Kontaktieren Sie uns, um Ihren Vertrag zu ändern oder zu kündigen."
+  },
   "DJ0RTVgMIN": {
     "defaultMessage": "Asien-Pazifik"
   },
@@ -18346,6 +18361,9 @@
   },
   "EIacs18WvM": {
     "defaultMessage": "Projektzugriff entfernt"
+  },
+  "EIhCeVCLa/": {
+    "defaultMessage": "Fehler"
   },
   "EIpgZS0MVO": {
     "defaultMessage": "Jede Stunde"
@@ -21659,6 +21677,9 @@
   "HB9qoFZK03": {
     "defaultMessage": "Onboarding-E-Mails"
   },
+  "HBXGah79dY": {
+    "defaultMessage": "Aktuellen Status beibehalten"
+  },
   "HBqZ8s4NdU": {
     "defaultMessage": "Aufzeichnung wird gelesen"
   },
@@ -22570,6 +22591,9 @@
   },
   "I2HgBtrE18": {
     "defaultMessage": "Finden Sie heraus, was jeder Markt möchte."
+  },
+  "I2KXcZt8iO": {
+    "defaultMessage": "Führen Sie abgesicherte Aktualisierungen an Status, Zuständigkeit, Metadaten, Ausgabe oder Fehlern durch."
   },
   "I2X0NI6aJ0": {
     "defaultMessage": "Artikel durchsuchen"
@@ -24322,6 +24346,9 @@
   },
   "JkeZ8jQZmi": {
     "defaultMessage": "Ohne Schlüssel und Kontext können beim erneuten Importieren dieser Datei doppelte Einträge hinzugefügt werden."
+  },
+  "Jl4H5FRhOE": {
+    "defaultMessage": "Erwartete Version"
   },
   "Jl5PjBsqL8": {
     "defaultMessage": "Auf dem Bildschirm aufgezeichnet"
@@ -33284,6 +33311,9 @@
   "S1MfpnIgXd": {
     "defaultMessage": "Nicht irgendjemand, der den Job vorher hat."
   },
+  "S1Tp4Otkan": {
+    "defaultMessage": "Übergang zu"
+  },
   "S1XVL1U/IP": {
     "defaultMessage": "Bitten Sie einen Administrator oder Lokalisierungsmanager, die Verwendung der Translation Memories in diesem Projekt zu ändern."
   },
@@ -34735,6 +34765,9 @@
   },
   "TNBqL1bCOI": {
     "defaultMessage": "Zurückbringen"
+  },
+  "TNDOy6WoYQ": {
+    "defaultMessage": "Strukturiertes JSON, das als Ergebnis des Auftrags gespeichert wird. Leer lassen, um es unverändert zu lassen; null löscht es."
   },
   "TNHT82Z4fc": {
     "defaultMessage": "Die Prüfung konnte nicht gestartet werden. Überprüfe die URL und versuche es erneut."
@@ -39773,6 +39806,9 @@
   "XkRPJWBwWG": {
     "defaultMessage": "Englische Artikel ändern sich jede Woche. Übersetzungen hinken Wochen hinterher."
   },
+  "XkRgm/hWYh": {
+    "defaultMessage": "Kontaktieren Sie uns"
+  },
   "XkUGXjKZYn": {
     "defaultMessage": "Länder suchen"
   },
@@ -43546,6 +43582,9 @@
   },
   "b9CYYxO2DQ": {
     "defaultMessage": "Elemente konnten nicht geladen werden"
+  },
+  "b9aV88AwQO": {
+    "defaultMessage": "Aktueller Status"
   },
   "b9kGPi5PPk": {
     "defaultMessage": "Änderung"
@@ -48326,6 +48365,9 @@
   "fGBJseqxlm": {
     "defaultMessage": "In der Übersetzung gibt es sie nicht, im Glossar hingegen schon."
   },
+  "fGEiDDtr2o": {
+    "defaultMessage": "{amount} über Ihrem Kreditlimit"
+  },
   "fGFUjGMfDi": {
     "defaultMessage": "Laden Sie Ihre Quelldateien hoch oder synchronisieren Sie sie direkt von ihrem Speicherort."
   },
@@ -48448,6 +48490,9 @@
   },
   "fLmZzaPkdA": {
     "defaultMessage": "Quelle"
+  },
+  "fLxOtpCzSj": {
+    "defaultMessage": "Ausgaben"
   },
   "fM2wynVWWB": {
     "defaultMessage": "Mitglieder suchen …"
@@ -51763,9 +51808,6 @@
   },
   "iJafNKgVVz": {
     "defaultMessage": "Verbinden Sie die Search Console, um Klicks, Impressionen und Suchanfragen für beanspruchte Domains zu importieren."
-  },
-  "iJtjQD5vxd": {
-    "defaultMessage": "Legen Sie eine neue zuständige Person, einen neuen Titel oder beides fest."
   },
   "iJugkYnd2S": {
     "defaultMessage": "Aktionen"
@@ -58757,6 +58799,9 @@
   "oYlQkAtEBG": {
     "defaultMessage": "Bericht anzeigen"
   },
+  "oYqlVIdLp9": {
+    "defaultMessage": "Erwarteter aktueller Status"
+  },
   "oZOIQRrkIN": {
     "defaultMessage": "Wähle höchstens {max, plural, one {# Datei oder Ordner} other {# Dateien und Ordner}} aus. Wähle einen übergeordneten Ordner aus, um mehrere auf einmal einzuschließen."
   },
@@ -63133,6 +63178,9 @@
   },
   "sO0j2c7vex": {
     "defaultMessage": "Teste eine lokale Variante mit echten Besuchern gegen das Original."
+  },
+  "sO2moRLNh6": {
+    "defaultMessage": "Strukturiertes JSON, das als begrenzte Fehlerdetails gespeichert wird. Leer lassen, um es unverändert zu lassen; null löscht es."
   },
   "sO6xemyzpF": {
     "defaultMessage": "{count, plural, one {# Problem ignoriert} other {# Probleme ignoriert}}"
@@ -69346,6 +69394,9 @@
   },
   "y1C2SgVloj": {
     "defaultMessage": "{total, plural, one {Wähle # geladenes aus} other {Wähle alle # geladenen aus}}"
+  },
+  "y1K20Y+Kc8": {
+    "defaultMessage": "{amount} über Ihrem Kreditlimit"
   },
   "y1PtdJTpSc": {
     "defaultMessage": "Über {panel}"

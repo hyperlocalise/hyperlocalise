@@ -878,6 +878,9 @@
   "+imNjDj2UT": {
     "defaultMessage": "Opret job"
   },
+  "+j1PV9OIOK": {
+    "defaultMessage": "Forklar, hvorfor denne automatiske opdatering blev anvendt. Maks. 2.000 tegn."
+  },
   "+j42r84I4Z": {
     "defaultMessage": "Time (i tidsplanens tidszone)"
   },
@@ -1594,6 +1597,9 @@
   },
   "/LUmtjuJsT": {
     "defaultMessage": "Ja. Planlæg en daglig automatisering til at kontrollere produkttekster og live-sider i forhold til de tilknyttede retningslinjefiler. Gennemgåerne ser markeringerne om morgenen."
+  },
+  "/LqfEuCN8Y": {
+    "defaultMessage": "AI-arbejdet fortsætter, når din kredit er brugt op, op til den eventuelle grænse i din kontrakt. Det forbrug, der overstiger grænsen, føjes til dine fakturaer, så tidligere fakturaer muligvis allerede indeholder noget af det."
   },
   "/M/3meDDLe": {
     "defaultMessage": "Ingen sider fundet"
@@ -9983,6 +9989,9 @@
   "6mGUyzamQK": {
     "defaultMessage": "Videoer"
   },
+  "6n8CdynaB/": {
+    "defaultMessage": "Opdateringen mislykkes, hvis en anden skrivning har øget jobversionen."
+  },
   "6nDRuZiUYw": {
     "defaultMessage": "Indlæser filer"
   },
@@ -12763,6 +12772,9 @@
   },
   "9IMokqLA/d": {
     "defaultMessage": "Juridisk information og tillid"
+  },
+  "9IaFMjPKdV": {
+    "defaultMessage": "Revisionsnote"
   },
   "9J0I8HNSJA": {
     "defaultMessage": "Prøv igen"
@@ -17312,6 +17324,9 @@
   "DJ+NyeGJmh": {
     "defaultMessage": "Inspireret af mexicansk folkebroderi"
   },
+  "DJ07bU1Gw+": {
+    "defaultMessage": "Kontakt os for at ændre eller opsige din kontrakt."
+  },
   "DJ0RTVgMIN": {
     "defaultMessage": "Asien og Stillehavsområdet"
   },
@@ -18346,6 +18361,9 @@
   },
   "EIacs18WvM": {
     "defaultMessage": "Projektadgang fjernet"
+  },
+  "EIhCeVCLa/": {
+    "defaultMessage": "Fejl"
   },
   "EIpgZS0MVO": {
     "defaultMessage": "Hver time"
@@ -21659,6 +21677,9 @@
   "HB9qoFZK03": {
     "defaultMessage": "Onboarding-e-mails"
   },
+  "HBXGah79dY": {
+    "defaultMessage": "Bevar den aktuelle status"
+  },
   "HBqZ8s4NdU": {
     "defaultMessage": "Læser optagelsen"
   },
@@ -22570,6 +22591,9 @@
   },
   "I2HgBtrE18": {
     "defaultMessage": "Find ud af, hvad hvert marked ønsker"
+  },
+  "I2KXcZt8iO": {
+    "defaultMessage": "Anvend beskyttede opdateringer af status, ejerskab, metadata, output eller fejl."
   },
   "I2X0NI6aJ0": {
     "defaultMessage": "Søg i artikler"
@@ -24322,6 +24346,9 @@
   },
   "JkeZ8jQZmi": {
     "defaultMessage": "Uden nøgler og kontekst kan en ny import af denne fil tilføje dublerede poster."
+  },
+  "Jl4H5FRhOE": {
+    "defaultMessage": "Forventet version"
   },
   "Jl5PjBsqL8": {
     "defaultMessage": "Optaget på skærmen"
@@ -33284,6 +33311,9 @@
   "S1MfpnIgXd": {
     "defaultMessage": "Ikke den, der har jobbet før"
   },
+  "S1Tp4Otkan": {
+    "defaultMessage": "Overgang til"
+  },
   "S1XVL1U/IP": {
     "defaultMessage": "Bed en administrator eller lokaliseringsansvarlig om at ændre, hvordan dette projekt bruger sine oversættelseshukommelser."
   },
@@ -34735,6 +34765,9 @@
   },
   "TNBqL1bCOI": {
     "defaultMessage": "Bring tilbage"
+  },
+  "TNDOy6WoYQ": {
+    "defaultMessage": "Struktureret JSON gemt som jobbets resultat. Lad feltet være tomt for at beholde det uændret; null rydder det."
   },
   "TNHT82Z4fc": {
     "defaultMessage": "Kunne ikke starte revisionen. Kontrollér URL'en, og prøv igen."
@@ -39773,6 +39806,9 @@
   "XkRPJWBwWG": {
     "defaultMessage": "Engelske artikler ændres hver uge. Oversættelserne halter flere uger bagefter."
   },
+  "XkRgm/hWYh": {
+    "defaultMessage": "Kontakt os"
+  },
   "XkUGXjKZYn": {
     "defaultMessage": "Søg efter lande"
   },
@@ -43546,6 +43582,9 @@
   },
   "b9CYYxO2DQ": {
     "defaultMessage": "Kunne ikke indlæse elementer"
+  },
+  "b9aV88AwQO": {
+    "defaultMessage": "Er der en aktuel status?"
   },
   "b9kGPi5PPk": {
     "defaultMessage": "Ændring"
@@ -48326,6 +48365,9 @@
   "fGBJseqxlm": {
     "defaultMessage": "Oversættelsen indeholder dem ikke, sådan som ordlisten gør."
   },
+  "fGEiDDtr2o": {
+    "defaultMessage": "{amount} over din kreditgrænse"
+  },
   "fGFUjGMfDi": {
     "defaultMessage": "Upload dine kildefiler, eller synkroniser dem fra det sted, hvor de ligger."
   },
@@ -48448,6 +48490,9 @@
   },
   "fLmZzaPkdA": {
     "defaultMessage": "KILDE"
+  },
+  "fLxOtpCzSj": {
+    "defaultMessage": "Outputter"
   },
   "fM2wynVWWB": {
     "defaultMessage": "Søg efter medlemmer…"
@@ -51763,9 +51808,6 @@
   },
   "iJafNKgVVz": {
     "defaultMessage": "Forbind Search Console for at importere klik, eksponeringer og søgeforespørgsler for domæner, du har bekræftet ejerskabet af."
-  },
-  "iJtjQD5vxd": {
-    "defaultMessage": "Angiv en ny ansvarlig, en ny titel eller begge dele."
   },
   "iJugkYnd2S": {
     "defaultMessage": "Handlinger"
@@ -58757,6 +58799,9 @@
   "oYlQkAtEBG": {
     "defaultMessage": "Se rapport"
   },
+  "oYqlVIdLp9": {
+    "defaultMessage": "Forventet aktuel status"
+  },
   "oZOIQRrkIN": {
     "defaultMessage": "Vælg højst {max, plural, one {# fil eller mappe} other {# filer og mapper}}. Markér en overordnet mappe for at inkludere flere på én gang."
   },
@@ -63134,6 +63179,9 @@
   "sO0j2c7vex": {
     "defaultMessage": "Test en lokal variant mod originalen med rigtige besøgende."
   },
+  "sO2moRLNh6": {
+    "defaultMessage": "Struktureret JSON gemt som begrænsede fejloplysninger. Lad feltet stå tomt for at beholde det uændret; null rydder det."
+  },
   "sO6xemyzpF": {
     "defaultMessage": "{count, plural, one {Ignoreret # problem} other {Ignoreret # problemer}}"
   },
@@ -64371,7 +64419,7 @@
     "defaultMessage": "Validér lokalisering ved push"
   },
   "tTrAqHm5TI": {
-    "defaultMessage": "Timeout (ms)"
+    "defaultMessage": "Tidsgrænse (ms)"
   },
   "tTwJtFGLjz": {
     "defaultMessage": "{count, plural, one {# streng i dette job er ikke oversat. Oversæt den, før du markerer jobbet som færdigt.} other {# strenge i dette job er ikke oversat. Oversæt dem, før du markerer jobbet som færdigt.}}"
@@ -69346,6 +69394,9 @@
   },
   "y1C2SgVloj": {
     "defaultMessage": "{total, plural, one {Vælg # indlæste} other {Vælg alle # indlæste}}"
+  },
+  "y1K20Y+Kc8": {
+    "defaultMessage": "{amount} over din kreditgrænse"
   },
   "y1PtdJTpSc": {
     "defaultMessage": "Over {panel}"

@@ -878,6 +878,9 @@
   "+imNjDj2UT": {
     "defaultMessage": "Opdracht aanmaken"
   },
+  "+j1PV9OIOK": {
+    "defaultMessage": "Leg uit waarom deze automatische update is toegepast. Maximaal 2.000 tekens."
+  },
   "+j42r84I4Z": {
     "defaultMessage": "Uur (in de tijdzone van het schema)"
   },
@@ -1594,6 +1597,9 @@
   },
   "/LUmtjuJsT": {
     "defaultMessage": "Ja. Plan een dagelijkse automatisering in om productteksten en livepagina’s te controleren aan de hand van de gekoppelde richtlijnbestanden. Reviewers zien de markeringen ’s ochtends."
+  },
+  "/LqfEuCN8Y": {
+    "defaultMessage": "AI-werk gaat door wanneer je AI-tegoed op is, tot aan een eventuele limiet in je contract. Wat je daarboven gebruikt, wordt aan je facturen toegevoegd. Eerdere facturen kunnen daar dus al een deel van bevatten."
   },
   "/M/3meDDLe": {
     "defaultMessage": "Geen pagina's gevonden"
@@ -9983,6 +9989,9 @@
   "6mGUyzamQK": {
     "defaultMessage": "Video's"
   },
+  "6n8CdynaB/": {
+    "defaultMessage": "De update mislukt als een andere schrijfactie de jobversie heeft verhoogd."
+  },
   "6nDRuZiUYw": {
     "defaultMessage": "Bestanden laden"
   },
@@ -10512,7 +10521,7 @@
     "defaultMessage": "Meertalige blog · workflow"
   },
   "7DqF3hrQGi": {
-    "defaultMessage": "Accept-Language: {language}"
+    "defaultMessage": "Voorkeurstaal: {language}"
   },
   "7DthU3HVWr": {
     "defaultMessage": "Taalkundige dekking × {factor}"
@@ -11700,7 +11709,7 @@
     "defaultMessage": "{count, plural, one {# bestand in deze opdracht is dringend. Doe dit eerst.} other {# bestanden in deze opdracht zijn dringend. Doe deze eerst.}}"
   },
   "8LN83gijNm": {
-    "defaultMessage": "Open {identifier}"
+    "defaultMessage": "Openen {identifier}"
   },
   "8LQcDs1w7h": {
     "defaultMessage": "{name} heeft versie {version, number} hersteld"
@@ -12763,6 +12772,9 @@
   },
   "9IMokqLA/d": {
     "defaultMessage": "Juridisch & vertrouwen"
+  },
+  "9IaFMjPKdV": {
+    "defaultMessage": "Auditnotitie"
   },
   "9J0I8HNSJA": {
     "defaultMessage": "Probeer opnieuw"
@@ -17312,6 +17324,9 @@
   "DJ+NyeGJmh": {
     "defaultMessage": "Geïnspireerd door volksborduurwerk uit Mexico"
   },
+  "DJ07bU1Gw+": {
+    "defaultMessage": "Neem contact met ons op om uw contract te wijzigen of te beëindigen."
+  },
   "DJ0RTVgMIN": {
     "defaultMessage": "Azië-Pacific"
   },
@@ -18346,6 +18361,9 @@
   },
   "EIacs18WvM": {
     "defaultMessage": "Projecttoegang verwijderd"
+  },
+  "EIhCeVCLa/": {
+    "defaultMessage": "Fouten"
   },
   "EIpgZS0MVO": {
     "defaultMessage": "Elk uur"
@@ -21659,6 +21677,9 @@
   "HB9qoFZK03": {
     "defaultMessage": "Onboarding-e-mails"
   },
+  "HBXGah79dY": {
+    "defaultMessage": "Huidige status behouden"
+  },
   "HBqZ8s4NdU": {
     "defaultMessage": "De opname lezen"
   },
@@ -22570,6 +22591,9 @@
   },
   "I2HgBtrE18": {
     "defaultMessage": "Ontdek wat elke markt wil"
+  },
+  "I2KXcZt8iO": {
+    "defaultMessage": "Pas gecontroleerde updates van status, eigenaarschap, metadata, uitvoer of fouten toe."
   },
   "I2X0NI6aJ0": {
     "defaultMessage": "Artikelen zoeken"
@@ -24322,6 +24346,9 @@
   },
   "JkeZ8jQZmi": {
     "defaultMessage": "Zonder sleutels en context kan het opnieuw importeren van dit bestand dubbele vermeldingen toevoegen."
+  },
+  "Jl4H5FRhOE": {
+    "defaultMessage": "Verwachte versie"
   },
   "Jl5PjBsqL8": {
     "defaultMessage": "Op het scherm opgenomen"
@@ -29379,7 +29406,7 @@
     "defaultMessage": "Schakel eerst over op een vervangende sleutel om onderbreking te voorkomen."
   },
   "OXFL5Gpi8O": {
-    "defaultMessage": "{total, plural, one {# import} other {# imports}}"
+    "defaultMessage": "{total, plural, one {# import} other {# importen}}"
   },
   "OXN/jcX34Y": {
     "defaultMessage": "Zoekpagina's"
@@ -33284,6 +33311,9 @@
   "S1MfpnIgXd": {
     "defaultMessage": "Niet degene die de functie hiervoor heeft."
   },
+  "S1Tp4Otkan": {
+    "defaultMessage": "Overgang naar"
+  },
   "S1XVL1U/IP": {
     "defaultMessage": "Vraag een beheerder of lokalisatiemanager om te wijzigen hoe dit project zijn TM's gebruikt."
   },
@@ -34735,6 +34765,9 @@
   },
   "TNBqL1bCOI": {
     "defaultMessage": "Breng terug"
+  },
+  "TNDOy6WoYQ": {
+    "defaultMessage": "Gestructureerde JSON opgeslagen als taakresultaat. Laat leeg om het ongewijzigd te laten; null maakt het leeg."
   },
   "TNHT82Z4fc": {
     "defaultMessage": "Kon de audit niet starten. Controleer de URL en probeer het opnieuw."
@@ -39773,6 +39806,9 @@
   "XkRPJWBwWG": {
     "defaultMessage": "Engelse artikelen veranderen elke week. Vertalingen lopen weken achter."
   },
+  "XkRgm/hWYh": {
+    "defaultMessage": "Neem contact met ons op"
+  },
   "XkUGXjKZYn": {
     "defaultMessage": "Landen zoeken"
   },
@@ -43546,6 +43582,9 @@
   },
   "b9CYYxO2DQ": {
     "defaultMessage": "Items konden niet worden geladen"
+  },
+  "b9aV88AwQO": {
+    "defaultMessage": "Is er al een actuele status?"
   },
   "b9kGPi5PPk": {
     "defaultMessage": "Verandering"
@@ -48326,6 +48365,9 @@
   "fGBJseqxlm": {
     "defaultMessage": "De vertaling bevat ze niet, maar de woordenlijst wel."
   },
+  "fGEiDDtr2o": {
+    "defaultMessage": "{amount} boven je krediet"
+  },
   "fGFUjGMfDi": {
     "defaultMessage": "Upload je bronbestanden of synchroniseer ze vanaf de locatie waar ze staan."
   },
@@ -48448,6 +48490,9 @@
   },
   "fLmZzaPkdA": {
     "defaultMessage": "BRON"
+  },
+  "fLxOtpCzSj": {
+    "defaultMessage": "Uitvoer"
   },
   "fM2wynVWWB": {
     "defaultMessage": "Leden zoeken…"
@@ -49170,7 +49215,7 @@
     "defaultMessage": "Stel een ander niveau in wanneer de controle niet bij de taal past, zoals hoofdlettergebruik in het Japans."
   },
   "g/JCz0EpBi": {
-    "defaultMessage": "Release {sequence}"
+    "defaultMessage": "Uitgave {sequence}"
   },
   "g/RVea0mJj": {
     "defaultMessage": "De tekenlimiet kan niet worden bijgewerkt"
@@ -51763,9 +51808,6 @@
   },
   "iJafNKgVVz": {
     "defaultMessage": "Koppel Search Console om klikken, vertoningen en zoekopdrachten voor geclaimde domeinen te importeren."
-  },
-  "iJtjQD5vxd": {
-    "defaultMessage": "Kies een nieuwe toegewezene, een nieuwe titel of beide."
   },
   "iJugkYnd2S": {
     "defaultMessage": "Acties"
@@ -58757,6 +58799,9 @@
   "oYlQkAtEBG": {
     "defaultMessage": "Rapport bekijken"
   },
+  "oYqlVIdLp9": {
+    "defaultMessage": "Verwachte huidige status"
+  },
   "oZOIQRrkIN": {
     "defaultMessage": "Kies maximaal {max, plural, one {# bestand of map} other {# bestanden en mappen}}. Selecteer een bovenliggende map om meerdere items tegelijk mee te nemen."
   },
@@ -63133,6 +63178,9 @@
   },
   "sO0j2c7vex": {
     "defaultMessage": "Test een lokale variant met echte bezoekers tegen het origineel."
+  },
+  "sO2moRLNh6": {
+    "defaultMessage": "Gestructureerde JSON opgeslagen als begrensde foutdetails. Laat leeg om ongewijzigd te laten; null wist het."
   },
   "sO6xemyzpF": {
     "defaultMessage": "{count, plural, one {# probleem genegeerd} other {# problemen genegeerd}}"
@@ -69346,6 +69394,9 @@
   },
   "y1C2SgVloj": {
     "defaultMessage": "{total, plural, one {Selecteer # geladen} other {Selecteer alle # geladen}}"
+  },
+  "y1K20Y+Kc8": {
+    "defaultMessage": "{amount} boven je kredietlimiet"
   },
   "y1PtdJTpSc": {
     "defaultMessage": "Boven {panel}"
