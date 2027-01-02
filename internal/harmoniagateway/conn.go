@@ -31,6 +31,10 @@ const (
 
 	// authTimeout bounds one token verification or access check.
 	authTimeout = 10 * time.Second
+
+	// readEndGrace is how long a failed write waits for the read loop to say why the connection
+	// ended.
+	readEndGrace = time.Second
 )
 
 // frame is one item for a connection's writer: a message or a page of a snapshot, then optionally
@@ -600,9 +604,10 @@ func (c *connection) writeLoop() {
 		timedOut := ctx.Err() != nil
 		cancel()
 		if err != nil {
-			cause := causeConnectionLost
-			if timedOut {
-				cause = causeSlowClient
+			cause := causeSlowClient
+			if !timedOut {
+				c.awaitReadEnd()
+				cause = causeConnectionLost
 			}
 			c.closeWith(closeRequest{closeTryAgainLater, "write failed", cause})
 			return
@@ -611,6 +616,20 @@ func (c *connection) writeLoop() {
 			c.closeWith(*next.close)
 			return
 		}
+	}
+}
+
+// awaitReadEnd gives the read loop time to close the connection after a write failed. Writes also
+// fail once the client's close frame was read, and only the read loop knows that the client closed.
+func (c *connection) awaitReadEnd() {
+	if c.closeQueued.Load() {
+		return // the read loop leaves the close to the writer
+	}
+	timer := time.NewTimer(readEndGrace)
+	defer timer.Stop()
+	select {
+	case <-c.ctx.Done():
+	case <-timer.C:
 	}
 }
 

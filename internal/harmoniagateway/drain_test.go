@@ -6,12 +6,14 @@ import (
 	"encoding/json"
 	"log/slog"
 	"net/http"
+	"net/http/httptest"
 	"strings"
 	"sync"
 	"testing"
 	"time"
 
 	"github.com/coder/websocket"
+	"github.com/hyperlocalise/hyperlocalise/internal/harmonia"
 	"github.com/hyperlocalise/hyperlocalise/internal/harmoniafeed"
 	"github.com/hyperlocalise/hyperlocalise/internal/servicelog"
 	harmoniav1 "github.com/hyperlocalise/hyperlocalise/proto/harmonia/v1"
@@ -271,7 +273,10 @@ func TestAConnectionCanBeFollowedInTheLogs(t *testing.T) {
 		{Kind: harmoniafeed.KindTranslationKey, EntityID: "k2", Branch: "main", Version: 4},
 	}})
 	c.write(pushFrame(3, "ok", "refused"))
-	for c.next().GetPushResult() == nil {
+	for pushed, changed := false, false; !pushed || !changed; {
+		message := c.next()
+		pushed = pushed || message.GetPushResult() != nil
+		changed = changed || len(message.GetDelta().GetChanges()) > 0
 	}
 	require.NoError(t, c.ws.Close(websocket.StatusNormalClosure, ""))
 
@@ -309,6 +314,56 @@ func TestAConnectionCanBeFollowedInTheLogs(t *testing.T) {
 	require.Equal(t, int64(1), metrics.counts["harmonia.mutations.rejected|reason:conflict"])
 	require.Equal(t, 1, metrics.values["harmonia.subscribe.latency"])
 	require.Equal(t, 1, metrics.values["harmonia.snapshot.rows"])
+}
+
+// TestAFailedWriteLetsTheReadLoopNameTheClose plays the read loop itself, so the write always fails
+// between the client's close frame and the read loop's closeWith.
+func TestAFailedWriteLetsTheReadLoopNameTheClose(t *testing.T) {
+	accepted := make(chan *websocket.Conn, 1)
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		ws, err := websocket.Accept(w, r, nil)
+		if err == nil {
+			accepted <- ws
+		}
+	}))
+	t.Cleanup(server.Close)
+
+	for name, test := range map[string]struct {
+		readLoopCloses bool
+		want           string
+	}{
+		"the client closed":          {readLoopCloses: true, want: causeClientClosed},
+		"the read loop says nothing": {want: causeConnectionLost},
+	} {
+		t.Run(name, func(t *testing.T) {
+			peer, _, err := websocket.Dial(t.Context(), "ws"+strings.TrimPrefix(server.URL, "http"), nil)
+			require.NoError(t, err)
+			t.Cleanup(func() { _ = peer.CloseNow() })
+			ctx, cancel := context.WithCancel(t.Context())
+			t.Cleanup(cancel)
+			c := &connection{
+				g: &Gateway{cfg: Config{WriteTimeout: DefaultWriteTimeout}}, ws: <-accepted,
+				format: harmonia.FormatBinary, out: make(chan frame, 1), ctx: ctx, cancel: cancel,
+			}
+
+			go func() { _ = peer.Close(websocket.StatusNormalClosure, "") }()
+			_, _, readErr := c.ws.Read(t.Context())
+			require.Equal(t, websocket.StatusNormalClosure, websocket.CloseStatus(readErr))
+
+			c.out <- frame{message: errorMessage(0, nil)}
+			written := make(chan struct{})
+			go func() {
+				defer close(written)
+				c.writeLoop()
+			}()
+			if test.readLoopCloses {
+				require.Never(t, func() bool { return c.closeCause() != "" }, readEndGrace/5, 5*time.Millisecond)
+				c.closeWith(readEndCause(readErr, false))
+			}
+			within(t, written, 2*readEndGrace, "the writer")
+			require.Equal(t, test.want, c.closeCause())
+		})
+	}
 }
 
 func TestRejectionsSayWhyInTheLogs(t *testing.T) {
