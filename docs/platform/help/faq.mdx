@@ -34,7 +34,14 @@ Yes. Placeholders and ICU syntax are kept, and the **Placeholder mismatch** and 
 
 ### Can I use machine translation like DeepL instead of AI?
 
-Yes. Connect your DeepL or Google Translate API key in **AI Engine** and choose it for **Translation**, or for one job. See [Use DeepL or Google Translate](/platform/workspace/ai-engine#use-deepl-or-google-translate). The Hyperlocalise CLI can also route strings through Google Cloud Translation, DeepL or Lara Translate. See [Provider credentials](/cli/configuration/provider-credentials).
+Yes. There are two ways:
+
+- **Lara** is included with Hyperlocalise, so you do not need an account. It is billed by source character. See [Translate with Lara](/platform/workspace/ai-engine#translate-with-lara).
+- **DeepL and Google Translate** run on your own API key, which you connect in **AI Engine**. See [Use DeepL or Google Translate](/platform/workspace/ai-engine#use-deepl-or-google-translate).
+
+Choose the engine for **Translation**, or for one job. None of them follows your guidelines or glossary.
+
+The Hyperlocalise CLI can also route strings through Google Cloud Translation, DeepL or Lara Translate. See [Provider credentials](/cli/configuration/provider-credentials).
 
 ## Translation memory and cost
 

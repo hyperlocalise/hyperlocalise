@@ -1,7 +1,7 @@
 ---
 title: "AI Engine: choose the AI models your workspace uses"
 sidebarTitle: "AI Engine"
-description: "See which AI models power translation, chat, and coding in Hyperlocalise, and connect your own OpenAI, Anthropic, Gemini, DeepL or Google Translate API key."
+description: "See which AI models power translation, chat, and coding in Hyperlocalise, translate with Lara, and connect your own OpenAI, Anthropic, Gemini, DeepL or Google Translate API key."
 ---
 
 **AI Engine** shows which AI models Hyperlocalise uses for each kind of work in your workspace, and lets you bring your own model provider. Open **Settings** → **AI Engine**.
@@ -13,7 +13,7 @@ The Hyperlocalise Agent groups its work into capabilities:
 | Capability | What it covers |
 | --- | --- |
 | **Ask** | Chat, Slack, and general workspace questions, with project and glossary context. |
-| **Translation** | Translating strings in chat, and file and batch translation jobs. |
+| **Translation** | Translating strings in chat, and file and batch translation jobs. Can also use [Lara](#translate-with-lara). |
 | **Coding** | The repository agent, GitHub automations, patches, and code changes for localization fixes. |
 | **Text to speech** | Spoken audio for localized voice-overs, previews, and agent replies. |
 | **Transcribe** | Speech to text for uploaded audio, meetings, and voice notes. |
@@ -25,6 +25,41 @@ The Hyperlocalise Agent groups its work into capabilities:
 ## Included models
 
 Every workspace starts on **Included models**, managed by Hyperlocalise. You do not need an API key, and usage counts toward your plan's AI credit. See [Billing and usage](/platform/workspace/billing).
+
+## Translate with Lara
+
+[Lara Translate](https://laratranslate.com) is a machine translation engine. It is included with Hyperlocalise, so you do not need an account or an API key. Choose it for strings that need a fast, direct translation, and keep an AI model for text that has to follow your guidelines and terminology.
+
+To translate on your own account with another engine, see [Use DeepL or Google Translate](#use-deepl-or-google-translate).
+
+Lara only translates. **Ask**, **Coding** and the other capabilities keep their AI models.
+
+**For every new translation job:**
+
+1. In **AI Engine**, open the picker beside **Translation**. You need the **Admin** or **Localization manager** role.
+2. Under **Machine translation**, choose **Lara**.
+
+**For one job:** choose **Lara** under **Model for this job** when you create the job, from the Content Editor or from **Files**. The workspace default does not change.
+
+### How Lara is billed
+
+Lara is billed by the characters of your source text, not by words or AI tokens. Usage counts toward your plan's AI credit.
+
+- Spaces, punctuation, tags and placeholders count. In HTML and similar files, each tag is sent as a longer placeholder and counts as that.
+- The text counts once for each target language.
+- Strings filled from translation memory, retries, and translations that fail or are rejected are free.
+
+Before you start a job, the dialog shows its words and characters, and an estimated cost when a price is available. [Reports](/platform/workspace/reports) show the characters Lara translated.
+
+### What Lara does not use
+
+- Lara does not read your guidelines, custom instructions, glossary terms or screenshots. If a translation must follow them, use an AI model.
+- Your [pre-translation settings](/platform/projects/pre-translation) still apply, so matches from translation memory are filled in first. Lara does not see your memory.
+- Lara cannot be told what to fix. When a translation breaks a placeholder or a plural, Hyperlocalise does not save it.
+- If Lara does not support a language, or cannot translate a string, that work fails and says why. Hyperlocalise does not switch to an AI model.
+- Suggestions for strings in the Content Editor come from Lara when it is the workspace default, without an explanation. Each suggestion you ask for is billed. Rewriting a passage in a document still uses an AI model.
+
+Hyperlocalise asks Lara not to keep the text it translates.
 
 ## Use your own provider
 
@@ -65,5 +100,6 @@ To go back to included models, first choose an included model under **Model pref
 ## Related
 
 - [Billing and usage](/platform/workspace/billing)
+- [Pre-translation](/platform/projects/pre-translation)
 - [Roles and permissions](/platform/workspace/roles)
 - [Hyperlocalise CLI providers](/cli/providers/overview) — models for translating on your own machine
