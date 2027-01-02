@@ -77,6 +77,11 @@ describe("an edit of a query that is not saved yet", () => {
     expect(saved.title).toBe("Old title");
   });
 
+  it("leaves out what the writer started from, which only the server compares", () => {
+    const value = { queryId: "query", title: "New title", baseTitle: "Old title" };
+    expect(shown({ case: "updateQuery", value })).not.toHaveProperty("baseTitle");
+  });
+
   it("names the new assignee, or nobody", () => {
     const assign = (assigneeUserId: string): EditIntent => ({
       case: "updateQuery",

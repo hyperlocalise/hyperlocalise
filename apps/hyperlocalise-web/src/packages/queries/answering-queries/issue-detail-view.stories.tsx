@@ -106,7 +106,10 @@ export const Default: Story = {
     await userEvent.clear(title);
     await userEvent.type(title, "Is this a button?");
     await userEvent.tab();
-    await expect(args.onSave).toHaveBeenCalledWith({ title: "Is this a button?" });
+    await expect(args.onSave).toHaveBeenCalledWith({
+      title: "Is this a button?",
+      baseTitle: answeredIssueFixture.title,
+    });
   },
 };
 
@@ -134,4 +137,46 @@ export const PanelClosed: Story = { args: { sidebarOpen: false } };
 
 export const FieldsNotLoaded: Story = {
   args: { columns: [], columnsError: { onRetry: fn(), isRetrying: false } },
+};
+
+const STARTED_FROM = "Is this the button or the title of the page?";
+const MINE = "Is this the button or the title of the page? German needs two different words.";
+const THEIRS = "Is this the button or the title of the checkout page? See the screenshot.";
+
+/** Someone else saved another description while this person was writing theirs. */
+export const ChangedMeanwhile: Story = {
+  args: { issue: { ...answeredIssueFixture, description: THEIRS } },
+  render: function Render(args) {
+    const [draftStore] = useState(() => {
+      const store = new IssueDetailDraftStore();
+      store.syncIssue({ ...args.issue, description: STARTED_FROM });
+      store.syncCustomColumns(args.issue, args.columns);
+      store.setDescriptionDraft(MINE);
+      store.syncIssue(args.issue);
+      return store;
+    });
+    const done = useDoneMark();
+    return <IssueDetailView {...args} draftStore={draftStore} done={done} />;
+  },
+  play: async ({ canvas, userEvent, args }) => {
+    await expect(
+      await canvas.findByText("Someone else changed the description while you were writing"),
+    ).toBeVisible();
+    await userEvent.click(canvas.getByRole("button", { name: "Keep mine" }));
+    await expect(args.onSave).toHaveBeenCalledWith({ description: MINE, baseDescription: THEIRS });
+  },
+};
+
+/** What they gave up comes back with Undo, and so does the choice. */
+export const TookTheirs: Story = {
+  ...ChangedMeanwhile,
+  play: async ({ canvas, userEvent }) => {
+    await userEvent.click(await canvas.findByRole("button", { name: "Take theirs" }));
+    const undo = await canvas.findByRole("button", { name: "Undo" });
+    await expect(undo).toHaveFocus();
+    await expect(canvas.queryByRole("button", { name: "Keep mine" })).toBeNull();
+    await userEvent.click(undo);
+    await expect(await canvas.findByRole("button", { name: "Keep mine" })).toBeVisible();
+    await userEvent.click(canvas.getByRole("button", { name: "Take theirs" }));
+  },
 };

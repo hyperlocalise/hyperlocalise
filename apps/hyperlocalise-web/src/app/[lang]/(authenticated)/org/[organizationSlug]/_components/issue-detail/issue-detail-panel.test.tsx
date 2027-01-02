@@ -156,6 +156,37 @@ describe("IssueDetailPanel", () => {
     await waitFor(() => expect(screen.getByRole("alert").closest("aside")).not.toBeNull());
   });
 
+  it("shows both texts when someone else saved another one first", async () => {
+    const saved = vi.fn();
+    renderPanel(true);
+    const title = await screen.findByDisplayValue(issue.title);
+    server.use(
+      http.get(issuePath, () =>
+        HttpResponse.json({ issue: { ...issue, title: "Their title", canEdit: true } }),
+      ),
+      http.patch(issuePath, async ({ request }) => {
+        const change = (await request.json()) as { title: string; baseTitle: string };
+        saved(change);
+        return change.baseTitle === "Their title"
+          ? HttpResponse.json({ issue: { ...issue, title: change.title } })
+          : HttpResponse.json({ error: "query_text_changed", message: "Changed" }, { status: 409 });
+      }),
+    );
+    await userEvent.clear(title);
+    await userEvent.type(title, "My title");
+    await userEvent.tab();
+
+    const keepMine = await screen.findByRole("button", { name: "Keep mine" });
+    expect(saved).toHaveBeenLastCalledWith({ title: "My title", baseTitle: issue.title });
+    expect(title).toHaveValue("My title");
+    expect(screen.queryByRole("alert")).toBeNull();
+    await waitFor(() => expect(keepMine).toBeEnabled());
+    await userEvent.click(keepMine);
+    await waitFor(() =>
+      expect(saved).toHaveBeenLastCalledWith({ title: "My title", baseTitle: "Their title" }),
+    );
+  });
+
   it("keeps the question open when the query can't be deleted", async () => {
     server.use(
       http.delete(issuePath, () =>

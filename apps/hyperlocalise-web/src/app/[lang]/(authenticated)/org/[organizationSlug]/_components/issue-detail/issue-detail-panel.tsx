@@ -238,7 +238,7 @@ const IssueDetailPanelView = observer(
       kind: "query",
       projectId,
       id: issue?.id,
-      // The last save of these wins, so the others should know.
+      // So that the others wait, instead of writing another text meanwhile.
       editing: draftStore.isHandleDirty(issue, detailColumns),
     });
 
@@ -283,6 +283,8 @@ const IssueDetailPanelView = observer(
 
         const plan = draftStore.buildSavePlan(current, detailColumnsRef.current);
         if (!plan.ok) {
+          // The note under the text asks which one stays.
+          if (plan.error === "text_changed") throw new Error(plan.error);
           showFailure(
             "title",
             intl.formatMessage(messages.updateFailed),

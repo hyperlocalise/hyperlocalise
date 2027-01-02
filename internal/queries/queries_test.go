@@ -130,3 +130,21 @@ func TestUniqueIDs(t *testing.T) {
 	}
 	require.Len(t, UniqueIDs(many), 10)
 }
+
+func TestReplacesUnseenText(t *testing.T) {
+	for name, tc := range map[string]struct {
+		base, next *string
+		want       bool
+	}{
+		"no base":                       {nil, new("Mine"), false},
+		"another field changes":         {new("Old"), nil, false},
+		"still what they started from":  {new("Theirs"), new("Mine"), false},
+		"space at the ends":             {new(" Theirs\n"), new("Mine"), false},
+		"someone wrote the same":        {new("Old"), new("Theirs"), false},
+		"someone wrote something else":  {new("Old"), new("Mine"), true},
+		"someone filled an empty one":   {new(""), new("Mine"), true},
+		"cleared what someone replaced": {new("Old"), new(""), true},
+	} {
+		t.Run(name, func(t *testing.T) { require.Equal(t, tc.want, replacesUnseen(tc.base, tc.next, "Theirs")) })
+	}
+}

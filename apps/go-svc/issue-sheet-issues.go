@@ -49,6 +49,9 @@ type updateIssueBody struct {
 	LinkLabel        optionalNullableString `json:"linkLabel"`
 	LinkURL          optionalNullableString `json:"linkUrl"`
 	AssigneeUserID   optionalNullableString `json:"assigneeUserId"`
+	// The texts the person started from. Without them the last save wins.
+	BaseTitle       *string `json:"baseTitle"`
+	BaseDescription *string `json:"baseDescription"`
 }
 
 type setValueBody struct {
@@ -776,6 +779,7 @@ func (api *issueSheetAPI) updateIssue(ctx context.Context, actor issueSheetActor
 		TargetLocale: body.TargetLocale, SourcePath: body.SourcePath, SegmentID: body.SegmentID,
 		TranslationKeyID: body.TranslationKeyID, AssigneeUserID: body.AssigneeUserID,
 		LinkKind: body.LinkKind, LinkLabel: body.LinkLabel, LinkURL: body.LinkURL,
+		BaseTitle: body.BaseTitle, BaseDescription: body.BaseDescription,
 	}); err != nil {
 		return nil, 0, err
 	}

@@ -117,7 +117,7 @@ Changes to strings that a client does not follow cost the task no database read 
 
 A project's queries sync only when the workspace's plan includes them. Harmonia asks Autumn, with the same `AUTUMN_API_KEY` as go-svc, and keeps each answer for a minute. Without the key nobody can sync queries, and the web app reads and saves them over REST.
 
-The status, the other fields, the column values and the replies of a query sync both ways, also when they were changed offline. An edit names only the fields it changes, so two people who change different ones both keep their change. In the same field or column the last one wins, as over REST. New queries, CSV imports, deletions, links between queries and columns themselves are saved over REST.
+The status, the other fields, the column values and the replies of a query sync both ways, also when they were changed offline. An edit names only the fields it changes, so two people who change different ones both keep their change. In the same field or column the last one wins, as over REST, except for the title and the description. Those come with the text the person started from (`base_title`, `base_description`, or `baseTitle` and `baseDescription` over REST), and are refused when the query holds another text by then. New queries, CSV imports, deletions, links between queries and columns themselves are saved over REST.
 
 ## Glossaries and dictionaries
 

@@ -295,6 +295,8 @@ func rejectEditorError(result *pb.MutationResult, err error) error {
 			reason = pb.RejectReason_REJECT_REASON_NOT_FOUND
 		case "source_changed":
 			reason = pb.RejectReason_REJECT_REASON_SOURCE_CHANGED
+		case "query_text_changed":
+			reason = pb.RejectReason_REJECT_REASON_CONFLICT
 		case "invalid_transition":
 			reason = pb.RejectReason_REJECT_REASON_INVALID_TRANSITION
 		}

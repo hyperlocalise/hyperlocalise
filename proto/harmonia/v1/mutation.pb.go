@@ -25,7 +25,8 @@ type RejectReason int32
 
 const (
 	RejectReason_REJECT_REASON_UNSPECIFIED RejectReason = 0
-	// The base version is stale and the row changed in a way that conflicts.
+	// The base version is stale and the row changed in a way that conflicts, or a
+	// query's title or description is no longer its base.
 	RejectReason_REJECT_REASON_CONFLICT          RejectReason = 1
 	RejectReason_REJECT_REASON_PERMISSION_DENIED RejectReason = 2
 	// The segment is locked by someone else.
@@ -1386,7 +1387,8 @@ func (x *SetQueryStatus) GetStatus() string {
 
 // UpdateQuery changes fields of a query. A field that is not set stays as it is,
 // and an empty one is cleared. Two people who change different fields both keep
-// their change; in the same field the last one wins, as over REST.
+// their change; in the same field the last one wins, as over REST, except for a
+// title or description that comes with its base.
 type UpdateQuery struct {
 	state       protoimpl.MessageState `protogen:"open.v1"`
 	QueryId     string                 `protobuf:"bytes,1,opt,name=query_id,json=queryId,proto3" json:"query_id,omitempty"`
@@ -1403,8 +1405,13 @@ type UpdateQuery struct {
 	LinkKind         *string `protobuf:"bytes,11,opt,name=link_kind,json=linkKind,proto3,oneof" json:"link_kind,omitempty"`
 	LinkLabel        *string `protobuf:"bytes,12,opt,name=link_label,json=linkLabel,proto3,oneof" json:"link_label,omitempty"`
 	LinkUrl          *string `protobuf:"bytes,13,opt,name=link_url,json=linkUrl,proto3,oneof" json:"link_url,omitempty"`
-	unknownFields    protoimpl.UnknownFields
-	sizeCache        protoimpl.SizeCache
+	// The title and description the person started from. When one is set and the
+	// query holds another text by now, which is not the new one either, the change
+	// is rejected with REJECT_REASON_CONFLICT. Nothing of it is saved then.
+	BaseTitle       *string `protobuf:"bytes,14,opt,name=base_title,json=baseTitle,proto3,oneof" json:"base_title,omitempty"`
+	BaseDescription *string `protobuf:"bytes,15,opt,name=base_description,json=baseDescription,proto3,oneof" json:"base_description,omitempty"`
+	unknownFields   protoimpl.UnknownFields
+	sizeCache       protoimpl.SizeCache
 }
 
 func (x *UpdateQuery) Reset() {
@@ -1524,6 +1531,20 @@ func (x *UpdateQuery) GetLinkLabel() string {
 func (x *UpdateQuery) GetLinkUrl() string {
 	if x != nil && x.LinkUrl != nil {
 		return *x.LinkUrl
+	}
+	return ""
+}
+
+func (x *UpdateQuery) GetBaseTitle() string {
+	if x != nil && x.BaseTitle != nil {
+		return *x.BaseTitle
+	}
+	return ""
+}
+
+func (x *UpdateQuery) GetBaseDescription() string {
+	if x != nil && x.BaseDescription != nil {
+		return *x.BaseDescription
 	}
 	return ""
 }
@@ -1788,7 +1809,7 @@ type Rejected struct {
 	// where it says which check failed.
 	Message string `protobuf:"bytes,2,opt,name=message,proto3" json:"message,omitempty"`
 	// For REJECT_REASON_CONFLICT: the row as it is now, so the client can offer
-	// "keep mine" or "take theirs".
+	// "keep mine" or "take theirs". Not set for a query, which the client follows.
 	Current *Record `protobuf:"bytes,3,opt,name=current,proto3" json:"current,omitempty"`
 	// Who wrote `current`, for the same choice. Empty when that was not a person
 	// or they have set no name.
@@ -1989,7 +2010,7 @@ const file_harmonia_v1_mutation_proto_rawDesc = "" +
 	"\x13mentioned_query_ids\x18\x06 \x03(\tR\x11mentionedQueryIds\"C\n" +
 	"\x0eSetQueryStatus\x12\x19\n" +
 	"\bquery_id\x18\x01 \x01(\tR\aqueryId\x12\x16\n" +
-	"\x06status\x18\x02 \x01(\tR\x06status\"\xa2\x05\n" +
+	"\x06status\x18\x02 \x01(\tR\x06status\"\x9a\x06\n" +
 	"\vUpdateQuery\x12\x19\n" +
 	"\bquery_id\x18\x01 \x01(\tR\aqueryId\x12\x19\n" +
 	"\x05title\x18\x02 \x01(\tH\x00R\x05title\x88\x01\x01\x12%\n" +
@@ -2009,7 +2030,10 @@ const file_harmonia_v1_mutation_proto_rawDesc = "" +
 	"\n" +
 	"link_label\x18\f \x01(\tH\n" +
 	"R\tlinkLabel\x88\x01\x01\x12\x1e\n" +
-	"\blink_url\x18\r \x01(\tH\vR\alinkUrl\x88\x01\x01B\b\n" +
+	"\blink_url\x18\r \x01(\tH\vR\alinkUrl\x88\x01\x01\x12\"\n" +
+	"\n" +
+	"base_title\x18\x0e \x01(\tH\fR\tbaseTitle\x88\x01\x01\x12.\n" +
+	"\x10base_description\x18\x0f \x01(\tH\rR\x0fbaseDescription\x88\x01\x01B\b\n" +
 	"\x06_titleB\x0e\n" +
 	"\f_descriptionB\r\n" +
 	"\v_issue_typeB\t\n" +
@@ -2022,7 +2046,9 @@ const file_harmonia_v1_mutation_proto_rawDesc = "" +
 	"\n" +
 	"_link_kindB\r\n" +
 	"\v_link_labelB\v\n" +
-	"\t_link_url\"_\n" +
+	"\t_link_urlB\r\n" +
+	"\v_base_titleB\x13\n" +
+	"\x11_base_description\"_\n" +
 	"\rSetQueryValue\x12\x19\n" +
 	"\bquery_id\x18\x01 \x01(\tR\aqueryId\x12\x1d\n" +
 	"\n" +

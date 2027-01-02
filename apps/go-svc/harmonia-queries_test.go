@@ -165,6 +165,31 @@ func TestHarmoniaQueryEditsSync(t *testing.T) {
 	require.Equal(t, pb.RejectReason_REJECT_REASON_NOT_FOUND, late.GetRejected().GetReason())
 }
 
+// The second of two people who change the same text is told, and nothing of their change is saved.
+func TestHarmoniaQueryTextChangedMeanwhile(t *testing.T) {
+	f := newTaskFixture(t, "admin")
+	query := uuid.NewString()
+	change := func(counter uint64, update *pb.UpdateQuery) *pb.MutationResult {
+		update.QueryId = query
+		return f.pushQueries(t, "admin", &pb.Mutation{
+			MutationId: uuid.NewString(), Counter: counter, Intent: &pb.Mutation_UpdateQuery{UpdateQuery: update},
+		}).Results[0]
+	}
+	require.NotNil(t, f.pushQueries(t, "admin", createQuery(f.scope.ProjectID, query, 1, "fr")).Results[0].GetApplied())
+	require.NotNil(t, change(2, &pb.UpdateQuery{Description: new("Theirs"), BaseDescription: new("")}).GetApplied())
+
+	late := change(3, &pb.UpdateQuery{Description: new("Mine"), BaseDescription: new(""), Status: new("resolved")})
+	require.Equal(t, pb.RejectReason_REJECT_REASON_CONFLICT, late.GetRejected().GetReason(), late.String())
+	var description, status string
+	require.NoError(t, f.scope.Pool.QueryRow(t.Context(),
+		`select description, status from issue_sheet_issues where id = $1`, query).Scan(&description, &status))
+	require.Equal(t, []string{"Theirs", "open"}, []string{description, status})
+
+	// Over the text they have read by now, and from a client that names no base.
+	require.NotNil(t, change(4, &pb.UpdateQuery{Description: new("Mine"), BaseDescription: new("Theirs")}).GetApplied())
+	require.NotNil(t, change(5, &pb.UpdateQuery{Description: new("Older client")}).GetApplied())
+}
+
 // Two people change different things about a query at once, and both changes stay.
 func TestHarmoniaQueryChangesSync(t *testing.T) {
 	f := newTaskFixture(t, "admin")

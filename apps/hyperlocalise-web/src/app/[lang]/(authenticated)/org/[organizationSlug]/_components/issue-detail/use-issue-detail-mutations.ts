@@ -18,6 +18,7 @@ import { useIntl } from "react-intl";
 import { toast } from "sonner";
 
 import { goSvcErrorMessage } from "@/lib/go-svc/go-svc-error";
+import { GoSvcClientError } from "@/lib/go-svc/go-svc-request";
 import { useGoSvcClient } from "@/lib/go-svc/use-go-svc-client";
 import { useHarmoniaReads } from "@/lib/harmonia/harmonia-provider";
 import {
@@ -164,6 +165,19 @@ export function useIssueDetailMutations({
     });
   };
 
+  const isShownAsConflict = async (error: Error) => {
+    if (error instanceof QueryEditRefused) return error.isConflict;
+    const { cause } = error;
+    if (!(cause instanceof GoSvcClientError) || cause.code !== "query_text_changed") return false;
+    try {
+      const queryKey = issueDetailQueryKey(organizationSlug, projectId, issueId);
+      await queryClient.refetchQueries({ queryKey }, { throwOnError: true });
+      return true;
+    } catch {
+      return false;
+    }
+  };
+
   // Comes much later, once the connection is back.
   const showRefusedLater = (error: Error) => void toast.error(error.message);
 
@@ -231,11 +245,13 @@ export function useIssueDetailMutations({
       }
       await invalidate(patch);
     },
-    onError: (error, patch) => {
+    onError: async (error, patch) => {
       if (isAbortError(error)) {
         return;
       }
       if (error instanceof QueryEditRefused) onRefused?.({ fields: patch });
+      // The page shows the two texts to choose from, once it has the other one.
+      if (await isShownAsConflict(error)) return;
       onSaveFailed?.(Object.keys(patch)[0] ?? "", error);
     },
   });
