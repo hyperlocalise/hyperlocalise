@@ -34,6 +34,7 @@ type storeErrorResponse struct {
 }
 
 var storeErrorResponses = []storeErrorResponse{
+	{errScreenshotBranchNotFound, http.StatusNotFound, "branch_not_found", "Branch not found"},
 	{errProjectNotFound, http.StatusNotFound, "project_not_found", "Project not found"},
 	{errStringNotFound, http.StatusNotFound, "string_not_found", "String not found"},
 	{errTranslationNotFound, http.StatusNotFound, "translation_not_found", "Translation not found"},

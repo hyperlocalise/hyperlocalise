@@ -15,6 +15,7 @@ import (
 	"github.com/hyperlocalise/hyperlocalise/internal/objectstore"
 	"github.com/hyperlocalise/hyperlocalise/internal/previewbundle"
 	"github.com/hyperlocalise/hyperlocalise/internal/testenv"
+	"github.com/hyperlocalise/hyperlocalise/internal/visualcapture"
 	"github.com/stretchr/testify/require"
 )
 
@@ -201,16 +202,16 @@ func TestEditorCatVisualContextInvalidReplacementKeepsPreviousPreview(t *testing
 		}), previewbundle.CodeNodeMissing},
 		{"other screen", evil("screen", nil, func(f map[string]string) {
 			f["manifest.json"] = strings.Replace(f["manifest.json"], `"cta--primary"`, `"cta--secondary"`, 1)
-		}), visualContextBundleCaptureMismatch},
+		}), visualcapture.CodeCaptureMismatch},
 		{"other viewport", evil("viewport", nil, func(f map[string]string) {
 			f["manifest.json"] = strings.Replace(f["manifest.json"], `"width":1280`, `"width":375`, 1)
-		}), visualContextBundleCaptureMismatch},
+		}), visualcapture.CodeCaptureMismatch},
 		{"node shows another key", evil("key", nil, func(f map[string]string) {
 			f["manifest.json"] = strings.Replace(f["manifest.json"], `"key":"cta"`, `"key":"other"`, 1)
-		}), visualContextBundleKeyMismatch},
+		}), visualcapture.CodeKeyMismatch},
 		{"node not mapped", evil("unmapped", nil, func(f map[string]string) {
 			f["manifest.json"] = strings.Replace(f["manifest.json"], `"nodes":[{"id":"a","key":"cta"}]`, `"nodes":[]`, 1)
-		}), visualContextBundleNodeUnmapped},
+		}), visualcapture.CodeNodeUnmapped},
 		{"not a zip", visualContextTestCapture{screenID: "cta--primary", occurrences: first.occurrences, bundle: []byte("<html><script>alert(1)</script></html>")}, previewbundle.CodeArchiveInvalid},
 	}
 	for _, tc := range cases {
@@ -320,13 +321,13 @@ func TestEditorCatVisualContextDigestCheck(t *testing.T) {
 	require.NoError(t, err)
 	digest := result.Digest
 
-	check := func(query string, captures string) []editorCatVisualContextDigestCheckResult {
+	check := func(query string, captures string) []visualcapture.DigestCheckResult {
 		t.Helper()
 		rec := editorCatRequestScope(api, scope, http.MethodPost,
 			editorCatPathFor(scope, "/files/detail/cat/visual-context/captures/digest-check"+query), `{"captures":[`+captures+`]}`)
 		require.Equal(t, http.StatusOK, rec.Code, rec.Body.String())
 		var body struct {
-			Captures []editorCatVisualContextDigestCheckResult `json:"captures"`
+			Captures []visualcapture.DigestCheckResult `json:"captures"`
 		}
 		require.NoError(t, json.Unmarshal(rec.Body.Bytes(), &body))
 		return body.Captures
@@ -338,13 +339,13 @@ func TestEditorCatVisualContextDigestCheck(t *testing.T) {
 	otherDigest := "sha256:" + strings.Repeat("a", 64)
 
 	before := check("", identity("cta--primary", 1280, digest))
-	require.Equal(t, visualContextDigestNew, before[0].Status)
+	require.Equal(t, visualcapture.DigestNew, before[0].Status)
 	require.Nil(t, before[0].CaptureID)
 
 	// A registered revision that is not ready yet still needs its upload.
 	code, pending := registerVisualContextTestRevision(t, api, scope, capture)
 	require.Equal(t, http.StatusCreated, code)
-	require.Equal(t, visualContextDigestNew, check("", identity("cta--primary", 1280, digest))[0].Status)
+	require.Equal(t, visualcapture.DigestNew, check("", identity("cta--primary", 1280, digest))[0].Status)
 	finalize := finalizeVisualContextTestRevision(t, api, scope, pending.Revision.ID, capture.bundleBytes(t))
 	require.Equal(t, http.StatusOK, finalize.Code, finalize.Body.String())
 
@@ -356,16 +357,16 @@ func TestEditorCatVisualContextDigestCheck(t *testing.T) {
 	}, ","))
 	require.Len(t, results, 4)
 	require.Equal(t, 0, results[0].Index)
-	require.Equal(t, visualContextDigestUnchanged, results[0].Status)
+	require.Equal(t, visualcapture.DigestUnchanged, results[0].Status)
 	require.Equal(t, pending.Capture.ID, *results[0].CaptureID)
 	require.Equal(t, pending.Revision.ID, *results[0].RevisionID)
 	require.Equal(t, 1, *results[0].Revision)
-	require.Equal(t, visualContextDigestChanged, results[1].Status)
-	require.Equal(t, visualContextDigestNew, results[2].Status, "another viewport is another capture")
-	require.Equal(t, visualContextDigestNew, results[3].Status)
+	require.Equal(t, visualcapture.DigestChanged, results[1].Status)
+	require.Equal(t, visualcapture.DigestNew, results[2].Status, "another viewport is another capture")
+	require.Equal(t, visualcapture.DigestNew, results[3].Status)
 
 	// The same capture on another branch is checked against that branch only.
-	require.Equal(t, visualContextDigestNew, check("?branch=feature", identity("cta--primary", 1280, digest))[0].Status)
+	require.Equal(t, visualcapture.DigestNew, check("?branch=feature", identity("cta--primary", 1280, digest))[0].Status)
 	rec := editorCatRequestScope(api, scope, http.MethodPost,
 		editorCatPathFor(scope, "/files/detail/cat/visual-context/captures/digest-check?branch=nope"), `{"captures":[`+identity("cta--primary", 1280, digest)+`]}`)
 	require.Equal(t, http.StatusNotFound, rec.Code)

@@ -1,0 +1,180 @@
+---
+title: "Storybook previews from CI"
+description: "Show translators their draft in your real components. Capture Storybook in CI, and upload only the stories that changed."
+---
+
+A translator types a translation and sees it in your button, at the size of a phone, before saving. The editor warns when the text is cut off. Your Storybook can be private: Hyperlocalise shows a saved copy of each story, and never opens your Storybook.
+
+<Note>
+HTML previews are part of a pilot. This guide needs a Hyperlocalise CLI newer than 1.21.0 and Storybook 11.
+</Note>
+
+## 1. Add the addon and Playwright
+
+```bash
+npm install --save-dev @hyperlocalise/storybook playwright
+npx playwright install chromium
+```
+
+```ts .storybook/main.ts
+const config: StorybookConfig = {
+  stories: ["../src/**/*.stories.@(ts|tsx)"],
+  addons: ["@hyperlocalise/storybook"],
+  framework: "@storybook/react-vite",
+};
+```
+
+## 2. Say which strings a story shows
+
+Put `data-i18n-key` on the element that shows a string:
+
+```tsx
+<button data-i18n-key="checkout.pay">{t("checkout.pay")}</button>
+```
+
+When you cannot change the markup, name a CSS selector in the story instead:
+
+```ts Checkout.stories.ts
+export const Default: Story = {
+  parameters: {
+    hyperlocalise: {
+      bindings: { "checkout.pay": "[data-testid='pay-button']" },
+    },
+  },
+};
+```
+
+You can use both. A key that is on several elements updates all of them.
+
+If a key is in more than one source file, also set `sourcePath`, such as `sourcePath: "locales/en/checkout.json"`.
+
+## 3. Choose sizes, and hide private content
+
+Set defaults for every story in `.storybook/preview.ts`. A story can override them.
+
+```ts .storybook/preview.ts
+import type { HyperlocaliseParameters } from "@hyperlocalise/storybook";
+
+export default {
+  parameters: {
+    hyperlocalise: {
+      // A phone and a desktop. Each size is one capture.
+      viewports: [375, 1280],
+      // Left out of the preview.
+      exclude: [".debug-bar"],
+      // Kept, with its text and images hidden.
+      redact: [".customer-name"],
+    } satisfies HyperlocaliseParameters,
+  },
+};
+```
+
+See [all settings](/platform/developers/storybook-addon#settings), such as `variants` for a dark theme.
+
+## 4. Try it on your computer
+
+```bash
+npm run storybook
+hyperlocalise previews storybook --story "checkout--*"
+```
+
+This writes `.hlpreview.zip` files to `hyperlocalise-previews` and sends nothing. To look at one in the editor, open the project's **Screenshots** page and choose **Upload preview**.
+
+Then upload from the command line:
+
+```bash
+export HYPERLOCALISE_API_KEY=...
+hyperlocalise previews storybook --story "checkout--*" --upload --project <project-id>
+```
+
+Add `hyperlocalise-previews` to `.gitignore`.
+
+## 5. Upload from CI
+
+```yaml .github/workflows/storybook-previews.yml
+name: Storybook previews
+
+on:
+  push:
+    branches: [main]
+
+jobs:
+  previews:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+
+      - run: npm ci
+      - run: npx playwright install --with-deps chromium
+      - run: npx storybook build --output-dir storybook-static
+
+      - uses: hyperlocalise/hyperlocalise/install@v1
+        with:
+          version: latest
+
+      - name: Upload previews
+        run: hyperlocalise previews storybook --static-dir storybook-static --upload
+        env:
+          HYPERLOCALISE_API_KEY: ${{ secrets.HYPERLOCALISE_API_KEY }}
+          HYPERLOCALISE_PROJECT_ID: ${{ vars.HYPERLOCALISE_PROJECT_ID }}
+```
+
+Use a project API key with `strings:write`. Push your source strings before the previews, so each key has a string to link to.
+
+A run uploads only what changed. When nothing changed, it uploads nothing. When you change one story, only that story's captures get a new version.
+
+### Version branches
+
+If you translate version branches in Hyperlocalise, pass the branch with `--branch`. Each branch keeps its own previews, and shows those of the main branch for stories it did not capture. The version branch must exist first.
+
+### Several Storybooks
+
+If one project gets previews from several Storybooks, give each a name, such as `--source-instance design-system`. Two stories with the same ID then stay apart.
+
+## Keep previews current
+
+A preview is a copy from the last upload. It does not change when your app does.
+
+- Run the job on every push to your main branch. Unchanged stories cost no upload.
+- When a story breaks, the command fails, and translators keep seeing its last good preview.
+- When you delete or rename a story's ID, its old previews stay. Delete them on the **Screenshots** page.
+- The **Screenshots** page shows when each preview was captured.
+
+## Privacy
+
+Playwright and the CLI run on your computer or your CI. Hyperlocalise gets the finished previews only.
+
+- Scripts, event handlers, comments, links to other pages and the page's address are removed. So are `data-` attributes, unless a style uses them.
+- What is typed in fields, text areas and editable areas is never copied. Hidden inputs and frames are removed.
+- Elements in `exclude` are removed. In `redact`, words become bars and images become empty boxes, in the preview and in its fallback screenshot.
+- Everything else that the story shows is copied. Use made-up data in your stories, and check a preview before you upload the first time.
+
+## What a preview cannot show
+
+- **Web components** with a shadow root, `<iframe>`, `<video>` and `<canvas>` content show as empty boxes.
+- **A string in several pieces**, such as `Save <strong>50%</strong> today`, cannot change while someone types. The editor shows the captured screenshot instead.
+- **Interactions.** A preview shows the story after its play function. To show a menu open, open it in a story.
+- **Dialogs and popovers** work, also in a portal outside the story's root. The exception is one inside a transformed or clipped element, which the command warns about.
+- **Fonts** that do not load, or that add up to more than 8 MB, are left out. The editor then says that it can't tell if a translation fits.
+
+The command warns about these when it captures the story. Editing and approving always work, with or without a preview.
+
+## Troubleshooting
+
+- **`addon_missing`**: the addon is not in `addons`, or the built Storybook is older than the change.
+- **`key_not_found`**: the project has no string with this key. Run `hyperlocalise sync push` first.
+- **`key_ambiguous`**: the key is in several files. Set `sourcePath`, or pick the string on the **Screenshots** page.
+- **`timeout`** or **`layout_unstable`**: the story keeps loading or moving. Give it fixed data, or raise `--timeout`.
+- **A story uploads on every run**: it shows something that changes, such as today's date or a random ID. Use fixed values.
+
+## See also
+
+- [`previews` command](/cli/commands/previews)
+- [Storybook addon](/platform/developers/storybook-addon)
+- [HTML preview bundles](/platform/developers/html-preview-bundles)
+- [Screenshots from CI](/cli/guides/screenshots-from-ci), for images that your tests already take

@@ -1,0 +1,33 @@
+{
+  "name": "browser-extension",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Chrome extension that captures a signed-in page as a Hyperlocalise HTML preview bundle",
+  "license": "SEE LICENSE IN LICENSE",
+  "type": "module",
+  "scripts": {
+    "build": "vp build && vp build --config vite.injected.config.ts",
+    "build:dev": "vp build --mode development && vp build --config vite.injected.config.ts --mode development",
+    "check": "vp check",
+    "test": "vp test",
+    "verify:chromium": "node scripts/verify-chromium.mjs"
+  },
+  "dependencies": {
+    "@preact/signals": "2.12.0",
+    "preact": "11.3.0"
+  },
+  "devDependencies": {
+    "@preact/preset-vite": "^2.10.6",
+    "@testing-library/preact": "^3.2.4",
+    "@types/chrome": "^0.3.10",
+    "@types/node": "24.19.5",
+    "jsdom": "^31.0.0",
+    "playwright": "1.66.1",
+    "typescript": "5.9.3",
+    "vite-plus": "catalog:"
+  },
+  "engines": {
+    "node": "^22.23.4 || ^24.22.1"
+  },
+  "packageManager": "pnpm@12.30.1"
+}

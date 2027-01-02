@@ -42,5 +42,5 @@ The digest is `sha256:` over a canonical JSON of the manifest without `capturedA
 ## Not in this change
 
 - The editor renderer loads the sanitized bundle in a sandboxed frame since HL-1368. See [rendered HTML previews in the Content Editor](2026-12-20-content-editor-html-preview-design.md). The policy meta in the page is a second line of defense, not the only one.
-- The CLI capture (HL-1365) builds bundles and calls the digest check with this package.
+- The CLI capture (`hyperlocalise previews storybook`, HL-1365) builds bundles with this package. It uploads through `POST /v1/projects/{projectId}/previews` in the public API, which stores a bundle in one request with the same code as finalize (`internal/visualcapture`). The page copier is `internal/previewcapture/page-capture.mjs`, shared with the browser extension. It reads the DOM and the style rules that the browser holds, so styles made at runtime are kept.
 - Fonts are checked by signature only. The browser's font sanitizer parses them.

@@ -1,0 +1,32 @@
+@import "theme.css" screen;
+
+@font-face {
+  font-family: "Missing brand";
+  src: url("../fonts/missing-brand.woff2") format("woff2");
+}
+
+body {
+  margin: 16px;
+  font: 16px/1.5 sans-serif;
+  color: var(--ink);
+}
+
+.box {
+  width: 200px;
+  padding: 8px;
+  background: url("../images/mark.svg") no-repeat right 8px center;
+  animation: enter 5s both;
+}
+
+.brand {
+  font-family: "Missing brand", sans-serif;
+}
+
+@keyframes enter {
+  from {
+    margin-left: 300px;
+  }
+  to {
+    margin-left: 0;
+  }
+}

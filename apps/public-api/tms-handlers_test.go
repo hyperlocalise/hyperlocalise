@@ -33,6 +33,7 @@ type fakeTMSStore struct {
 	fakeBranchStore
 	fakeTMSItemStore
 	fakeQAStore
+	fakePreviewStore
 	tmsErr           error
 	strings          []translationString
 	translations     []translationRecord

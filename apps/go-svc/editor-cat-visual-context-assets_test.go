@@ -19,68 +19,9 @@ import (
 	"github.com/hyperlocalise/hyperlocalise/internal/nativeproject"
 	"github.com/hyperlocalise/hyperlocalise/internal/objectstore"
 	"github.com/hyperlocalise/hyperlocalise/internal/testenv"
+	"github.com/hyperlocalise/hyperlocalise/internal/visualcapture"
 	"github.com/stretchr/testify/require"
 )
-
-func TestResolveVisualContextKeyRefs(t *testing.T) {
-	enPath, frPath := "locales/en.json", "admin/en.json"
-	candidates := map[string][]visualContextKeyCandidate{
-		"home.title": {{id: "k1", sourcePath: &enPath}},
-		"save":       {{id: "k2", sourcePath: &frPath}, {id: "k3", sourcePath: &enPath}},
-	}
-	missingPath := "missing.json"
-	resolved, unresolved := resolveVisualContextKeyRefs([]visualContextKeyRef{
-		{key: "home.title"},
-		{key: "save"},
-		{key: "save", sourcePath: &enPath},
-		{key: "home.title", sourcePath: &missingPath},
-		{key: "gone"},
-	}, candidates)
-	require.Equal(t, []string{"k1", "", "k3", "", ""}, resolved)
-	require.Equal(t, []editorCatVisualContextUnresolvedKey{
-		{Index: 1, Key: "save", Reason: visualContextKeyAmbiguous, SourcePaths: []string{frPath, enPath}},
-		{Index: 3, Key: "home.title", SourcePath: &missingPath, Reason: visualContextKeyNotFound},
-		{Index: 4, Key: "gone", Reason: visualContextKeyNotFound},
-	}, unresolved)
-}
-
-func TestNormalizeVisualContextRevisionBodyChecksOccurrenceKinds(t *testing.T) {
-	sha := visualContextTestSHA("x")
-	base := func(media, contentType string, occurrence editorCatVisualContextOccurrenceInput) editorCatVisualContextRevisionBody {
-		return editorCatVisualContextRevisionBody{
-			Source: "storybook", SourceInstance: "sb", ScreenID: "button--primary", Locale: "en",
-			Viewport:    editorCatVisualContextViewport{Width: 1280, Height: 720},
-			Asset:       editorCatVisualContextAssetBody{MediaType: media, ContentType: contentType, ContentSHA256: sha, ByteSize: 10},
-			Occurrences: []editorCatVisualContextOccurrenceInput{occurrence},
-		}
-	}
-	node := "n1"
-	start, end := 0, 500
-	duration := 1000
-	ok := base("html", "application/zip", editorCatVisualContextOccurrenceInput{Key: "a", NodeID: &node})
-	_, err := normalizeVisualContextRevisionBody(&ok)
-	require.NoError(t, err)
-	require.Equal(t, "default", *ok.Variant)
-
-	wrongKind := base("html", "application/zip", editorCatVisualContextOccurrenceInput{Key: "a", StartMs: &start, EndMs: &end})
-	_, err = normalizeVisualContextRevisionBody(&wrongKind)
-	require.Error(t, err)
-
-	video := base("video", "video/mp4", editorCatVisualContextOccurrenceInput{Key: "a", StartMs: &start, EndMs: &end})
-	_, err = normalizeVisualContextRevisionBody(&video)
-	require.Error(t, err, "a video needs a duration")
-	video.Asset.DurationMs = &duration
-	_, err = normalizeVisualContextRevisionBody(&video)
-	require.NoError(t, err)
-
-	region := base("image", "image/png", editorCatVisualContextOccurrenceInput{Key: "a", Region: &editorCatVisualContextMarker{Left: 90, Top: 0, Width: 20, Height: 10}})
-	_, err = normalizeVisualContextRevisionBody(&region)
-	require.Error(t, err, "a region must fit in the image")
-
-	badType := base("html", "text/html", editorCatVisualContextOccurrenceInput{Key: "a", NodeID: &node})
-	_, err = normalizeVisualContextRevisionBody(&badType)
-	require.Error(t, err)
-}
 
 func visualContextTestSHA(content string) string {
 	sum := sha256.Sum256([]byte(content))
@@ -98,7 +39,7 @@ type visualContextTestRevision struct {
 		Status          string `json:"status"`
 		OccurrenceCount int    `json:"occurrenceCount"`
 	} `json:"revision"`
-	Unresolved []editorCatVisualContextUnresolvedKey `json:"unresolved"`
+	Unresolved []visualcapture.UnresolvedKey `json:"unresolved"`
 	Upload     *struct {
 		URL string `json:"url"`
 	} `json:"upload"`
@@ -323,10 +264,10 @@ func TestEditorCatVisualContextRevisionResolvesKeysAndReportsAmbiguity(t *testin
 	require.Equal(t, 3, revision.Revision.OccurrenceCount)
 	require.NotNil(t, revision.Upload)
 	require.Len(t, revision.Unresolved, 2)
-	require.Equal(t, visualContextKeyAmbiguous, revision.Unresolved[0].Reason)
+	require.Equal(t, visualcapture.KeyAmbiguous, revision.Unresolved[0].Reason)
 	require.Equal(t, 2, revision.Unresolved[0].Index)
 	require.Equal(t, []string{"admin/en.json", "locales/en.json"}, revision.Unresolved[0].SourcePaths)
-	require.Equal(t, visualContextKeyNotFound, revision.Unresolved[1].Reason)
+	require.Equal(t, visualcapture.KeyNotFound, revision.Unresolved[1].Reason)
 
 	// Pending revisions are not context yet.
 	_, assets := lookupVisualContextTestAssets(t, api, scope, titleKey)

@@ -31,7 +31,22 @@ describe("resolveStorySettings", () => {
       bindings: [],
       locales: [{ locale: null, globals: {} }],
       variants: [{ name: "default", globals: {} }],
+      exclude: [],
+      redact: [],
     });
+  });
+
+  it("resolves elements to leave out and to hide", () => {
+    const resolved = settings({ exclude: [" .debug-bar "], redact: ["#email", "[data-private]"] });
+    expect(resolved.exclude).toEqual([".debug-bar"]);
+    expect(resolved.redact).toEqual(["#email", "[data-private]"]);
+    expect(
+      problems({ exclude: ".debug-bar", redact: ["ok", 1, "["] }, (selector) => selector !== "["),
+    ).toMatchObject([
+      { code: "invalid_type", path: "hyperlocalise.exclude" },
+      { code: "invalid_type", path: "hyperlocalise.redact[1]" },
+      { code: "invalid_selector", path: "hyperlocalise.redact[2]" },
+    ]);
   });
 
   it("resolves the example from the issue", () => {

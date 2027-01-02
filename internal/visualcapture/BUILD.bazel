@@ -1,0 +1,31 @@
+load("@rules_go//go:def.bzl", "go_library")
+load("//tools/bazel:go_race_test.bzl", "go_race_test")
+
+go_library(
+    name = "visualcapture",
+    srcs = [
+        "bundles.go",
+        "digests.go",
+        "previews.go",
+        "revisions.go",
+        "store.go",
+        "types.go",
+    ],
+    importpath = "github.com/hyperlocalise/hyperlocalise/internal/visualcapture",
+    visibility = ["//:__subpackages__"],
+    deps = [
+        "//internal/jobwrite",
+        "//internal/objectstore",
+        "//internal/previewbundle",
+        "@com_github_google_uuid//:uuid",
+        "@com_github_jackc_pgx_v5//:pgx",
+        "@com_github_jackc_pgx_v5//pgconn",
+    ],
+)
+
+go_race_test(
+    name = "visualcapture_test",
+    srcs = ["revisions_test.go"],
+    embed = [":visualcapture"],
+    deps = ["@com_github_stretchr_testify//require"],
+)

@@ -1,19 +1,15 @@
 package main
 
 import (
-	"bytes"
 	"context"
-	"crypto/sha256"
-	"encoding/hex"
 	"errors"
 	"io"
 	"mime"
 	"net/http"
 	"time"
 
-	"github.com/hyperlocalise/hyperlocalise/internal/objectstore"
 	"github.com/hyperlocalise/hyperlocalise/internal/previewbundle"
-	"github.com/jackc/pgx/v5"
+	"github.com/hyperlocalise/hyperlocalise/internal/visualcapture"
 )
 
 // The Figma plugin sends a frame's HTML preview bundle in one request. Its window may only
@@ -22,17 +18,8 @@ import (
 
 const (
 	figmaPreviewTimeout = 60 * time.Second
-	// figmaCaptureSource is the capture source, and the source instance of a frame no capture
-	// on the branch shows yet.
-	figmaCaptureSource = "figma"
+	figmaCaptureSource  = "figma"
 )
-
-type figmaPluginPreview struct {
-	CaptureID  string                                `json:"captureId"`
-	RevisionID string                                `json:"revisionId"`
-	Unresolved []editorCatVisualContextUnresolvedKey `json:"unresolved"`
-	Warnings   []previewbundle.Problem               `json:"warnings"`
-}
 
 func (api *editorCatAPI) registerFigmaPlugin(mux *http.ServeMux) {
 	mux.HandleFunc("POST "+figmaPluginRoutePrefix+"projects/{projectId}/visual-context/previews", api.handleFigmaPreview)
@@ -86,11 +73,11 @@ func readFigmaPreviewBundle(w http.ResponseWriter, r *http.Request) ([]byte, err
 		return nil, editorCatFailure(http.StatusUnsupportedMediaType, "visual_context_asset_unsupported_type", "Send the preview bundle as application/zip")
 	}
 	tooLarge := editorCatFailure(http.StatusRequestEntityTooLarge, "visual_context_upload_too_large", "The preview bundle is larger than 25 MB")
-	if r.ContentLength > visualContextAssetMaxHTMLBytes {
+	if r.ContentLength > visualcapture.MaxHTMLBytes {
 		return nil, tooLarge
 	}
-	setStoredFileTransferDeadlines(w, visualContextAssetMaxHTMLBytes, true)
-	raw, err := io.ReadAll(http.MaxBytesReader(w, r.Body, visualContextAssetMaxHTMLBytes))
+	setStoredFileTransferDeadlines(w, visualcapture.MaxHTMLBytes, true)
+	raw, err := io.ReadAll(http.MaxBytesReader(w, r.Body, visualcapture.MaxHTMLBytes))
 	if isRequestBodyTooLarge(err) {
 		return nil, tooLarge
 	}
@@ -100,9 +87,7 @@ func readFigmaPreviewBundle(w http.ResponseWriter, r *http.Request) ([]byte, err
 	return raw, nil
 }
 
-// storeFigmaPreview registers the frame as a capture revision, stores the bundle and finalizes
-// it. A bundle with a readable manifest is registered even when it is invalid, so the
-// Screenshots library shows why it was refused next to the last working preview.
+// storeFigmaPreview stores the frame, or says why its bundle is refused.
 func (api *editorCatAPI) storeFigmaPreview(r *http.Request, actor editorCatActor, project editorCatProject, raw []byte) (any, int, error) {
 	if err := requireNativeEditorCat(project); err != nil {
 		return nil, 0, err
@@ -121,125 +106,18 @@ func (api *editorCatAPI) storeFigmaPreview(r *http.Request, actor editorCatActor
 		return nil, 0, err
 	}
 
-	manifest, err := previewbundle.ReadManifest(raw, visualContextBundleLimits())
+	preview, err := api.visualCaptures().StorePreview(r.Context(), visualCaptureScope(actor, project, branch), visualcapture.PreviewInput{
+		Raw: raw, SourceType: figmaCaptureSource,
+	})
 	var invalid *previewbundle.ValidationError
 	if errors.As(err, &invalid) {
 		return visualContextBundleInvalid(invalid.Problems), http.StatusUnprocessableEntity, nil
 	}
 	if err != nil {
-		return nil, 0, err
+		return nil, 0, visualCaptureFailure(err)
 	}
-	if manifest.Source.Type != figmaCaptureSource {
-		return visualContextBundleInvalid([]previewbundle.Problem{{
-			Code: previewbundle.CodeManifestInvalid, Path: previewbundle.ManifestPath,
-			Message: `source.type must be "figma"`,
-		}}), http.StatusUnprocessableEntity, nil
-	}
-
-	sum := sha256.Sum256(raw)
-	body, err := api.figmaPreviewRevisionBody(r, actor, project, branch, manifest)
-	if err != nil {
-		return nil, 0, err
-	}
-	body.Asset = editorCatVisualContextAssetBody{
-		MediaType: visualContextMediaHTML, ContentType: "application/zip",
-		ContentSHA256: hex.EncodeToString(sum[:]), ByteSize: int64(len(raw)),
-	}
-	objectName, err := normalizeVisualContextRevisionBody(&body)
-	if err != nil {
-		return nil, 0, err
-	}
-	recorded, err := api.recordVisualContextRevision(r, actor, project, branch, objectName, body)
-	if err != nil {
-		return nil, 0, err
-	}
-	preview := figmaPluginPreview{
-		CaptureID: recorded.capture.ID, RevisionID: recorded.revision.ID,
-		Unresolved: recorded.unresolved, Warnings: []previewbundle.Problem{},
-	}
-	if recorded.revision.Status != "upload_pending" {
-		// Warnings are not stored. These are the bytes the revision was made from, so checking
-		// them again finds the same ones, for a plugin that lost the first answer.
-		result, err := previewbundle.Validate(raw, visualContextBundleLimits())
-		if err != nil && !errors.As(err, &invalid) {
-			return nil, 0, err
-		}
-		if err == nil {
-			preview.Warnings = visualContextProblems(result.Warnings)
-		}
-		return map[string]any{"preview": preview}, http.StatusOK, nil
-	}
-
-	store, err := api.objects.Resolve(recorded.location)
-	if err != nil {
-		return nil, 0, editorCatFailure(503, "object_storage_unavailable", "Visual context object storage is unavailable")
-	}
-	if _, err := store.Put(r.Context(), objectstore.PutInput{
-		Key: recorded.objectKey, Body: bytes.NewReader(raw), Size: int64(len(raw)), ContentType: body.Asset.ContentType,
-	}); err != nil {
-		return nil, 0, err
-	}
-	value, status, err := api.finalizeVisualContextBundle(r, store, visualContextBundleRevision{
-		id: recorded.revision.ID, location: recorded.location, key: recorded.objectKey,
-		sha: body.Asset.ContentSHA256, byteSize: body.Asset.ByteSize,
-		screenID: body.ScreenID, locale: body.Locale, variant: *body.Variant,
-		width: body.Viewport.Width, height: body.Viewport.Height,
-	})
-	if err != nil || status != http.StatusOK {
-		return value, status, err
-	}
-	if finalized, ok := value.(map[string]any); ok {
-		if warnings, ok := finalized["warnings"].([]previewbundle.Problem); ok {
-			preview.Warnings = warnings
-		}
-	}
-	if recorded.created {
+	if preview.Created {
 		return map[string]any{"preview": preview}, http.StatusCreated, nil
 	}
 	return map[string]any{"preview": preview}, http.StatusOK, nil
-}
-
-// figmaPreviewRevisionBody describes the bundle's screen and strings as a capture revision.
-func (api *editorCatAPI) figmaPreviewRevisionBody(
-	r *http.Request, actor editorCatActor, project editorCatProject, branch visualContextBranch, manifest previewbundle.Manifest,
-) (editorCatVisualContextRevisionBody, error) {
-	body := editorCatVisualContextRevisionBody{
-		Source: figmaCaptureSource, ScreenID: manifest.Source.ScreenID, Locale: manifest.Locale,
-		Viewport:    editorCatVisualContextViewport{Width: manifest.Viewport.Width, Height: manifest.Viewport.Height},
-		Variant:     &manifest.Source.Variant,
-		Occurrences: make([]editorCatVisualContextOccurrenceInput, len(manifest.Nodes)),
-	}
-	if manifest.Source.Title != "" {
-		body.Title = &manifest.Source.Title
-	}
-	for i := range manifest.Nodes {
-		node := &manifest.Nodes[i]
-		body.Occurrences[i] = editorCatVisualContextOccurrenceInput{Key: node.Key, NodeID: &node.ID}
-		if node.SourcePath != "" {
-			body.Occurrences[i].SourcePath = &node.SourcePath
-		}
-	}
-
-	// A frame uploaded by hand has another source instance. When one capture on the branch shows
-	// this screen, the export updates it instead of adding a second one.
-	rows, err := api.Pool.Query(r.Context(), `
-        select distinct source_instance
-        from project_visual_context_captures
-        where organization_id = $1 and project_id = $2 and branch_id is not distinct from $3::uuid
-          and screen_id = $4 and locale = $5 and viewport_width = $6 and viewport_height = $7 and variant = $8
-        limit 2`,
-		actor.OrganizationID, project.ID, branch.id, body.ScreenID, body.Locale,
-		body.Viewport.Width, body.Viewport.Height, manifest.Source.Variant)
-	if err != nil {
-		return body, err
-	}
-	instances, err := pgx.CollectRows(rows, pgx.RowTo[string])
-	if err != nil {
-		return body, err
-	}
-	body.SourceInstance = figmaCaptureSource
-	if len(instances) == 1 {
-		body.SourceInstance = instances[0]
-	}
-	return body, nil
 }

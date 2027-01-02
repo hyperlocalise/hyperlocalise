@@ -1,0 +1,23 @@
+load("@rules_go//go:def.bzl", "go_library")
+load("//tools/bazel:go_race_test.bzl", "go_race_test")
+
+go_library(
+    name = "storybookcapture",
+    srcs = ["capture.go"],
+    embedsrcs = ["runner.mjs"],
+    importpath = "github.com/hyperlocalise/hyperlocalise/apps/cli/internal/storybookcapture",
+    visibility = ["//apps/cli:__subpackages__"],
+    deps = [
+        "//internal/previewbundle",
+        "//internal/previewcapture",
+        "@com_github_gobwas_glob//:glob",
+    ],
+)
+
+go_race_test(
+    name = "storybookcapture_test",
+    srcs = ["capture_test.go"],
+    data = glob(["testdata/**"]),
+    embed = [":storybookcapture"],
+    deps = ["@com_github_stretchr_testify//require"],
+)

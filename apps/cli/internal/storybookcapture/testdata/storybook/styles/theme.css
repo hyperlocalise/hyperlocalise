@@ -1,0 +1,8 @@
+:root {
+  --ink: rgb(10, 20, 30);
+}
+
+[data-theme="dark"] {
+  --ink: rgb(240, 240, 240);
+  background: black;
+}

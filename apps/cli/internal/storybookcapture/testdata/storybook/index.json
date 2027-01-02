@@ -1,0 +1,16 @@
+{
+  "v": 5,
+  "entries": {
+    "shop-cart--page": { "type": "story", "id": "shop-cart--page", "title": "Shop/Cart", "name": "Page" },
+    "shop-cart--docs": { "type": "docs", "id": "shop-cart--docs", "title": "Shop/Cart", "name": "Docs" },
+    "shop-cart--page:adds": { "type": "story", "subtype": "test", "id": "shop-cart--page:adds", "title": "Shop/Cart", "name": "adds" },
+    "shop-cart--dialog": { "type": "story", "id": "shop-cart--dialog", "title": "Shop/Cart", "name": "Dialog" },
+    "shop-cart--private": { "type": "story", "id": "shop-cart--private", "title": "Shop/Cart", "name": "Private" },
+    "states--no-strings": { "type": "story", "id": "states--no-strings", "title": "States", "name": "No strings" },
+    "states--off": { "type": "story", "id": "states--off", "title": "States", "name": "Off" },
+    "states--invalid": { "type": "story", "id": "states--invalid", "title": "States", "name": "Invalid" },
+    "states--throws": { "type": "story", "id": "states--throws", "title": "States", "name": "Throws" },
+    "states--never-ready": { "type": "story", "id": "states--never-ready", "title": "States", "name": "Never ready" },
+    "states--no-match": { "type": "story", "id": "states--no-match", "title": "States", "name": "No match" }
+  }
+}

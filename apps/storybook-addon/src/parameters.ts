@@ -27,6 +27,7 @@ export const MAX_VIEWPORTS = 20;
 export const MAX_LOCALES = 100;
 export const MAX_VARIANTS = 20;
 export const MAX_BINDINGS = 1_000;
+export const MAX_SELECTORS = 100;
 
 const VARIANT_NAME_PATTERN = /^[A-Za-z0-9][A-Za-z0-9._-]*$/;
 const ATTRIBUTE_NAME_PATTERN = /^[A-Za-z_][A-Za-z0-9_.:-]*$/;
@@ -62,6 +63,10 @@ export interface HyperlocaliseParameters {
   localeGlobal?: string;
   /** Named variants, merged over `{ default: {} }`. `null` removes one. */
   variants?: Record<string, VariantParameter | null>;
+  /** CSS selectors of elements to leave out of the preview and its screenshot. */
+  exclude?: string[];
+  /** CSS selectors of elements to keep, with their text and images hidden. */
+  redact?: string[];
 }
 
 export interface ResolvedViewport {
@@ -101,6 +106,8 @@ export interface HyperlocaliseStorySettings {
   bindings: ResolvedBinding[];
   locales: ResolvedLocale[];
   variants: ResolvedVariant[];
+  exclude: string[];
+  redact: string[];
 }
 
 export type SettingsProblemCode =
@@ -143,6 +150,8 @@ const KNOWN_FIELDS = new Set<string>([
   "locales",
   "localeGlobal",
   "variants",
+  "exclude",
+  "redact",
 ]);
 
 const utf8 = new TextEncoder();
@@ -432,6 +441,39 @@ function resolveVariants(check: Checker, value: unknown, path: string): Resolved
   return variants;
 }
 
+function resolveSelectors(
+  check: Checker,
+  value: unknown,
+  path: string,
+  isValidSelector: ((selector: string) => boolean) | undefined,
+): string[] {
+  if (value === undefined) return [];
+  if (!Array.isArray(value)) {
+    check.add("invalid_type", path, `must be an array of selectors, not ${describe(value)}`);
+    return [];
+  }
+  if (value.length > MAX_SELECTORS) {
+    check.add("too_many", path, `must list at most ${MAX_SELECTORS} selectors`);
+    return [];
+  }
+  const selectors: string[] = [];
+  value.forEach((entry: unknown, index) => {
+    const entryPath = `${path}[${index}]`;
+    const selector = check.string(entry, entryPath, MAX_SELECTOR_BYTES);
+    if (selector === undefined) return;
+    if (isValidSelector && !isValidSelector(selector)) {
+      check.add(
+        "invalid_selector",
+        entryPath,
+        `${JSON.stringify(selector)} is not a valid CSS selector`,
+      );
+      return;
+    }
+    selectors.push(selector);
+  });
+  return selectors;
+}
+
 function resolveAttribute(check: Checker, value: unknown, path: string, fallback: string): string {
   if (value === undefined) return fallback;
   const name = check.string(value, path, 256);
@@ -515,6 +557,8 @@ export function resolveStorySettings(
     bindings: resolveBindings(check, input.bindings, `${path}.bindings`, options.isValidSelector),
     locales: resolveLocales(check, input.locales, `${path}.locales`, localeGlobal),
     variants: resolveVariants(check, input.variants, `${path}.variants`),
+    exclude: resolveSelectors(check, input.exclude, `${path}.exclude`, options.isValidSelector),
+    redact: resolveSelectors(check, input.redact, `${path}.redact`, options.isValidSelector),
   };
 
   if (check.problems.length > 0) {

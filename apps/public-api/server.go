@@ -131,6 +131,8 @@ func newHandlerWithOutbound(auth authenticator, store resourceStore, outbound ou
 	mux.HandleFunc("/v1/projects/{projectId}/screenshots/{screenshotId}/replacement/{replacementId}/finalize", s.projectScreenshotReplacementFinalize)
 	mux.HandleFunc("/v1/projects/{projectId}/screenshots/{screenshotId}/markers", s.projectScreenshotMarkers)
 	mux.HandleFunc("/v1/projects/{projectId}/screenshots/{screenshotId}/markers/{markerId}", s.projectScreenshotMarker)
+	mux.HandleFunc("/v1/projects/{projectId}/previews", s.projectPreviews)
+	mux.HandleFunc("/v1/projects/{projectId}/previews/check", s.projectPreviewsCheck)
 	mux.HandleFunc("/v1/projects/{projectId}/figma-attachments", s.projectFigmaAttachments)
 	mux.HandleFunc("/v1/projects/{projectId}/figma-attachments/{attachmentId}", s.projectFigmaAttachment)
 	mux.HandleFunc("/v1/projects/{projectId}/figma-attachments/{attachmentId}/strings", s.projectFigmaAttachmentStrings)

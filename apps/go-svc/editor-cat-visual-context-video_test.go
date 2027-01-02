@@ -17,6 +17,7 @@ import (
 	"github.com/hyperlocalise/hyperlocalise/internal/objectstore"
 	"github.com/hyperlocalise/hyperlocalise/internal/previewbundle"
 	"github.com/hyperlocalise/hyperlocalise/internal/testenv"
+	"github.com/hyperlocalise/hyperlocalise/internal/visualcapture"
 	"github.com/stretchr/testify/require"
 )
 
@@ -231,7 +232,7 @@ func TestEditorCatVisualContextVideoRefusesInvalidUploads(t *testing.T) {
 			editorCatPathFor(scope, "/files/detail/cat/visual-context/captures/revisions"), fmt.Sprintf(`{
             "source":"upload","sourceInstance":"manual","screenId":"big","locale":"en","viewport":{"width":1280,"height":720},
             "asset":{"mediaType":"video","contentType":"video/mp4","contentSha256":%q,"byteSize":%d,"durationMs":1000},
-            "occurrences":[]}`, visualContextTestSHA("big"), visualContextAssetMaxVideoBytes+1))
+            "occurrences":[]}`, visualContextTestSHA("big"), visualcapture.MaxVideoBytes+1))
 		require.Equal(t, http.StatusRequestEntityTooLarge, rec.Code)
 	})
 }
