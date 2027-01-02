@@ -48,6 +48,8 @@ export async function startLaraServer() {
     requests: [] as Array<{ body: LaraTranslateBody; headers: IncomingHttpHeaders }>,
     /** Answers a translate request itself; return false for the default answer. */
     translate: (_body: LaraTranslateBody, _response: ServerResponse): boolean => false,
+    /** Answers a call to any other path; undefined goes on to the translate answer. */
+    answerPath: (_url: URL, _body: unknown): unknown => undefined,
     /** Ends every token given out so far, as Lara can before it expires. */
     endTokens: () => tokens.clear(),
   };
@@ -85,6 +87,8 @@ export async function startLaraServer() {
       state.languageReads += 1;
       return answer(200, state.languages);
     }
+    const other = state.answerPath(new URL(request.url ?? "/", "http://lara"), JSON.parse(raw));
+    if (other !== undefined) return answer(200, other);
     const body = JSON.parse(raw) as LaraTranslateBody;
     state.requests.push({ body, headers: request.headers });
     if (state.translate(body, response)) return;

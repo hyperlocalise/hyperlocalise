@@ -160,7 +160,8 @@ export class LaraClient {
     }
   }
 
-  private async requestOnce(
+  /** One attempt, signed in. A subclass uses it for calls that cost too much to repeat unasked. */
+  protected async requestOnce(
     method: "GET" | "POST",
     path: string,
     body: unknown,

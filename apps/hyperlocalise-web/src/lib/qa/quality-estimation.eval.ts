@@ -27,6 +27,7 @@ import {
   estimateQualityClassifyThenExplain,
   type QePipelineSegment,
 } from "./quality-estimate-pipeline";
+import { QE_LUNA_MODEL_ID as LUNA, qeCostUsd } from "./quality-estimation-cost";
 import {
   estimateQualityBatch,
   planQualityEstimateBatches,
@@ -69,27 +70,6 @@ type Variant = {
 
 const datasetPath = process.env.QE_EVAL_DATASET;
 const THRESHOLD = Number(process.env.QE_EVAL_THRESHOLD ?? 70);
-const LUNA = "openai/gpt-6-luna";
-
-function price(name: string, fallback: number) {
-  const value = Number(process.env[`QE_EVAL_PRICE_${name}`]);
-  return Number.isFinite(value) && value > 0 ? value : fallback;
-}
-
-const PRICES: Record<string, { input: number; output: number }> = {
-  [LUNA]: { input: price("LUNA_IN", 0.1), output: price("LUNA_OUT", 0.5) },
-  "typesafe-ai/jev": { input: price("JEV_IN", 0.042), output: 0 },
-  [geminiDecisionModelId]: { input: price("GEMINI_IN", 0), output: price("GEMINI_OUT", 0) },
-};
-
-function costUsd(usage: Map<string, AiTokenUsage>) {
-  let total = 0;
-  for (const [model, tokens] of usage) {
-    const rate = PRICES[model] ?? { input: 0, output: 0 };
-    total += (tokens.inputTokens * rate.input + tokens.outputTokens * rate.output) / 1_000_000;
-  }
-  return total;
-}
 
 function pearson(xs: number[], ys: number[]) {
   const n = xs.length;
@@ -130,7 +110,7 @@ function metrics(variant: Variant, labelled: readonly LabelledSegment[]) {
     variant.estimates.get(segment.id)!.errors.some((error) => isMajorOrAbove(error.severity));
   const truePositives = positives.filter(flagged).length;
   const predicted = scored.filter(flagged).length;
-  const cost = costUsd(variant.usage);
+  const cost = qeCostUsd(variant.usage);
   return {
     variant: variant.name,
     estimated: scored.length,
