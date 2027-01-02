@@ -44,13 +44,14 @@ import {
   insertPluralFormToken,
 } from "./showing-forms/plural-forms-parts";
 import { PLURAL_FIELD_OVER_MARKS, PluralFormLimit } from "./showing-forms/plural-form-limit";
-import { STACKED_FIELD_TEXT_CLASS_NAME } from "./showing-forms/plural-forms-stacked";
+import { stackedFieldClassName } from "./showing-forms/plural-forms-stacked";
 import {
   CONDENSED_FIELD_TEXT_CLASS_NAME,
   PluralFormCard,
   PluralFormKey,
   PluralFormLine,
   PluralFormLines,
+  PluralFormSource,
   PluralFormStatusIcon,
   PluralFormText,
   TARGET_LINE_ATTRIBUTE,
@@ -417,21 +418,15 @@ const KeyPluralStackedForm = observer(function KeyPluralStackedForm({
         </label>
         {form.outsideTask && !form.isLocked ? <ContentEditorOutsideTaskBadge size="sm" /> : null}
       </Row>
-      <Text
-        size="small"
-        wrapStyle="pretty"
-        tone="subtle"
-        breakBehavior="anywhere"
-        lang={contentLang(form.sourceLocale)}
-      >
+      <PluralFormSource lang={contentLang(form.sourceLocale)}>
         <MessageText text={form.sourceText} />
-      </Text>
+      </PluralFormSource>
       <ContentEditorPresenceField segmentIds={[form.id]} targetLocale={form.targetLocale}>
         <PluralFormLimit
           locale={form.targetLocale}
           value={form.targetText}
           maxLength={form.maxLength}
-          fieldClassName={STACKED_FIELD_TEXT_CLASS_NAME}
+          fieldClassName={stackedFieldClassName(disabled)}
         >
           <textarea
             id={fieldId}
@@ -453,7 +448,7 @@ const KeyPluralStackedForm = observer(function KeyPluralStackedForm({
               insertTagsOnKey(event, form);
             }}
             className={cn(
-              STACKED_FIELD_TEXT_CLASS_NAME,
+              stackedFieldClassName(disabled),
               "block field-sizing-content min-h-10 w-full resize-none outline-none placeholder:text-muted-foreground disabled:cursor-not-allowed",
               form.maxLength && PLURAL_FIELD_OVER_MARKS,
               hasError && form.targetText.trim().length === 0 && "bg-destructive-muted/40",

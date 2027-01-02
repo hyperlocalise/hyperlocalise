@@ -202,6 +202,23 @@ export const LengthLimits: Story = {
   },
 };
 
+/** Translations are on white. One that nobody can change is as grey as the sources. */
+export const LockedStrings: Story = {
+  args: {
+    segments: meta.args.segments
+      .slice(0, 6)
+      .map((segment, index) => ({ ...segment, isLocked: index % 2 === 1 })),
+  },
+  play: async ({ canvas }) => {
+    const backgroundOf = async (name: RegExp) =>
+      getComputedStyle(await canvas.findByRole("button", { name })).backgroundColor;
+    const clear = "rgba(0, 0, 0, 0)";
+    await expect(await backgroundOf(/messages\.1 in French/)).not.toBe(clear);
+    await expect(await backgroundOf(/messages\.1 in German/)).toBe(clear);
+    await expect(await backgroundOf(/messages\.2 in French/)).toBe(clear);
+  },
+};
+
 /** A plural kept as a key per form has a line for each form. */
 export const PluralForms: Story = { args: { segments: pluralForms } };
 

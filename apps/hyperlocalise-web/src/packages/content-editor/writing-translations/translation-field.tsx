@@ -997,7 +997,7 @@ export function ContentEditorTargetEditor({
           "[&_.tiptap_p.is-editor-empty:first-child::before]:h-0",
           "[&_.tiptap_p.is-editor-empty:first-child::before]:pointer-events-none",
           // Only the box is grey. A locked translation stays dark, because people still read it.
-          disabled && !bare && "bg-muted-faint",
+          disabled && !bare && "bg-muted-opaque",
         )}
         aria-invalid={parityIssues.length > 0}
       >
