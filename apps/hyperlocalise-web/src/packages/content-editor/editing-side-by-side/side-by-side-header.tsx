@@ -38,6 +38,7 @@ import {
   sideBySideMatchAreaClassName,
 } from "./columns";
 import { sideBySideMessages } from "./side-by-side.messages";
+import { TargetSurface } from "./target-surface";
 
 function LocaleTag({ locale }: { locale?: string }) {
   if (!locale) {
@@ -81,7 +82,8 @@ export function ContentEditorSideBySideColumnHeader({
     <div
       className={cn(
         grid.className,
-        "shrink-0 border-b border-border bg-muted-faint px-(--editor-cell-px) py-(--editor-header-py) text-xs font-medium tracking-wide text-muted-foreground uppercase",
+        "shrink-0 border-b border-border px-(--editor-cell-px) py-(--editor-header-py) text-xs font-medium tracking-wide text-muted-foreground uppercase",
+        compact ? "bg-muted-opaque" : "bg-muted-faint",
       )}
       style={grid.style}
     >
@@ -124,7 +126,15 @@ export function ContentEditorSideBySideColumnHeader({
         </Text>
         <LocaleTag locale={sourceLocale} />
       </p>
-      <p className={cn(SIDE_BY_SIDE_TARGET_AREA_CLASS_NAME, "flex items-center gap-1.5")}>
+      {compact ? <TargetSurface place="header" /> : null}
+      <p
+        className={cn(
+          SIDE_BY_SIDE_TARGET_AREA_CLASS_NAME,
+          "flex items-center gap-1.5",
+          // In line with the translations, which keep this distance from the line.
+          compact && "border-s border-transparent ps-(--editor-cell-px)",
+        )}
+      >
         <Text tagName="span" size="inherit">
           <FormattedMessage {...sideBySideMessages.translationColumn} />
         </Text>

@@ -75,7 +75,7 @@ export function NearbyStringRows({
     <div
       role="group"
       aria-label={intl.formatMessage(messages[side], { key: segment.pluralBase ?? segment.key })}
-      className={cn(grid && "border-b border-border bg-muted-faint")}
+      className={cn(grid && "border-b border-border bg-muted-opaque")}
       {...{ [NEARBY_STRINGS_ATTRIBUTE]: side }}
     >
       {strings.map((nearby) => {
@@ -147,7 +147,7 @@ export function NearbyStringRows({
             <Cell
               className={cn(
                 SIDE_BY_SIDE_TARGET_AREA_CLASS_NAME,
-                compact ? "border-s border-border-faint ps-(--editor-cell-px)" : "ps-3",
+                compact ? "border-s border-border ps-(--editor-cell-px)" : "ps-3",
               )}
             >
               {target}

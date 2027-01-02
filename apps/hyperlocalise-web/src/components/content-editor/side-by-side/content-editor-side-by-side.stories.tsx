@@ -597,7 +597,8 @@ export const CompactAiSuggestion: Story = {
         ),
       );
       await expect(canvas.queryByRole("group", { name: "AI suggestion" })).toBeNull();
-      await expect(canvas.getByText("AI suggestion used")).toBeVisible();
+      // It fades in.
+      await waitFor(() => expect(canvas.getByText("AI suggestion used")).toBeVisible());
       await expect(place()).toEqual(before);
       await userEvent.click(canvas.getByRole("button", { name: "Undo" }));
       await waitFor(async () => expect((await field()).textContent).toBe(typed));
@@ -878,6 +879,13 @@ export const CompactStringsYouCannotEdit: Story = {
     const row = sideBySideRows(canvasElement)[8];
     await expect(within(row).getByText("Locked")).toBeVisible();
     await expect(within(row).queryByText("Click to translate")).toBeNull();
+    // White is for a translation people can write. A locked one stays on the grey of its source.
+    const surface = (index: number) =>
+      getComputedStyle(
+        sideBySideRows(canvasElement)[index].querySelector('[data-slot="target-surface"]')!,
+      ).backgroundColor;
+    await expect(surface(8)).toBe("rgba(0, 0, 0, 0)");
+    await expect(surface(4)).not.toBe("rgba(0, 0, 0, 0)");
   },
 };
 
