@@ -60,6 +60,7 @@ import { cn } from "@/lib/primitives/cn";
 import { IssueCustomColumnField } from "./issue-custom-column-field";
 import { IssueMarkdownField } from "./issue-markdown-field";
 import { issueMarkdownFieldMessages as markdownFieldMessages } from "./issue-markdown-field.messages";
+import { IssueTextConflict } from "./issue-text-conflict";
 import { linkKindLabel } from "@/packages/queries/tracking-queries/issue-labels";
 import {
   customColumnValueFromIssue,
@@ -74,7 +75,11 @@ import type { AssignableIssueMember } from "@/packages/queries/tracking-queries/
 import type { MarkdownImages } from "@/packages/documents/editing-markdown/markdown-editor.types";
 import type { IssueDetailIssue } from "./issue-detail";
 import type { IssueSheetColumn } from "./issue-sheet-column-types";
-import type { IssueDetailDraftStore } from "./issue-detail-draft-store";
+import type {
+  IssueDetailDraftStore,
+  IssueTextChange,
+  IssueTextField,
+} from "./issue-detail-draft-store";
 
 function ReadOnlyValue({ value }: { value: string | null }) {
   return (
@@ -145,7 +150,8 @@ export const IssueDetailView = observer(function IssueDetailView({
   /** Why a change was not saved, and the key of the field it was made to. */
   failure?: ReactNode;
   failedField?: string;
-  onSave: (changes: { title?: string; description?: string }) => void;
+  /** With the text that the writer started from, which the server compares. */
+  onSave: (changes: IssueTextChange) => void;
   onSaveValue: (columnKey: string, value: unknown) => void;
   deletion: {
     isPending: boolean;
@@ -207,20 +213,23 @@ export const IssueDetailView = observer(function IssueDetailView({
       return;
     }
     const next = titleDraft.trim();
-    if (!next || next === issue.title) {
+    if (!next || next === issue.title || draftStore.isChangedMeanwhile(issue, "title")) {
       return;
     }
-    onSave({ title: next });
+    onSave(draftStore.textChange("title"));
   };
 
   const saveDescription = () => {
     if (draftStore.suppressAutoSave) {
       return;
     }
-    if (descriptionDraft === issue.description) {
+    if (
+      descriptionDraft === issue.description ||
+      draftStore.isChangedMeanwhile(issue, "description")
+    ) {
       return;
     }
-    onSave({ description: descriptionDraft });
+    onSave(draftStore.textChange("description"));
   };
 
   const saveOwnerNote = () => {
@@ -254,6 +263,17 @@ export const IssueDetailView = observer(function IssueDetailView({
     }
     onSaveValue(columnKey, draft);
   };
+
+  const textConflict = (field: IssueTextField) =>
+    canEdit ? (
+      <IssueTextConflict
+        issue={issue}
+        draftStore={draftStore}
+        field={field}
+        disabled={isSaving}
+        onSave={onSave}
+      />
+    ) : null;
 
   // The other fields are in the side panel, or under the title while that is closed.
   const failedInMain =
@@ -415,6 +435,7 @@ export const IssueDetailView = observer(function IssueDetailView({
               {issue.title}
             </Title>
           )}
+          {textConflict("title")}
           {failureAt("title") ?? (panelOpen || isPhone ? null : sidebarFailure)}
           {isPhone ? <Box>{facts}</Box> : null}
 
@@ -436,6 +457,7 @@ export const IssueDetailView = observer(function IssueDetailView({
               <div className="absolute start-0 top-full -mt-1.5">{done.markAt("description")}</div>
             ) : null}
           </Box>
+          {textConflict("description")}
           {failureAt("description")}
 
           {showOwnerNote ? (

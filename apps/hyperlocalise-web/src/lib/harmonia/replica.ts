@@ -569,7 +569,15 @@ export function overlay(cache: EditedRows, edit: Pending, owner: Owner, version?
       return;
     }
     case "updateQuery": {
-      const { queryId, status, $typeName: _type, $unknown: _unknown, ...fields } = intent.value;
+      const {
+        queryId,
+        status,
+        baseTitle: _baseTitle,
+        baseDescription: _baseDescription,
+        $typeName: _type,
+        $unknown: _unknown,
+        ...fields
+      } = intent.value;
       const existing = cache.queries.get(queryId);
       if (!existing || isKnown(existing, version)) return;
       const changedAt = timestampFromMs(edit.createdAt ?? 0);

@@ -217,6 +217,9 @@ type Change struct {
 	TargetLocale, SourcePath, SegmentID   Nullable
 	TranslationKeyID, AssigneeUserID      Nullable
 	LinkKind, LinkLabel, LinkURL          Nullable
+	// BaseTitle and BaseDescription are the texts the person started from, or nil when the client
+	// does not say. A change over another text is then refused.
+	BaseTitle, BaseDescription *string
 }
 
 // Before is what a query held when it was locked for a change.
@@ -235,6 +238,7 @@ func (r Rules) Update(ctx context.Context, actor Actor, project Project, queryID
 		return forbidden()
 	}
 	var before Before
+	var description string
 	err := pgx.BeginFunc(ctx, r.Pool, func(tx pgx.Tx) error {
 		if assignee := filled(change.AssigneeUserID.Value); assignee != "" {
 			if err := RequireAssignable(ctx, tx, actor.OrganizationID, project.ID, assignee); err != nil {
@@ -250,16 +254,22 @@ func (r Rules) Update(ctx context.Context, actor Actor, project Project, queryID
 			return err
 		}
 		err := tx.QueryRow(ctx, `
-            select status, issue_type, assignee_user_id, title
+            select status, issue_type, assignee_user_id, title, description
             from issue_sheet_issues
             where organization_id = $1 and project_id = $2 and id = $3
             for update`, actor.OrganizationID, project.ID, queryID,
-		).Scan(&before.Status, &before.IssueType, &before.AssigneeUserID, &before.Title)
+		).Scan(&before.Status, &before.IssueType, &before.AssigneeUserID, &before.Title, &description)
 		if errors.Is(err, pgx.ErrNoRows) {
 			return missing()
 		}
 		if err != nil {
 			return err
+		}
+		if replacesUnseen(change.BaseTitle, change.Title, before.Title) {
+			return contenteditor.Failure(409, "query_text_changed", "Someone changed this title since you opened the query")
+		}
+		if replacesUnseen(change.BaseDescription, change.Description, description) {
+			return contenteditor.Failure(409, "query_text_changed", "Someone changed this description since you opened the query")
 		}
 		return WriteChange(ctx, tx, actor, project.ID, queryID, before, change)
 	})
@@ -268,6 +278,16 @@ func (r Rules) Update(ctx context.Context, actor Actor, project Project, queryID
 	}
 	r.TellOfChange(ctx, actor, project.ID, queryID, before, change)
 	return nil
+}
+
+// replacesUnseen reports whether saving next would replace a text that its writer has not seen.
+// Space at the ends does not count: a client can show a text before the server has trimmed it.
+func replacesUnseen(base, next *string, current string) bool {
+	if base == nil || next == nil {
+		return false
+	}
+	current = strings.TrimSpace(current)
+	return current != strings.TrimSpace(*base) && current != strings.TrimSpace(*next)
 }
 
 // WriteChange saves an edit to a query that the caller holds, and records what changed in its feed.

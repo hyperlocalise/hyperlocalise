@@ -516,6 +516,25 @@ func TestIssueSheetNotificationsStartImmediateEmails(t *testing.T) {
 	}
 }
 
+func TestIssueSheetTextChangedMeanwhile(t *testing.T) {
+	api, scope := issueSheetTestAPI(t, true)
+	id, identifier := mustIssueSheetIssue(t, scope, 1, "Theirs")
+	patch := func(title, base string) *httptest.ResponseRecorder {
+		req := issueSheetAuthedRequest(http.MethodPatch, issueSheetPath(scope, identifier),
+			bulkActionBody(t, map[string]any{"title": title, "baseTitle": base}))
+		return issueSheetServe(api, scope.WorkOSUserID, req)
+	}
+	rec := patch("Mine", "Old")
+	require.Equal(t, http.StatusConflict, rec.Code, rec.Body.String())
+	require.Contains(t, rec.Body.String(), "query_text_changed")
+	var title string
+	require.NoError(t, scope.Pool.QueryRow(t.Context(), `select title from issue_sheet_issues where id = $1`, id).Scan(&title))
+	require.Equal(t, "Theirs", title)
+
+	rec = patch("Mine", "Theirs")
+	require.Equal(t, http.StatusOK, rec.Code, rec.Body.String())
+}
+
 func TestIssueSheetColumnKeyIsUsedOnce(t *testing.T) {
 	api, scope := issueSheetTestAPI(t, true)
 	add := func(label string) *httptest.ResponseRecorder {

@@ -12,7 +12,7 @@
  */
 import { onlineManager } from "@tanstack/react-query";
 
-import type { Rejected } from "./gen/harmonia/v1/mutation_pb";
+import { RejectReason, type Rejected } from "./gen/harmonia/v1/mutation_pb";
 import type { HarmoniaReads } from "./harmonia-provider";
 import type { EditContext, EditIntent, Outcome } from "./replica";
 
@@ -30,6 +30,9 @@ const QUERY_FIELDS: ReadonlySet<string> = new Set([
   "linkKind",
   "linkLabel",
   "linkUrl",
+  // What the writer of a title or description started from.
+  "baseTitle",
+  "baseDescription",
 ]);
 
 /**
@@ -54,8 +57,12 @@ const ANSWER_TIMEOUT_MS = 10_000;
 
 /** The server refused the edit. The message is the one that REST would give. */
 export class QueryEditRefused extends Error {
+  /** Someone else saved another text first. */
+  readonly isConflict: boolean;
+
   constructor(rejection: Rejected) {
     super(rejection.message);
+    this.isConflict = rejection.reason === RejectReason.CONFLICT;
     this.name = "QueryEditRefused";
   }
 }

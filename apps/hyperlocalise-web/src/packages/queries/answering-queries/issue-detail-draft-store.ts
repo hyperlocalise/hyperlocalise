@@ -24,13 +24,31 @@ import type { IssueSheetColumn } from "./issue-sheet-column-types";
 
 export type IssueDraftBaseline = {
   issueId: string;
-  title: string;
-  description: string;
+  /** Null after the server refused the draft: it is not what is saved, whatever it says. */
+  title: string | null;
+  description: string | null;
   ownerNote: string;
 };
 
+/** The texts of a query that two people may change at once. */
+export type IssueTextField = "title" | "description";
+
+const DRAFT_OF = { title: "titleDraft", description: "descriptionDraft" } as const;
+const BASE_OF = { title: "baseTitle", description: "baseDescription" } as const;
+
+/** The server trims what it saves, so space at the ends is no other text. */
+const isSameText = (a: string, b: string) => a.trim() === b.trim();
+
+/** A new title or description, and the text its writer started from. */
+export type IssueTextChange = {
+  title?: string;
+  description?: string;
+  baseTitle?: string;
+  baseDescription?: string;
+};
+
 export type IssueDraftSavePlan =
-  | { ok: false; error: "title_required" }
+  | { ok: false; error: "title_required" | "text_changed" }
   | {
       ok: true;
       issueUpdates: Record<string, unknown>;
@@ -67,6 +85,12 @@ export class IssueDetailDraftStore {
   suppressAutoSave = false;
   hydratedIssueId: string | null = null;
   baseline: IssueDraftBaseline | null = null;
+  /** What each draft was started from. A save names it, so that it can't replace a newer text. */
+  startedFrom: Record<IssueTextField, string> = { title: "", description: "" };
+  /** What was last sent to be saved, to know this person's own text when it comes back. */
+  private sent: Partial<Record<IssueTextField, string>> = {};
+  /** The draft that someone gave up for the text another person saved, until they go on. */
+  replacedDraft: { field: IssueTextField; draft: string; startedFrom: string } | null = null;
   customColumnBaseline: { issueId: string; drafts: Record<string, string> } | null = null;
 
   constructor() {
@@ -75,10 +99,52 @@ export class IssueDetailDraftStore {
 
   setTitleDraft(titleDraft: string) {
     this.titleDraft = titleDraft;
+    this.forgetReplaced("title");
   }
 
   setDescriptionDraft(descriptionDraft: string) {
     this.descriptionDraft = descriptionDraft;
+    this.forgetReplaced("description");
+  }
+
+  private forgetReplaced(field: IssueTextField) {
+    if (this.replacedDraft?.field === field) this.replacedDraft = null;
+  }
+
+  /** Whether someone else saved another text since this person started on theirs. */
+  isChangedMeanwhile(issue: IssueDetailIssue, field: IssueTextField) {
+    return (
+      this.baseline?.issueId === issue.id &&
+      !isSameText(this[DRAFT_OF[field]], issue[field]) &&
+      !isSameText(this.startedFrom[field], issue[field])
+    );
+  }
+
+  /** The change that saves a draft, over `base` or else over the text it was started from. */
+  textChange(field: IssueTextField, base = this.startedFrom[field]): IssueTextChange {
+    const draft = this[DRAFT_OF[field]];
+    this.sent[field] = draft;
+    return { [field]: field === "title" ? draft.trim() : draft, [BASE_OF[field]]: base };
+  }
+
+  /** Drops the draft for the text that someone else saved. */
+  takeTheirs(issue: IssueDetailIssue, field: IssueTextField) {
+    this.replacedDraft = {
+      field,
+      draft: this[DRAFT_OF[field]],
+      startedFrom: this.startedFrom[field],
+    };
+    this[DRAFT_OF[field]] = issue[field];
+    this.startedFrom[field] = issue[field];
+  }
+
+  /** Puts the dropped draft back. The choice between the two texts is open again then. */
+  undoTakeTheirs() {
+    if (!this.replacedDraft) return;
+    const { field, draft, startedFrom } = this.replacedDraft;
+    this[DRAFT_OF[field]] = draft;
+    this.startedFrom[field] = startedFrom;
+    this.replacedDraft = null;
   }
 
   setOwnerNoteDraft(ownerNoteDraft: string) {
@@ -123,14 +189,23 @@ export class IssueDetailDraftStore {
       this.titleDraft = issue.title;
       this.descriptionDraft = issue.description;
       this.ownerNoteDraft = ownerNote;
+      this.startedFrom = { title: issue.title, description: issue.description };
+      this.sent = {};
+      this.replacedDraft = null;
       return;
     }
 
-    if (this.titleDraft === baseline.title) {
-      this.titleDraft = issue.title;
-    }
-    if (this.descriptionDraft === baseline.description) {
-      this.descriptionDraft = issue.description;
+    for (const field of ["title", "description"] as const) {
+      const draft = DRAFT_OF[field];
+      if (this[draft] === baseline[field]) {
+        this[draft] = issue[field];
+        this.startedFrom[field] = issue[field];
+      } else if (
+        isSameText(this[draft], issue[field]) ||
+        (this.sent[field] !== undefined && isSameText(this.sent[field], issue[field]))
+      ) {
+        this.startedFrom[field] = issue[field];
+      }
     }
     if (this.ownerNoteDraft === baseline.ownerNote) {
       this.ownerNoteDraft = ownerNote;
@@ -150,23 +225,25 @@ export class IssueDetailDraftStore {
   restoreRefused({
     title,
     description,
+    baseTitle,
+    baseDescription,
     values = {},
-  }: {
-    title?: string;
-    description?: string;
+  }: IssueTextChange & {
     /** By column key. */
     values?: Readonly<Record<string, string>>;
   }) {
     const { baseline, customColumnBaseline } = this;
-    // An empty baseline is not what is saved, so the next sync keeps the draft.
+    // This baseline is not what is saved, so the next sync keeps the draft.
     if (baseline) {
       if (title && this.titleDraft === baseline.title) {
         this.titleDraft = title;
-        baseline.title = "";
+        this.startedFrom.title = baseTitle ?? this.startedFrom.title;
+        baseline.title = null;
       }
-      if (description && this.descriptionDraft === baseline.description) {
+      if (description !== undefined && this.descriptionDraft === baseline.description) {
         this.descriptionDraft = description;
-        baseline.description = "";
+        this.startedFrom.description = baseDescription ?? this.startedFrom.description;
+        baseline.description = null;
       }
       if (values.owner_note && this.ownerNoteDraft === baseline.ownerNote) {
         this.ownerNoteDraft = values.owner_note;
@@ -281,12 +358,16 @@ export class IssueDetailDraftStore {
       return { ok: false, error: "title_required" };
     }
 
+    if (this.isChangedMeanwhile(issue, "title") || this.isChangedMeanwhile(issue, "description")) {
+      return { ok: false, error: "text_changed" };
+    }
+
     const issueUpdates: Record<string, unknown> = {};
     if (nextTitle !== issue.title) {
-      issueUpdates.title = nextTitle;
+      Object.assign(issueUpdates, this.textChange("title"));
     }
     if (this.descriptionDraft !== issue.description) {
-      issueUpdates.description = this.descriptionDraft;
+      Object.assign(issueUpdates, this.textChange("description"));
     }
 
     const nextOwnerNote = this.ownerNoteDraft;

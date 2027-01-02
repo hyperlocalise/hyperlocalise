@@ -5,6 +5,7 @@ calls a query an issue.
 
 - `issue-detail-view.tsx`: `IssueDetailView`, the whole query. It takes its parts as `banner`, `discussion` and `statusPanel`
 - `issue-detail-skeleton.tsx`: `IssueDetailSkeleton`, while the query loads
+- `issue-text-conflict.tsx`: `IssueTextConflict`, both texts when two people changed the title or the description at once
 - `issue-detail-draft-store.ts`: `IssueDetailDraftStore`, what someone typed and has not saved yet
 - `issue-comment-thread.tsx`: `IssueCommentThread`, what happened, the comments and a box to write one. What it can do is an `IssueCommentActions`, in `issue-comment-actions.ts`
 - `issue-watch-control.tsx`: `IssueWatchControl`, who follows the query

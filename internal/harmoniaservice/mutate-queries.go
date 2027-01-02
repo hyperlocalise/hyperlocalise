@@ -106,6 +106,7 @@ func (m Mutator) editQueries(ctx context.Context, tx pgx.Tx, identity harmoniaga
 			TargetLocale: changed(update.TargetLocale), SourcePath: changed(update.SourcePath), SegmentID: changed(update.SegmentId),
 			TranslationKeyID: changed(update.TranslationKeyId), AssigneeUserID: changed(update.AssigneeUserId),
 			LinkKind: changed(update.LinkKind), LinkLabel: changed(update.LinkLabel), LinkURL: changed(update.LinkUrl),
+			BaseTitle: update.BaseTitle, BaseDescription: update.BaseDescription,
 		}); err != nil {
 			return 0, err
 		}
