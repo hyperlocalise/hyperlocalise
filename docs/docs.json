@@ -297,6 +297,7 @@
                       "platform/developers/webhooks",
                       "platform/developers/cdn-distributions",
                       "platform/developers/ota-javascript-sdk",
+                      "platform/developers/ota-ios-sdk",
                       {
                         "group": "Framework and repository guides",
                         "pages": [
@@ -453,7 +454,8 @@
                   "platform/developers/webhooks",
                   "platform/developers/custom-fields",
                   "platform/developers/cdn-distributions",
-                  "platform/developers/ota-javascript-sdk"
+                  "platform/developers/ota-javascript-sdk",
+                  "platform/developers/ota-ios-sdk"
                 ],
                 "expanded": false
               },

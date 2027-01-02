@@ -1,0 +1,197 @@
+{
+  "about": "Which locale of a release the JavaScript, iOS and Android OTA SDKs load for an app's locale. All three test against this file. null means the app's bundled strings.",
+  "cases": [
+    {
+      "name": "the same locale",
+      "languages": ["fr-FR", "de-DE"],
+      "requested": "de-DE",
+      "expected": "de-DE"
+    },
+    {
+      "name": "capitals and underscores don't matter",
+      "languages": ["fr-FR", "pt-BR"],
+      "requested": "PT_br",
+      "expected": "pt-BR"
+    },
+    {
+      "name": "the first of two spellings",
+      "languages": ["fr_FR", "fr-FR"],
+      "requested": "fr-FR",
+      "expected": "fr_FR"
+    },
+    {
+      "name": "a language finds its default region",
+      "languages": ["fr-CA", "fr-FR"],
+      "requested": "fr",
+      "expected": "fr-FR"
+    },
+    {
+      "name": "a region finds the default region",
+      "languages": ["fr-CA", "fr-FR"],
+      "requested": "fr-BE",
+      "expected": "fr-FR"
+    },
+    {
+      "name": "the bare language comes before the default region",
+      "languages": ["fr-CA", "fr-FR", "fr"],
+      "requested": "fr-BE",
+      "expected": "fr"
+    },
+    {
+      "name": "without either, the first of the language",
+      "languages": ["es-MX", "es-AR"],
+      "requested": "es-CL",
+      "expected": "es-MX"
+    },
+    {
+      "name": "Latin American Spanish",
+      "languages": ["es-MX", "es-ES"],
+      "requested": "es-419",
+      "expected": "es-ES"
+    },
+    {
+      "name": "Portuguese of Portugal",
+      "languages": ["pt-BR", "pt-PT"],
+      "requested": "pt-PT",
+      "expected": "pt-PT"
+    },
+    {
+      "name": "Portuguese of Angola",
+      "languages": ["pt-BR", "pt-PT"],
+      "requested": "pt-AO",
+      "expected": "pt-PT"
+    },
+    {
+      "name": "a language the release does not have",
+      "languages": ["fr-FR", "de-DE"],
+      "requested": "ja-JP",
+      "expected": null
+    },
+    {
+      "name": "a language that starts with the same letters",
+      "languages": ["fil-PH"],
+      "requested": "fi-FI",
+      "expected": null
+    },
+    { "name": "an empty release", "languages": [], "requested": "fr-FR", "expected": null },
+    {
+      "name": "a phone's Simplified Chinese",
+      "languages": ["zh-TW", "zh-CN"],
+      "requested": "zh-Hans-CN",
+      "expected": "zh-CN"
+    },
+    {
+      "name": "a phone's Traditional Chinese",
+      "languages": ["zh-CN", "zh-TW"],
+      "requested": "zh-Hant-TW",
+      "expected": "zh-TW"
+    },
+    {
+      "name": "Hong Kong reads Traditional Chinese",
+      "languages": ["zh-CN", "zh-TW"],
+      "requested": "zh-HK",
+      "expected": "zh-TW"
+    },
+    {
+      "name": "Hong Kong finds its own region",
+      "languages": ["zh-TW", "zh-HK"],
+      "requested": "zh-Hant-HK",
+      "expected": "zh-HK"
+    },
+    {
+      "name": "Singapore reads Simplified Chinese",
+      "languages": ["zh-TW", "zh-CN"],
+      "requested": "zh-SG",
+      "expected": "zh-CN"
+    },
+    {
+      "name": "Simplified Chinese written in Hong Kong",
+      "languages": ["zh-HK", "zh-CN"],
+      "requested": "zh-Hans-HK",
+      "expected": "zh-CN"
+    },
+    {
+      "name": "a release that names the script",
+      "languages": ["zh-Hans", "zh-Hant"],
+      "requested": "zh-TW",
+      "expected": "zh-Hant"
+    },
+    {
+      "name": "bare Chinese is Simplified",
+      "languages": ["zh-TW", "zh-CN"],
+      "requested": "zh",
+      "expected": "zh-CN"
+    },
+    {
+      "name": "the only Chinese, in the other script",
+      "languages": ["zh-CN"],
+      "requested": "zh-TW",
+      "expected": "zh-CN"
+    },
+    {
+      "name": "Serbian in Latin letters",
+      "languages": ["sr-RS", "sr-Latn-RS"],
+      "requested": "sr-Latn-ME",
+      "expected": "sr-Latn-RS"
+    },
+    {
+      "name": "Serbian without a script",
+      "languages": ["sr-Latn-RS", "sr-RS"],
+      "requested": "sr",
+      "expected": "sr-RS"
+    },
+    {
+      "name": "Bokmål for a phone set to Norwegian",
+      "languages": ["sv-SE", "nb-NO"],
+      "requested": "no",
+      "expected": "nb-NO"
+    },
+    {
+      "name": "Norwegian for a phone set to Bokmål",
+      "languages": ["sv-SE", "no"],
+      "requested": "nb-NO",
+      "expected": "no"
+    },
+    {
+      "name": "Nynorsk is another language",
+      "languages": ["nb-NO"],
+      "requested": "nn-NO",
+      "expected": null
+    },
+    {
+      "name": "a mapping rule comes first",
+      "languages": ["es-ES", "es-MX"],
+      "language_mapping": { "es-419": "es-MX" },
+      "requested": "es-419",
+      "expected": "es-MX"
+    },
+    {
+      "name": "a mapping rule comes before the same locale",
+      "languages": ["fr-FR", "fr-CA"],
+      "language_mapping": { "fr-CA": "fr-FR" },
+      "requested": "fr-CA",
+      "expected": "fr-FR"
+    },
+    {
+      "name": "a mapping rule to another language",
+      "languages": ["ja-JP"],
+      "language_mapping": { "ain": "ja-JP" },
+      "requested": "ain",
+      "expected": "ja-JP"
+    },
+    {
+      "name": "a mapping rule is read as it is written",
+      "languages": ["es-ES", "es-MX"],
+      "language_mapping": { "es-419": "es-MX" },
+      "requested": "es_419",
+      "expected": "es-ES"
+    },
+    {
+      "name": "a mapping rule to a language that is off",
+      "languages": ["es-ES"],
+      "language_mapping": { "es-419": "es-MX" },
+      "requested": "es-419",
+      "expected": "es-ES"
+    }
+  ]
+}

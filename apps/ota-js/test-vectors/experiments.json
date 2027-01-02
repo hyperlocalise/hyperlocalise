@@ -1,0 +1,146 @@
+{
+  "about": "How the JavaScript, iOS and Android OTA SDKs ask Hyperlab for a visitor's version, and which distribution they then load. All three test against this file.",
+  "defaultHash": "00000000000000000000000000000000",
+  "requests": [
+    {
+      "name": "a visitor without attributes",
+      "flagKey": "checkout-headline",
+      "targetingKey": "visitor-123",
+      "attributes": {},
+      "path": "/ofrep/v1/evaluate/flags/checkout-headline",
+      "body": { "context": { "targetingKey": "visitor-123" } }
+    },
+    {
+      "name": "attributes sit next to the targeting key, with their JSON types",
+      "flagKey": "checkout-headline",
+      "targetingKey": "visitor-123",
+      "attributes": { "country": "JP", "visits": 3, "paid": true },
+      "path": "/ofrep/v1/evaluate/flags/checkout-headline",
+      "body": {
+        "context": { "targetingKey": "visitor-123", "country": "JP", "visits": 3, "paid": true }
+      }
+    },
+    {
+      "name": "an attribute can't replace the targeting key",
+      "flagKey": "checkout-headline",
+      "targetingKey": "visitor-123",
+      "attributes": { "targetingKey": "someone-else" },
+      "path": "/ofrep/v1/evaluate/flags/checkout-headline",
+      "body": { "context": { "targetingKey": "visitor-123" } }
+    },
+    {
+      "name": "the flag key is one path segment",
+      "flagKey": "a/b c",
+      "targetingKey": "visitor-123",
+      "attributes": {},
+      "path": "/ofrep/v1/evaluate/flags/a%2Fb%20c",
+      "body": { "context": { "targetingKey": "visitor-123" } }
+    }
+  ],
+  "answers": [
+    {
+      "name": "a version with a distribution on the Hyperlocalise CDN",
+      "status": 200,
+      "body": {
+        "key": "checkout-headline",
+        "value": true,
+        "reason": "SPLIT",
+        "variant": "treatment",
+        "metadata": {
+          "ota": {
+            "hash": "11111111111111111111111111111111",
+            "branch": "main",
+            "format": "json"
+          }
+        }
+      },
+      "expected": {
+        "hash": "11111111111111111111111111111111",
+        "baseUrl": null,
+        "variant": "treatment",
+        "value": true,
+        "reason": "SPLIT"
+      }
+    },
+    {
+      "name": "a version with a distribution on the customer's own CDN",
+      "status": 200,
+      "body": {
+        "key": "checkout-headline",
+        "value": { "color": "red" },
+        "reason": "TARGETING_MATCH",
+        "variant": "treatment",
+        "metadata": {
+          "ota": {
+            "hash": "22222222222222222222222222222222",
+            "branch": "main",
+            "format": "json",
+            "baseUrl": "https://cdn.example.com"
+          }
+        }
+      },
+      "expected": {
+        "hash": "22222222222222222222222222222222",
+        "baseUrl": "https://cdn.example.com",
+        "variant": "treatment",
+        "value": { "color": "red" },
+        "reason": "TARGETING_MATCH"
+      }
+    },
+    {
+      "name": "a version without a distribution uses the default one",
+      "status": 200,
+      "body": {
+        "key": "checkout-headline",
+        "value": true,
+        "reason": "SPLIT",
+        "variant": "control"
+      },
+      "expected": {
+        "hash": null,
+        "baseUrl": null,
+        "variant": "control",
+        "value": true,
+        "reason": "SPLIT"
+      }
+    },
+    {
+      "name": "a visitor outside the experiment, or an experiment that ended",
+      "status": 200,
+      "body": { "key": "checkout-headline", "value": false, "reason": "STATIC" },
+      "expected": {
+        "hash": null,
+        "baseUrl": null,
+        "variant": null,
+        "value": false,
+        "reason": "STATIC"
+      }
+    },
+    {
+      "name": "a hash that is not a public hash is ignored",
+      "status": 200,
+      "body": {
+        "key": "checkout-headline",
+        "value": true,
+        "reason": "SPLIT",
+        "variant": "treatment",
+        "metadata": { "ota": { "hash": "../other", "branch": "main", "format": "json" } }
+      },
+      "expected": {
+        "hash": null,
+        "baseUrl": null,
+        "variant": "treatment",
+        "value": true,
+        "reason": "SPLIT"
+      }
+    }
+  ],
+  "failures": [
+    { "name": "no connection", "status": null, "usesSavedAnswer": true },
+    { "name": "Hyperlab is down", "status": 503, "usesSavedAnswer": true },
+    { "name": "too many requests", "status": 429, "usesSavedAnswer": true },
+    { "name": "the flag was deleted", "status": 404, "usesSavedAnswer": false },
+    { "name": "the key was turned off", "status": 401, "usesSavedAnswer": false },
+    { "name": "the request was refused", "status": 400, "usesSavedAnswer": false }
+  ]
+}

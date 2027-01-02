@@ -11,6 +11,7 @@ export {
   type OtaContentFile,
 } from "./client";
 export { OtaError, type OtaErrorCode } from "./errors";
+export type { OtaAttributes, OtaExperiment, OtaExperimentOptions } from "./experiment";
 export { resolveLocale } from "./locale";
 export {
   namespaceFromPath,

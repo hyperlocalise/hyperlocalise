@@ -93,7 +93,7 @@ A project's **Releases** → **Experiments** tab starts with the experiments tha
 | **Ended** | Nothing more. The flags turn off for everyone, so your site shows its default content. |
 | **Archived** | Nothing. The experiment can't be changed. Restore it as a draft to use it again. |
 
-Before an experiment starts, Hyperlab checks it. It can't start when the control is missing, no flag is on, or a linked distribution has no release, was revoked, or uses another file format than the others. A missing language is only a warning: those visitors see your app's built-in text.
+Before an experiment starts, Hyperlab checks it. It can't start when the control is missing, no flag is on, or a linked distribution has no release, was revoked, or uses another file format than the others. A missing language is only a warning: those visitors see the text of your app's default distribution, or its built-in text.
 
 - **End experiment** ends it now. Its flags turn off for every visitor within a minute. To keep the version that works, ship it in your site.
 - **Return to draft** stops it within a minute, so you can change it. Visitors get the same version when you turn it on again.
@@ -129,7 +129,7 @@ Or evaluate every flag at once with `POST /ofrep/v1/evaluate/flags`. Hyperlab ke
 - `targetingKey` is required. Use a stable visitor or user ID. Hyperlab uses it to keep each visitor in the same version.
 - Every other `context` field is an attribute your audience rules can match, such as `country` or `plan`.
 
-When a version is bound to a CDN distribution, the response includes the translation pack in `metadata.ota`. If the pack is on your own CDN, `metadata.ota.baseUrl` has its address. See [CDN distributions](/platform/developers/cdn-distributions#hyperlab) and the [JavaScript OTA SDK](/platform/developers/ota-javascript-sdk).
+When a version is bound to a CDN distribution, the response includes the translation pack in `metadata.ota`. If the pack is on your own CDN, `metadata.ota.baseUrl` has its address. See [CDN distributions](/platform/developers/cdn-distributions#hyperlab) and the experiments section of the [JavaScript](/platform/developers/ota-javascript-sdk#experiments) or [iOS](/platform/developers/ota-ios-sdk#experiments) SDK, which ask Hyperlab for you.
 
 ## Related
 

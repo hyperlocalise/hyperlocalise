@@ -1,0 +1,85 @@
+name: iOS OTA SDK Publish
+
+# Swift packages are read from the root of a repository, so a release is a commit and a tag in
+# hyperlocalise/hyperlocalise-ota-ios.
+
+on:
+  push:
+    tags:
+      - "ota-ios-v*"
+  workflow_dispatch:
+    inputs:
+      version:
+        description: "Version to try, for example 0.1.0. Nothing is pushed."
+        type: string
+        required: true
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ota-ios-publish
+  cancel-in-progress: false
+
+jobs:
+  publish:
+    name: Publish HyperlocaliseOTA
+    runs-on: macos-15
+    timeout-minutes: 30
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          path: source
+          persist-credentials: false
+
+      - name: Checkout the package repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          repository: hyperlocalise/hyperlocalise-ota-ios
+          ssh-key: ${{ secrets.OTA_IOS_DEPLOY_KEY }}
+          path: package
+          fetch-depth: 0
+
+      - name: Read the version
+        env:
+          INPUT_VERSION: ${{ inputs.version }}
+        run: |
+          set -euo pipefail
+          VERSION="${INPUT_VERSION:-${GITHUB_REF_NAME#ota-ios-v}}"
+          if ! [[ "${VERSION}" =~ ^[0-9]+\.[0-9]+\.[0-9]+(-[0-9A-Za-z.-]+)?$ ]]; then
+            echo "${VERSION} is not a version Swift Package Manager can read"
+            exit 1
+          fi
+          echo "VERSION=${VERSION}" >> "${GITHUB_ENV}"
+
+      - name: Copy the package
+        run: |
+          set -euo pipefail
+          rsync -a --delete --exclude .git --exclude .build source/apps/ota-ios/ package/
+          rsync -a --include "*.json" --exclude "*" \
+            source/apps/ota-js/test-vectors/ package/Tests/test-vectors/
+
+      - name: Test the package
+        working-directory: package
+        run: swift test
+
+      - name: Commit and tag
+        working-directory: package
+        run: |
+          set -euo pipefail
+          if git rev-parse -q --verify "refs/tags/${VERSION}" >/dev/null; then
+            echo "${VERSION} is already published; skipping."
+            exit 0
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A
+          git diff --cached --quiet || git commit -m "Release ${VERSION}"
+          git tag "${VERSION}"
+          if [ "${GITHUB_EVENT_NAME}" = "push" ]; then
+            git push --atomic origin HEAD "refs/tags/${VERSION}"
+          else
+            git show --stat HEAD
+          fi
