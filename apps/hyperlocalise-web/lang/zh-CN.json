@@ -47,6 +47,9 @@
   "+0MUC9ogq4": {
     "defaultMessage": "撤销翻译"
   },
+  "+0PEfmlYQh": {
+    "defaultMessage": "一人负责翻译，另一人负责审核。你可以禁止用户审核自己的工作。"
+  },
   "+0agpyzrgj": {
     "defaultMessage": "暂无历史记录。"
   },
@@ -116,6 +119,9 @@
   "+3SmR81C/v": {
     "defaultMessage": "内容类型"
   },
+  "+3b0di+Rui": {
+    "defaultMessage": "你的广告和视频也会传播到各地，不只是应用里的文字。"
+  },
   "+3bsgIfWXM": {
     "defaultMessage": "显示语言"
   },
@@ -127,6 +133,9 @@
   },
   "+3ic9geD5G": {
     "defaultMessage": "已归档"
+  },
+  "+3yhRbrxwS": {
+    "defaultMessage": "proofread"
   },
   "+4152IDY/y": {
     "defaultMessage": "自行构建"
@@ -145,6 +154,9 @@
   },
   "+574U2Y1oc": {
     "defaultMessage": "查询会丢失这些选项：{choices}。"
+  },
+  "+5SZ3ImiDj": {
+    "defaultMessage": "人们一直在向他们的平台提出这个要求。"
   },
   "+5b0xZGoOb": {
     "defaultMessage": "代理无法翻译上传的文件。"
@@ -236,6 +248,9 @@
   "+APOUEZPSa": {
     "defaultMessage": "Failed"
   },
+  "+AXiqLgs1M": {
+    "defaultMessage": "工作记忆库、主记忆库和参考记忆库"
+  },
   "+Acjd5AG8D": {
     "defaultMessage": "逾期"
   },
@@ -250,6 +265,9 @@
   },
   "+BIG9LZ8QO": {
     "defaultMessage": "代理人"
+  },
+  "+BUC9sliMB": {
+    "defaultMessage": "无法发布评论"
   },
   "+Bi4v9L1e7": {
     "defaultMessage": "清除"
@@ -295,6 +313,9 @@
   },
   "+Dso3VFqcL": {
     "defaultMessage": "你可能会问的几个问题。"
+  },
+  "+EDETKqhSJ": {
+    "defaultMessage": "我们会找出关键词。您的网站会自行设置网址和标签。"
   },
   "+EERKzwOLN": {
     "defaultMessage": "向此 URL 发送 POST 请求。其 JSON 请求体即为触发器的 body 字段。任何拥有此 URL 的人都可以启动工作流，因此请妥善保密。"
@@ -380,6 +401,9 @@
   "+HrKhMkGVe": {
     "defaultMessage": "无法将该成员从团队中移除。"
   },
+  "+I6rSy9Ybf": {
+    "defaultMessage": "幻灯片已翻译。备注、图表和示意图保留源语言。"
+  },
   "+IPEesyS0u": {
     "defaultMessage": "或"
   },
@@ -437,6 +461,9 @@
   "+LTWFvOwuo": {
     "defaultMessage": "translation"
   },
+  "+LXtY47tho": {
+    "defaultMessage": "GitLab 同步"
+  },
   "+LdmJgSFd1": {
     "defaultMessage": "目标语言中永远不会使用的一种复数形式。"
   },
@@ -448,6 +475,9 @@
   },
   "+Lspr0iNZp": {
     "defaultMessage": "这会取代我们的 Jira 工作流吗？"
+  },
+  "+Lxd34FK+h": {
+    "defaultMessage": "他们自己的话"
   },
   "+Ly8vgMQC1": {
     "defaultMessage": "立即运行"
@@ -463,6 +493,9 @@
   },
   "+NYs5YKkI7": {
     "defaultMessage": "首页"
+  },
+  "+NZoEyZGq6": {
+    "defaultMessage": "代理人"
   },
   "+NsjaCC9pk": {
     "defaultMessage": "免费创建工作空间或预约演示，看看您的下一篇文章更新如何在几小时内而非几周内触达所有语言区域。"
@@ -575,6 +608,9 @@
   "+SDSeQZZ/b": {
     "defaultMessage": "这适合哪些人？"
   },
+  "+SPxLqEz7T": {
+    "defaultMessage": "Figma 插件"
+  },
   "+SShtVvVQE": {
     "defaultMessage": "没有任何实验使用此标志。"
   },
@@ -607,6 +643,9 @@
   },
   "+UD+5d3g3H": {
     "defaultMessage": "需要存储库"
+  },
+  "+UHVsODdSQ": {
+    "defaultMessage": "专为代理机构打造。我们为掌握内容话语权的公司而打造。"
   },
   "+UyvHFktu/": {
     "defaultMessage": "快速发布"
@@ -740,6 +779,9 @@
   "+bNZFPn2ou": {
     "defaultMessage": "最多可选择 {max} 个查询"
   },
+  "+bOz4WHHQ7": {
+    "defaultMessage": "文件名中的语言"
+  },
   "+bRhT2sKXk": {
     "defaultMessage": "术语表词条"
   },
@@ -754,6 +796,9 @@
   },
   "+bvFhASIfs": {
     "defaultMessage": "谁批准或添加了它？"
+  },
+  "+by4HzdQ5+": {
+    "defaultMessage": "看看它是如何运作的"
   },
   "+c8p49Jg3U": {
     "defaultMessage": "使用的 AI 点数少于 {cost}"
@@ -775,6 +820,9 @@
   },
   "+csBsuW5Yf": {
     "defaultMessage": "{count, plural, one {# 条链} other {# 条链}}"
+  },
+  "+cvg7GfPyv": {
+    "defaultMessage": "仅适用于 Adobe XD。"
   },
   "+d4ITFWDOF": {
     "defaultMessage": "{count, plural, one {# 条翻译仍会保留，因为其源文本正在等待审核。} other {# 条翻译仍会保留，因为其源文本正在等待审核。}}"
@@ -826,6 +874,9 @@
   },
   "+fYFt2W75S": {
     "defaultMessage": "将 your-flag-key 替换为实验标志，并使用 Hyperlab API 密钥。"
+  },
+  "+fglyche2+": {
+    "defaultMessage": "未经审核的文本不会包含在任何下载、同步或发布中。"
   },
   "+fsq3dqMqp": {
     "defaultMessage": "最大尝试次数"
@@ -1151,6 +1202,9 @@
   "+xob1mw1Mo": {
     "defaultMessage": "无法提取此帧。请暂停原视频后重试，或手动添加文本。"
   },
+  "+xqtzbIrsu": {
+    "defaultMessage": "在编辑器中推送和拉取字符串表。"
+  },
   "+xrYchVFG4": {
     "defaultMessage": "开启声音"
   },
@@ -1466,6 +1520,9 @@
   "/C9FpO0FVi": {
     "defaultMessage": "检查 {fields}。"
   },
+  "/CBmTvInEK": {
+    "defaultMessage": "图片中的标题和说明文字也会切换语言。在 Mac 应用中。"
+  },
   "/CNawd2WG2": {
     "defaultMessage": "取消隐藏所选内容"
   },
@@ -1523,8 +1580,14 @@
   "/GRdyQXYQY": {
     "defaultMessage": "重新分配或重命名翻译任务。"
   },
+  "/GWfX++ZrP": {
+    "defaultMessage": "不同的内容走不同的路径"
+  },
   "/GmJUPyDf/": {
     "defaultMessage": "申请演示"
+  },
+  "/GvF0hLzrK": {
+    "defaultMessage": "每种语言只需将一个产品或人物添加到词典中一次。"
   },
   "/HG+2hkb4l": {
     "defaultMessage": "Save"
@@ -1564,6 +1627,9 @@
   },
   "/JZekdFyCt": {
     "defaultMessage": "正在上传{count, plural, one {# 个文件} other {# 个文件}}"
+  },
+  "/JgH277WeW": {
+    "defaultMessage": "Mac 应用会保存你的工作，并在你回来后发送。该功能正在按工作区逐步推出。"
   },
   "/JuhhIdp6U": {
     "defaultMessage": "已保存为草稿。启用前请查看以下说明。"
@@ -1640,6 +1706,9 @@
   "/O//bHFSie": {
     "defaultMessage": "纯文本"
   },
+  "/OCvhrFd1F": {
+    "defaultMessage": "用语音代替打字。"
+  },
   "/OVelg95+D": {
     "defaultMessage": "查看 {branch}"
   },
@@ -1690,6 +1759,9 @@
   },
   "/QuTN/lLlh": {
     "defaultMessage": "指南检索超时。"
+  },
+  "/QxVI5bSwF": {
+    "defaultMessage": "您自己的角色"
   },
   "/R6vSjjHTl": {
     "defaultMessage": "分支依据"
@@ -1763,6 +1835,9 @@
   "/UhwQxdy0Z": {
     "defaultMessage": "批准 {term}"
   },
+  "/UiRWwPZwA": {
+    "defaultMessage": "按类型和权重统计错误，并跟踪分数随时间的变化。"
+  },
   "/UqhyMEBOR": {
     "defaultMessage": "错误横幅"
   },
@@ -1789,6 +1864,9 @@
   },
   "/Vytq8laTc": {
     "defaultMessage": "源语言 · 英语"
+  },
+  "/WBKYa5SCX": {
+    "defaultMessage": "查看与之前文本相比哪些词发生了变化，以及是谁修改的。"
   },
   "/WMRO5lYlg": {
     "defaultMessage": "发布了 OTA 版本"
@@ -1858,6 +1936,9 @@
   },
   "/ZyYtiK1Js": {
     "defaultMessage": "筛选器"
+  },
+  "/ZzBbBEcW8": {
+    "defaultMessage": "更新"
   },
   "/a2VqYlgh4": {
     "defaultMessage": "自动启用"
@@ -2048,6 +2129,9 @@
   "/m1clIDwWM": {
     "defaultMessage": "搜索分区…"
   },
+  "/m9ksGfpfq": {
+    "defaultMessage": "你"
+  },
   "/mCPvYvRcj": {
     "defaultMessage": "语境"
   },
@@ -2153,6 +2237,9 @@
   "/sTE4eGsTY": {
     "defaultMessage": "在“集成”中连接 Slack 以使用此工具。"
   },
+  "/spnj+xmo2": {
+    "defaultMessage": "最后一步是您的客户看到的。"
+  },
   "/svLCkk3Mw": {
     "defaultMessage": "链接已复制"
   },
@@ -2197,6 +2284,9 @@
   },
   "/uXb1bEev0": {
     "defaultMessage": "将 {name} 下移"
+  },
+  "/uapn+IQJe": {
+    "defaultMessage": "每个译文都有自己的页面和链接。"
   },
   "/udcP/eaiB": {
     "defaultMessage": "无独立功能开关"
@@ -2246,6 +2336,9 @@
   "/xLTphGoSI": {
     "defaultMessage": "状态更改"
   },
+  "/xLkq5R1Ve": {
+    "defaultMessage": "勾选字符串，即可批量批准、锁定、添加标签或隐藏。"
+  },
   "/xTdcZI0Vn": {
     "defaultMessage": "已选择的成员"
   },
@@ -2293,6 +2386,9 @@
   },
   "/ztv/AY3ab": {
     "defaultMessage": "请让管理员、本地化经理或开发人员创建或合并分支。"
+  },
+  "/zufQhtKuA": {
+    "defaultMessage": "筛选仅由数字组成的字符串"
   },
   "/zwD2H/kbB": {
     "defaultMessage": "OAuth 项目访问权限"
@@ -2405,6 +2501,12 @@
   "04TH5FBW4Q": {
     "defaultMessage": "连接 CLI 和 CI"
   },
+  "04X61OY/EE": {
+    "defaultMessage": "新建工作流"
+  },
+  "04Z/AaPshP": {
+    "defaultMessage": "品牌或产品术语"
+  },
   "04h7kjzN4y": {
     "defaultMessage": "停止"
   },
@@ -2422,6 +2524,9 @@
   },
   "05lA9Ggabv": {
     "defaultMessage": "新文章"
+  },
+  "06AUWEp7Gs": {
+    "defaultMessage": "您自己的占位符模式"
   },
   "06V6dOkQzU": {
     "defaultMessage": "申请演示"
@@ -2555,6 +2660,9 @@
   "0D9HzL56E9": {
     "defaultMessage": "导入 Notion 风格指南、术语表和市场说明，让每份本地化草稿都遵循团队现有的文档。"
   },
+  "0D9k0s1Agg": {
+    "defaultMessage": "自动质量检查"
+  },
   "0DSwLmDrDB": {
     "defaultMessage": "还没有文件"
   },
@@ -2633,6 +2741,9 @@
   "0IPdxAm3k4": {
     "defaultMessage": "Figma"
   },
+  "0Itxv391Jw": {
+    "defaultMessage": "译后编辑"
+  },
   "0JWxKBLHsz": {
     "defaultMessage": "无法访问 Notion。请一分钟后重试。"
   },
@@ -2701,6 +2812,9 @@
   },
   "0M97Jz+4iB": {
     "defaultMessage": "营销团队始终掌握品牌叙事的主导权。每个市场都能获得贴合当地的版本。"
+  },
+  "0MF81FNnNu": {
+    "defaultMessage": "参与这项工作的每个人都能看到这些生物。"
   },
   "0MPvkejCz3": {
     "defaultMessage": "翻译记忆库片段"
@@ -2819,6 +2933,9 @@
   "0R7WYswLRa": {
     "defaultMessage": "264 个文件"
   },
+  "0RE9y+y1LT": {
+    "defaultMessage": "Customer.io"
+  },
   "0RHJsOjFjO": {
     "defaultMessage": "选择环境和内容类型"
   },
@@ -2836,6 +2953,9 @@
   },
   "0RpQ8/WAy1": {
     "defaultMessage": "词典已满（20,000 个单词）。"
+  },
+  "0S51A/pPSz": {
+    "defaultMessage": "每个人的语言和工作。"
   },
   "0So/h7Alas": {
     "defaultMessage": "几分钟即可完成设置。同样的命令可在本地和 CI 中运行。"
@@ -3167,6 +3287,9 @@
   "0jvIpPGHRS": {
     "defaultMessage": "删除这些字符串及其译文、历史记录和评论。此操作无法撤销。未勾选时，这些字符串会被隐藏；如果后续上传中包含它们，它们会连同译文一起恢复。"
   },
+  "0k+th8rppZ": {
+    "defaultMessage": "应用内通知无法关闭。"
+  },
   "0kB0zbrsH/": {
     "defaultMessage": "无需提供分层文件。"
   },
@@ -3272,6 +3395,9 @@
   "0o9J+lkWVi": {
     "defaultMessage": "已批准"
   },
+  "0oEntnK4g+": {
+    "defaultMessage": "查看每种语言和项目中有多少字词是新增、相似或已翻译。"
+  },
   "0oOC00ufom": {
     "defaultMessage": "选项卡"
   },
@@ -3283,6 +3409,9 @@
   },
   "0pGFmEuR9w": {
     "defaultMessage": "提及你的回答"
+  },
+  "0pKXDXpmGN": {
+    "defaultMessage": "通过电子邮件发送报告"
   },
   "0pg6zXLFtI": {
     "defaultMessage": "角色权限"
@@ -3325,6 +3454,12 @@
   },
   "0r+UlpiVyK": {
     "defaultMessage": "Crowdin"
+  },
+  "0rQnwFYZaB": {
+    "defaultMessage": "今天没有连接器。"
+  },
+  "0re9ASPQD3": {
+    "defaultMessage": "审核者退回字符串后，译者的工作就会重新开启。"
   },
   "0rhtNVSwNB": {
     "defaultMessage": "开始使用"
@@ -3553,6 +3688,9 @@
   },
   "122V9TyV9T": {
     "defaultMessage": "管理工作区用量、套餐和发票。"
+  },
+  "12JVnOFjaB": {
+    "defaultMessage": "把它按词分给几个人。"
   },
   "12MaiiwhgM": {
     "defaultMessage": "未连接任何文件夹或文件。"
@@ -4001,6 +4139,9 @@
   "1U9PZ5VcN2": {
     "defaultMessage": "清除"
   },
+  "1UDIczIqe4": {
+    "defaultMessage": "按注释查找字符串"
+  },
   "1UF6LNQQqI": {
     "defaultMessage": "Hero 适配"
   },
@@ -4163,6 +4304,9 @@
   "1aPolC1+z5": {
     "defaultMessage": "来源 · {locale}"
   },
+  "1bCHHRoHTC": {
+    "defaultMessage": "Delete"
+  },
   "1bOOZkuWJJ": {
     "defaultMessage": "产品预览示意"
   },
@@ -4192,6 +4336,9 @@
   },
   "1ctE4ledVd": {
     "defaultMessage": "Assignee"
+  },
+  "1cwIvYaCEW": {
+    "defaultMessage": "编辑器会标记与记忆库内容不一致的译文，并显示具体差异。"
   },
   "1cwdlSJ4Yw": {
     "defaultMessage": "没有结果"
@@ -4259,6 +4406,9 @@
   "1gW4NxrZJz": {
     "defaultMessage": "更新图片"
   },
+  "1getW5Rdcs": {
+    "defaultMessage": "已显示 {shown} 项，共 {total} 项"
+  },
   "1hEhoxNYST": {
     "defaultMessage": "{project} 已有文件 {file}，由 {person} 于 {date} 上传。"
   },
@@ -4286,6 +4436,9 @@
   "1itlYEshpl": {
     "defaultMessage": "是{skills}所必需的"
   },
+  "1j/6/YtX0H": {
+    "defaultMessage": "占位符缺失、数字错误、标签损坏等问题都会在发布前被发现。"
+  },
   "1j5qZoDR84": {
     "defaultMessage": "为 AI 模型添加可选说明，然后生成翻译后的文件。"
   },
@@ -4303,6 +4456,9 @@
   },
   "1krX2eFo9o": {
     "defaultMessage": "Contentful Webhook"
+  },
+  "1ktHhHJ0nE": {
+    "defaultMessage": "输入一个地址，即可查看来自其他市场的访客可能会遇到哪些问题。免费使用，无需注册账号。"
   },
   "1lT931wc3f": {
     "defaultMessage": "字数"
@@ -4462,6 +4618,9 @@
   },
   "1vAzKUeJ7n": {
     "defaultMessage": "Opening…"
+  },
+  "1vTKkfFXcs": {
+    "defaultMessage": "使用建议，或在聊天中询问其他表述。"
   },
   "1vbgeQoFZJ": {
     "defaultMessage": "已在 Jobs 中翻译并审核"
@@ -4865,6 +5024,9 @@
   "2D+ErZZrHX": {
     "defaultMessage": "无法更改默认的 GitLab 连接。"
   },
+  "2D1OYHCqcZ": {
+    "defaultMessage": "由人来做决定，智能体负责完成中间步骤。"
+  },
   "2DTehBHI2r": {
     "defaultMessage": "ChatGPT"
   },
@@ -4906,6 +5068,9 @@
   },
   "2FJ39S/f6p": {
     "defaultMessage": "失败"
+  },
+  "2FdVD5tPDE": {
+    "defaultMessage": "查找代码中使用字符串的位置"
   },
   "2G8CF0pUmv": {
     "defaultMessage": "最适合用于评审、翻译、同步和报告。"
@@ -5003,6 +5168,9 @@
   "2LMbznGx1c": {
     "defaultMessage": "{strings} 在 {files} 中。让智能体起草，然后再审核。"
   },
+  "2LZfSjeGxM": {
+    "defaultMessage": "今天没有连接器。"
+  },
   "2LdSzZTeM1": {
     "defaultMessage": "省略"
   },
@@ -5017,6 +5185,9 @@
   },
   "2MWQ3ujmOv": {
     "defaultMessage": "TEP"
+  },
+  "2MZAEu7pul": {
+    "defaultMessage": "编写你自己的检查项"
   },
   "2Ma/LzB+bC": {
     "defaultMessage": "Product"
@@ -5095,6 +5266,9 @@
   },
   "2QJlZI/R3w": {
     "defaultMessage": "连接代码仓库和分支，让 Hyperlocalise 始终基于团队正在发布的代码开展工作。"
+  },
+  "2QdtIXS3oe": {
+    "defaultMessage": "Webhooks、API 和工作流步骤可连接到其他应用。"
   },
   "2Qgl4NGNg8": {
     "defaultMessage": "Similarweb"
@@ -5248,6 +5422,9 @@
   },
   "2ZbEYLGaUu": {
     "defaultMessage": "一款产品在同一天于六个市场正式上线"
+  },
+  "2a36mM4tzS": {
+    "defaultMessage": "“mit”后面的格用错了。“Editor”是阳性名词，因此需要用“dem”。"
   },
   "2a9969NmAV": {
     "defaultMessage": "主视觉标题 QA 失败"
@@ -5404,6 +5581,9 @@
   },
   "2iA25CdPzi": {
     "defaultMessage": "版本"
+  },
+  "2iApjH3Njk": {
+    "defaultMessage": "现在两行读起来都很通顺。"
   },
   "2iVlU6d2dq": {
     "defaultMessage": "褒贬不一"
@@ -5702,6 +5882,9 @@
   "2xve9xGusM": {
     "defaultMessage": "导出失败"
   },
+  "2xxQF7vFkR": {
+    "defaultMessage": "仅可通过贵公司的网络访问"
+  },
   "2yOh43qm8U": {
     "defaultMessage": "OAuth 回调 URL"
   },
@@ -5894,6 +6077,9 @@
   "36xVSohq0P": {
     "defaultMessage": "有关新增或更新源文案的简报及其上下文。"
   },
+  "372NItNRmM": {
+    "defaultMessage": "按市场选择图片的改动幅度，从仅更改文字到整个场景。在 Mac 应用中。"
+  },
   "376birkjzC": {
     "defaultMessage": "删除 {title}？"
   },
@@ -5923,6 +6109,9 @@
   },
   "387cF7V3kv": {
     "defaultMessage": "{count} 个进行中"
+  },
+  "38GPO/1nJZ": {
+    "defaultMessage": "每个人和每场比赛的费率"
   },
   "38QzPeQPH9": {
     "defaultMessage": "已在评论中回复"
@@ -5998,6 +6187,9 @@
   },
   "3DMcq23XxP": {
     "defaultMessage": "需要审核"
+  },
+  "3DPPPUQJ2A": {
+    "defaultMessage": "全部匹配"
   },
   "3DQCR4y+1J": {
     "defaultMessage": "选择应用在请求你未发布的区域设置时使用的语言。更改将在下一次发布时生效。这些规则优先于项目导出代码，而这两者都优先于自动匹配。"
@@ -6131,6 +6323,9 @@
   "3KGz64jtJd": {
     "defaultMessage": "{count, plural, one {# 个字符} other {# 个字符}} 超出上限 {maxLength, number}。"
   },
+  "3KRJRPDnS9": {
+    "defaultMessage": "WordPress"
+  },
   "3KaMfu/St9": {
     "defaultMessage": "已退回。该任务已重新开放。"
   },
@@ -6182,6 +6377,9 @@
   "3NV0GFE6VT": {
     "defaultMessage": "第 {number} 张幻灯片的演讲者备注"
   },
+  "3NaT7Zk3Qz": {
+    "defaultMessage": "扫描整个项目"
+  },
   "3NiEPa2gwT": {
     "defaultMessage": "项目"
   },
@@ -6196,6 +6394,9 @@
   },
   "3ODu+moqV6": {
     "defaultMessage": "早于已记录版本"
+  },
+  "3OK+0l0Toa": {
+    "defaultMessage": "企业登录"
   },
   "3OblIyBnNX": {
     "defaultMessage": "活动类型"
@@ -6298,6 +6499,9 @@
   },
   "3TPu69i52J": {
     "defaultMessage": "在全面进入市场前，先让真实用户验证本地化体验。"
+  },
+  "3TVBaeuP9A": {
+    "defaultMessage": "直接在文字所在位置编辑，而不只是编辑旁边的列表。"
   },
   "3TkJxeyULa": {
     "defaultMessage": "“{word}”现在已收录在{dictionary}中。"
@@ -6407,6 +6611,9 @@
   "3Ysu+YgCbp": {
     "defaultMessage": "语言"
   },
+  "3Z0iecuXr7": {
+    "defaultMessage": "写下应该发生的内容。步骤会显示出来，供你随时修改。"
+  },
   "3ZKOZGi/Qc": {
     "defaultMessage": "新建自动化"
   },
@@ -6433,6 +6640,9 @@
   },
   "3ajrlzwfuK": {
     "defaultMessage": "已批准的源文本"
+  },
+  "3akJyrYqBu": {
+    "defaultMessage": "没有代理或脚本可以实时翻译网站。"
   },
   "3azFD3kbgd": {
     "defaultMessage": "Rask 翻译说出的内容。Hyperlocalise 还会调整展示的内容。"
@@ -6526,6 +6736,9 @@
   },
   "3f7z9dAez7": {
     "defaultMessage": "一切就绪。"
+  },
+  "3fNwFr5u56": {
+    "defaultMessage": "省略 Word 中隐藏或突出显示的文本。"
   },
   "3fSfG1KrAc": {
     "defaultMessage": "我的翻译记忆会怎样？"
@@ -6632,6 +6845,9 @@
   "3mfXHOKhiv": {
     "defaultMessage": "发布"
   },
+  "3mn53lUu+S": {
+    "defaultMessage": "估算值位于按钮旁边。"
+  },
   "3n0F65flH2": {
     "defaultMessage": "Workspace"
   },
@@ -6661,6 +6877,9 @@
   },
   "3paNHiKLtX": {
     "defaultMessage": "语言"
+  },
+  "3pxximharH": {
+    "defaultMessage": "回复"
   },
   "3q2/mI8JxD": {
     "defaultMessage": "推送 {count, plural, one {# 个项目} other {# 个项目}}"
@@ -6715,6 +6934,9 @@
   },
   "3shEDdfXd8": {
     "defaultMessage": "{experiment} 改为回答此标记。"
+  },
+  "3srTfSkTFo": {
+    "defaultMessage": "App Store 和 Google Play 应用商店页面"
   },
   "3t0cvERB9v": {
     "defaultMessage": "邀请人员"
@@ -6799,6 +7021,9 @@
   },
   "3wxYCVb3wu": {
     "defaultMessage": "尚无翻译文件"
+  },
+  "3wz5AnHsgy": {
+    "defaultMessage": "他们无法在阅读内容的地方提出更好的措辞建议。"
   },
   "3x/TR5Dx/U": {
     "defaultMessage": "再显示 {count} 个"
@@ -7223,6 +7448,9 @@
   "4HsHkAVEfj": {
     "defaultMessage": "快速入门指南"
   },
+  "4Huk+t5+RZ": {
+    "defaultMessage": "在产品内订购人工翻译"
+  },
   "4Hyz1DDpgx": {
     "defaultMessage": "首先修复"
   },
@@ -7243,6 +7471,9 @@
   },
   "4Izs6LFuiz": {
     "defaultMessage": "版本 {sequence} · {date}"
+  },
+  "4J4q1tjLxO": {
+    "defaultMessage": "Google Drive 可以使用。SharePoint、OneDrive 和 Box 暂时还不行。"
   },
   "4JNd0vYi2T": {
     "defaultMessage": "立即同步"
@@ -7273,6 +7504,9 @@
   },
   "4KiUflwOJT": {
     "defaultMessage": "{count, plural, one {还有 # 个} other {还有 # 个}}"
+  },
+  "4LAt3wBLIL": {
+    "defaultMessage": "Google 云端硬盘"
   },
   "4LD44eKXZc": {
     "defaultMessage": "在终端、CI 和代码中实现本地化。"
@@ -7406,6 +7640,9 @@
   "4RE0bnosRR": {
     "defaultMessage": "Title"
   },
+  "4ROylxCFc2": {
+    "defaultMessage": "深色主题"
+  },
   "4RTR1mgHzA": {
     "defaultMessage": "Saving..."
   },
@@ -7525,6 +7762,9 @@
   },
   "4XqMqp0YDz": {
     "defaultMessage": "{dimension} 错误的权重"
+  },
+  "4Xv6bkiFnu": {
+    "defaultMessage": "使用“{word}”"
   },
   "4Xya9zkpLQ": {
     "defaultMessage": "使用单席位工作空间体验 Hyperlocalise。"
@@ -7654,6 +7894,9 @@
   },
   "4gXdOlvr+w": {
     "defaultMessage": "移除 HubSpot"
+  },
+  "4giyjb3Wnd": {
+    "defaultMessage": "Shopify"
   },
   "4gwaU+9Gys": {
     "defaultMessage": "确保每个语言区域中的文字准确无误，涵盖字符串、文档、图片、视频和语音。"
@@ -8060,6 +8303,9 @@
   "50ezbTwcEo": {
     "defaultMessage": "CMS 集合"
   },
+  "51/BjDDZic": {
+    "defaultMessage": "创建团队 setup"
+  },
   "515+/Ru7ZG": {
     "defaultMessage": "每个市场都要在活动上线数周后，才从头改写这场营销活动。"
   },
@@ -8120,6 +8366,9 @@
   "53GYsSc62d": {
     "defaultMessage": "检查一个样本"
   },
+  "53YAXLIZqB": {
+    "defaultMessage": "AI 工作时会查看您已批准的类似译文。我们不会训练您自己的模型。"
+  },
   "53ZUWCJMZ7": {
     "defaultMessage": "谁来做？"
   },
@@ -8167,6 +8416,9 @@
   },
   "57XefZ3h4U": {
     "defaultMessage": "Hyperlocalise 为医疗、法律和金融内容提供预设规则。剂量、定义术语或金额一旦发生变化，就会被视为严重问题，评分条会升高，结果也会交由人工审核。每份草稿都会依据法务部门已有的政策文件进行核查，并标注引用段落。自动化流程会按计划重新审核您的产品和网站，只有负责人解决了关键问题后，内容才会发布。"
+  },
+  "57i4GNUfIU": {
+    "defaultMessage": "为漫长的一天，也为深夜时分。"
   },
   "57tEfCkZq/": {
     "defaultMessage": "无需返回剪辑工作室，即可为各个市场的产品视频和视频广告添加字幕并进行本地化调整。"
@@ -8239,6 +8491,9 @@
   },
   "5BBfAchMcl": {
     "defaultMessage": "此工作区已用完所有 AI 额度，因此 AI 功能将停止使用，直到额度续订。打开“账单”以更改套餐。"
+  },
+  "5BJSKiNE3d": {
+    "defaultMessage": "您可以按它筛选，但无法按它排序。"
   },
   "5BOsFF/PTB": {
     "defaultMessage": "使用小写字母，例如 japan-checkout-cta。你的开发者会使用此名称。"
@@ -8419,6 +8674,9 @@
   },
   "5IQawBSifX": {
     "defaultMessage": "无法启动扫描。"
+  },
+  "5Ig010CFd1": {
+    "defaultMessage": "在内存中查找并替换"
   },
   "5IldWcgBYw": {
     "defaultMessage": "你们支持哪些文件格式和框架？"
@@ -8657,6 +8915,9 @@
   "5WsOMY7E7b": {
     "defaultMessage": "在项目的同步设置中，选择存储库、分支，以及每种语言文件的存放位置。"
   },
+  "5Ww4zq/yzo": {
+    "defaultMessage": "自带 Claude Code、Codex 或 Cursor"
+  },
   "5WyP7WWhWk": {
     "defaultMessage": "已分析的竞争对手页面"
   },
@@ -8891,6 +9152,9 @@
   "5iWVkPCngl": {
     "defaultMessage": "此范围内没有 Search Console 查询。"
   },
+  "5iXIa62FCz": {
+    "defaultMessage": "开工前报价"
+  },
   "5iaH1iCZF6": {
     "defaultMessage": "{name} 已锁定 {count, plural, one {# 个字符串} other {# 个字符串}}"
   },
@@ -9016,6 +9280,9 @@
   },
   "5pj50ZtP7a": {
     "defaultMessage": "尚未扫描。运行 QA 检查以列出翻译问题。"
+  },
+  "5q1UL3QhuR": {
+    "defaultMessage": "你的问题会显示在这里"
   },
   "5q6g0E5CIm": {
     "defaultMessage": "返回翻译记忆库"
@@ -9181,6 +9448,9 @@
   },
   "6+SubGGQYz": {
     "defaultMessage": "{count, plural, one {此 QA 问题已有一个 Jira 问题} other {这些 # 个 QA 问题已有 Jira 问题}}"
+  },
+  "6+fQJxA/7M": {
+    "defaultMessage": "在有人解决之前，这条发现会一直保持未解决状态。"
   },
   "6+iLA4y/he": {
     "defaultMessage": "{engine} 获取的文本不含术语表术语、翻译记忆匹配项或指南。"
@@ -9395,6 +9665,9 @@
   "6At7mQKfX7": {
     "defaultMessage": "正在加载活动…"
   },
+  "6AuYxIdwz1": {
+    "defaultMessage": "在发布前找出所有语言中的所有问题，并查看仍有哪些问题尚未解决。"
+  },
   "6BRIA8dBnx": {
     "defaultMessage": "Hyperlocalise 一款产品即可满足所有需求：完整的 TMS、市场调研、附带引用来源的合规检查，以及无需额外购买 Studio 插件的创意本地化。您可以在 Hyperlocalise 中完成所有工作，也可以连接 Phrase，无需迁移项目即可添加市场层。"
   },
@@ -9436,6 +9709,9 @@
   },
   "6DqYm4cuZL": {
     "defaultMessage": "Webhook"
+  },
+  "6Ds9mTU3X2": {
+    "defaultMessage": "较长的带重音符号测试文本可以显示哪些内容会出错。"
   },
   "6E4INkEgt1": {
     "defaultMessage": "从 Google Drive、Notion 或 SharePoint 读取市场说明和品牌规范，并在文案发布前检查其是否符合这些要求。"
@@ -9559,6 +9835,9 @@
   },
   "6LGbWAKHhh": {
     "defaultMessage": "存储桶没问题，但另一个目标已使用此名称。请选择其他名称。"
+  },
+  "6LRcqrWNX8": {
+    "defaultMessage": "AI 遵循的一条准则"
   },
   "6LXUVwdY10": {
     "defaultMessage": "内容同步失败"
@@ -9728,6 +10007,9 @@
   "6VFY3xMG09": {
     "defaultMessage": "无法启动 Mailchimp 授权。"
   },
+  "6Vq5jcwJD6": {
+    "defaultMessage": "未找到"
+  },
   "6W4y3PFOV8": {
     "defaultMessage": "任意账单方式"
   },
@@ -9776,6 +10058,9 @@
   "6YovIP6EMt": {
     "defaultMessage": "完整发现"
   },
+  "6Z0FOrf1E1": {
+    "defaultMessage": "客服人员在对话串中回答问题"
+  },
   "6ZNG5E8172": {
     "defaultMessage": "语气：友好、直接"
   },
@@ -9808,6 +10093,9 @@
   },
   "6aenm0XzHV": {
     "defaultMessage": "前往"
+  },
+  "6al1DVFtI6": {
+    "defaultMessage": "我们目前还无法读取 .vsdx 文件。"
   },
   "6alv0fvJQR": {
     "defaultMessage": "这是您唯一的工作区。系统可能会要求您重新登录；之后您可以创建一个新工作区或接受邀请。"
@@ -9986,6 +10274,9 @@
   "6luzjxflA9": {
     "defaultMessage": "按市场和团队查看工作量、周转时间、质量和成本。"
   },
+  "6m6ovnf9Uh": {
+    "defaultMessage": "理由"
+  },
   "6mGUyzamQK": {
     "defaultMessage": "视频"
   },
@@ -10115,6 +10406,9 @@
   "6t7/wzXOzY": {
     "defaultMessage": "数据端口和连线会显示在选中的步骤上。显示连线即可查看全部。"
   },
+  "6tP2gk69yB": {
+    "defaultMessage": "已重新上线。已发送{count, plural, one {# 项更改} other {# 项更改}}。"
+  },
   "6tXg2mUk/r": {
     "defaultMessage": "创建一个分发，选择文件和语言，然后将快照发布到托管的 CDN 或工作区 S3 存储桶。"
   },
@@ -10184,8 +10478,14 @@
   "6xU8kp5Hiz": {
     "defaultMessage": "创建任务"
   },
+  "6xXPeTP95G": {
+    "defaultMessage": "说明为什么这样没问题。它会保持安静，直到文本发生变化。"
+  },
   "6xaH0+8LtH": {
     "defaultMessage": "复制密钥"
+  },
+  "6xl5EwdQtF": {
+    "defaultMessage": "工作会分配给手头任务最少的人。无需设置每日上限。"
   },
   "6xm4ObrOwW": {
     "defaultMessage": "在 {strings, plural, one {# 条字符串} other {# 条字符串}} 中，仅比较了 {compared, number} 条，因为其余字符串没有获得翻译或评审结果。请使用相同的测试集启动新的评估并重试。"
@@ -10274,11 +10574,17 @@
   "70q4Jb+Em3": {
     "defaultMessage": "付费套餐包含每月 AI 额度，定价页面列出了每种图像、视频和语音模型的费率。"
   },
+  "718GMC3PZI": {
+    "defaultMessage": "工作"
+  },
   "71I+YToKV7": {
     "defaultMessage": "免费套餐"
   },
   "71arhSXP8F": {
     "defaultMessage": "New"
+  },
+  "71bM8vxz7r": {
+    "defaultMessage": "为每条字符串提供估算值，让人们优先阅读风险较高的内容。"
   },
   "71wFkHX0+3": {
     "defaultMessage": "较上次运行 +4"
@@ -10421,8 +10727,14 @@
   "77uxAVKr9j": {
     "defaultMessage": "Papercup 的自助式替代方案是什么？"
   },
+  "780k6h/j29": {
+    "defaultMessage": "按类型和项目：通过应用内通知、电子邮件或每日一次接收。"
+  },
   "781Rp2dMwz": {
     "defaultMessage": "未分配负责人"
+  },
+  "78J6Mh36t7": {
+    "defaultMessage": "必须包含、不得包含或匹配某种模式。无需编写代码。"
   },
   "78OEnC/JOf": {
     "defaultMessage": "工作区标识符"
@@ -10499,6 +10811,9 @@
   "7CQNMRs4uT": {
     "defaultMessage": "不勾选某个组，即可匹配该组中的所有内容。"
   },
+  "7CWDmqCp9C": {
+    "defaultMessage": "{count, plural, one {还有 # 次查询} other {还有 # 次查询}}"
+  },
   "7Cd61hC9Fi": {
     "defaultMessage": "移除{language}"
   },
@@ -10522,6 +10837,9 @@
   },
   "7DqF3hrQGi": {
     "defaultMessage": "接受语言：{language}"
+  },
+  "7DsN+KWhS3": {
+    "defaultMessage": "在你自己的服务器上运行它。"
   },
   "7DthU3HVWr": {
     "defaultMessage": "语言覆盖率 × {factor}"
@@ -10564,6 +10882,9 @@
   },
   "7GsKXJXRfc": {
     "defaultMessage": "Skipped"
+  },
+  "7H0KrDldBf": {
+    "defaultMessage": "来自 Amazon S3 或 FTP 的文件"
   },
   "7HLNE1VQKG": {
     "defaultMessage": "翻译您的字幕。结合上下文润色每一行，并让每个词都与您的故事节奏保持同步。"
@@ -10699,6 +11020,9 @@
   },
   "7OOuogoYcn": {
     "defaultMessage": "显示更少"
+  },
+  "7Ocsd5OU4I": {
+    "defaultMessage": "用户使用工作账户通过 SAML 或 OpenID Connect 登录。适用于 Enterprise 计划。"
   },
   "7PBZ6NZm7K": {
     "defaultMessage": "将您的内容和团队汇聚于一个工作室。"
@@ -11075,6 +11399,9 @@
   "7nMUUnudcv": {
     "defaultMessage": "Smartling"
   },
+  "7nUhGnnTAt": {
+    "defaultMessage": "通过邮件发送文件，获取本地化版本"
+  },
   "7nxCcuRSBf": {
     "defaultMessage": "{count, plural, one {# 条已批准的翻译} other {# 条已批准的翻译}} 将从此项目写入 {memoryName}。源文本和上下文相同的条目将被替换。"
   },
@@ -11086,6 +11413,9 @@
   },
   "7ockoYickt": {
     "defaultMessage": "此关键词目前还没有月度搜索历史。"
+  },
+  "7orufh6Cqm": {
+    "defaultMessage": "让智能体来承担工作"
   },
   "7oubMunFfR": {
     "defaultMessage": "未翻译的字符串"
@@ -11339,11 +11669,17 @@
   "80q2Tu4cAP": {
     "defaultMessage": "项目分支与合并。"
   },
+  "80yJCGGKKq": {
+    "defaultMessage": "来自 Salsify 的产品数据"
+  },
   "810kFH8uCR": {
     "defaultMessage": "哈希"
   },
   "81D2TnE4L/": {
     "defaultMessage": "目标语言的语法、拼写、标点或其他规则。"
+  },
+  "81MJtJ5GbI": {
+    "defaultMessage": "{total, plural, one {第 # 步} other {第 # 步}}，这是我们对比过的本地化团队工作中的一部分，也展示了其他团队领先于我们的地方。标记的单元格表示有人提出过这项需求，你可以读到他们的原话。"
   },
   "81MmQYEzZC": {
     "defaultMessage": "搜索失败"
@@ -11362,6 +11698,9 @@
   },
   "82SuNoC7TA": {
     "defaultMessage": "转换列表"
+  },
+  "82n6m/lXlJ": {
+    "defaultMessage": "使用 AI 和记忆库进行翻译"
   },
   "82yO8++nrp": {
     "defaultMessage": "将故事的每个部分汇集到一个工作区中，享受契合内容格式的编辑体验。"
@@ -11435,6 +11774,12 @@
   "86pJK6MuXF": {
     "defaultMessage": "源图像"
   },
+  "87WD0ulK3R": {
+    "defaultMessage": "停靠、堆叠、调整大小和隐藏面板，或从你之前使用的工具布局开始。"
+  },
+  "87cdze47LE": {
+    "defaultMessage": "报告与记忆中的内容有何不同。"
+  },
   "87egh8eq2K": {
     "defaultMessage": "每词"
   },
@@ -11446,6 +11791,9 @@
   },
   "88+aLtXaNa": {
     "defaultMessage": "适应画布"
+  },
+  "8870k1W1kt": {
+    "defaultMessage": "您输入时的语法错误"
   },
   "88Bc6aFgMg": {
     "defaultMessage": "Crawling"
@@ -11470,6 +11818,9 @@
   },
   "894s2Jc8Lz": {
     "defaultMessage": "不是之前担任这份工作的人"
+  },
+  "89I0nq8kZs": {
+    "defaultMessage": "{count, plural, one {# 个需要修复} other {# 个需要修复}}"
   },
   "89PTSDHC9i": {
     "defaultMessage": "正在导入双语文件。"
@@ -11753,6 +12104,9 @@
   "8Mm54Id+jP": {
     "defaultMessage": "所有行"
   },
+  "8MxlRenhYF": {
+    "defaultMessage": "需要一个人"
+  },
   "8NKzK/InOX": {
     "defaultMessage": "{name} 重新分类了一个 QA 问题"
   },
@@ -11764,6 +12118,9 @@
   },
   "8O+tkwHLGv": {
     "defaultMessage": "添加模式"
+  },
+  "8O2KYkVS38": {
+    "defaultMessage": "适用于 iOS 和 Android 的移动端套件"
   },
   "8O4XoaZDm2": {
     "defaultMessage": "无法撤销此更改。"
@@ -11942,6 +12299,9 @@
   "8Wsdxcak0K": {
     "defaultMessage": "更新角色"
   },
+  "8WtId8vHur": {
+    "defaultMessage": "如果失败则停止。"
+  },
   "8Wy5rIDIWg": {
     "defaultMessage": "您还没有开始任何任务。"
   },
@@ -11968,6 +12328,9 @@
   },
   "8XypIR1YYV": {
     "defaultMessage": "连接您的空间"
+  },
+  "8Y0fnZyxO6": {
+    "defaultMessage": "Adobe Experience Manager"
   },
   "8YN7sKwtsY": {
     "defaultMessage": "未列出。其网站代理会翻译网页，而不是审核网页。"
@@ -12035,6 +12398,9 @@
   "8bgQoug2Ej": {
     "defaultMessage": "缺失值行为 {index}"
   },
+  "8bkIfAKxxI": {
+    "defaultMessage": "每有回复时你都会收到通知，问题解决时也会收到通知。"
+  },
   "8bpns6mW0p": {
     "defaultMessage": "身份验证方法"
   },
@@ -12088,6 +12454,9 @@
   },
   "8eO1tT2pVp": {
     "defaultMessage": "CDN 缓存已清除，因此应用会在下次检查时获取新文件。"
+  },
+  "8ehSievtrw": {
+    "defaultMessage": "每项检查均以 JavaScript 代码编写。"
   },
   "8f+Z7j++lV": {
     "defaultMessage": "来源"
@@ -12215,6 +12584,9 @@
   "8neSxOp54R": {
     "defaultMessage": "比较 Hyperlocalise 和 {competitor} 在语言、文化和法规方面的表现。了解如何从文本翻译迈向符合当地要求的新市场上线。"
   },
+  "8nhgK85o5e": {
+    "defaultMessage": "代理人"
+  },
   "8nvnmIvxt+": {
     "defaultMessage": "法国 · 对话式，使用“vous”。"
   },
@@ -12223,6 +12595,9 @@
   },
   "8oF/VLahaY": {
     "defaultMessage": "使用来自的翻译"
+  },
+  "8oIayFi5mp": {
+    "defaultMessage": "在代码合并前，对硬编码文本和损坏的占位符发表评论。"
   },
   "8oJnE48/nv": {
     "defaultMessage": "他们只会收到文本，不会收到你的提示词、术语表或示例。"
@@ -12248,14 +12623,23 @@
   "8qCKpLf5RT": {
     "defaultMessage": "Hyperlocalise 会监控 Zendesk、Intercom 或 Contentful，并在新文章发布或现有文章更新时自动获取。"
   },
+  "8qDwQvHUT8": {
+    "defaultMessage": "不，今天不行。"
+  },
   "8qa1pUW6eX": {
     "defaultMessage": "账户"
+  },
+  "8qfTgnh6v9": {
+    "defaultMessage": "我们会估算各个市场的搜索需求。我们不会衡量您网站的访客数量。"
   },
   "8qg+o4BfKa": {
     "defaultMessage": "品牌声明政策.pdf · Google 云端硬盘"
   },
   "8qtlRUPEdv": {
     "defaultMessage": "英语"
+  },
+  "8r6foB9aq4": {
+    "defaultMessage": "关于字符串的评论"
   },
   "8rDNHp3Vs0": {
     "defaultMessage": "临时对象已删除。"
@@ -12305,6 +12689,9 @@
   "8t8ZNys1ku": {
     "defaultMessage": "在项目中使用"
   },
+  "8t9idv+xiH": {
+    "defaultMessage": "要求的"
+  },
   "8tHdSQcZWB": {
     "defaultMessage": "此项目没有代码仓库。请在项目设置中关联一个代码仓库，以查找字符串的显示位置。"
   },
@@ -12313,6 +12700,9 @@
   },
   "8tQolYOZUX": {
     "defaultMessage": "{name} 审核了该条目"
+  },
+  "8taAoP7qoF": {
+    "defaultMessage": "荷兰"
   },
   "8toT7pGxD3": {
     "defaultMessage": "Billing"
@@ -12337,6 +12727,9 @@
   },
   "8ubp0pkM3E": {
     "defaultMessage": "将它们保存在云端硬盘中"
+  },
+  "8ui820mlcQ": {
+    "defaultMessage": "献给那位再也不会打开其他工具的同事。"
   },
   "8un0BCQWDz": {
     "defaultMessage": "{count, plural, one {已添加参考文件} other {已添加 # 个参考文件}}"
@@ -12403,6 +12796,9 @@
   },
   "8xkONkwYnB": {
     "defaultMessage": "选择工作、项目或两者。"
+  },
+  "8xpY/gciUY": {
+    "defaultMessage": "按匹配度排序（从高到低）"
   },
   "8xvVUtIIt9": {
     "defaultMessage": "品牌一致性"
@@ -12509,6 +12905,9 @@
   "92nTap1C2C": {
     "defaultMessage": "选择一个字段"
   },
+  "92uV05V5uN": {
+    "defaultMessage": "分配工作"
+  },
   "92wPWgG68Q": {
     "defaultMessage": "Contentful 连接不再发送此自动化中的任何内容类型，因此不会启动任何运行。"
   },
@@ -12541,6 +12940,9 @@
   },
   "94Z/BEkYHW": {
     "defaultMessage": "重新加载"
+  },
+  "94l/nx78Nn": {
+    "defaultMessage": "用评分卡评估质量。"
   },
   "94pcA2b5Su": {
     "defaultMessage": "报告的部分"
@@ -12662,6 +13064,9 @@
   "9CS7SXDP/E": {
     "defaultMessage": "关键词"
   },
+  "9CdRT5dG2H": {
+    "defaultMessage": "每种语言分别有哪些已完成、已逾期，以及需要你处理的事项？"
+  },
   "9Cdevjsa8b": {
     "defaultMessage": "在 AI 引擎中"
   },
@@ -12692,11 +13097,17 @@
   "9Dyjsfw5UG": {
     "defaultMessage": "任务类型"
   },
+  "9EGb3DelHf": {
+    "defaultMessage": "输入时更正"
+  },
   "9EV17CGa2+": {
     "defaultMessage": "Hyperlocalise | 最佳智能本地化平台"
   },
   "9EgagFMfsG": {
     "defaultMessage": "打开运行"
+  },
+  "9EhWJn/1cB": {
+    "defaultMessage": "某人"
   },
   "9EoauMJTwb": {
     "defaultMessage": "{count, plural, one {还有 # 个文件待处理} other {还有 # 个文件待处理}}"
@@ -12731,6 +13142,9 @@
   "9GOAu0O9gP": {
     "defaultMessage": "成本估算"
   },
+  "9GWcaOL1eG": {
+    "defaultMessage": "更多操作"
+  },
   "9GiUl5coex": {
     "defaultMessage": "添加样式指南"
   },
@@ -12745,6 +13159,9 @@
   },
   "9H7fJmq5iM": {
     "defaultMessage": "提交信息"
+  },
+  "9HSSzq+nLA": {
+    "defaultMessage": "当一句话在你的语言中变成两句话，或两句话合并成一句时。"
   },
   "9HgH2eyOWT": {
     "defaultMessage": "{value}"
@@ -12784,6 +13201,9 @@
   },
   "9J3EZADGbx": {
     "defaultMessage": "20 个自动化操作"
+  },
+  "9J5yIa5Ex2": {
+    "defaultMessage": "{count, plural, one {# 个待回答} other {# 个待回答}}"
   },
   "9J64wUUz8N": {
     "defaultMessage": "当远程语言版本较新时，覆盖 Loops 语言版本。"
@@ -12887,6 +13307,9 @@
   "9O2htVwbFg": {
     "defaultMessage": "没有可分配的人员"
   },
+  "9O52OKF2Rw": {
+    "defaultMessage": "邀请他人成为成员。这里没有任何人都可以加入并投票的开放社区。"
+  },
   "9OGxdNM8MA": {
     "defaultMessage": "实时质量检查，以及一个根据 MQM 进行评分的 AI 质量代理。"
   },
@@ -12968,6 +13391,9 @@
   "9RqdLor+Em": {
     "defaultMessage": "模式 {number}"
   },
+  "9Ryw3aNurL": {
+    "defaultMessage": "你希望你的也能做些什么？"
+  },
   "9S+GXjvIOY": {
     "defaultMessage": "空翻译"
   },
@@ -13015,6 +13441,9 @@
   },
   "9TkCgl6j8C": {
     "defaultMessage": "Save"
+  },
+  "9U1dVIuL7Y": {
+    "defaultMessage": "不使用正则表达式，也不会保留之前的文本。"
   },
   "9UETggsxrn": {
     "defaultMessage": "未知人士"
@@ -13082,6 +13511,9 @@
   "9Xpg+bBQzf": {
     "defaultMessage": "请让管理员重新连接"
   },
+  "9Y6myNJbxJ": {
+    "defaultMessage": "需要你"
+  },
   "9YNv5fx63k": {
     "defaultMessage": "韩语（韩国）"
   },
@@ -13127,6 +13559,9 @@
   "9actmxeaKu": {
     "defaultMessage": "未找到项目"
   },
+  "9agdl0J8Mf": {
+    "defaultMessage": "需要这个？告诉我们。"
+  },
   "9aly4LVdRp": {
     "defaultMessage": "筛选（{count}）"
   },
@@ -13151,8 +13586,14 @@
   "9bqzdiYzYI": {
     "defaultMessage": "更改已生效。"
   },
+  "9c9OA+YTie": {
+    "defaultMessage": "一次更改多个字符串"
+  },
   "9cBw3DFLKv": {
     "defaultMessage": "无法删除该词。"
+  },
+  "9cDwnvrPXJ": {
+    "defaultMessage": "与源语言相同"
   },
   "9cKD+mtj5v": {
     "defaultMessage": "path/to/file.json"
@@ -13220,6 +13661,9 @@
   "9eTZCMtxjg": {
     "defaultMessage": "整个文件夹"
   },
+  "9ejUkp6KtP": {
+    "defaultMessage": "关于“主页”的问题"
+  },
   "9ems13IXxA": {
     "defaultMessage": "后编辑或校对任务完成后，会对其工作进行 QA。通过的工作会予以宣布；未通过的工作会退回给同一个人修改。"
   },
@@ -13234,6 +13678,9 @@
   },
   "9fApqvlucM": {
     "defaultMessage": "{count, plural, one {# 人} other {# 人}}"
+  },
+  "9fCHl+H0s2": {
+    "defaultMessage": "你问了"
   },
   "9fQO+oiAeh": {
     "defaultMessage": "从 Phrase 迁移，无需中断生产"
@@ -13270,6 +13717,9 @@
   },
   "9glYgHRgqB": {
     "defaultMessage": "集成"
+  },
+  "9golO37tk+": {
+    "defaultMessage": "它们来自公开评价和需求看板，每条都附有链接。有些可能后来已经得到回复。"
   },
   "9h1h0yk7fe": {
     "defaultMessage": "离开 Smartling 后的头两个月"
@@ -13379,6 +13829,9 @@
   "9ltKv10h/f": {
     "defaultMessage": "没有与这些筛选条件匹配的域名"
   },
+  "9m16JBLqhy": {
+    "defaultMessage": "网站文案"
+  },
   "9m9Xt4qLVL": {
     "defaultMessage": "要使用该代理翻译{language}吗？"
   },
@@ -13481,6 +13934,9 @@
   "9sJqR+tHDH": {
     "defaultMessage": "字符串"
   },
+  "9sKR+hDGAV": {
+    "defaultMessage": "在有人回答之前，该问题会一直在对应字符串上保持未解决状态，并留在你的收件箱中。"
+  },
   "9sTkKWy4Jr": {
     "defaultMessage": "指南将保留现有文本，你可以在此处编辑。它将不再随 Notion 中的更改而更新。"
   },
@@ -13513,6 +13969,9 @@
   },
   "9tfsljQ2zK": {
     "defaultMessage": "添加标签"
+  },
+  "9tgtSeWYeb": {
+    "defaultMessage": "匹配任意条件，而不仅仅是匹配所有条件的筛选器"
   },
   "9tnCzNTCRX": {
     "defaultMessage": "免费"
@@ -13694,6 +14153,9 @@
   "A092Ky6Vt8": {
     "defaultMessage": "无法创建该任务。"
   },
+  "A0H8OD7574": {
+    "defaultMessage": "所有人都需要完成的第二步登录验证"
+  },
   "A0LxEEFxrf": {
     "defaultMessage": "后续任务"
   },
@@ -13744,6 +14206,9 @@
   },
   "A2kYJXCOdt": {
     "defaultMessage": "多语言内容运营基础设施"
+  },
+  "A2v/Dsg+CP": {
+    "defaultMessage": "{names} {count, plural, one {正在这里写作} other {正在这里写作}}"
   },
   "A38nM3Zmg6": {
     "defaultMessage": "目标语言"
@@ -13907,6 +14372,9 @@
   "ACc3ByFBV4": {
     "defaultMessage": "是谁做的"
   },
+  "ACfH7ifpiu": {
+    "defaultMessage": "活动和模板已退回至草稿状态。"
+  },
   "ACmO8h4/+b": {
     "defaultMessage": "架构"
   },
@@ -13933,6 +14401,12 @@
   },
   "AFa6EuxSBM": {
     "defaultMessage": "Braze Campaigns 与 Canvas"
+  },
+  "AFcFGzSGOf": {
+    "defaultMessage": "按你的方式排列编辑器"
+  },
+  "AFdOuv2W6O": {
+    "defaultMessage": "营销活动、新闻简报、推送通知和短信。"
   },
   "AGXXbHojvR": {
     "defaultMessage": "{size}，由 {name} 添加"
@@ -13985,6 +14459,9 @@
   "AIftE8iyYl": {
     "defaultMessage": "查看 Crowdin 进度和任务，或等待它们完成。"
   },
+  "AIiyCe5i53": {
+    "defaultMessage": "这些文本以文件形式进行翻译。不会向应用商店发送任何内容。"
+  },
   "AIoF9sLbud": {
     "defaultMessage": "说明"
   },
@@ -14011,6 +14488,12 @@
   },
   "AJu6NyO9XP": {
     "defaultMessage": "组"
+  },
+  "AJwRyjix57": {
+    "defaultMessage": "1 条评论"
+  },
+  "AKJQIje5y0": {
+    "defaultMessage": "配音，是的。未找到唇形匹配项。"
   },
   "AKQBeZQELL": {
     "defaultMessage": "Hyperlocalise 套餐包含 TMS、指南和质量评分。AI 使用量会按照您所选模型的费率扣减每月额度，而 Hyperlocalise Growth 套餐包含不限数量的席位。"
@@ -14053,6 +14536,9 @@
   },
   "AM/nWpO0e2": {
     "defaultMessage": "代理会不会不征求同意就更改内容？"
+  },
+  "AM2VdgRI/M": {
+    "defaultMessage": "越南语"
   },
   "AMSruTT/y2": {
     "defaultMessage": "解决冲突以继续"
@@ -14252,6 +14738,9 @@
   "AX4bE25lbf": {
     "defaultMessage": "调用工作流"
   },
+  "AX6xi+ttbN": {
+    "defaultMessage": "市场、客户或产品都可以各自拥有自己的空间。"
+  },
   "AXDO6D4N6h": {
     "defaultMessage": "无法加载偏好设置。"
   },
@@ -14405,6 +14894,9 @@
   "AekiFgAUvh": {
     "defaultMessage": "Hyperlocalise 是一个面向国际化发展的智能体驱动型本地化平台和翻译管理系统（TMS）。我们利用您的翻译记忆库和术语表翻译网站和应用，通过 Iris 根据当地文化对广告、图片和视频进行创译，并通过 Guidelines 检查内容是否符合各个市场的规则。"
   },
+  "Af7N8I5b+i": {
+    "defaultMessage": "项目可以归档和恢复。删除后，它将不复存在。"
+  },
   "AfECUvEm1S": {
     "defaultMessage": "此组已不存在。请选择其他组。"
   },
@@ -14476,6 +14968,9 @@
   },
   "AiRIh1nRAC": {
     "defaultMessage": "指南：你的风格指南，终于有人愿意读了"
+  },
+  "AiVCmcVm5U": {
+    "defaultMessage": "面板可以移动和调整大小，但只能在浏览器窗口内进行。"
   },
   "AiVg+fs7Co": {
     "defaultMessage": "Customer.io 营销活动和消息本地化 | Hyperlocalise"
@@ -14765,8 +15260,14 @@
   "AzVrjKsDD/": {
     "defaultMessage": "Hyperlocalise 连接到 Smartling 并复制您的术语表和翻译记忆库，让您迁移时可以从现有资源开始。"
   },
+  "AzeGgALPTz": {
+    "defaultMessage": "导出其中一个，再将其导入另一个。"
+  },
   "B+2R+CguDm": {
     "defaultMessage": "编辑内容会保存为草稿。预览会根据已保存的文本重新生成。"
+  },
+  "B+ICjW6fDu": {
+    "defaultMessage": "一次只处理一个字符串。"
   },
   "B+WUu1Od9u": {
     "defaultMessage": "已存在一个使用此名称的分支。"
@@ -14815,6 +15316,9 @@
   },
   "B1jNMY+z5W": {
     "defaultMessage": "返回文件列表"
+  },
+  "B1jyqcMeRe": {
+    "defaultMessage": "Iterable"
   },
   "B2XxxHaIZg": {
     "defaultMessage": "将已推送的语言版本发布上线"
@@ -14918,6 +15422,9 @@
   "B6wKIGi8ZU": {
     "defaultMessage": "{count, plural, one {以及另外 # 个} other {以及另外 # 个}}"
   },
+  "B72chnm9Ny": {
+    "defaultMessage": "集成功能已内置，其余功能可通过 API 实现。"
+  },
   "B72vwAyFK6": {
     "defaultMessage": "Upload"
   },
@@ -15002,6 +15509,9 @@
   "BAB3xRzd3f": {
     "defaultMessage": "创建了一个查询"
   },
+  "BAF9h1bMJQ": {
+    "defaultMessage": "返回旧版本"
+  },
   "BAVhY/G3pP": {
     "defaultMessage": "Approve"
   },
@@ -15031,6 +15541,9 @@
   },
   "BCAO12CJhw": {
     "defaultMessage": "受众匹配度"
+  },
+  "BCVrd+Kyb5": {
+    "defaultMessage": "只需克隆一次声音，即可将其用于配音。"
   },
   "BCYAAWW4I+": {
     "defaultMessage": "更新付款方式、查看发票并管理订阅账单详细信息。"
@@ -15073,6 +15586,9 @@
   },
   "BE3LiPy0DN": {
     "defaultMessage": "今天"
+  },
+  "BEC2SvIjsz": {
+    "defaultMessage": "一种语言的所有复数形式"
   },
   "BERSauR8KR": {
     "defaultMessage": "可翻译的"
@@ -15200,6 +15716,9 @@
   "BM9n4oxWUC": {
     "defaultMessage": "我们当时还没有完成这个市场。"
   },
+  "BMIpjlwzkr": {
+    "defaultMessage": "保留在这台 Mac 上。{count, plural, one {# 项更改} other {# 项更改}} 等待发送。"
+  },
   "BMoL51WOJW": {
     "defaultMessage": "提供商状态：{status}"
   },
@@ -15277,6 +15796,9 @@
   },
   "BRHSL1Y3W3": {
     "defaultMessage": "查看职位"
+  },
+  "BRLjePW2NE": {
+    "defaultMessage": "查看失败的步骤，并仅运行其余步骤。"
   },
   "BRhb3j8GLb": {
     "defaultMessage": "自动分配工作"
@@ -15476,6 +15998,9 @@
   "BegE9xzcgJ": {
     "defaultMessage": "春季发布"
   },
+  "BehSNMYRDP": {
+    "defaultMessage": "请粘贴你看到的内容，而不是描述它。"
+  },
   "BemK6EYpVZ": {
     "defaultMessage": "尚无翻译"
   },
@@ -15487,6 +16012,9 @@
   },
   "BfOJqrQyOV": {
     "defaultMessage": "数字和标签已更新"
+  },
+  "BfREiAqPN/": {
+    "defaultMessage": "在那里所做的编辑会在下一次交付时被覆盖。"
   },
   "BfRP/nBJGO": {
     "defaultMessage": "词典"
@@ -15725,6 +16253,9 @@
   "BsMxufX661": {
     "defaultMessage": "问题"
   },
+  "BsPnmftkKN": {
+    "defaultMessage": "示例数字"
+  },
   "BsQtVu29Zp": {
     "defaultMessage": "内置开发者工具"
   },
@@ -15764,6 +16295,9 @@
   "BuIIE0e7Uf": {
     "defaultMessage": "需要审核"
   },
+  "BuJC7NlpL+": {
+    "defaultMessage": "一个人一天能完成多少个词？"
+  },
   "BuNlqpzwym": {
     "defaultMessage": "一个项目最多可以有 {max} 个自定义检查。"
   },
@@ -15772,6 +16306,9 @@
   },
   "BujDaw9RkB": {
     "defaultMessage": "{name}的操作"
+  },
+  "Bv4E0JP80v": {
+    "defaultMessage": "屏幕录制中的字符串"
   },
   "BvCQ5KGuDD": {
     "defaultMessage": "关键词研究、排名跟踪、技术 SEO、内容优化，以及考虑语言特性的审计，均内置于 Hyperlocalise。"
@@ -15871,6 +16408,9 @@
   },
   "C/Ns94u4xX": {
     "defaultMessage": "无法再次开启。若要稍后发布，请创建新的分发。"
+  },
+  "C/QHOIOt1h": {
+    "defaultMessage": "阿拉伯语有六种，日语有一种。编辑器会询问哪些是正确的。"
   },
   "C/ZFOjeEs6": {
     "defaultMessage": "此字符串不属于你在此语言中的工作，因此你只能阅读它。"
@@ -16127,6 +16667,9 @@
   "CE6LVRvrbk": {
     "defaultMessage": "“{name}”不是文件可使用的名称。"
   },
+  "CEMCnfhhuW": {
+    "defaultMessage": "一切正常"
+  },
   "CEOc3VDQoT": {
     "defaultMessage": "有风险，AI 估算值 {estimate}"
   },
@@ -16144,6 +16687,9 @@
   },
   "CFWAdPiy/v": {
     "defaultMessage": "100% 匹配项无需审核即可获批。"
+  },
+  "CFgv0FJ3uV": {
+    "defaultMessage": "评论"
   },
   "CFiMUE+3dc": {
     "defaultMessage": "从空白翻译记忆库开始。之后可以手动添加条目、从项目添加，或从文件添加。"
@@ -16223,6 +16769,9 @@
   "CIPk2J/Io9": {
     "defaultMessage": "{count, plural, one {# 个文件} other {# 个文件}}"
   },
+  "CIStcRhEYa": {
+    "defaultMessage": "一个引文对应一个人。"
+  },
   "CIdSvtZY3G": {
     "defaultMessage": "与此受众不匹配"
   },
@@ -16286,6 +16835,9 @@
   "CM4ojYpWbA": {
     "defaultMessage": "当 Intercom 文章已有翻译时，将其导入项目。默认情况下，不会覆盖 Hyperlocalise 中已有的工作。"
   },
+  "CMCf4OL8gI": {
+    "defaultMessage": "直接在文档中输入。"
+  },
   "CMosNw+1K2": {
     "defaultMessage": "并行运行，直到您确认无误。"
   },
@@ -16321,6 +16873,9 @@
   },
   "COekQctDK+": {
     "defaultMessage": "稍后分配它"
+  },
+  "COnN4rcNSR": {
+    "defaultMessage": "审阅者"
   },
   "COx5vafLFR": {
     "defaultMessage": "用于配音和字幕的 Studio，以及用于报告的 Phrase Data，都是平台的付费附加功能。"
@@ -16391,6 +16946,9 @@
   "CS/ICAjXVn": {
     "defaultMessage": "词性"
   },
+  "CS47ML3Imx": {
+    "defaultMessage": "“3 天”填入“5 天”，数字正确。"
+  },
   "CS4n4RFeFk": {
     "defaultMessage": "此团队没有成员"
   },
@@ -16451,6 +17009,9 @@
   "CVlvtRXv6E": {
     "defaultMessage": "指定特定内容类型，让代理只翻译需要本地化的字段。"
   },
+  "CVnX6WPv4N": {
+    "defaultMessage": "在独立窗口中的面板"
+  },
   "CWHwe4V0VG": {
     "defaultMessage": "已更新，最新的"
   },
@@ -16495,6 +17056,9 @@
   },
   "CXZaVZ1tZ8": {
     "defaultMessage": "这份草稿仍有两个标记未处理"
+  },
+  "CXcEWxEFKr": {
+    "defaultMessage": "按一个键即可插入下一个标签或数字"
   },
   "CXf+IQObbz": {
     "defaultMessage": "模板最多包含 {limit} 个步骤。"
@@ -16543,6 +17107,9 @@
   },
   "CaY2p/DhEA": {
     "defaultMessage": "连接 Canva"
+  },
+  "CasxVamY69": {
+    "defaultMessage": "稍作调整比彻底重写成本更低。股权比例由你设定。"
   },
   "CawJip/lh8": {
     "defaultMessage": "{count, plural, one {已将 # 条条目退回草稿} other {已将 # 条条目退回草稿}}"
@@ -16612,6 +17179,9 @@
   },
   "CeI2Q523KF": {
     "defaultMessage": "褒贬不一"
+  },
+  "CeeHG4Efzm": {
+    "defaultMessage": "开发者、翻译人员、审核人员和管理者各自只能查看和执行其角色权限允许的操作。"
   },
   "Cef/Y5xN6Q": {
     "defaultMessage": "品牌使用检查"
@@ -16751,6 +17321,9 @@
   "CkQub9ZOqp": {
     "defaultMessage": "此 Storyblok 空间的套餐不包含导出翻译的功能，因此无法同步任何内容。"
   },
+  "CkYEZoiETt": {
+    "defaultMessage": "当你输入时"
+  },
   "CkYSUbflja": {
     "defaultMessage": "{requestedLocale} 不是此文件的目标语言。改为显示 {targetLocale}。"
   },
@@ -16771,6 +17344,9 @@
   },
   "CluVavzlk9": {
     "defaultMessage": "Description"
+  },
+  "ClwxBZ4QPp": {
+    "defaultMessage": "活动日志"
   },
   "Clx4aOGiiD": {
     "defaultMessage": "语言模型已审核这些检查项。它们可以帮你发现值得关注的问题，但不会影响评分，因为模型的判断可能因运行而异。"
@@ -16810,6 +17386,9 @@
   },
   "Co6OZgcHjk": {
     "defaultMessage": "没有仓库与此搜索匹配。"
+  },
+  "Co8s3UYwlI": {
+    "defaultMessage": "显示由匹配度为 85% 到 94% 的匹配项填充的内容。先检查匹配度较低的内容。"
   },
   "CoMFZXPg5S": {
     "defaultMessage": "Canceling"
@@ -16961,6 +17540,9 @@
   "CyNMr9itUH": {
     "defaultMessage": "删除文件"
   },
+  "CyNigU5HNl": {
+    "defaultMessage": "Slack 中的代理"
+  },
   "Cz/PpwoKv+": {
     "defaultMessage": "尚未写入文件的编辑内容将在下次导入或同步时被文件中的文本替换。"
   },
@@ -17021,8 +17603,14 @@
   "D/tWspena8": {
     "defaultMessage": "事件 ID"
   },
+  "D0FP29G8zn": {
+    "defaultMessage": "适用于编程智能体的现成技能"
+  },
   "D0VhJy6iTT": {
     "defaultMessage": "当远程语言区域版本更新时，覆盖 Braze 翻译。"
+  },
+  "D0zq8ydYRY": {
+    "defaultMessage": "已完成的语言保持原样，新语言会获得所有内容。"
   },
   "D1AnsKfsNc": {
     "defaultMessage": "连接你的 Linear 账户以选择一个团队。此步骤会在该团队中创建事项。"
@@ -17179,6 +17767,9 @@
   },
   "DA8WP2BQhf": {
     "defaultMessage": "View"
+  },
+  "DAqQSVM1tY": {
+    "defaultMessage": "所有语言都放在一个表格中"
   },
   "DBBFqQ55km": {
     "defaultMessage": "您的提供商连接已激活，但实时 API 未返回任何项目。"
@@ -17477,6 +18068,9 @@
   "DRiVk5mEAF": {
     "defaultMessage": "工作区"
   },
+  "DRkgpCMyoI": {
+    "defaultMessage": "修改图片中的文字，保留原有设计"
+  },
   "DRxt7oXd6u": {
     "defaultMessage": "Tourfinder"
   },
@@ -17539,6 +18133,9 @@
   },
   "DWmL7xtOO8": {
     "defaultMessage": "使用真实的 Google 点击数据，决定优先本地化哪些页面"
+  },
+  "DWq9Krr+UO": {
+    "defaultMessage": "打开的查询"
   },
   "DX1ptHcY0C": {
     "defaultMessage": "已归档"
@@ -17620,6 +18217,9 @@
   },
   "DbMjwmxUeT": {
     "defaultMessage": "在一个国家进行测试"
+  },
+  "DbOFlcK8Nc": {
+    "defaultMessage": "我希望它能……"
   },
   "DbP96xw9zS": {
     "defaultMessage": "实时 API"
@@ -17734,6 +18334,9 @@
   },
   "Djc0OdsdFd": {
     "defaultMessage": "请先在此步骤的设置中或下方的 projectId 输入框中选择一个项目。"
+  },
+  "DjgqlHnOzF": {
+    "defaultMessage": "从你的构建中推送源文本并拉取译文。"
   },
   "DjyFDSQhTb": {
     "defaultMessage": "以不同的视角看世界。"
@@ -17931,7 +18534,7 @@
     "defaultMessage": "已连接到整个工作区。"
   },
   "DwGZaFITfH": {
-    "defaultMessage": "{score} / 100"
+    "defaultMessage": "{score} / 100 分"
   },
   "DwP8Il+Lo2": {
     "defaultMessage": "此工作区在 AI 提供商处的账户已达到限额。请检查账户套餐和账单，或选择其他模型，然后重新运行任务。"
@@ -18107,6 +18710,9 @@
   "E4QWr+WPf1": {
     "defaultMessage": "由 {count, plural, one {# 个项目} other {# 个项目}} 使用"
   },
+  "E4ftv3fF/2": {
+    "defaultMessage": "帮助中心"
+  },
   "E595lLXUE/": {
     "defaultMessage": "由 {actor} 拒绝了"
   },
@@ -18158,6 +18764,9 @@
   "E7x8iokMsm": {
     "defaultMessage": "受影响的应用请求"
   },
+  "E7yjAcotqN": {
+    "defaultMessage": "了解费用"
+  },
   "E8NdblNZqr": {
     "defaultMessage": "任务类型 {value}"
   },
@@ -18181,6 +18790,9 @@
   },
   "E9W4QQQObO": {
     "defaultMessage": "{project} 已于 {date} 在此处添加了 {file}。"
+  },
+  "E9kD/9ypNP": {
+    "defaultMessage": "把工作发回来"
   },
   "E9ofvynFxq": {
     "defaultMessage": "它会将你选择的 QA 发现和任何查询转换为你所选团队中的 Linear issue。每个 issue 都包含相关文本以及返回 Hyperlocalise 的链接。"
@@ -18257,6 +18869,9 @@
   "ECvp3Us0vA": {
     "defaultMessage": "正在加载源文件…"
   },
+  "ECyhLdw/Od": {
+    "defaultMessage": "每天早上、每周五，或在有事情发生时。"
+  },
   "ED0QWjYF3I": {
     "defaultMessage": "企业版套餐"
   },
@@ -18268,6 +18883,9 @@
   },
   "EDGN3VN2w1": {
     "defaultMessage": "未列出。"
+  },
+  "EDH+3Rim9t": {
+    "defaultMessage": "必须先修复。"
   },
   "EDhWNyh4OK": {
     "defaultMessage": "工作"
@@ -18310,6 +18928,9 @@
   },
   "EFt2qDYUHy": {
     "defaultMessage": "无法保存翻译。"
+  },
+  "EFxdDMOiOg": {
+    "defaultMessage": "标出必须优先处理的事项"
   },
   "EGBuy3E2gP": {
     "defaultMessage": "Crowdin、Lokalise、Phrase、Smartling 和 Transifex 的替代方案 | Hyperlocalise"
@@ -18473,6 +19094,9 @@
   "ENiJVloGk9": {
     "defaultMessage": "选择语言"
   },
+  "ENsBCin9sM": {
+    "defaultMessage": "上传动画，即可获取所有语言版本。"
+  },
   "ENsMLZgqKq": {
     "defaultMessage": "要找回它，请从该概念的历史记录中恢复。"
   },
@@ -18508,6 +19132,9 @@
   },
   "EPO3uKkBIb": {
     "defaultMessage": "在所有语言中，AI 每处理一个字符串，最多可获取 {count, plural, one {# 条类似的已批准译文} other {# 条类似的已批准译文}}。"
+  },
+  "EPhjgiY1lm": {
+    "defaultMessage": "JavaScript 支持无线更新。原生套件目前还不支持。"
   },
   "EPiPtQX9Xc": {
     "defaultMessage": "集成"
@@ -18628,6 +19255,9 @@
   },
   "EWXgktX4Dj": {
     "defaultMessage": "People"
+  },
+  "EWauHq79d1": {
+    "defaultMessage": "使用您自己的翻译引擎"
   },
   "EWdf5Yi0rF": {
     "defaultMessage": "文件在左侧，工具在右侧。"
@@ -18818,6 +19448,9 @@
   "EgJBlBjf3r": {
     "defaultMessage": "从 Google Drive 导入品牌指南和风格文档。"
   },
+  "EgMuF50unA": {
+    "defaultMessage": "撤销某个任务翻译的所有内容，无论是单种语言还是所有语言。"
+  },
   "EgYdnRGDaG": {
     "defaultMessage": "安全错误消息"
   },
@@ -18856,6 +19489,9 @@
   },
   "EivWPiu4Ba": {
     "defaultMessage": "代理人"
+  },
+  "Ej4OOo06fB": {
+    "defaultMessage": "关于 {platform} 的 {role}，{date}"
   },
   "Ej5U0a0604": {
     "defaultMessage": "代理指令"
@@ -19262,6 +19898,9 @@
   "F3gTJhCvdi": {
     "defaultMessage": "Localise"
   },
+  "F3jqnMz4zy": {
+    "defaultMessage": "无需打开，即可查看每个字符串的使用位置。"
+  },
   "F4+mzOft6+": {
     "defaultMessage": "事务性邮件变更已导入"
   },
@@ -19303,6 +19942,9 @@
   },
   "F57uasSL5m": {
     "defaultMessage": "导入术语表"
+  },
+  "F5NuH4tzDl": {
+    "defaultMessage": "发送设计稿中的文本，并将译文放回原处。"
   },
   "F5XZ9FWtpm": {
     "defaultMessage": "无法启动 Zendesk 推送"
@@ -19360,6 +20002,9 @@
   },
   "F7wkzO14iu": {
     "defaultMessage": "删除文本 {index}"
+  },
+  "F8+JBC9Ijo": {
+    "defaultMessage": "{actor} 在 {job} 中提到了你"
   },
   "F842Drpamv": {
     "defaultMessage": "已停止。未创建任何任务。"
@@ -19429,6 +20074,12 @@
   },
   "FAiaLlxyiD": {
     "defaultMessage": "已批准的术语表术语"
+  },
+  "FAvc946Q/m": {
+    "defaultMessage": "Edit"
+  },
+  "FB+aKcMBfN": {
+    "defaultMessage": "找回已删除的项目"
   },
   "FB0sNVXcL0": {
     "defaultMessage": "人员"
@@ -19655,6 +20306,9 @@
   "FM2vlwapfH": {
     "defaultMessage": "此视频属于 main。切换到 main 以更改其字符串。"
   },
+  "FMPXFmw4hD": {
+    "defaultMessage": "写回复……"
+  },
   "FMbeuPK0Fl": {
     "defaultMessage": "从 ICU 到 XLIFF 的文件格式"
   },
@@ -19717,6 +20371,9 @@
   },
   "FQfSxcWvmb": {
     "defaultMessage": "分发服务使用 Hyperlocalise CDN，无需任何设置。连接存储桶，即可通过你自己的基础设施交付版本。"
+  },
+  "FRBN5/5alg": {
+    "defaultMessage": "将关于某项工作的备注保密，不让执行这项工作的人看到。"
   },
   "FRCmdvjDW2": {
     "defaultMessage": "原因：{reason}"
@@ -19886,6 +20543,9 @@
   "FZd5Gy9vVO": {
     "defaultMessage": "可翻译"
   },
+  "Fa+JSAXkuv": {
+    "defaultMessage": "在每台电脑上显示更大的文字"
+  },
   "Fa/r/kOgac": {
     "defaultMessage": "了解 Hyperlab 的工作原理"
   },
@@ -20047,6 +20707,9 @@
   },
   "FhfJcoYtH4": {
     "defaultMessage": "更新于 {time}"
+  },
+  "FhgGfm1mQQ": {
+    "defaultMessage": "查看每个结果周围的字符串"
   },
   "FhgUxAFlyx": {
     "defaultMessage": "带重音符号的字母：{example}"
@@ -20243,6 +20906,9 @@
   "FqpC6i0hyQ": {
     "defaultMessage": "其中一些字符串已存在于同一流程和语言的未完成任务中。请先完成或取消该任务。"
   },
+  "Fr05sbFzHn": {
+    "defaultMessage": "检查"
+  },
   "FrGAa5G1mG": {
     "defaultMessage": "创建为草稿"
   },
@@ -20312,6 +20978,9 @@
   "FvAGrigVuw": {
     "defaultMessage": "未找到匹配的人或查询"
   },
+  "FvEgRNewQt": {
+    "defaultMessage": "应用修复"
+  },
   "FvGvoU92B/": {
     "defaultMessage": "插入"
   },
@@ -20363,6 +21032,9 @@
   "FxqkXT7ENB": {
     "defaultMessage": "已批准"
   },
+  "FxyVc7dktZ": {
+    "defaultMessage": "拥有自己的订阅。"
+  },
   "Fy8mNkSOik": {
     "defaultMessage": "正在加载..."
   },
@@ -20377,6 +21049,9 @@
   },
   "Fz6zuA10PF": {
     "defaultMessage": "使用备用选项"
+  },
+  "Fz9ltIkoaQ": {
+    "defaultMessage": "创建你自己的报告"
   },
   "FzORlCROzF": {
     "defaultMessage": "{total, plural, one {# 条翻译记忆} other {# 条翻译记忆}}"
@@ -20455,6 +21130,9 @@
   },
   "G1W04d1Wz2": {
     "defaultMessage": "指南"
+  },
+  "G1gAoXEBlJ": {
+    "defaultMessage": "Mai 正在输入…"
   },
   "G1iUqTOOGV": {
     "defaultMessage": "手动启动"
@@ -20539,6 +21217,9 @@
   },
   "G73Dfp2P/t": {
     "defaultMessage": "复制运行 ID"
+  },
+  "G7F5toyWzn": {
+    "defaultMessage": "有负责人并已回答的问题"
   },
   "G7iTafAYWC": {
     "defaultMessage": "标记错误"
@@ -20786,6 +21467,9 @@
   "GM92+KcSLv": {
     "defaultMessage": "电子邮件代理设置不可用"
   },
+  "GMCpISBraL": {
+    "defaultMessage": "请将 QA 发现和问题发送到团队使用的跟踪系统。"
+  },
   "GMFt3qO6r8": {
     "defaultMessage": "分配"
   },
@@ -20797,6 +21481,9 @@
   },
   "GMwM1mRHd4": {
     "defaultMessage": "预期结果"
+  },
+  "GNRU0exQdZ": {
+    "defaultMessage": "人们记录自己在一项工作上投入的工时，适用于不按字数计酬的工作。"
   },
   "GNWAtN+whA": {
     "defaultMessage": "比赛分析"
@@ -20882,6 +21569,9 @@
   "GSG28mm4gs": {
     "defaultMessage": "Reviewers"
   },
+  "GSPqVD6NUf": {
+    "defaultMessage": "已删除"
+  },
   "GSS6cu1YtT": {
     "defaultMessage": "将本地化草稿写回 Contentful，供编辑在发布前审核。"
   },
@@ -20915,6 +21605,9 @@
   "GUb08MfwgL": {
     "defaultMessage": "紧急"
   },
+  "GUbdUImUiq": {
+    "defaultMessage": "带有粗体、链接和换行的字符串，要先处理还是留到最后？"
+  },
   "GUoCXF9pTj": {
     "defaultMessage": "每个翻译都作为同一模板中的一个语言区域存储。发送时，Iterable 会将其与用户个人资料中的语言区域字段进行匹配。"
   },
@@ -20930,6 +21623,9 @@
   "GW0Rj0Ea6m": {
     "defaultMessage": "更改类型…"
   },
+  "GWArgT/e0N": {
+    "defaultMessage": "日语"
+  },
   "GWSh8gMiHL": {
     "defaultMessage": "GB"
   },
@@ -20941,6 +21637,9 @@
   },
   "GXE/RN7dvc": {
     "defaultMessage": "删除端点"
+  },
+  "GXL0jIDAbN": {
+    "defaultMessage": "无需账户的进度页面"
   },
   "GXNw+Wukgl": {
     "defaultMessage": "查看并打开每个发现和查询对应的 Jira 问题。"
@@ -20968,6 +21667,9 @@
   },
   "GYepYikZS+": {
     "defaultMessage": "未找到匹配项。请重试。"
+  },
+  "GYohQgC5II": {
+    "defaultMessage": "根据语音生成、翻译，并在时间轴上编辑。"
   },
   "GYwOqW2z7j": {
     "defaultMessage": "导出"
@@ -21043,6 +21745,9 @@
   },
   "GcnJmGPbqp": {
     "defaultMessage": "这是只读的（没有 API 权限范围）：可以同步导入，但无法发送合并请求。"
+  },
+  "GctZo2/uz0": {
+    "defaultMessage": "已发布"
   },
   "GdCnyykAwE": {
     "defaultMessage": "{alias} 与 {existing} 的现有规则匹配。大小写和下划线不会构成不同的区域设置。"
@@ -21317,6 +22022,9 @@
   "Gs9dkf9kKR": {
     "defaultMessage": "大师"
   },
+  "GsLjBTMJtX": {
+    "defaultMessage": "私信"
+  },
   "GsbI9gG185": {
     "defaultMessage": "{count, plural, one {# 个单词} other {# 个单词}}"
   },
@@ -21328,6 +22036,9 @@
   },
   "Gtmw/inR5M": {
     "defaultMessage": "导入 HubSpot 营销邮件、表单、博客文章、落地页和网站页面，在“作业”中翻译，然后将已批准的语言版本推送为未发布副本。"
+  },
+  "Gu+oGwAe7h": {
+    "defaultMessage": "Jira"
   },
   "Gu2ofMH4hP": {
     "defaultMessage": "在手机上检查结账流程"
@@ -21412,6 +22123,9 @@
   },
   "Gy9Swg1os7": {
     "defaultMessage": "访问权限截止至 {date}"
+  },
+  "GyedwPT342": {
+    "defaultMessage": "同一文本在许多地方都使用同一个译文，而由你来选择在哪些地方需要有所不同。"
   },
   "GyuayBWVz0": {
     "defaultMessage": "此项目的列"
@@ -21548,6 +22262,9 @@
   "H2A6B53Ysu": {
     "defaultMessage": "已跳过下载（.csv）"
   },
+  "H2B/QZKw8r": {
+    "defaultMessage": "不仅能发现缺失的字符，还能发现错误的字符。"
+  },
   "H2Exbb1ERH": {
     "defaultMessage": "Save"
   },
@@ -21599,6 +22316,9 @@
   "H5R4GF5H7u": {
     "defaultMessage": "连接一个公开的 HTTPS URL，并选择它应接收哪些工作区更改。"
   },
+  "H5fObYyUO4": {
+    "defaultMessage": "人们想要什么，以及谁拥有它"
+  },
   "H5jj/DvcV9": {
     "defaultMessage": "显示源文件"
   },
@@ -21610,6 +22330,9 @@
   },
   "H6YAYc++3U": {
     "defaultMessage": "打开截图：{name}"
+  },
+  "H6akmDeV50": {
+    "defaultMessage": "否"
   },
   "H7+t0VoSpu": {
     "defaultMessage": "复制链接"
@@ -21670,6 +22393,9 @@
   },
   "HAcQZdyjXj": {
     "defaultMessage": "字符串"
+  },
+  "HAlfXcGatC": {
+    "defaultMessage": "当合同如此规定时，适用于单个项目或整个工作区。"
   },
   "HB+x7NCsPK": {
     "defaultMessage": "查看活动"
@@ -21965,6 +22691,9 @@
   "HTnAdmO5ZW": {
     "defaultMessage": "在 Storyblok 的“我的账户”→“个人访问令牌”下创建一个令牌。该令牌需要有权访问您要翻译的空间。该空间的套餐必须包含翻译导出和导入功能。"
   },
+  "HUHwcCTIXq": {
+    "defaultMessage": "Contentful"
+  },
   "HUKTAOQDAo": {
     "defaultMessage": "此字符串已被删除，因此无法保存你的文本。如果你仍需要它，请复制。"
   },
@@ -22003,6 +22732,9 @@
   },
   "HW2gBNiOm/": {
     "defaultMessage": "自主质量评分"
+  },
+  "HWJSZWC8wA": {
+    "defaultMessage": "选择编辑器的字体"
   },
   "HWf5LqtDEb": {
     "defaultMessage": "{step}完成后"
@@ -22190,6 +22922,9 @@
   "HghABmNS9g": {
     "defaultMessage": "无法同步"
   },
+  "HgrPNSx1F2": {
+    "defaultMessage": "是"
+  },
   "Hh7TqgTQPo": {
     "defaultMessage": "每次同步或上传时运行一次"
   },
@@ -22295,6 +23030,9 @@
   "Hmc4MNQmjv": {
     "defaultMessage": "从下一次推送开始"
   },
+  "Hmi5n9FrN4": {
+    "defaultMessage": "在线学习课程"
+  },
   "HmiZVn+TeY": {
     "defaultMessage": "屏幕截图必须为 PNG、JPEG 或 WebP 格式。"
   },
@@ -22357,6 +23095,9 @@
   },
   "HpidTAZC2v": {
     "defaultMessage": "Contentful 中已不存在某个所选内容类型。请重新选择。"
+  },
+  "Hpl9lMxftX": {
+    "defaultMessage": "分支中未完成的作业在合并时会丢失。"
   },
   "Hq2s2kbWVi": {
     "defaultMessage": "编辑 {name}"
@@ -22652,6 +23393,9 @@
   "I5en1fqwdw": {
     "defaultMessage": "添加 S3 目标"
   },
+  "I6+ruXZ917": {
+    "defaultMessage": "你可以随时将其导出为 TBX、CSV 或 Excel。"
+  },
   "I6/kYi4M/3": {
     "defaultMessage": "正在加载工作区…"
   },
@@ -22663,6 +23407,9 @@
   },
   "I7AdZINSY6": {
     "defaultMessage": "其中的每条消息都会以单独文件的形式传入。请先在 Customer.io 中为该消息添加语言，以便存放其翻译。"
+  },
+  "I7G565sUC9": {
+    "defaultMessage": "你在那里添加术语、译文和定义。其余内容在术语表中。"
   },
   "I7Ygl6sHHQ": {
     "defaultMessage": "导入所选配对"
@@ -22676,6 +23423,9 @@
   "I8+Lj9EGxS": {
     "defaultMessage": "已更改词汇表设置：{fields}"
   },
+  "I825VoHWqB": {
+    "defaultMessage": "输入时，在真实屏幕上查看你的文字"
+  },
   "I83rkJFROQ": {
     "defaultMessage": "工作区"
   },
@@ -22685,6 +23435,12 @@
   "I8cvfCSqBi": {
     "defaultMessage": "无法显示此文件"
   },
+  "I91KDnJFkj": {
+    "defaultMessage": "搜索人们在未解决和已解决的评论中写下的内容。"
+  },
+  "I91t1j1JMT": {
+    "defaultMessage": "当 GitHub 上的应用发生更改时，为所有语言起草译文；如果检查失败，则停止，然后创建拉取请求。"
+  },
   "IAe5tAOYnm": {
     "defaultMessage": "Hyperlocalise for Mac 由 Iris 驱动，这是我们专为多语言素材打造的 AI 本地化引擎。为各种语言适配图像、视频、动效和音频。下载 Mac 版。"
   },
@@ -22693,6 +23449,9 @@
   },
   "IAj1Lj/pQY": {
     "defaultMessage": "只有{decided, plural, one {# 个字符串} other {# 个字符串}}的翻译更好。请尝试增加字符串数量，或使用差异更大的版本。"
+  },
+  "IAk/YpYwrY": {
+    "defaultMessage": "更改所有键盘快捷键"
   },
   "IBIYQREVg5": {
     "defaultMessage": "例如 fr-FR。"
@@ -22889,6 +23648,9 @@
   "IO9ifurzwW": {
     "defaultMessage": "取消"
   },
+  "IO9j1nKV8H": {
+    "defaultMessage": "支持 Word、PowerPoint、HTML 等格式，翻译内容原位呈现。"
+  },
   "IODRSSGs5a": {
     "defaultMessage": "已停止"
   },
@@ -22913,6 +23675,9 @@
   "IQr2DHvR6U": {
     "defaultMessage": "模糊 · 95–99%"
   },
+  "IQtQtNOZeX": {
+    "defaultMessage": "分享一个大文件"
+  },
   "IR5pE8HjYQ": {
     "defaultMessage": "应用"
   },
@@ -22933,6 +23698,9 @@
   },
   "IRtZ/saWhr": {
     "defaultMessage": "随着工作空间不断扩展，确保角色和权限清晰明确。Enterprise 还提供 SSO / SAML 和专属支持。"
+  },
+  "ISFkqx+DT0": {
+    "defaultMessage": "今天没有连接器。文件、Webhook 和 API 均可使用。"
   },
   "ISW6VXMEo6": {
     "defaultMessage": "添加一种语言"
@@ -22984,6 +23752,9 @@
   },
   "IVA7S1Pi6e": {
     "defaultMessage": "Recipients"
+  },
+  "IVFfJqLH3d": {
+    "defaultMessage": "每一行都有一张屏幕截图"
   },
   "IVLmStH7Dt": {
     "defaultMessage": "连接中的所有内容"
@@ -23039,6 +23810,9 @@
   "IY52287pCT": {
     "defaultMessage": "有两个选项的名称相同。"
   },
+  "IY7UjA3Dke": {
+    "defaultMessage": "溢出的文本会在图片和列表中标注编号。"
+  },
   "IYBZLR9LZa": {
     "defaultMessage": "仍要关闭"
   },
@@ -23083,6 +23857,9 @@
   },
   "IbH+KBJEVh": {
     "defaultMessage": "例如，保留标题样式，并且公司名称不予翻译。"
+  },
+  "IbUraQgU2S": {
+    "defaultMessage": "译者提出术语"
   },
   "IbZUzqRuyV": {
     "defaultMessage": "类型"
@@ -23144,6 +23921,9 @@
   "IgMElkDQIO": {
     "defaultMessage": "正在加载..."
   },
+  "IgNoQfa2ZG": {
+    "defaultMessage": "文章发生变化时，只更新变更的内容，并将结果发送到 Slack。"
+  },
   "IhBLA0j+NU": {
     "defaultMessage": "12 个语言区域"
   },
@@ -23173,6 +23953,9 @@
   },
   "IiixLmh3Z0": {
     "defaultMessage": "按创建者筛选"
+  },
+  "Iilm4monvW": {
+    "defaultMessage": "DITA 或 FrameMaker 中的技术手册"
   },
   "IiuwcmpuA4": {
     "defaultMessage": "AI 运行"
@@ -23270,11 +24053,17 @@
   "InvanO3f/L": {
     "defaultMessage": "代码"
   },
+  "InwC97HOq8": {
+    "defaultMessage": "尺寸不同的图片会丢失每个字符串的位置。"
+  },
   "Io07NlmKAC": {
     "defaultMessage": "{count, plural, one {# 个匹配段落} other {# 个匹配段落}}"
   },
   "IoPd3+dYlG": {
     "defaultMessage": "无法对齐文件。请重试。"
+  },
+  "IoRP2e8rIv": {
+    "defaultMessage": "编辑器会显示当前打开字符串的内容，但项目扫描不会。"
   },
   "IoUmlc5Ehi": {
     "defaultMessage": "Priority"
@@ -23447,6 +24236,9 @@
   "IwdCK/Z3j5": {
     "defaultMessage": "选择一个变体"
   },
+  "IwjbksHZoy": {
+    "defaultMessage": "耗时"
+  },
   "Ix3K4U4BqM": {
     "defaultMessage": "查找答案。"
   },
@@ -23495,6 +24287,9 @@
   "IzIAGKEoSa": {
     "defaultMessage": "准备好后迁移项目"
   },
+  "IzQa6Joy4R": {
+    "defaultMessage": "选择存储您数据的区域"
+  },
   "IzVaoimbRt": {
     "defaultMessage": "串联翻译、校对和译后编辑任务，供应商角色仅限于其负责的语言，并按编辑工作量付费的费率卡。"
   },
@@ -23533,6 +24328,9 @@
   },
   "J0n8L9KLms": {
     "defaultMessage": "术语表：{name}"
+  },
+  "J0sSIM/yMJ": {
+    "defaultMessage": "无需打开字符串即可阅读备注。"
   },
   "J0zJVMmJUF": {
     "defaultMessage": "在 Crowdin 的“账户设置”→“API”中创建令牌，或在 Crowdin Enterprise 的账户设置或“组织设置”→“用户访问令牌”中创建令牌。"
@@ -23714,6 +24512,9 @@
   "JAZIebc4qO": {
     "defaultMessage": "{count, plural, one {# 种语言} other {# 种语言}}"
   },
+  "JAl8memfHU": {
+    "defaultMessage": "review"
+  },
   "JAndr5j6uF": {
     "defaultMessage": "Saved"
   },
@@ -23861,6 +24662,12 @@
   "JH6AJXyVaa": {
     "defaultMessage": "文化"
   },
+  "JHJp5GupUf": {
+    "defaultMessage": "设置文本的长度上限。除非你允许，否则编辑器不会保存超出此长度的文本。"
+  },
+  "JHPC/pTSVl": {
+    "defaultMessage": "拉取请求"
+  },
   "JHZZiIE/oX": {
     "defaultMessage": "连接设置"
   },
@@ -23938,6 +24745,9 @@
   },
   "JM+4SjRytM": {
     "defaultMessage": "{count, plural, =0 {没有更改。所选字符串已锁定。} one {已锁定 # 个字符串。} other {已锁定 # 个字符串。}}"
+  },
+  "JMHRWwxx9v": {
+    "defaultMessage": "对于你选择的类型，以私信形式发送。"
   },
   "JMPR7Ba6ot": {
     "defaultMessage": "标题 3"
@@ -24164,6 +24974,9 @@
   "JZFRVLhh22": {
     "defaultMessage": "供应商团队"
   },
+  "JZGKliKNNb": {
+    "defaultMessage": "这款 Mac 应用可与您已经付费使用的智能体配合工作。"
+  },
   "JZdvnbrCrK": {
     "defaultMessage": "翻译"
   },
@@ -24196,6 +25009,9 @@
   },
   "JbM23rQM/o": {
     "defaultMessage": "本地化 Sanity 内容"
+  },
+  "JbRmVUrY8S": {
+    "defaultMessage": "搜索和筛选字符串"
   },
   "JbZocHurbN": {
     "defaultMessage": "Phrase 以套件形式销售：TMS 用于文档，Strings 用于软件，Orchestrator 用于工作流，Studio 用于视频，Data 用于分析。每款产品都有各自的套餐、使用限制和管理后台。"
@@ -24374,6 +25190,9 @@
   "JmHjqkDgSi": {
     "defaultMessage": "所有选定路径"
   },
+  "JmJVNDx1GQ": {
+    "defaultMessage": "您的访客使用哪些语言"
+  },
   "JmOt+trzm9": {
     "defaultMessage": "另一种宽度的空格"
   },
@@ -24485,6 +25304,9 @@
   "Jt8If8Dgcl": {
     "defaultMessage": "根据公开的产品信息，审核日期为 {date}。{competitor} 是其所有者的商标。"
   },
+  "JtH0b4hTXc": {
+    "defaultMessage": "根据您的费率和记忆匹配为项目报价，并以 Excel 或 PDF 格式发送。"
+  },
   "JtTAO1nqfU": {
     "defaultMessage": "manage"
   },
@@ -24521,6 +25343,9 @@
   "Jw5apIBP1U": {
     "defaultMessage": "自动"
   },
+  "JwBqTQ0ml4": {
+    "defaultMessage": "选择要导入的内容"
+  },
   "JwC3NaQtN9": {
     "defaultMessage": "Hyperlocalise"
   },
@@ -24553,6 +25378,9 @@
   },
   "JyOMxSoArv": {
     "defaultMessage": "未找到字符串。"
+  },
+  "JyRqlh055o": {
+    "defaultMessage": "AI 会读取你的语气和风格指南，并标出不符合要求的内容。"
   },
   "JyftxPZIjT": {
     "defaultMessage": "已导入工作流邮件"
@@ -24619,6 +25447,9 @@
   },
   "K/6LHyFXoo": {
     "defaultMessage": "应用和网站本地化、帮助中心、付费营销活动、生命周期邮件以及新市场发布。"
+  },
+  "K/6YzfeD2O": {
+    "defaultMessage": "输入时会标记不间断空格等字符。"
   },
   "K/Advaqqab": {
     "defaultMessage": "设计与标记"
@@ -24740,6 +25571,9 @@
   "K5qAJOl0NQ": {
     "defaultMessage": "Text"
   },
+  "K6dOrvWVap": {
+    "defaultMessage": "从 100% 到 200%。它会跟随你的账户。"
+  },
   "K6xk5LlJsi": {
     "defaultMessage": "低"
   },
@@ -24857,6 +25691,9 @@
   "KCiVfWKf4w": {
     "defaultMessage": "{count, plural, =0 {它没有词语。} one {它接受的 # 个词也会被删除。} other {它接受的 # 个词也会被删除。}}"
   },
+  "KCsBurjYau": {
+    "defaultMessage": "Mailchimp"
+  },
   "KCxDd2SVw7": {
     "defaultMessage": "将表现出色的版本推广到下一个市场，无需重新构建。"
   },
@@ -24892,6 +25729,9 @@
   },
   "KEjQR1yzl6": {
     "defaultMessage": "已录制"
+  },
+  "KF2l/ihvrd": {
+    "defaultMessage": "看看你与记忆有何不同"
   },
   "KF6TGTE1+E": {
     "defaultMessage": "关闭文件并重新打开，或上传已翻译的副本。"
@@ -24982,6 +25822,9 @@
   },
   "KKUxl6AuoX": {
     "defaultMessage": "结果文件"
+  },
+  "KKjx9mdyux": {
+    "defaultMessage": "语言、人员、记忆和检查从第一分钟起就已准备就绪。"
   },
   "KKu94J7JCu": {
     "defaultMessage": "TEP（编辑、校对）"
@@ -25265,6 +26108,9 @@
   "Kbc/thARjm": {
     "defaultMessage": "更少的合同"
   },
+  "Kc7EacVdQ9": {
+    "defaultMessage": "已从文件中移除的字符串会被隐藏并列出。不会搜索代码本身。"
+  },
   "KcDCfBNPAA": {
     "defaultMessage": "根据您工作区上次口述翻译的费用估算"
   },
@@ -25279,6 +26125,9 @@
   },
   "KcUKZQMlNM": {
     "defaultMessage": "使用类似 fr-FR 的语言代码。"
+  },
+  "KcWuyAtPAy": {
+    "defaultMessage": "当任务、文件或翻译发生变化时，您自己的系统会收到通知。"
   },
   "KcY7LHAt0z": {
     "defaultMessage": "能区分不同说话者的转录文本"
@@ -25331,6 +26180,9 @@
   "KfQFl1PqGw": {
     "defaultMessage": "查看网页在目标市场中的排名，以确定优先本地化哪些内容。"
   },
+  "KfgmVdmmt1": {
+    "defaultMessage": "看看 AI 选择这些词的原因"
+  },
   "Kg5oomFJK7": {
     "defaultMessage": "还有 {count} 项"
   },
@@ -25376,8 +26228,14 @@
   "Kk2v/HL/6f": {
     "defaultMessage": "语言"
   },
+  "KkLjYDB3ON": {
+    "defaultMessage": "如果有人先保存了，你会看到两个版本并选择一个。"
+  },
   "KkXzaHBvFD": {
     "defaultMessage": "上一步提供的值"
+  },
+  "Kkd5dRBtZh": {
+    "defaultMessage": "会检测到链接或粗体文字旁缺少空格的情况。"
   },
   "KkhTTpy6pl": {
     "defaultMessage": "还没有文件。支持 PDF、Word、Markdown、CSV、JSON 和文本文件。"
@@ -25412,6 +26270,9 @@
   "KmQ+jby/HM": {
     "defaultMessage": "S3 端点"
   },
+  "Kn0yi54Mor": {
+    "defaultMessage": "直接在实时网站上编辑"
+  },
   "KnCF0lxmbU": {
     "defaultMessage": "这些实验使用此功能标志。删除它之前，请先将其从实验变体中移除。"
   },
@@ -25444,6 +26305,9 @@
   },
   "KoaHqeDxMu": {
     "defaultMessage": "它会将你选择的 QA 发现和任何查询转换为你所选项目中的 Jira 问题。每个问题都包含相关文本以及返回 Hyperlocalise 的链接。"
+  },
+  "Kocna3w8fp": {
+    "defaultMessage": "仅显示更改"
   },
   "KovaOjeeNp": {
     "defaultMessage": "未关联项目"
@@ -25555,6 +26419,9 @@
   },
   "KwW/kdYwsV": {
     "defaultMessage": "已排除的标签"
+  },
+  "KwXAs1ANpo": {
+    "defaultMessage": "拉取请求中的语言审阅者"
   },
   "KwmeeTyBVl": {
     "defaultMessage": "每个项目都有自己的排序。无论顺序如何，匹配度更高的总是排在前面。"
@@ -25760,6 +26627,9 @@
   "L5ySdYkQmA": {
     "defaultMessage": "或者链接到其中一个"
   },
+  "L66qvbF32b": {
+    "defaultMessage": "经理批准后，它们才会计入。"
+  },
   "L6FsQHI3ol": {
     "defaultMessage": "添加文件，以便有字符串可供翻译。"
   },
@@ -25774,6 +26644,9 @@
   },
   "L6Q9hycRCV": {
     "defaultMessage": "改为显示已截取的屏幕截图。"
+  },
+  "L6c08IPF7U": {
+    "defaultMessage": "寻找适合种植的地方"
   },
   "L6p+9YrKNU": {
     "defaultMessage": "每段配音在交付前都会由人工专家审核。您只需查看最终成品，而不必检查每个步骤。"
@@ -26024,6 +26897,9 @@
   "LJMSAlSEpI": {
     "defaultMessage": "想尝试不同版本时，请使用测试旗标。对于网站应始终读取的值，请使用始终启用设置。"
   },
+  "LJgZHWIPt2": {
+    "defaultMessage": "我们的角色是固定的。你可以选择由谁担任哪种角色，但不能改变该角色能做什么。"
+  },
   "LKQXtMkDON": {
     "defaultMessage": "GitHub"
   },
@@ -26050,6 +26926,9 @@
   },
   "LM8FhQByyw": {
     "defaultMessage": "字数"
+  },
+  "LMJ+qo0E8C": {
+    "defaultMessage": "AI运行前的成本是多少"
   },
   "LMJfi53KSl": {
     "defaultMessage": "正在检查域名并启动安全抓取。"
@@ -26135,6 +27014,9 @@
   "LRVFAS5BU6": {
     "defaultMessage": "Voice"
   },
+  "LRWAc8CQBO": {
+    "defaultMessage": "翻译时更改一个术语"
+  },
   "LRjbYLhwbi": {
     "defaultMessage": "试试其他工作，或清除搜索内容。"
   },
@@ -26183,6 +27065,9 @@
   "LUr39bmJIO": {
     "defaultMessage": "你好，{token}！"
   },
+  "LV0ZI2U2rS": {
+    "defaultMessage": "限制按字符数计算，而不是像素数。"
+  },
   "LV4nuLpG5P": {
     "defaultMessage": "选择一个人"
   },
@@ -26218,6 +27103,9 @@
   },
   "LWMVGuquEM": {
     "defaultMessage": "编辑项目模板"
+  },
+  "LWQFDp8nQP": {
+    "defaultMessage": "选择跟踪器问题的接收人"
   },
   "LWVnkECyBg": {
     "defaultMessage": "初创公司可以让应用内文案和生命周期邮件共用同一套术语表和翻译记忆库。"
@@ -26332,6 +27220,9 @@
   },
   "LeYpE89Dor": {
     "defaultMessage": "如果有人在你导入前编辑了词汇表，结果可能会与此预览不同。"
+  },
+  "LeafYWzQgW": {
+    "defaultMessage": "即使整个字符串都是新的，记忆仍然能帮助处理它已知的部分。"
   },
   "Leoig5Z0u9": {
     "defaultMessage": "发起本地化请求"
@@ -26483,6 +27374,9 @@
   "LmxuYZaTS9": {
     "defaultMessage": "预览导入"
   },
+  "LnExRR14O1": {
+    "defaultMessage": "一篇发布在其博客上的指南，借助 Ahrefs。"
+  },
   "LnL0pDC7fH": {
     "defaultMessage": "自动化 GitLab 步骤"
   },
@@ -26630,6 +27524,9 @@
   "LvQvmUF29M": {
     "defaultMessage": "所有配对（{count, number}）"
   },
+  "LvSzeT9Hhc": {
+    "defaultMessage": "命令菜单会在所有位置查找名称。字符串中的词语会按项目逐个搜索。"
+  },
   "LvdKgn2PqS": {
     "defaultMessage": "立即点击此处，开始使用我们的解决方案"
   },
@@ -26641,6 +27538,9 @@
   },
   "Lvrd1itzcD": {
     "defaultMessage": "导入/导出历史记录"
+  },
+  "LvtzFjKg4V": {
+    "defaultMessage": "中文和日语的拼写形式"
   },
   "LwCjnCFf/K": {
     "defaultMessage": "目标语言"
@@ -26665,6 +27565,9 @@
   },
   "LxaUponXwj": {
     "defaultMessage": "选择要导入的邮件，仅导入这些邮件。每封邮件都会作为单独的文件导入；即使未选择任何邮件，新邮件也会导入。"
+  },
+  "Lxhq08qZtz": {
+    "defaultMessage": "屏幕上没有检查时间的功能。"
   },
   "Lxv/aKAhwR": {
     "defaultMessage": "匹配区域设置"
@@ -26692,6 +27595,9 @@
   },
   "LzClkrd/KQ": {
     "defaultMessage": "日历中的一天"
+  },
+  "LzDel2tA1a": {
+    "defaultMessage": "仅限云端。"
   },
   "LzY4RMClnF": {
     "defaultMessage": "生成图像、视频和音频会消耗 AI 点数。付费套餐包含每月点数，起价为每月 20 美元。"
@@ -26951,6 +27857,9 @@
   "MDFyE/aHxK": {
     "defaultMessage": "已批准"
   },
+  "MDWtov5LsP": {
+    "defaultMessage": "按作者筛选"
+  },
   "MDbScPUwJp": {
     "defaultMessage": "{count, plural, one {{file} 很紧急} other {# 个文件很紧急}}"
   },
@@ -26959,6 +27868,9 @@
   },
   "ME+dL59svz": {
     "defaultMessage": "{competitor} 替代方案，助力产品进军新市场 | Hyperlocalise"
+  },
+  "ME3VnTQMrg": {
+    "defaultMessage": "确定每项检查的严格程度"
   },
   "ME7gZOd9SN": {
     "defaultMessage": "语言状态"
@@ -27128,6 +28040,9 @@
   "MNN5hxxIee": {
     "defaultMessage": "在您的主页上添加标签。"
   },
+  "MNQJpYxrjJ": {
+    "defaultMessage": "查看已支出金额及即将发生的支出。"
+  },
   "MNY6l1vWxj": {
     "defaultMessage": "是"
   },
@@ -27188,6 +28103,9 @@
   "MPyZMdy3Mn": {
     "defaultMessage": "添加关键词"
   },
+  "MQ21y5sdyR": {
+    "defaultMessage": "独立翻译一个功能，并在该功能发布时将其合并。"
+  },
   "MQ66vndy7a": {
     "defaultMessage": "供您的团队审核"
   },
@@ -27202,6 +28120,9 @@
   },
   "MQKkht2H9i": {
     "defaultMessage": "{count} 已在列表中"
+  },
+  "MQPaxSqSuI": {
+    "defaultMessage": "将源内容复制到每个空字符串中"
   },
   "MQVQdLLhAD": {
     "defaultMessage": "项目已共享"
@@ -27281,6 +28202,9 @@
   "MUPn4+JTcl": {
     "defaultMessage": "列名"
   },
+  "MUR3LwfxTM": {
+    "defaultMessage": "{count, plural, one {还剩 # 个} other {还剩 # 个}}"
+  },
   "MUU0MB1WKf": {
     "defaultMessage": "翻译任务"
   },
@@ -27292,6 +28216,9 @@
   },
   "MV67KSe34a": {
     "defaultMessage": "请输入美元金额，例如 250。"
+  },
+  "MVKPvX8mT0": {
+    "defaultMessage": "筛选后的字符串仍会显示其前后内容。"
   },
   "MVMHDV9CPt": {
     "defaultMessage": "{count, plural, one {# 个文件} other {# 个文件}}"
@@ -27322,6 +28249,9 @@
   },
   "MWTlWa6lzy": {
     "defaultMessage": "AI"
+  },
+  "MWWr+rH10x": {
+    "defaultMessage": "将语言添加到正在运行的项目中"
   },
   "MX8/28w4+N": {
     "defaultMessage": "{count, plural, one {还有 # 个问题} other {还有 # 个问题}}"
@@ -27409,6 +28339,9 @@
   },
   "Mc765h2Dhk": {
     "defaultMessage": "Lokalise 按托管字数、AI 使用量、已处理字数和席位计费。Hyperlocalise 的每个套餐均包含 TMS，AI 费用按模型费率从每月额度中扣除；Hyperlocalise Growth 套餐还提供不限席位。"
+  },
+  "Mc96/E7FeW": {
+    "defaultMessage": "与字符串匹配的屏幕截图"
   },
   "McBaOEOgmY": {
     "defaultMessage": "编辑团队"
@@ -27644,6 +28577,9 @@
   "Mr2aS7bd0N": {
     "defaultMessage": "提供商查询"
   },
+  "Mr9MC50IwO": {
+    "defaultMessage": "用长测试文本填充 Figma 页面，看看会出什么问题。"
+  },
   "MrLehDNmMY": {
     "defaultMessage": "已在 {plan} 上使用 {used, number} / {limit, plural, one {# 个自动化} other {# 个自动化}}"
   },
@@ -27655,6 +28591,9 @@
   },
   "MrZ8+8I97E": {
     "defaultMessage": "得分"
+  },
+  "MrdKUhJ/Ek": {
+    "defaultMessage": "布局、字体和颜色保持不变。只更改文字。在 Mac 应用中。"
   },
   "Ms77sdflh5": {
     "defaultMessage": "{names} {count, plural, one {也在这里写作} other {也在这里写作}}。如果你们都保存，由你来选择保留哪段文字。"
@@ -27899,6 +28838,9 @@
   "N6hMq93gw6": {
     "defaultMessage": "让这一切适用于每个市场"
   },
+  "N6pbHTHJKi": {
+    "defaultMessage": "更改每条包含该词的译文中的一个词，并在更改前查看每处更改。"
+  },
   "N7/t3ClUb/": {
     "defaultMessage": "断开连接"
   },
@@ -27925,6 +28867,9 @@
   },
   "N888H3RDSQ": {
     "defaultMessage": "<actor></actor> 修改了名称或描述"
+  },
+  "N8WSvnkN6B": {
+    "defaultMessage": "来自相关语言的匹配项"
   },
   "N8YEormwaj": {
     "defaultMessage": "通过一个 API 创建付费广告，无需针对每个市场重新构建广告系列。"
@@ -27953,6 +28898,9 @@
   "N9KIq1iApO": {
     "defaultMessage": "Failed"
   },
+  "N9kh2QpwUE": {
+    "defaultMessage": "有些词，看见容易，定义难。"
+  },
   "N9ocS6zRBQ": {
     "defaultMessage": "添加字符串"
   },
@@ -27974,6 +28922,9 @@
   "NB3cuKpl8+": {
     "defaultMessage": "你将无法再次查看它。如果丢失，请轮换此端点的签名密钥。"
   },
+  "NB4hAzSFLQ": {
+    "defaultMessage": "它们是针对每个文件分别设置的。占位符模式可以针对整个项目设置。"
+  },
   "NB6tKpcr1l": {
     "defaultMessage": "此网站尚无 CMS 集合。"
   },
@@ -27985,6 +28936,9 @@
   },
   "NBjcpBgJY2": {
     "defaultMessage": "删除翻译记忆"
+  },
+  "NBqTrsybWj": {
+    "defaultMessage": "向你使用的助手索取字符串、任务和术语。"
   },
   "NBusScCPc1": {
     "defaultMessage": "所有 {total, plural, one {# 个字符串} other {# 个字符串}} 均已检查"
@@ -28021,6 +28975,9 @@
   },
   "NDH7xB9KCQ": {
     "defaultMessage": "翻译 · {locale}"
+  },
+  "NDK9X5s3/y": {
+    "defaultMessage": "{count, plural, =0 {没有待检查项} one {还剩 # 个 QA 问题} other {还剩 # 个 QA 问题}}"
   },
   "NDUJKZx1Ez": {
     "defaultMessage": "已附加指南"
@@ -28121,6 +29078,9 @@
   "NIJzyoV/zv": {
     "defaultMessage": "Sanity"
   },
+  "NIbtTE8wfd": {
+    "defaultMessage": "已为您选择最佳引擎"
+  },
   "NIhlMUMura": {
     "defaultMessage": "构建您的发布工作流。"
   },
@@ -28168,6 +29128,9 @@
   },
   "NLrlXtJkEi": {
     "defaultMessage": "较旧的尚未加载。"
+  },
+  "NLyIMFZQ9X": {
+    "defaultMessage": "文本是从页面图片中读取的。"
   },
   "NM+znbA1FV": {
     "defaultMessage": "批准{language}翻译"
@@ -28225,6 +29188,9 @@
   },
   "NOtQuNwZAx": {
     "defaultMessage": "{checks, plural, one {# 项检查已开启} other {# 项检查已开启}}"
+  },
+  "NOuVxwhr/7": {
+    "defaultMessage": "你停止输入片刻后，AI 会读取当前打开的字符串，指出它违反了哪条规则，并建议修复方法。"
   },
   "NP7XyUKQXQ": {
     "defaultMessage": "上下文："
@@ -28378,6 +29344,9 @@
   },
   "NWdMbygrn4": {
     "defaultMessage": "活动就这些了。"
+  },
+  "NWsQ1G+gm2": {
+    "defaultMessage": "使用键盘跳转到下一个 QA 问题"
   },
   "NWv1BLajKQ": {
     "defaultMessage": "已分配：{count}"
@@ -28556,6 +29525,9 @@
   "Ng8O7OaUzM": {
     "defaultMessage": "示例"
   },
+  "NgBBhlxB75": {
+    "defaultMessage": "筛选、分组并保存我们的内容。你无法创建新类型。"
+  },
   "NgUUkBOObr": {
     "defaultMessage": "术语审核"
   },
@@ -28580,6 +29552,12 @@
   "NiKahdIm+v": {
     "defaultMessage": "导出翻译记忆库"
   },
+  "Nicx+sDgcC": {
+    "defaultMessage": "Office 文档中的链接和嵌入文件"
+  },
+  "Nij1x7IL1W": {
+    "defaultMessage": "Intercom 文章"
+  },
   "NiuLdrxXFj": {
     "defaultMessage": "代理正在回复…"
   },
@@ -28603,6 +29581,9 @@
   },
   "NkLYtGyFAG": {
     "defaultMessage": "Sanity 文档"
+  },
+  "NkPxOSGkdF": {
+    "defaultMessage": "在你自己的电脑上翻译。"
   },
   "NkZLUWAgpm": {
     "defaultMessage": "字数"
@@ -28633,6 +29614,9 @@
   },
   "NlnXAoTxLa": {
     "defaultMessage": "无法启动该套餐"
+  },
+  "Nm2yID1pw0": {
+    "defaultMessage": "单个文件在双向传输时都会保留每个片段的状态和锁定状态。暂时还无法打开包。"
   },
   "NmgVW0x4VA": {
     "defaultMessage": "{count, plural, =0 {字符串已在任务中} one {已向任务添加 # 个字符串} other {已向任务添加 # 个字符串}}"
@@ -28769,6 +29753,9 @@
   "Nuj0umLVvu": {
     "defaultMessage": "工作区名称"
   },
+  "NupXmaN6Bz": {
+    "defaultMessage": "紧急任务或文件会被移到每个人列表的最上方。"
+  },
   "NuwFW5/mPN": {
     "defaultMessage": "无法删除预览。"
   },
@@ -28886,6 +29873,9 @@
   "O+emHrgUxr": {
     "defaultMessage": "review"
   },
+  "O+y1jDzHlu": {
+    "defaultMessage": "理智"
+  },
   "O/4w7DJ8Jn": {
     "defaultMessage": "发布前，请根据风格指南和市场规则检查文案。"
   },
@@ -28988,6 +29978,9 @@
   "O7u0xXxxMU": {
     "defaultMessage": "无法保存该指南。"
   },
+  "O83gWdNqq/": {
+    "defaultMessage": "为视频配音并匹配口型"
+  },
   "O85aJvUP2x": {
     "defaultMessage": "未发布任何内容"
   },
@@ -29014,6 +30007,9 @@
   },
   "O9HkCEOzPy": {
     "defaultMessage": "Jobs"
+  },
+  "O9RLM43sZS": {
+    "defaultMessage": "采样率"
   },
   "O9WSf08ndF": {
     "defaultMessage": "尚未设置"
@@ -29060,6 +30056,9 @@
   "ODF3JE052p": {
     "defaultMessage": "通过 CLI 推送您的文件。"
   },
+  "ODHdysmwFU": {
+    "defaultMessage": "添加评论…"
+  },
   "ODK5t+x2fY": {
     "defaultMessage": "名称"
   },
@@ -29099,6 +30098,9 @@
   "OEgZTHEZuP": {
     "defaultMessage": "跳转到相应部分"
   },
+  "OEosxMaelW": {
+    "defaultMessage": "草稿"
+  },
   "OF4drUQGOe": {
     "defaultMessage": "推送到 Customer.io"
   },
@@ -29137,6 +30139,9 @@
   },
   "OHrArZVlKH": {
     "defaultMessage": "Other"
+  },
+  "OHrafNx8Y7": {
+    "defaultMessage": "下载文件中的评论"
   },
   "OIHkvCAmyV": {
     "defaultMessage": "代理人"
@@ -29194,6 +30199,9 @@
   },
   "OLl5nf4Wj6": {
     "defaultMessage": "上线"
+  },
+  "OLnKhghP9E": {
+    "defaultMessage": "重新开始"
   },
   "OLrs+JSysy": {
     "defaultMessage": "选择一个项目"
@@ -29339,6 +30347,9 @@
   "OTLJo7MGLP": {
     "defaultMessage": "它会做什么？"
   },
+  "OTULdDb4Xw": {
+    "defaultMessage": "通过描述来构建工作流"
+  },
   "OTXAzDlTy5": {
     "defaultMessage": "使用 Flash 快速处理大量字符串。付费套餐包含此功能，使用量将从您的每月 AI 额度中扣除。如果希望 Google 直接向您收取此模型的费用，请连接您自己的 Gemini 密钥。"
   },
@@ -29381,6 +30392,9 @@
   "OVfiZrnuvM": {
     "defaultMessage": "设置字符数限制"
   },
+  "OVkir7s4Io": {
+    "defaultMessage": "在工作流中启用并发编辑时。"
+  },
   "OVtcBz9S/o": {
     "defaultMessage": "于 {date} 撤销"
   },
@@ -29413,6 +30427,9 @@
   },
   "OXSbqp1AWM": {
     "defaultMessage": "访客详情"
+  },
+  "OXVCqZyQe9": {
+    "defaultMessage": "本地化人员"
   },
   "OXWpG1Zx/Y": {
     "defaultMessage": "它在所有项目中都已关闭。恢复它即可更改其文字。"
@@ -29762,6 +30779,9 @@
   "OqNPSsDdMR": {
     "defaultMessage": "在所有地方发布此版本"
   },
+  "OqQzlHMEmO": {
+    "defaultMessage": "推送会带来新文本，翻译结果则会通过拉取请求返回。"
+  },
   "OqaZkQpRIS": {
     "defaultMessage": "Details"
   },
@@ -29881,6 +30901,9 @@
   },
   "OwqE5YCGeO": {
     "defaultMessage": "Glossaries"
+  },
+  "OwxlVxE2tO": {
+    "defaultMessage": "只翻译有变化的部分"
   },
   "Ox+z02eprO": {
     "defaultMessage": "保存连接"
@@ -30242,6 +31265,9 @@
   "PFiENGChiI": {
     "defaultMessage": "团队进入新市场时，每一步都需要落实到位，从符合品牌调性的初稿，到文化适配和法务审核通过。Hyperlocalise 全程负责，并以完整的翻译管理系统（TMS）为支撑。"
   },
+  "PFnblsVB7Q": {
+    "defaultMessage": "为项目和任务添加客户、成本中心或采购订单号，并据此筛选。"
+  },
   "PFrwr7bXy4": {
     "defaultMessage": "打开职位"
   },
@@ -30401,6 +31427,9 @@
   "PPDmPp3nb3": {
     "defaultMessage": "代理人"
   },
+  "PPJWAscR0d": {
+    "defaultMessage": "设计团队负责人"
+  },
   "PPbFi/vOk+": {
     "defaultMessage": "不是重点"
   },
@@ -30409,6 +31438,9 @@
   },
   "PPy4H0Z9Eo": {
     "defaultMessage": "部分检查不可用：{checks}。干净的结果不涵盖这些检查。"
+  },
+  "PQ7b37zFON": {
+    "defaultMessage": "回复…"
   },
   "PQp+4/zSIO": {
     "defaultMessage": "无法保存您的电子邮件设置。"
@@ -30503,6 +31535,9 @@
   "PVGWkq3I0n": {
     "defaultMessage": "复制自"
   },
+  "PVUT72ZMS5": {
+    "defaultMessage": "您的支票"
+  },
   "PVV5kzeiKe": {
     "defaultMessage": "聊天字符串翻译"
   },
@@ -30539,6 +31574,9 @@
   "PXOJ+2qDo9": {
     "defaultMessage": "{count, plural, one {还有 # 个冲突} other {还有 # 个冲突}}"
   },
+  "PXQL7q0k+j": {
+    "defaultMessage": "指出要使用哪个词，以及绝对不能使用哪个词。QA 会检查这两项。"
+  },
   "PXc6nRCKjm": {
     "defaultMessage": "引导注册行动号召应优先使用符合市场习惯的表达，但产品术语保持直译。"
   },
@@ -30557,6 +31595,12 @@
   "PYf5+DV3qC": {
     "defaultMessage": "Save"
   },
+  "PYsReYhWWo": {
+    "defaultMessage": "我们暂时还无法读取这些格式。"
+  },
+  "PZ0eJdq1Lf": {
+    "defaultMessage": "{competitor} 与 Hyperlocalise 的逐项功能对比"
+  },
   "PZMgbDTfVW": {
     "defaultMessage": "谁来做？"
   },
@@ -30574,6 +31618,9 @@
   },
   "PaaCBrDQbg": {
     "defaultMessage": "加粗"
+  },
+  "PafFmtD0pV": {
+    "defaultMessage": "现在把它全部看一遍。"
   },
   "Pam6AR0JIw": {
     "defaultMessage": "选择 {name}"
@@ -30911,6 +31958,9 @@
   "PszfH6QugZ": {
     "defaultMessage": "GitHub App 需要访问哪些内容？"
   },
+  "PtRrCDhG8b": {
+    "defaultMessage": "查找并替换"
+  },
   "PtTFfFyjEn": {
     "defaultMessage": "{count, plural, one {已打开 # 个文件} other {已打开 # 个文件}}"
   },
@@ -31058,6 +32108,9 @@
   "Q/u6jDht8H": {
     "defaultMessage": "不推荐"
   },
+  "Q/uMhnYvUT": {
+    "defaultMessage": "按计划运行任务"
+  },
   "Q0EogeA8A+": {
     "defaultMessage": "源路径"
   },
@@ -31111,6 +32164,9 @@
   },
   "Q3VYIeO77d": {
     "defaultMessage": "受众"
+  },
+  "Q3gx21WKCY": {
+    "defaultMessage": "1,000 字的工作要花多少钱"
   },
   "Q3lORhgm3B": {
     "defaultMessage": "服务器的响应不像 MCP 服务器。请检查 URL 和传输方式是否正确。"
@@ -31189,6 +32245,9 @@
   },
   "Q9KVI8DjeA": {
     "defaultMessage": "每小时"
+  },
+  "Q9eYv7n1g1": {
+    "defaultMessage": "经理会立即知道，而不是等到到期当天才知道。"
   },
   "QA2K/o/5LQ": {
     "defaultMessage": "最多选择 {max} 个代码仓库"
@@ -31363,6 +32422,9 @@
   },
   "QJRO0AEOO2": {
     "defaultMessage": "还没有规则。添加一条规则，让此受众匹配正确的访客。"
+  },
+  "QJdYax9DJR": {
+    "defaultMessage": "一个字符串的多种译文"
   },
   "QJgGonieS0": {
     "defaultMessage": "添加到术语表"
@@ -31724,6 +32786,9 @@
   "Qeyzg/HQ01": {
     "defaultMessage": "选择一个电子表格，设置每列对应的字段，预览结果，然后导入。"
   },
+  "QfEkMVXt9p": {
+    "defaultMessage": "我们负责制作报价单。已批准、已开票和已付款的项目会保存在其他位置。"
+  },
   "QfEwz9eSDW": {
     "defaultMessage": "Slack 助手"
   },
@@ -31772,11 +32837,17 @@
   "QhlNVfjFkP": {
     "defaultMessage": "上线前验证新市场文案"
   },
+  "Qi09LjIkge": {
+    "defaultMessage": "连接您的工具"
+  },
   "Qi3umZSuif": {
     "defaultMessage": "自助服务指南与研究"
   },
   "Qi5ych4Pn9": {
     "defaultMessage": "{count, plural, one {已停止。已更改 # 个作业。其余仍处于选中状态。} other {已停止。已更改 # 个作业。其余仍处于选中状态。}}"
+  },
+  "QiU5A9oa/x": {
+    "defaultMessage": "接受或拒绝一份工作"
   },
   "QiVWv+lSwe": {
     "defaultMessage": "每月变动 10%"
@@ -31888,6 +32959,9 @@
   },
   "Qp1xZU/TVb": {
     "defaultMessage": "与语音同步的字幕"
+  },
+  "QpNesUgCbU": {
+    "defaultMessage": "撤销"
   },
   "QpVjJkSa/W": {
     "defaultMessage": "撤销了成员邀请"
@@ -32012,6 +33086,9 @@
   "QxBFRydDQa": {
     "defaultMessage": "QA 错误已移除"
   },
+  "QxKxXw1fh9": {
+    "defaultMessage": "单击即可显示文件、组件及其周围的代码行。"
+  },
   "QxO48L3N9f": {
     "defaultMessage": "API 密钥 ID"
   },
@@ -32041,6 +33118,9 @@
   },
   "QzKITwce9X": {
     "defaultMessage": "Loops 存储的是两位字母的语言代码，因此 fr-FR 会以 fr 的形式发送。文案名称中保留完整的区域标记，方便区分不同地区的版本。"
+  },
+  "QzSNYvR6zj": {
+    "defaultMessage": "我们还不知道那一个。"
   },
   "QzVVoUN1T8": {
     "defaultMessage": "打开链接"
@@ -32213,6 +33293,9 @@
   "R5ioBjZRdD": {
     "defaultMessage": "要删除 {author} 的评论吗？"
   },
+  "R5lFO+W3QQ": {
+    "defaultMessage": "在没有互联网的情况下继续工作。"
+  },
   "R66KfvDVs+": {
     "defaultMessage": "正在加载历史记录"
   },
@@ -32254,6 +33337,9 @@
   },
   "R7w3A8WX7r": {
     "defaultMessage": "{count, plural, one {已添加 # 个单词，但随后有些添加失败。} other {已添加 # 个单词，但随后有些添加失败。}} {error} 请重试以添加剩余单词。已添加的单词会跳过。"
+  },
+  "R8Aov7vX/A": {
+    "defaultMessage": "缺少句号"
   },
   "R8bQS1QSF1": {
     "defaultMessage": "未比较"
@@ -32300,6 +33386,9 @@
   "RAw6urbwKQ": {
     "defaultMessage": "Webflow"
   },
+  "RAxnQD8f4/": {
+    "defaultMessage": "少相信一条记忆。"
+  },
   "RB0ATs5nVb": {
     "defaultMessage": "支持负责人和语言专家会在英文内容更改旁进行审阅，然后一键批准。"
   },
@@ -32311,6 +33400,9 @@
   },
   "RBM3fhzpYy": {
     "defaultMessage": "没有关于“{source}”的查询"
+  },
+  "RBN+9kJCCG": {
+    "defaultMessage": "一键切换大小写"
   },
   "RBNPgWcOXf": {
     "defaultMessage": "在 {step} 完成后，针对相同的文件和语言。"
@@ -32399,6 +33491,9 @@
   "RG2VP91ErR": {
     "defaultMessage": "Iterable"
   },
+  "RGUFw5tbOA": {
+    "defaultMessage": "工作会分配给手头任务最少的人，并跳过不在岗的人。"
+  },
   "RGnEVhYOOW": {
     "defaultMessage": "在修复关键问题之前，阻止同步或发布。"
   },
@@ -32410,6 +33505,12 @@
   },
   "RHBgJtmqLY": {
     "defaultMessage": "{count, plural, one {# 条编辑未保存，因为字符串已更改或无法再编辑。你的文本已保留。请打开对应文件以选择后续操作。} other {# 条编辑未保存，因为字符串已更改或无法再编辑。你的文本已保留。请打开对应文件以选择后续操作。}}"
+  },
+  "RHCha0GnL5": {
+    "defaultMessage": "资深专家"
+  },
+  "RHEetDdPXq": {
+    "defaultMessage": "已解决。“保存更改”现在已成为一个字符串，可供您翻译成各种语言。"
   },
   "RHGI6JYY/i": {
     "defaultMessage": "创建对象"
@@ -32513,6 +33614,9 @@
   "RMuiI9ppvA": {
     "defaultMessage": "从本地化工作流或代理模板开始，然后在发布前进行调整。"
   },
+  "RMxSXKJwGf": {
+    "defaultMessage": "某个术语的图片"
+  },
   "RN8e/iPjOL": {
     "defaultMessage": "关闭此端点？"
   },
@@ -32524,6 +33628,9 @@
   },
   "RNVxsRVHIl": {
     "defaultMessage": "{count, plural, one {# 个字符} other {# 个字符}} 上限"
+  },
+  "RNY/kZ+rNk": {
+    "defaultMessage": "筛选条件如何协同工作"
   },
   "RNhpJbIBLD": {
     "defaultMessage": "示例研究数据。搜索功能用于探索可用的示例关键词；实时发现功能尚未连接。"
@@ -32657,6 +33764,9 @@
   "RV2r5y4a1g": {
     "defaultMessage": "标签最多可包含 64 个字母、数字、_ 或 -，且不能包含空格。"
   },
+  "RVGxPPlln0": {
+    "defaultMessage": "新字符串"
+  },
   "RVJrFV1Eoe": {
     "defaultMessage": "当远程目标更新时，覆盖 Sanity 草稿。"
   },
@@ -32785,6 +33895,9 @@
   },
   "RZ7PIq5/ck": {
     "defaultMessage": "名称"
+  },
+  "RZ99UU4l54": {
+    "defaultMessage": "Azure Repos"
   },
   "RZB90YddKz": {
     "defaultMessage": "支持 OAuth 的 TMS 浏览，可查看项目、任务和语言资产。"
@@ -32915,8 +34028,14 @@
   "RgVcHC7HPT": {
     "defaultMessage": "预翻译 ID"
   },
+  "RgWDLQI2F/": {
+    "defaultMessage": "发布到您自己的 S3 存储桶。"
+  },
   "Rgb5Fp2nbX": {
     "defaultMessage": "重置文本大小，当前为 {size, number, ::percent}"
+  },
+  "Rgpzz0sSFi": {
+    "defaultMessage": "只翻译某一种颜色的 Excel 单元格"
   },
   "RgsLLszrOP": {
     "defaultMessage": "来源"
@@ -32984,6 +34103,9 @@
   "Rj7lgPiXRv": {
     "defaultMessage": "{model} · {provider}"
   },
+  "RjHxl19Pjs": {
+    "defaultMessage": "在矩阵中查看它"
+  },
   "RjV84z/IMO": {
     "defaultMessage": "{candidate} 与 {baseline} 对比"
   },
@@ -33020,6 +34142,9 @@
   "Rkw/M1SpC7": {
     "defaultMessage": "选择一个工作模板"
   },
+  "RkzzNelKv2": {
+    "defaultMessage": "关闭 AI"
+  },
   "RlupnQbi5m": {
     "defaultMessage": "连接 Zernio API 密钥，即可在 Meta、Google、TikTok、LinkedIn 等平台创建广告。"
   },
@@ -33028,6 +34153,9 @@
   },
   "RlynaGw2Q/": {
     "defaultMessage": "新版本更糟糕了。"
+  },
+  "Rm7kFRbfev": {
+    "defaultMessage": "让故事文件夹与项目保持同步。"
   },
   "Rm82WtPFx1": {
     "defaultMessage": "选择"
@@ -33110,6 +34238,9 @@
   "RpfCAW5C25": {
     "defaultMessage": "Skipped"
   },
+  "RpvJhli6Iv": {
+    "defaultMessage": "绘制你自己的工作流"
+  },
   "RqCInSmQ/Y": {
     "defaultMessage": "还剩 {left, number} 项（共 {limit, plural, one {# 项准则检查} other {# 项准则检查}}）"
   },
@@ -33148,6 +34279,9 @@
   },
   "Rrxq86fWQ6": {
     "defaultMessage": "添加术语"
+  },
+  "Rs3ErB7ihc": {
+    "defaultMessage": "部分地"
   },
   "RsVaeettZj": {
     "defaultMessage": "与上次扫描相同"
@@ -33196,6 +34330,9 @@
   },
   "RueTypLijF": {
     "defaultMessage": "查询"
+  },
+  "RuiaNchxtV": {
+    "defaultMessage": "翻译会返回到同一个功能分支"
   },
   "RuyvQfr0dN": {
     "defaultMessage": "正在加载导入和导出历史记录"
@@ -33542,8 +34679,14 @@
   "SE/4BIcI4d": {
     "defaultMessage": "前 10 名中的 {count} 个"
   },
+  "SE0tL0NyIP": {
+    "defaultMessage": "按变更金额支付"
+  },
   "SE8vhhcRvh": {
     "defaultMessage": "阅读指南"
+  },
+  "SECHTyA2pl": {
+    "defaultMessage": "合并之前，先把 main 分支上的更改同步过来。"
   },
   "SEG1b444sD": {
     "defaultMessage": "最新"
@@ -33556,6 +34699,12 @@
   },
   "SEs755ioMI": {
     "defaultMessage": "首次审核"
+  },
+  "SF2XFPMESm": {
+    "defaultMessage": "语言学家"
+  },
+  "SF6ku5fTfy": {
+    "defaultMessage": "带上您自己的语言团队或代理机构。两者都可以在 Hyperlocalise 中协作。"
   },
   "SFDES6Pfnl": {
     "defaultMessage": "选择一个 .txt、.csv 或 .dic 文件。"
@@ -33797,6 +34946,9 @@
   "STprLmmbVe": {
     "defaultMessage": "这不是有效的正则表达式。不支持前瞻、后顾和反向引用。"
   },
+  "STyTVmwF6N": {
+    "defaultMessage": "将工作交给另一款 CAT 工具"
+  },
   "SU+1M/5QGg": {
     "defaultMessage": "关闭"
   },
@@ -33862,6 +35014,9 @@
   },
   "SXAmK4pax0": {
     "defaultMessage": "源文本已获批准"
+  },
+  "SXFW4Y7d26": {
+    "defaultMessage": "按记忆匹配程度筛选"
   },
   "SXLP18M0vY": {
     "defaultMessage": "Slack"
@@ -34001,6 +35156,9 @@
   "SffgHwnKJc": {
     "defaultMessage": "查看字符串"
   },
+  "SfoOgSKT+o": {
+    "defaultMessage": "没有记号笔。"
+  },
   "Sg0Mw2ebHp": {
     "defaultMessage": "在一个市场进行测试。  \n统计发生的情况。"
   },
@@ -34087,6 +35245,9 @@
   },
   "SlKdb1x40n": {
     "defaultMessage": "任务仍在进行中。完成后撤销它的翻译。"
+  },
+  "SlZNfKnaOE": {
+    "defaultMessage": "命令行和同步会为文件命名。单个下载会保留原名称。"
   },
   "SliePAgiGy": {
     "defaultMessage": "{count, plural, one {# 次尝试} other {# 次尝试}}"
@@ -34192,6 +35353,9 @@
   },
   "SseIlVvNV7": {
     "defaultMessage": "询问你需要什么。"
+  },
+  "SshLNlzKVS": {
+    "defaultMessage": "小写字母、大写字母或每个单词首字母大写。"
   },
   "StSqQpNlpj": {
     "defaultMessage": "正在检查格式和质量保证"
@@ -34361,6 +35525,9 @@
   "T0R6z+6ji1": {
     "defaultMessage": "未翻译"
   },
+  "T0jD93IGRd": {
+    "defaultMessage": "编辑器会补全单词或短语的剩余部分，按下一个键即可接受建议。"
+  },
   "T1/ZyKL2fM": {
     "defaultMessage": "{language} 已关闭，因此应用会跳过此规则并使用下一个匹配项。"
   },
@@ -34424,6 +35591,9 @@
   "T3oTI3Prix": {
     "defaultMessage": "开头空格、结尾空格或不换行空格与源文本不同。"
   },
+  "T452lMpB7n": {
+    "defaultMessage": "我们如何进行比较"
+  },
   "T48qd6jrTA": {
     "defaultMessage": "源语言"
   },
@@ -34447,6 +35617,9 @@
   },
   "T538d2j6a5": {
     "defaultMessage": "Previous"
+  },
+  "T5cPED1zbl": {
+    "defaultMessage": "已连接。关闭网络，然后保存。"
   },
   "T5vA6cqYXf": {
     "defaultMessage": "Refresh"
@@ -34486,6 +35659,9 @@
   },
   "T8lud38gVB": {
     "defaultMessage": "有些译文即使经过修正，仍破坏了占位符或格式。请在编辑器中翻译这些字符串。"
+  },
+  "T8pPIFque7": {
+    "defaultMessage": "未翻译的字符串"
   },
   "T8yFa8pf38": {
     "defaultMessage": "显示面板"
@@ -34544,6 +35720,9 @@
   "TBJOxmjAZX": {
     "defaultMessage": "为什么团队会考虑 Crowdin 之外的选择"
   },
+  "TBPSgdtReQ": {
+    "defaultMessage": "Translate"
+  },
   "TBfnhREFJx": {
     "defaultMessage": "查看应用在特定区域设置下使用的语言。代码会按输入内容识别。"
   },
@@ -34552,6 +35731,9 @@
   },
   "TBkJohkKPr": {
     "defaultMessage": "您需要一个类似 Smartling 全球交付网络的网站翻译代理。"
+  },
+  "TBrPSMF/Tc": {
+    "defaultMessage": "等待此任务"
   },
   "TC3oIavSPO": {
     "defaultMessage": "增长不应带来额外的琐事需求"
@@ -34748,6 +35930,9 @@
   "TMFHZf5Az+": {
     "defaultMessage": "选择语言"
   },
+  "TMVOYh0GhL": {
+    "defaultMessage": "通过导出的文件，不含记忆库、术语表、问题或检查。"
+  },
   "TMZwJfjnDx": {
     "defaultMessage": "账单变更"
   },
@@ -34783,6 +35968,9 @@
   },
   "TNUL2bWgr/": {
     "defaultMessage": "未记录任何语言。"
+  },
+  "TNp4WvWvSI": {
+    "defaultMessage": "先到先得"
   },
   "TNx6A6+u86": {
     "defaultMessage": "此帮助中心未启用项目的源语言，因此无法导入任何内容。"
@@ -34919,6 +36107,9 @@
   "TV/xfNXFY0": {
     "defaultMessage": "幻灯片 {number}"
   },
+  "TV0tufxQQ2": {
+    "defaultMessage": "从一个问题到另一个问题的捷径。"
+  },
   "TVG5Ww1ZX0": {
     "defaultMessage": "选择要与谁共享此项目。"
   },
@@ -35030,6 +36221,9 @@
   "TZz2MhGETq": {
     "defaultMessage": "已跟踪的关键词"
   },
+  "Ta1T2M41sv": {
+    "defaultMessage": "AI 生成的多余文本"
+  },
   "TaT1roU0Uj": {
     "defaultMessage": "Minor"
   },
@@ -35080,6 +36274,9 @@
   },
   "Te+jG8aTW2": {
     "defaultMessage": "更改状态"
+  },
+  "Te2Ld88JQd": {
+    "defaultMessage": "你"
   },
   "TeJMn5X/rx": {
     "defaultMessage": "移除 {name}"
@@ -35143,6 +36340,12 @@
   },
   "Th3qMjLdD4": {
     "defaultMessage": "至少选择一个文件。"
+  },
+  "Th6JBUqaIC": {
+    "defaultMessage": "每个字符串旁边的 AI 建议"
+  },
+  "ThCTHTkip4": {
+    "defaultMessage": "今日不提供。"
   },
   "ThGy8XF2yq": {
     "defaultMessage": "通知"
@@ -35414,6 +36617,9 @@
   "TulgqaiBFZ": {
     "defaultMessage": "无法加载较早的活动。"
   },
+  "TuzQ1t7wQ+": {
+    "defaultMessage": "将相似的文本并排放置，或者从最长的文本开始，因为它们可能放不下。"
+  },
   "Tv/51e0dkp": {
     "defaultMessage": "每行一个键路径。* 代表一个部分，** 代表后续所有部分。留空则导入所有字符串。"
   },
@@ -35489,6 +36695,9 @@
   "U/7xGVFy66": {
     "defaultMessage": "打开翻译记忆库"
   },
+  "U/F5Mp2MXT": {
+    "defaultMessage": "他们领先的地方"
+  },
   "U/FDfsG+XY": {
     "defaultMessage": "已批准的译文会作为草稿返回到条目中。那里未发布的条目在此处会被隐藏。"
   },
@@ -35521,6 +36730,12 @@
   },
   "U13G20SmK+": {
     "defaultMessage": "设备"
+  },
+  "U18AnrERV+": {
+    "defaultMessage": "通过 TAUS 或 ModelFront。"
+  },
+  "U1FPU8hLEt": {
+    "defaultMessage": "SharePoint"
   },
   "U1JyBK3z5C": {
     "defaultMessage": "打开术语表"
@@ -35630,6 +36845,9 @@
   "U7Oa7ZDE9f": {
     "defaultMessage": "P2"
   },
+  "U7hOlmu4TJ": {
+    "defaultMessage": "外出时告知一声。"
+  },
   "U7qjKZzoBx": {
     "defaultMessage": "保存设置"
   },
@@ -35726,6 +36944,9 @@
   "UCdSJSapES": {
     "defaultMessage": "文本大小 {size, number, ::percent}"
   },
+  "UCi3cJdyGy": {
+    "defaultMessage": "您可以选择工作表和列，但不能选择颜色。"
+  },
   "UCtvfhcVsh": {
     "defaultMessage": "长春花蓝"
   },
@@ -35791,6 +37012,9 @@
   },
   "UG4fSqZ6rq": {
     "defaultMessage": "精确 · 100%"
+  },
+  "UGHUoWY5z6": {
+    "defaultMessage": "Branches"
   },
   "UGOxWduZf+": {
     "defaultMessage": "重做"
@@ -35894,6 +37118,9 @@
   "ULhwu6ZAtq": {
     "defaultMessage": "{total, plural, one {# 个 API 密钥} other {# 个 API 密钥}}"
   },
+  "ULsYUi0EDl": {
+    "defaultMessage": "人们曾向其他人索要它。"
+  },
   "ULxc6xDCK/": {
     "defaultMessage": "新增、删除或拆分成句子的段落，以及被 QA 阻止的编辑，仅保留在文件副本中。请在字符串视图中编辑它们：{keys}"
   },
@@ -35917,6 +37144,9 @@
   },
   "UNCQyjMxKI": {
     "defaultMessage": "仅支持翻译时长为 3 到 30 秒的视频。"
+  },
+  "UNIMNp6O1b": {
+    "defaultMessage": "英文中以 -s 和 -ing 结尾的词会被识别。词尾变化丰富的语言暂未支持。"
   },
   "UNJd7KSdJ/": {
     "defaultMessage": "定价更新后，支持团队如何确保一篇高流量文章在所有地方都准确无误。"
@@ -36083,6 +37313,9 @@
   "UUesOGJNIh": {
     "defaultMessage": "Templates"
   },
+  "UUqM2+yMoB": {
+    "defaultMessage": "仅支持读取九种源语言的文本。"
+  },
   "UUxI2oIUnZ": {
     "defaultMessage": "适合需要快速、高质量翻译文本和文档的任何人。"
   },
@@ -36164,6 +37397,9 @@
   "UYwUKKj8Zp": {
     "defaultMessage": "无法加载 Braze REST 集群。"
   },
+  "UZ6Me264oY": {
+    "defaultMessage": "请使用目标语言进行口述。您的词汇表有助于正确拼写姓名。"
+  },
   "UZDRmRbVwm": {
     "defaultMessage": "时区"
   },
@@ -36227,6 +37463,9 @@
   "UcFNsQbu4I": {
     "defaultMessage": "推送到 Customer.io"
   },
+  "UcOoeup+uh": {
+    "defaultMessage": "保持用词一致"
+  },
   "UcPbn+ymEP": {
     "defaultMessage": "没能阻止这封邮件"
   },
@@ -36242,6 +37481,9 @@
   "Ucr+MKnatt": {
     "defaultMessage": "选择一个数据集来检测区域设置文档"
   },
+  "UcrETNqYqt": {
+    "defaultMessage": "团队或项目由您选择，受派人和标签则在跟踪器中设置。"
+  },
   "Ud62BhN0NI": {
     "defaultMessage": "这份工作已经被别人先接下了。"
   },
@@ -36251,6 +37493,9 @@
   "UdDSbR2Yjb": {
     "defaultMessage": "字符串"
   },
+  "Udgb2Ha94C": {
+    "defaultMessage": "约 {count}"
+  },
   "Ue8ROdPGin": {
     "defaultMessage": "从 {name} 同步"
   },
@@ -36259,6 +37504,9 @@
   },
   "UehP0RJ8+L": {
     "defaultMessage": "打开设置"
+  },
+  "Ueto7fGQlH": {
+    "defaultMessage": "代理机构拥有自己的团队，其负责人会将工作分派给自由职业者。"
   },
   "Uf6p1Nvwij": {
     "defaultMessage": "语言"
@@ -36371,6 +37619,9 @@
   "Ukx30AaLUm": {
     "defaultMessage": "正在抽样检查页面并核查技术和语言信号。您可以放心离开此标签页，进度已保存。"
   },
+  "Ul+Rttw6au": {
+    "defaultMessage": "在同一项工作中，使用最适合日语的方式。"
+  },
   "Ul2cq33KdL": {
     "defaultMessage": "正在加载文件"
   },
@@ -36410,6 +37661,9 @@
   "Un3qwoDhEv": {
     "defaultMessage": "要重新连接，请创建一个新连接。设计师随后需要重新登录。"
   },
+  "Un6jxOtbNJ": {
+    "defaultMessage": "不会覆盖任何人的工作。"
+  },
   "Un7mRcQrna": {
     "defaultMessage": "从 hreflang 到本地化覆盖范围"
   },
@@ -36436,6 +37690,9 @@
   },
   "UoMP1ChMS0": {
     "defaultMessage": "你的首批字符串"
+  },
+  "UoMv1FQ9g3": {
+    "defaultMessage": "未保存的文字会显示在页面的工作副本中，被截断的文本会标记出来。"
   },
   "UodKXEmYnk": {
     "defaultMessage": "无法加载此图片。"
@@ -36517,6 +37774,9 @@
   },
   "UsjppO5ENO": {
     "defaultMessage": "以信任信号和社会认同为重点。不要使用激进的折扣措辞或制造紧迫感的策略。"
+  },
+  "UsvJH3K/g/": {
+    "defaultMessage": "通过导出的文件。上传后会覆盖现有内容。"
   },
   "UszH0kWuRQ": {
     "defaultMessage": "状态已更改"
@@ -36641,6 +37901,9 @@
   "V+F3jaGExO": {
     "defaultMessage": "HTTP"
   },
+  "V+QOo3ejpL": {
+    "defaultMessage": "团队曾批准过的内容会再次提供（完全匹配或相似匹配），避免重复翻译。"
+  },
   "V+lq/EWndT": {
     "defaultMessage": "没有符合筛选条件的发布版本"
   },
@@ -36764,6 +38027,9 @@
   "V3VGUXXYZd": {
     "defaultMessage": "ICU"
   },
+  "V3jXjvNjW6": {
+    "defaultMessage": "每种语言，都有你品牌专属的声音"
+  },
   "V3sP8rCI51": {
     "defaultMessage": "粘贴文本或上传文档，无需设置，几秒钟即可获得译文。"
   },
@@ -36839,6 +38105,9 @@
   "V7rpQYvLmm": {
     "defaultMessage": "职位已开放"
   },
+  "V7wBvedOkv": {
+    "defaultMessage": "以所有语言发布应用"
+  },
   "V7ycFPst4J": {
     "defaultMessage": "添加目标语言"
   },
@@ -36908,6 +38177,9 @@
   "VAvAclRpxh": {
     "defaultMessage": "该页面没有文本。无法将图像和数据库作为指南读取。"
   },
+  "VAwFQxFxvl": {
+    "defaultMessage": "从失败处继续执行工作流"
+  },
   "VB3i9mHBa5": {
     "defaultMessage": "不要使用"
   },
@@ -36929,6 +38201,9 @@
   "VCQH9APoU5": {
     "defaultMessage": "{count, plural, one {# 个任务无法应用此更改，仍处于选中状态} other {# 个任务无法应用此更改，仍处于选中状态}}"
   },
+  "VDDafMXoFT": {
+    "defaultMessage": "将段落拆分成句子"
+  },
   "VDEy+gyPQ0": {
     "defaultMessage": "意外的转义字符"
   },
@@ -36937,6 +38212,9 @@
   },
   "VDTTe8irAm": {
     "defaultMessage": "团队中谁会使用这个？"
+  },
+  "VDVpYzFp4S": {
+    "defaultMessage": "产品负责人"
   },
   "VDYW19jl5j": {
     "defaultMessage": "{count} 项已逾期"
@@ -37028,6 +38306,9 @@
   "VI0uQkAqQc": {
     "defaultMessage": "你无法在此 Jira 项目中创建问题。"
   },
+  "VI5L9VK6DQ": {
+    "defaultMessage": "重复文本只翻译一次"
+  },
   "VI9iCnT4I0": {
     "defaultMessage": "变化"
   },
@@ -37039,6 +38320,12 @@
   },
   "VIdL/n+uK8": {
     "defaultMessage": "概念 {id}"
+  },
+  "VIl2It9c6Q": {
+    "defaultMessage": "每个新文件都使用相同的导入设置"
+  },
+  "VImZUfhAwI": {
+    "defaultMessage": "字符串旁边的录音"
   },
   "VIvFrF9Lfj": {
     "defaultMessage": "translation"
@@ -37070,6 +38357,12 @@
   "VKWL+Ri2E9": {
     "defaultMessage": "移除所有标签和占位符"
   },
+  "VKmDxvCceG": {
+    "defaultMessage": "在 Webflow 中由人手动编写的文本会保持原样。"
+  },
+  "VKtp8Rq3Gs": {
+    "defaultMessage": "快捷方式目前是固定的。"
+  },
   "VL+l7IX5Xz": {
     "defaultMessage": "我们会在下一步添加域名时进行检查。"
   },
@@ -37093,6 +38386,9 @@
   },
   "VLZsX9voJ1": {
     "defaultMessage": "未找到"
+  },
+  "VLpsWKX/US": {
+    "defaultMessage": "在频道中申请工作，并在频道中接收工作。"
   },
   "VLshZNRvn/": {
     "defaultMessage": "作业不再显示此字段。重新添加作业后，该字段的值会恢复。"
@@ -37271,6 +38567,9 @@
   "VUzyuwCnXK": {
     "defaultMessage": "选择国家和要更改的内容：标题、价格显示方式、结账步骤，或整个流程。"
   },
+  "VV3BPMhrMK": {
+    "defaultMessage": "Save"
+  },
   "VVdz7flnbh": {
     "defaultMessage": "开展实验以比较翻译效果，或向部分受众推出版本。"
   },
@@ -37430,6 +38729,9 @@
   "Vebqi1TLd8": {
     "defaultMessage": "用户可以在这里编辑，导入时会保留他们的修改。"
   },
+  "VfFMkdMTPP": {
+    "defaultMessage": "请跳过无需翻译的键、标签、工作表或列。"
+  },
   "VfTXpLSxVb": {
     "defaultMessage": "已修改"
   },
@@ -37487,6 +38789,9 @@
   "VhyBvDs2Z/": {
     "defaultMessage": "将这些行添加到第一个工作表中。"
   },
+  "Vi9kWbA7rJ": {
+    "defaultMessage": "每种语言使用不同的模型"
+  },
   "ViC7N36Im5": {
     "defaultMessage": "此文件中的条目：{states}。"
   },
@@ -37516,6 +38821,9 @@
   },
   "Vkuwl4b+X7": {
     "defaultMessage": "已使用 {used} / {granted}"
+  },
+  "VlCj6VTYNX": {
+    "defaultMessage": "翻译、改编或本地化"
   },
   "VlQ9C9P3JF": {
     "defaultMessage": "查看原始查询"
@@ -37640,11 +38948,23 @@
   "VqCXrQaHR7": {
     "defaultMessage": "你的术语表、品牌语调和市场说明都应影响每一份草稿。"
   },
+  "VqRy5pNpCm": {
+    "defaultMessage": "92% 的匹配不算完成。它被原样保留时，你会收到通知。"
+  },
   "VqYuLWB4MX": {
     "defaultMessage": "{sourcePath}（{locale}）"
   },
+  "Vqbl1mcKSe": {
+    "defaultMessage": "尺寸由你选择，字体由我们提供。"
+  },
+  "VqfweHZ5tc": {
+    "defaultMessage": "新文本已存在时的警告"
+  },
   "Vqi3TG86b1": {
     "defaultMessage": "输入团队密钥，或使用前一步中的值"
+  },
+  "VqnJ30L+dQ": {
+    "defaultMessage": "自动翻译整个文件"
   },
   "Vqng5hm3eU": {
     "defaultMessage": "查看关联的项目"
@@ -37703,6 +39023,9 @@
   "VunUgGhsCC": {
     "defaultMessage": "质量检查"
   },
+  "VuqvxvsHBc": {
+    "defaultMessage": "写在字符串旁边，并注明可以提供帮助的人。"
+  },
   "VuyK+a41pY": {
     "defaultMessage": "下载翻译"
   },
@@ -37729,6 +39052,9 @@
   },
   "VwRaJ1wu1E": {
     "defaultMessage": "在发布前发现损坏的占位符、标签、长度限制和格式问题。"
+  },
+  "VwTa0tWlOS": {
+    "defaultMessage": "来源"
   },
   "Vwf/lZQVZ/": {
     "defaultMessage": "新建任务"
@@ -37769,6 +39095,12 @@
   "Vyd4P67JUQ": {
     "defaultMessage": "没有未读内容。"
   },
+  "VyifO8Xypv": {
+    "defaultMessage": "无需发布新版应用即可更新文本"
+  },
+  "VyoSficLrx": {
+    "defaultMessage": "电子邮件、推送通知、应用内消息和短信。"
+  },
   "VyqM/DHC5Z": {
     "defaultMessage": "是"
   },
@@ -37780,6 +39112,9 @@
   },
   "Vz9hpPn3p2": {
     "defaultMessage": "总体得分"
+  },
+  "VzBen3Lf6K": {
+    "defaultMessage": "跳转到对比部分"
   },
   "VzLClJsLg0": {
     "defaultMessage": "导入双语文件"
@@ -37877,6 +39212,9 @@
   "W1ZOSW8xJ/": {
     "defaultMessage": "联系销售团队"
   },
+  "W1ag5yNiLV": {
+    "defaultMessage": "Figma 和 Canva 有一个。InDesign、Illustrator 和 Photoshop 还没有。"
+  },
   "W1wnHwzTvI": {
     "defaultMessage": "域名"
   },
@@ -37922,6 +39260,9 @@
   "W3n5pBMKdb": {
     "defaultMessage": "无法下载该文件。"
   },
+  "W4+sg+XKkV": {
+    "defaultMessage": "由第二人审核"
+  },
   "W4Go29IG6K": {
     "defaultMessage": "尚未添加触发器"
   },
@@ -37942,6 +39283,9 @@
   },
   "W4qYapn7Ip": {
     "defaultMessage": "导出 .txt"
+  },
+  "W4rcFpChr+": {
+    "defaultMessage": "仅显示出现不止一次的文本，否则不显示。"
   },
   "W57w2Udk+o": {
     "defaultMessage": "本地化模板已延期"
@@ -38033,6 +39377,9 @@
   "WA49vhY6w5": {
     "defaultMessage": "从 GitHub 刷新仓库列表和元数据。这不会推送或拉取翻译。"
   },
+  "WA803NxcYG": {
+    "defaultMessage": "每个文本块都会变成一个字符串，显示在页面预览旁边。扫描页面也同样适用。"
+  },
   "WACTy32MPk": {
     "defaultMessage": "为新框选择一个字符串"
   },
@@ -38117,6 +39464,9 @@
   "WEK0CieAbS": {
     "defaultMessage": "{requestedLocale} 不是此文件的目标语言。正在改为打开 {targetLocale}。"
   },
+  "WEK9+LKREl": {
+    "defaultMessage": "你可以在自己的工作中比较两个模型，并为每种语言选择一个。任何内容都不会自动更改。"
+  },
   "WELB0mveDz": {
     "defaultMessage": "Canva 设计本地化 | Hyperlocalise"
   },
@@ -38125,6 +39475,9 @@
   },
   "WF6UNL2JeY": {
     "defaultMessage": "尚未连接"
+  },
+  "WF8l5a+umg": {
+    "defaultMessage": "你的编码代理将逐步学习如何本地化应用。"
   },
   "WFGGfbNq0L": {
     "defaultMessage": "需要修复的检查项"
@@ -38146,6 +39499,9 @@
   },
   "WG/xwx265R": {
     "defaultMessage": "People"
+  },
+  "WG4luk+/7a": {
+    "defaultMessage": "所有文件显示在一个列表中"
   },
   "WG63syyeG6": {
     "defaultMessage": "收起 {title}"
@@ -38176,6 +39532,9 @@
   },
   "WHkJFFvatX": {
     "defaultMessage": "Zernio 涵盖哪些广告平台？"
+  },
+  "WI46q5Ckr6": {
+    "defaultMessage": "向我们发送更正信息"
   },
   "WIHinYIhc4": {
     "defaultMessage": "从路演演示文稿到主题演讲"
@@ -38326,6 +39685,9 @@
   },
   "WPA86pPyZr": {
     "defaultMessage": "结束时间已过。请选择一个更晚的时间。"
+  },
+  "WPDSXh5YD/": {
+    "defaultMessage": "每个字符串都会保留其历史版本及各版本的作者。"
   },
   "WPDWJsbAQo": {
     "defaultMessage": "Status"
@@ -38495,6 +39857,9 @@
   "WYyehvyLZp": {
     "defaultMessage": "一次最多选择 {max} 张截图下载。"
   },
+  "WZEi+BOh0E": {
+    "defaultMessage": "告诉团队"
+  },
   "WZejSy0VxV": {
     "defaultMessage": "每次输入一个单词，或导入一个每行包含一个单词的 .txt 文件。"
   },
@@ -38600,6 +39965,9 @@
   "WfKqMVqayN": {
     "defaultMessage": "Smartling"
   },
+  "WfLmnSZVhV": {
+    "defaultMessage": "志愿者翻译并投票"
+  },
   "Wfbj0QNVXZ": {
     "defaultMessage": "AI 提供商正忙。"
   },
@@ -38620,6 +39988,9 @@
   },
   "WhBlkGYmVr": {
     "defaultMessage": "无法探索代码库"
+  },
+  "WhGPxb8tad": {
+    "defaultMessage": "新建页面"
   },
   "WhMZXjHjRn": {
     "defaultMessage": "Pending"
@@ -38644,6 +40015,9 @@
   },
   "Wj5eGg6F2i": {
     "defaultMessage": "合并对象"
+  },
+  "WjA+n96kGW": {
+    "defaultMessage": "{names} {count, plural, one {也在这里} other {也在这里}}"
   },
   "WjB4ZUzNnv": {
     "defaultMessage": "仅限日本"
@@ -38686,6 +40060,9 @@
   },
   "WmtXSvbobf": {
     "defaultMessage": "{count, number}以上"
+  },
+  "Wn/aZARhMo": {
+    "defaultMessage": "项目经理"
   },
   "Wn4fduQvy1": {
     "defaultMessage": "部分成功"
@@ -38747,11 +40124,17 @@
   "WpT4MqV5Ti": {
     "defaultMessage": "Jobs"
   },
+  "WpgPF3ug/9": {
+    "defaultMessage": "<name>{actor}</name> <link>评论了</link>该职位"
+  },
   "WpiT19K1oY": {
     "defaultMessage": "缺失的语言区域和失效的语言链接会在客户遇到 404 错误之前显现出来。"
   },
   "Wpmwsbk8TA": {
     "defaultMessage": "知识文件"
+  },
+  "WptmGFk5e8": {
+    "defaultMessage": "这条线和这个场景都属于市场。"
   },
   "WqDBNoAW27": {
     "defaultMessage": "日期范围"
@@ -38779,6 +40162,9 @@
   },
   "Ws+yQWpav5": {
     "defaultMessage": "匹配类型"
+  },
+  "Ws6ZemyVJT": {
+    "defaultMessage": "截图和屏幕录制，但不包含音频文件。"
   },
   "Ws7DRLg9Bm": {
     "defaultMessage": "先向部分用户测试本地化文案、布局或特定市场版本。"
@@ -38831,6 +40217,9 @@
   "WvQ86it+Md": {
     "defaultMessage": "查看运行详情"
   },
+  "WvehBjidTE": {
+    "defaultMessage": "需要什么就提出，或展开某一行查看证据。其他平台也列在旁边，包括它们领先于我们的方面。"
+  },
   "WvyqOEOVXL": {
     "defaultMessage": "每条字符串均已翻译，并在 {count, plural, one {# 种语言} other {# 种语言}} 中获批。"
   },
@@ -38849,6 +40238,9 @@
   "Wwotwp04Ui": {
     "defaultMessage": "可与您的帮助中心和支持工具集成"
   },
+  "WwzXae2HLC": {
+    "defaultMessage": "Bitbucket 同步"
+  },
   "WxCNLYrtLZ": {
     "defaultMessage": "到分支"
   },
@@ -38863,6 +40255,9 @@
   },
   "WxWVXs/PoZ": {
     "defaultMessage": "没有 #，所以数字不会显示。"
+  },
+  "WxYIlw/6iu": {
+    "defaultMessage": "暂时还没有评论。询问有关这项工作的情况，或给下一位接手的人留个备注。"
   },
   "WxYQswagxY": {
     "defaultMessage": "无法删除术语表"
@@ -39080,6 +40475,9 @@
   "X7BynFAuzi": {
     "defaultMessage": "Branch"
   },
+  "X7E/6g74Es": {
+    "defaultMessage": "翻译、编辑、校对：每个步骤由谁负责，以及何时完成。"
+  },
   "X7LAdeEowL": {
     "defaultMessage": "{count, plural, one {# 个字符串} other {# 个字符串}}"
   },
@@ -39103,6 +40501,9 @@
   },
   "X8oGHUTQ5K": {
     "defaultMessage": "研究每个市场"
+  },
+  "X8vIZGog51": {
+    "defaultMessage": "部分地"
   },
   "X96S8fajCU": {
     "defaultMessage": "席位"
@@ -39148,6 +40549,9 @@
   },
   "XBUdWJ5Gv8": {
     "defaultMessage": "{language}：{failed, number} / {total, plural, one {# 条字符串} other {# 条字符串}} 未翻译"
+  },
+  "XBckxQxZPk": {
+    "defaultMessage": "实时查看彼此的工作"
   },
   "XBjtqyv7fx": {
     "defaultMessage": "最大长度\n字符限制"
@@ -39211,6 +40615,9 @@
   },
   "XF4zwdEAca": {
     "defaultMessage": "本次扫描发现的问题不会保存。上次完成的扫描仍可用，你可以随时重新扫描。"
+  },
+  "XFHgMMyf/D": {
+    "defaultMessage": "每个人都有它"
   },
   "XFKODtsXlT": {
     "defaultMessage": "QA 会检查整个文件，因此这里无法选择单条字符串。如果有多个文件，它会检查这些语言中的整个项目。"
@@ -39281,6 +40688,9 @@
   "XHga91gAgb": {
     "defaultMessage": "请先在“集成”中连接 Webflow，然后选择要从中导入的网站连接。"
   },
+  "XI4x4oNAaL": {
+    "defaultMessage": "重复文本会在之后的编辑器中合并。"
+  },
   "XIKJG5Q5Cf": {
     "defaultMessage": "保存 {providerName} 设置"
   },
@@ -39301,6 +40711,9 @@
   },
   "XJk2A7h3gX": {
     "defaultMessage": "使用项目的占位符模式"
+  },
+  "XJn18L4EkA": {
+    "defaultMessage": "{count, plural, one {再显示 # 个} other {再显示 # 个}}"
   },
   "XJrFtoKX7g": {
     "defaultMessage": "{actor} 批准了你提出的术语：{title}"
@@ -39388,6 +40801,9 @@
   },
   "XOUlOpKBrL": {
     "defaultMessage": "Edit"
+  },
+  "XP/ri9+FME": {
+    "defaultMessage": "查看字幕需要多快才能读完"
   },
   "XP0znjDvGR": {
     "defaultMessage": "任务会自动打开"
@@ -39602,6 +41018,9 @@
   "XYnD0DVYXq": {
     "defaultMessage": "{count, plural, one {<n>#</n> <l>已批准</l>} other {<n>#</n> <l>已批准</l>}}"
   },
+  "XYr14tUS0z": {
+    "defaultMessage": "Figma 和 Canva 都能正常使用。"
+  },
   "XZ50kttEQC": {
     "defaultMessage": "Failed"
   },
@@ -39736,6 +41155,9 @@
   },
   "XgFiDsiwAR": {
     "defaultMessage": "已选择 {count, number} 项 · 此翻译记忆库中共 {total, number} 项 · {locales}"
+  },
+  "XgKUbj7Duk": {
+    "defaultMessage": "一键修复问题"
   },
   "XgdPz28kUf": {
     "defaultMessage": "作业步骤"
@@ -39878,6 +41300,9 @@
   "Xp9KeCyyBF": {
     "defaultMessage": "使用增长团队已在使用的工具"
   },
+  "XpaMASkUjY": {
+    "defaultMessage": "撰写自己的通知邮件"
+  },
   "XpcWGdYRFo": {
     "defaultMessage": "通过 Hyperlocalise 登录 {competitor}。项目、字符串和任务状态会与其他发布工作并列显示。"
   },
@@ -39931,6 +41356,9 @@
   },
   "XsPJ5InFmN": {
     "defaultMessage": "这不是有效的正则表达式。不支持前瞻、后顾和反向引用。"
+  },
+  "XsSlMae8Jj": {
+    "defaultMessage": "链接背后的地址保持不变。"
   },
   "Xsq7F3Rib/": {
     "defaultMessage": "过去 7 天"
@@ -40037,6 +41465,9 @@
   "XzWD0aBfVa": {
     "defaultMessage": "显示 {name} 的活动"
   },
+  "Xzlf2IytKc": {
+    "defaultMessage": "他们搜索的内容"
+  },
   "XzqRCb9LWK": {
     "defaultMessage": "Workspace"
   },
@@ -40127,6 +41558,9 @@
   "Y31wArh4YG": {
     "defaultMessage": "在 Content Studio 中编写版本。在 Domains 上发布。逐个市场在这里进行测试。"
   },
+  "Y3833FZ1rl": {
+    "defaultMessage": "状态是固定的。其余信息可以通过标签体现。"
+  },
   "Y3l2DjiLLD": {
     "defaultMessage": "请联系工作区管理员确认您的成员身份，选择其他工作区，或退出登录后使用其他帐户重试。"
   },
@@ -40165,6 +41599,9 @@
   },
   "Y5GLrCV6bA": {
     "defaultMessage": "Jira {identifier}"
+  },
+  "Y5Lf162gJ9": {
+    "defaultMessage": "{count, plural, one {# 个人也在这里} other {# 个人也在这里}}"
   },
   "Y5Nugu0ntx": {
     "defaultMessage": "请稍后再试。如果问题仍然存在，请联系支持团队或选择其他工作区。"
@@ -40282,6 +41719,9 @@
   },
   "YBp1De3yRC": {
     "defaultMessage": "无法恢复这些条款"
+  },
+  "YBznDLfpHC": {
+    "defaultMessage": "全天在编辑器中工作"
   },
   "YCRoGFQJBc": {
     "defaultMessage": "Loops"
@@ -40406,6 +41846,9 @@
   "YKNxwGKmS9": {
     "defaultMessage": "您的工作区套餐不包含 AI 功能。"
   },
+  "YKWSgGkuk8": {
+    "defaultMessage": "拆分或合并片段"
+  },
   "YKjwh2TMfB": {
     "defaultMessage": "文件格式"
   },
@@ -40495,6 +41938,9 @@
   },
   "YPZtO7K5B/": {
     "defaultMessage": "将 Braze 邮件模板、内容块、营销活动消息和 Canvas 步骤导入 Hyperlocalise，使用您的术语表和翻译记忆进行翻译，并在将任何内容回传前进行审核。"
+  },
+  "YPshKvPC8S": {
+    "defaultMessage": "一个月"
   },
   "YQ1BXljSLD": {
     "defaultMessage": "擦除"
@@ -40618,6 +42064,9 @@
   },
   "YXFxRGJgKh": {
     "defaultMessage": "帮助中心"
+  },
+  "YXRHDmJk8I": {
+    "defaultMessage": "越南"
   },
   "YXXKbKuK0y": {
     "defaultMessage": "性别"
@@ -40850,6 +42299,9 @@
   "YkPEk8fC7N": {
     "defaultMessage": "搜索键和文本"
   },
+  "YkRU8Ga0hW": {
+    "defaultMessage": "打开查询"
+  },
   "YklJ6uCC2I": {
     "defaultMessage": "{name} 的重试已加入队列"
   },
@@ -40867,6 +42319,9 @@
   },
   "YlQ8SQ7Hob": {
     "defaultMessage": "扩展您的内容。掌控全局。"
+  },
+  "YljE6GA+Oy": {
+    "defaultMessage": "QA 发现和问题可以发送到那里。Jira 问题无法翻译。"
   },
   "Ym/UNama4u": {
     "defaultMessage": "{count, plural, one {正在锁定 # 个字符串} other {正在锁定 # 个字符串}}"
@@ -41150,6 +42605,9 @@
   "Z+yp4rT19w": {
     "defaultMessage": "第 2 个月"
   },
+  "Z/1FxPZ2Nm": {
+    "defaultMessage": "你们都能一个字母一个字母地看到它。"
+  },
   "Z/2eLMCgBV": {
     "defaultMessage": "选择一个实验"
   },
@@ -41252,6 +42710,9 @@
   "Z6tS9z6THS": {
     "defaultMessage": "原文已更改"
   },
+  "Z6x3jUWqMV": {
+    "defaultMessage": "筛选重复文本"
+  },
   "Z6yzfpwKgi": {
     "defaultMessage": "正在显示 {shown, number} 个，共 {total, plural, one {# 个概念} other {# 个概念}}"
   },
@@ -41347,6 +42808,9 @@
   },
   "ZBij4iUX44": {
     "defaultMessage": "适用于需要自定义限制和支持的组织。"
+  },
+  "ZC+Mo8VMLG": {
+    "defaultMessage": "每种声音都有一席之地。每个答案都在一列中。"
   },
   "ZC2V6sXxau": {
     "defaultMessage": "删除了一个 Webhook 端点"
@@ -41651,6 +43115,9 @@
   "ZTUDmfl0Xm": {
     "defaultMessage": "原生分支，支持合并和保护；签名作业 Webhook，以及可发布到您自己的 S3 存储桶的 OTA SDK。"
   },
+  "ZTV/Ia3QBW": {
+    "defaultMessage": "这样记忆就能找到更多匹配项。"
+  },
   "ZTV8vGQEBh": {
     "defaultMessage": "舒适的"
   },
@@ -41708,11 +43175,17 @@
   "ZW4Mh9gFzu": {
     "defaultMessage": "无法完成回复。请重新发送您的消息。"
   },
+  "ZW6kud1hHI": {
+    "defaultMessage": "需要你"
+  },
   "ZWQ+8S8rpv": {
     "defaultMessage": "正在运行"
   },
   "ZWR/fWAsY9": {
     "defaultMessage": "编辑 API 密钥权限"
+  },
+  "ZWfGfD+ktr": {
+    "defaultMessage": "我们在 {date} 阅读了每个平台的公开文档。若发现某项功能，该行会链接到相关页面。"
   },
   "ZWgF09gAFm": {
     "defaultMessage": "在手机上打开网站"
@@ -42008,6 +43481,9 @@
   "ZnePSPl942": {
     "defaultMessage": "本地化此图片，或上传本地化版本以与原图进行比较。"
   },
+  "ZnoinGzFrh": {
+    "defaultMessage": "引号、大小写和常见拼写错误不会自动更正。"
+  },
   "ZnyV6xQJFB": {
     "defaultMessage": "申请演示"
   },
@@ -42059,6 +43535,9 @@
   "Zqiy/jxlbs": {
     "defaultMessage": "无法加载发布历史记录。"
   },
+  "ZqxtMjR32l": {
+    "defaultMessage": "无需离开该字符串即可更正术语表。"
+  },
   "Zr0jTWZ8bO": {
     "defaultMessage": "部分字符串没有匹配度评级：计数时无法读取翻译记忆库。这些字符串按新内容计价。"
   },
@@ -42073,6 +43552,9 @@
   },
   "ZrPoXNY4JN": {
     "defaultMessage": "Priority"
+  },
+  "ZrRet7CanH": {
+    "defaultMessage": "上传新版本后，只有新增或修改的文本会进入处理流程。其余内容仍保持已批准状态。"
   },
   "ZrdUYGK7me": {
     "defaultMessage": "已批准"
@@ -42103,6 +43585,9 @@
   },
   "ZsolY/jiYs": {
     "defaultMessage": "翻译"
+  },
+  "ZsvBJtxL2O": {
+    "defaultMessage": "全部"
   },
   "Zt16yXKiyN": {
     "defaultMessage": "决策"
@@ -42151,6 +43636,9 @@
   },
   "Zuqyt5ss4U": {
     "defaultMessage": "输入美元金额，例如 5000。"
+  },
+  "ZusVPLLmee": {
+    "defaultMessage": "翻译记忆库"
   },
   "Zv0GyGI9uj": {
     "defaultMessage": "只能在 {provider} 中更改。"
@@ -42205,6 +43693,9 @@
   },
   "Zxnd0abtGM": {
     "defaultMessage": "规则 {number}"
+  },
+  "Zxo/8NKWXl": {
+    "defaultMessage": "文字会变化，图片则保持设计师创作时的样子。"
   },
   "Zxvw5o8hCN": {
     "defaultMessage": "CMS"
@@ -42362,6 +43853,9 @@
   "a3GMQsNZ9x": {
     "defaultMessage": "一个模型会收到两个提示。"
   },
+  "a3GdT0Gci+": {
+    "defaultMessage": "<name>{actor}</name> <link>在</link> 该工作中提到了你"
+  },
   "a3KeyqsmTS": {
     "defaultMessage": "输入 API 密钥。"
   },
@@ -42430,6 +43924,9 @@
   },
   "a6Zh+I8dIP": {
     "defaultMessage": "显示 {shown} / {total}"
+  },
+  "a7+iUQgqB9": {
+    "defaultMessage": "{count, plural, one {其中有#个，其他人领先于我们} other {其中有#个，其他人领先于我们}}"
   },
   "a74JhYiAwS": {
     "defaultMessage": "Name"
@@ -42524,6 +44021,9 @@
   "aCdPVM1WLr": {
     "defaultMessage": "电子邮件"
   },
+  "aCi6mzYtqf": {
+    "defaultMessage": "搜索整个单词"
+  },
   "aD74hNO0Gf": {
     "defaultMessage": "Guidelines"
   },
@@ -42532,6 +44032,9 @@
   },
   "aDat3QWasv": {
     "defaultMessage": "来自一项技能"
+  },
+  "aDm54Fg8mU": {
+    "defaultMessage": "比原文长得多"
   },
   "aDqcdOHtcB": {
     "defaultMessage": "无法重新打开该讨论串。请重试。"
@@ -42625,6 +44128,9 @@
   },
   "aHWrNJhmWA": {
     "defaultMessage": "一个语音平台。没有翻译项目、记忆或审核工作流。"
+  },
+  "aHsUEuzKgo": {
+    "defaultMessage": "离线。继续前进，势不可挡。"
   },
   "aHtGik8gUy": {
     "defaultMessage": "文件视图"
@@ -42725,6 +44231,9 @@
   "aO4v+Haty4": {
     "defaultMessage": "无法移除该标签。"
   },
+  "aOEBmHBIh+": {
+    "defaultMessage": "上传屏幕截图，系统会为你找到其中的文本。"
+  },
   "aOEtKu9kX1": {
     "defaultMessage": "未列出。"
   },
@@ -42742,6 +44251,9 @@
   },
   "aPMGeoHLo1": {
     "defaultMessage": "适用于{competitor}"
+  },
+  "aPlUvh+Yz9": {
+    "defaultMessage": "在英语中修正一次错误，而不是在三十种语言中分别修正。"
   },
   "aQCAPll/8g": {
     "defaultMessage": "Work"
@@ -42784,6 +44296,9 @@
   },
   "aSbWUydH7e": {
     "defaultMessage": "Hyperlocalise 将合规要求内置于产品中。医疗、法律和金融预设会提高评分门槛，并强制进行人工审核。每份草稿都会根据法务团队维护的政策文件进行检查，自动化流程会按计划重新审核，只有在关键问题修复或获批后才能发布。"
+  },
+  "aT71TkgT7y": {
+    "defaultMessage": "Lottie 动画中的文字"
   },
   "aTJFO+onDh": {
     "defaultMessage": "交付前会由人工审核配音。"
@@ -43064,6 +44579,9 @@
   "akrLncuXTs": {
     "defaultMessage": "你想要同一款 Luna 写作助手，同时获得更快的回复。"
   },
+  "aksXccDp4T": {
+    "defaultMessage": "通知"
+  },
   "akuMeGzkS9": {
     "defaultMessage": "两步审核"
   },
@@ -43136,6 +44654,9 @@
   "aoNEZvb/pe": {
     "defaultMessage": "{count, plural, one {# 个语言对} other {# 个语言对}}"
   },
+  "aod7b1ajeu": {
+    "defaultMessage": "今天没有可用的连接器。HubSpot、Braze、Iterable、Customer.io 和 Mailchimp 都可以使用。"
+  },
   "aof0tgm2Ua": {
     "defaultMessage": "选择一个文件"
   },
@@ -43165,6 +44686,9 @@
   },
   "aqL5Q4cYQs": {
     "defaultMessage": "此文件过大，无法处理。"
+  },
+  "ar9lv3w3tO": {
+    "defaultMessage": "命令行"
   },
   "arB1pWcLxF": {
     "defaultMessage": "无法保存。该字符串的源文件缺失。"
@@ -43259,6 +44783,9 @@
   "awH1+UCKJe": {
     "defaultMessage": "无法读取已保存的 SRX XML。现显示一组初始规则，供你审核后再保存。"
   },
+  "awIi6sBAli": {
+    "defaultMessage": "要把它改到什么程度？"
+  },
   "awOa5dMYx4": {
     "defaultMessage": "Loading…"
   },
@@ -43342,6 +44869,9 @@
   },
   "b+3V8X5PC9": {
     "defaultMessage": "任何"
+  },
+  "b+6buVA4Ik": {
+    "defaultMessage": "我们目前还无法读取 .idml 文件。"
   },
   "b+87aWhITj": {
     "defaultMessage": "下一期"
@@ -43516,6 +45046,9 @@
   },
   "b5bAm1Fh7F": {
     "defaultMessage": "翻译不足"
+  },
+  "b5gN9igWXy": {
+    "defaultMessage": "我们制作报价单和成本报告，但不处理订单。"
   },
   "b69F3+5a0u": {
     "defaultMessage": "返回任务页面"
@@ -43748,6 +45281,9 @@
   "bJMtdZQ+ZF": {
     "defaultMessage": "正在创建分支"
   },
+  "bJODQIjOMN": {
+    "defaultMessage": "管理者在制定计划前就能看到它，自动分配也会遵循它。"
+  },
   "bJQH/XlrZq": {
     "defaultMessage": "创建另一个工作区"
   },
@@ -43768,6 +45304,9 @@
   },
   "bKPrJiNBf6": {
     "defaultMessage": "事件"
+  },
+  "bKS8jspuzt": {
+    "defaultMessage": "仅适用于由字符串而非文件组成的项目。"
   },
   "bKVGEe8Imh": {
     "defaultMessage": "检查清单"
@@ -43892,6 +45431,9 @@
   "bRTZ37f7FD": {
     "defaultMessage": "{count, plural, one {已取消 # 个任务} other {已取消 # 个任务}}"
   },
+  "bRkO4uqmKd": {
+    "defaultMessage": "仅导出当前显示的字符串，格式可选 Excel、CSV、Word、TMX 或 XLIFF。"
+  },
   "bS+pb9weqf": {
     "defaultMessage": "每个语言版本都需经过 Jobs 和审核。Push 是一个单独的步骤，绝不会覆盖您的源消息。"
   },
@@ -43918,6 +45460,9 @@
   },
   "bT8NgY024K": {
     "defaultMessage": "尚未推荐"
+  },
+  "bTeiX0g3Pv": {
+    "defaultMessage": "文章提交后，审核通过的文本会以草稿形式返回。"
   },
   "bTjDcQtwzB": {
     "defaultMessage": "将已批准的文本推送到 {count, plural, one {# 种语言} other {# 种语言}}"
@@ -44102,6 +45647,9 @@
   "bdFq+TlEbd": {
     "defaultMessage": "此页面有未保存的更改。如果现在离开，这些更改将会丢失。"
   },
+  "bdOGkFpZZR": {
+    "defaultMessage": "应用户要求，2024年4月。"
+  },
   "bdTBodHhQp": {
     "defaultMessage": "新建作业模板"
   },
@@ -44183,6 +45731,9 @@
   "bh/swl5LU5": {
     "defaultMessage": "无法生成文件"
   },
+  "bhB6HpBldJ": {
+    "defaultMessage": "Unity 插件"
+  },
   "bhFZvUICCV": {
     "defaultMessage": "03 审核"
   },
@@ -44203,6 +45754,9 @@
   },
   "bib+S1ppwH": {
     "defaultMessage": "测试获胜后会发生什么？"
+  },
+  "bidraydtkb": {
+    "defaultMessage": "改写"
   },
   "bimsDnjEKL": {
     "defaultMessage": "未找到项目"
@@ -44245,6 +45799,9 @@
   },
   "bl+DouTlcU": {
     "defaultMessage": "或"
+  },
+  "bl6CNo9vdE": {
+    "defaultMessage": "与您的代理机构合作"
   },
   "bl6paZs1a7": {
     "defaultMessage": "正在重用翻译记忆库"
@@ -44348,11 +45905,17 @@
   "bqz1xLE6qh": {
     "defaultMessage": "在本地化版本准备就绪、出现阻塞事项或发布截止日期临近时接收通知。"
   },
+  "br32VWGMqO": {
+    "defaultMessage": "属于你自己的领域"
+  },
   "br4rTAOxx8": {
     "defaultMessage": "今天"
   },
   "br9gV78u1Y": {
     "defaultMessage": "{actor} 更改了实验"
+  },
+  "brDa8ov45X": {
+    "defaultMessage": "PowerPoint 中的演讲者备注和图表"
   },
   "brHvyu0U6e": {
     "defaultMessage": "要做什么"
@@ -44386,6 +45949,9 @@
   },
   "bt4PVlv/BT": {
     "defaultMessage": "此连接已在“集成”中移除。请选择其他连接。"
+  },
+  "btFvG8mqHP": {
+    "defaultMessage": "将法律文本发送给律师处理，小幅修改则直接通过。"
   },
   "btUydN/4wg": {
     "defaultMessage": "{team}（由首位认领者处理）"
@@ -44482,6 +46048,9 @@
   },
   "bxqFrap668": {
     "defaultMessage": "{language} 图片"
+  },
+  "byCaX6mt3p": {
+    "defaultMessage": "奥地利德语中没有匹配项？提供的是德语版本。"
   },
   "byOWdG+xvF": {
     "defaultMessage": "测试一种区域设置"
@@ -44675,6 +46244,9 @@
   "c7DojeJajw": {
     "defaultMessage": "{files} 个文件 × {locales} 种语言 → {chains} 条链, {jobs} 个任务"
   },
+  "c7GnZHLujz": {
+    "defaultMessage": "可以用于融资的数据。"
+  },
   "c7KonZLTYP": {
     "defaultMessage": "尚无本地化图片"
   },
@@ -44735,6 +46307,9 @@
   "cAyguvo6I8": {
     "defaultMessage": "GPT-5.6 Terra（快速）"
   },
+  "cB4v6davSP": {
+    "defaultMessage": "输入时已完成的字数"
+  },
   "cBCMDxrKQV": {
     "defaultMessage": "目前拥有这项技术的 RWS 还单独销售其自有翻译软件和服务。"
   },
@@ -44779,6 +46354,9 @@
   },
   "cDM7ee3Tdp": {
     "defaultMessage": "即将推出"
+  },
+  "cDYnEzl6rh": {
+    "defaultMessage": "无需打开应用，每周或每月都会收到这些数字。"
   },
   "cDkzx9mRfm": {
     "defaultMessage": "字段"
@@ -44936,6 +46514,9 @@
   "cMXc3l64ci": {
     "defaultMessage": "需要注意"
   },
+  "cMecgCfOZz": {
+    "defaultMessage": "已回答一次。{count, plural, one {# 种语言} other {全部 # 种语言}}都能读懂。"
+  },
   "cN19FZfyIj": {
     "defaultMessage": "查询状态已更改"
   },
@@ -44944,6 +46525,9 @@
   },
   "cO4FCyaSTf": {
     "defaultMessage": "翻译记忆库"
+  },
+  "cOE3YSmeQn": {
+    "defaultMessage": "AI 决定选择哪条路径"
   },
   "cOGt7MU+AH": {
     "defaultMessage": "将新文件翻译成此语言时使用 {model}。"
@@ -45137,6 +46721,9 @@
   "caUxYxo8b6": {
     "defaultMessage": "数据集"
   },
+  "cavR4pKUKO": {
+    "defaultMessage": "在翻译前检查源文本。"
+  },
   "cb/1dHJtyC": {
     "defaultMessage": "搜索控制台"
   },
@@ -45271,6 +46858,9 @@
   },
   "ciNL3xNX71": {
     "defaultMessage": "已于 {date} 发送至 {project}。此后，{language} 翻译已更改，或文件已重新上传。再次发送将更新 {project}。"
+  },
+  "ciWjGhReQR": {
+    "defaultMessage": "在翻译之前检查设计。"
   },
   "cifeiE5VlP": {
     "defaultMessage": "它会从工作区中为所有人移除。{count, plural, =0 {} one {# 个项目同步会使用它，并会停止，直到为其提供另一个连接。} other {# 个项目同步会使用它，并会停止，直到为它们提供另一个连接。}}"
@@ -45491,6 +47081,9 @@
   "cucN6lDFOy": {
     "defaultMessage": "存储桶可访问"
   },
+  "cujw+t4r/X": {
+    "defaultMessage": "随着工作推进而逐渐消耗的预算"
+  },
   "cuqFm7F/4U": {
     "defaultMessage": "移除 {key} 的标签"
   },
@@ -45523,6 +47116,9 @@
   },
   "cvwKe7U1Lm": {
     "defaultMessage": "没有更改。"
+  },
+  "cw1wa4xhzj": {
+    "defaultMessage": "阅读它"
   },
   "cw6jAcxHf0": {
     "defaultMessage": "无法导出活动日志"
@@ -45866,6 +47462,9 @@
   "d9MtRZSIe1": {
     "defaultMessage": "Notion"
   },
+  "d9XKYlQ4Q9": {
+    "defaultMessage": "是的，确实如此。"
+  },
   "d9Y2t0zJ86": {
     "defaultMessage": "供应商团队中的成员在工作区中不会使用这些权限。他们只能看到分配给自己的任务，而在每个任务的文件和语言中，他们能执行哪些操作由其角色决定。"
   },
@@ -45962,9 +47561,6 @@
   "dEs50L9k0Q": {
     "defaultMessage": "直至 {to}"
   },
-  "dEyotZy7+v": {
-    "defaultMessage": "翻译工具可以处理语言问题，但进入一个市场还需要了解当地文化和法规。看看 Hyperlocalise 与其他工具相比如何，以及它如何基于您已在使用的工具运行。"
-  },
   "dEzuHMWHq4": {
     "defaultMessage": "代理和团队共享指南"
   },
@@ -46025,6 +47621,9 @@
   "dHb2ByNTeO": {
     "defaultMessage": "零宽连接符或非连接符"
   },
+  "dHuPX6ZjfS": {
+    "defaultMessage": "越南语文本"
+  },
   "dI5ymCilup": {
     "defaultMessage": "将译文用作源文本"
   },
@@ -46066,6 +47665,9 @@
   },
   "dJpEzitED6": {
     "defaultMessage": "仅限这些角色"
+  },
+  "dJpxQwYcaG": {
+    "defaultMessage": "Visio 绘图"
   },
   "dJwkGJ9KtK": {
     "defaultMessage": "为每个文件创建作业"
@@ -46547,6 +48149,9 @@
   "djBj1lcXsJ": {
     "defaultMessage": "我们可以继续使用现有的 TMS 吗？"
   },
+  "djVT3cAfpW": {
+    "defaultMessage": "提交一个问题，将其分配给某人，并在一个列表中找到所有未解决的问题。"
+  },
   "djWAPr32N4": {
     "defaultMessage": "Cancel"
   },
@@ -46573,6 +48178,9 @@
   },
   "dkIu1uII2Q": {
     "defaultMessage": "{rate} / 词"
+  },
+  "dkM4XCeF5d": {
+    "defaultMessage": "引擎由你选择。你也有权查看它为何选择这些词。"
   },
   "dkNjEAneHw": {
     "defaultMessage": "翻译后计算工作量"
@@ -46651,6 +48259,9 @@
   },
   "doyUjp+9tX": {
     "defaultMessage": "由审核人员更改"
+  },
+  "dpF2fmSETs": {
+    "defaultMessage": "程序员"
   },
   "dpQH4pYW+t": {
     "defaultMessage": "以 Base64 格式读取"
@@ -46817,6 +48428,9 @@
   "dxFuzry7hR": {
     "defaultMessage": "编辑受众"
   },
+  "dxQ6B86Iha": {
+    "defaultMessage": "只需提问一次，即可获得所有语言的回答。"
+  },
   "dxQYJf490c": {
     "defaultMessage": "第 1 天"
   },
@@ -46825,6 +48439,9 @@
   },
   "dy2mVzOtSq": {
     "defaultMessage": "目标字符串缺少源字符串中的 {tokens}。"
+  },
+  "dyB16jiubU": {
+    "defaultMessage": "按文本、长度或 QA 问题排序"
   },
   "dyWZf/GCEm": {
     "defaultMessage": "{count, plural, one {# 个项目} other {# 个项目}}"
@@ -46840,6 +48457,9 @@
   },
   "dyw2mD5bfz": {
     "defaultMessage": "报告"
+  },
+  "dyyvZcsyP8": {
+    "defaultMessage": "向一个群组发布工作，由其中一人接手。"
   },
   "dz3Vg2TBp6": {
     "defaultMessage": "输入翻译内容"
@@ -46901,6 +48521,9 @@
   "e058Ku4ma7": {
     "defaultMessage": "评分"
   },
+  "e07v6IfZE3": {
+    "defaultMessage": "让它更本地化"
+  },
   "e0I7alN0aE": {
     "defaultMessage": "Removed"
   },
@@ -46934,6 +48557,9 @@
   "e296qwjEWW": {
     "defaultMessage": "成本、节省额和杠杆率仪表板。导出到数据仓库是一项附加功能。"
   },
+  "e2KWKdw0AK": {
+    "defaultMessage": "API"
+  },
   "e2ZnhYrlhK": {
     "defaultMessage": "Hyperlocalise 正在处理此事。"
   },
@@ -46942,6 +48568,9 @@
   },
   "e2n3a5ZHVx": {
     "defaultMessage": "用一行替代文件和语言框，可涵盖多个文件、语言和所选字符串。初始含义与现在相同。"
+  },
+  "e2qcKscYkE": {
+    "defaultMessage": "翻译时会提供定义和注释。"
   },
   "e2qtcwab5D": {
     "defaultMessage": "将特定地区的关键词数据纳入内容规划和翻译优先级排序。"
@@ -46954,6 +48583,9 @@
   },
   "e3Ri2dN99z": {
     "defaultMessage": "澳大利亚和新西兰领先的初创企业加速器。"
+  },
+  "e3gPFDoKKF": {
+    "defaultMessage": "查找无人使用的字符串"
   },
   "e3o5ny2S7S": {
     "defaultMessage": "换个角度看世界。"
@@ -47246,6 +48878,9 @@
   "eH/FP69BsJ": {
     "defaultMessage": "默认任务模板"
   },
+  "eH7JEutQsx": {
+    "defaultMessage": "让你的品牌和产品术语贯穿所有语言。AI 会遵循它们，用户会看到它们，QA 会检查它们。"
+  },
   "eH8iw3b8+g": {
     "defaultMessage": "{count, plural, one {# 次同步需要检查} other {# 次同步需要检查}}"
   },
@@ -47360,6 +48995,9 @@
   "eOByJiO4Fz": {
     "defaultMessage": "向一个国家/地区的访客展示不同的标题、价格或结账流程，看看哪个版本效果更好，然后将胜出的版本推广到下一个市场。"
   },
+  "eOOVkjW/K2": {
+    "defaultMessage": "每个人的角色"
+  },
   "eObwd9SPXR": {
     "defaultMessage": "变化"
   },
@@ -47392,6 +49030,9 @@
   },
   "ePtxVxowWP": {
     "defaultMessage": "HubSpot 中尚未发布的本地化文案"
+  },
+  "eQ+KROJ6Qa": {
+    "defaultMessage": "各市场的搜索需求和排名"
   },
   "eQIxzTUwry": {
     "defaultMessage": "Ahrefs"
@@ -47464,6 +49105,9 @@
   },
   "eUWJ/5uWKk": {
     "defaultMessage": "{duration}，由 {people} 人完成"
+  },
+  "eUds24j5Mq": {
+    "defaultMessage": "选择一行以查看详细信息。"
   },
   "eUfRa6PSO+": {
     "defaultMessage": "Role"
@@ -47558,6 +49202,9 @@
   "eZmSNFtc7Q": {
     "defaultMessage": "落地页"
   },
+  "eZpYDG23cp": {
+    "defaultMessage": "不是实际问题"
+  },
   "eZwaIz7tNc": {
     "defaultMessage": "4.3 AI 功能"
   },
@@ -47639,8 +49286,14 @@
   "eeEgKfExfG": {
     "defaultMessage": "另存为新费率卡"
   },
+  "eeN//SMvLf": {
+    "defaultMessage": "AI 质量评分"
+  },
   "eeNMn0N1Hc": {
     "defaultMessage": "正在翻译 {count, plural, one {# 条文本} other {# 条文本}}。每完成一项，都会更新。"
+  },
+  "eeVHiCD7KP": {
+    "defaultMessage": "Translator"
   },
   "eecRM0EApU": {
     "defaultMessage": "此目的地已不在这里了。"
@@ -47671,6 +49324,9 @@
   },
   "eg5OicBERf": {
     "defaultMessage": "你的任务"
+  },
+  "egL67aVmZN": {
+    "defaultMessage": "与 GitHub 相同，支持拉取请求。"
   },
   "egVoc5SNP1": {
     "defaultMessage": "本次发布"
@@ -47798,6 +49454,9 @@
   "ep8cR3vqOG": {
     "defaultMessage": "译者背景信息"
   },
+  "epYjv7NydE": {
+    "defaultMessage": "找到正确的字符串"
+  },
   "epl65XnhPd": {
     "defaultMessage": "它需要的 AI 调用次数超出了允许上限。"
   },
@@ -47818,6 +49477,9 @@
   },
   "eqSC7QtAFi": {
     "defaultMessage": "面向你的开发者"
+  },
+  "eqcRl3wHRd": {
+    "defaultMessage": "以 XLIFF 格式保存的课程可以正常使用。SCORM 包则不行。"
   },
   "eqcsAEzq4m": {
     "defaultMessage": "置顶 {projectName}"
@@ -47914,6 +49576,9 @@
   },
   "ev2bLKAtQB": {
     "defaultMessage": "最早优先"
+  },
+  "ev2oUCtGXP": {
+    "defaultMessage": "AI 会从你审核通过的翻译中学习。"
   },
   "ev7szxQm0k": {
     "defaultMessage": "无法加载 Braze 营销活动。"
@@ -48074,6 +49739,9 @@
   "f0NJ4uP7Ab": {
     "defaultMessage": "Created"
   },
+  "f0ODBT2qdQ": {
+    "defaultMessage": "Mai 正在处理第二条字符串。你正在处理第三条字符串。"
+  },
   "f0Y6Y7nyc3": {
     "defaultMessage": "正在导入条目"
   },
@@ -48203,6 +49871,9 @@
   "f8G+byGKq6": {
     "defaultMessage": "包含"
   },
+  "f8No2I2NnO": {
+    "defaultMessage": "命令行和 API 会发送它们。没有扩展名。"
+  },
   "f8PDcugFKQ": {
     "defaultMessage": "要撤销发给 {email} 的邀请吗？"
   },
@@ -48223,6 +49894,9 @@
   },
   "f9ZuwjlXJg": {
     "defaultMessage": "没有符合您筛选条件的指南"
+  },
+  "f9f1YUgn3u": {
+    "defaultMessage": "术语的每个细节，从编辑器"
   },
   "f9vs1jM+Zl": {
     "defaultMessage": "无法开始连接 Jira。"
@@ -48388,6 +50062,9 @@
   },
   "fHXoKfpGBH": {
     "defaultMessage": "您网站的机器人防护拦截了我们。"
+  },
+  "fHcZEpSsZS": {
+    "defaultMessage": "从模板创建项目"
   },
   "fHlu5dBILg": {
     "defaultMessage": "搜索事件类型…"
@@ -48559,6 +50236,9 @@
   },
   "fOfW4+h23Y": {
     "defaultMessage": "已批准的翻译会作为草稿返回到各个条目，除非你将其发布。任何人在 Webflow 中编写的文本都不会被替换，而 Webflow 中已有的翻译会在项目没有翻译时导入。"
+  },
+  "fOw+CXku4W": {
+    "defaultMessage": "Zendesk 帮助中心"
   },
   "fP2O2W6Upg": {
     "defaultMessage": "检查设置"
@@ -49013,6 +50693,9 @@
   "fq5dqebQ+i": {
     "defaultMessage": "GTM 简报已批准 · 第二季度发布"
   },
+  "fqCZGFwt2B": {
+    "defaultMessage": "视频画面中的文字"
+  },
   "fqrCMahtmI": {
     "defaultMessage": "缺少折扣占位符"
   },
@@ -49088,8 +50771,14 @@
   "fut6xXSrSN": {
     "defaultMessage": "推送 {count, plural, one {# 个模板} other {# 个模板}}"
   },
+  "fuvQa9q9il": {
+    "defaultMessage": "你的指导方针"
+  },
   "fv/g4gzi0/": {
     "defaultMessage": "为每种语言选择最佳模型。包含多种语言的任务会使用每种语言对应的模型。"
+  },
+  "fv2rlmshIU": {
+    "defaultMessage": "其他人会在你决定去哪里后开始。这是之前的一步。"
   },
   "fvEDLRRL4l": {
     "defaultMessage": "交易型"
@@ -49271,6 +50960,9 @@
   "g1VP8cRMBD": {
     "defaultMessage": "地址格式"
   },
+  "g1hEf2D9iB": {
+    "defaultMessage": "筛选器会保留多少个词"
+  },
   "g29S2xdkRt": {
     "defaultMessage": "原版和本地版"
   },
@@ -49345,6 +51037,9 @@
   },
   "g5ENgQXIep": {
     "defaultMessage": "已被取代"
+  },
+  "g5EawFNeIP": {
+    "defaultMessage": "附上一份简报，在编辑器中阅读，并查看谁打开了它。"
   },
   "g5Lt85UaO9": {
     "defaultMessage": "推送到 HubSpot"
@@ -49535,6 +51230,9 @@
   "gDpBbPZdyc": {
     "defaultMessage": "{languages} {count, plural, one {在} other {在}} {card} 上没有费率，因此加权单位和费用留空，而不是猜测。"
   },
+  "gDxdQNsY9B": {
+    "defaultMessage": "阅读字符串旁边的术语注释"
+  },
   "gEe2OvqM42": {
     "defaultMessage": "取消导入"
   },
@@ -49561,6 +51259,9 @@
   },
   "gFCI2rUKug": {
     "defaultMessage": "提升为 {memoryName}？"
+  },
+  "gFCWDBeF8O": {
+    "defaultMessage": "出版商的技术负责人"
   },
   "gFGTS6Ys58": {
     "defaultMessage": "已创建包含本地化文件的 GitHub PR"
@@ -49603,6 +51304,9 @@
   },
   "gHUxugs0eg": {
     "defaultMessage": "专为本地化团队打造。立即免费开始。"
+  },
+  "gHeYgYXKtR": {
+    "defaultMessage": "跟踪更改"
   },
   "gI8N/Ms4so": {
     "defaultMessage": "Team"
@@ -49696,6 +51400,9 @@
   },
   "gNvYeNMIFi": {
     "defaultMessage": "无法连接到启动评估任务的队列。"
+  },
+  "gNygWkIOVC": {
+    "defaultMessage": "None"
   },
   "gO/3crReAd": {
     "defaultMessage": "{count, plural, one {您已保存的 # 条编辑内容在此浏览器中安全无虞。我们一恢复连接就会立即发送。} other {您已保存的 # 条编辑内容在此浏览器中安全无虞。我们一恢复连接就会立即发送。}}"
@@ -49808,8 +51515,14 @@
   "gU00/5RaSj": {
     "defaultMessage": "Discard"
   },
+  "gU3UDghLQY": {
+    "defaultMessage": "在一个列表中显示尚未审核或存在 QA 问题的字符串。"
+  },
   "gU8vMkUMc8": {
     "defaultMessage": "点击图像以固定便笺"
+  },
+  "gUCfulq4gn": {
+    "defaultMessage": "发现一个无人编辑过的相似匹配项"
   },
   "gUJF7yCFkv": {
     "defaultMessage": "第 1 周"
@@ -50042,6 +51755,9 @@
   "gh7OUlEO53": {
     "defaultMessage": "忽略失败项"
   },
+  "ghJ+4TuptN": {
+    "defaultMessage": "Marketo"
+  },
   "ghPP/AIYfg": {
     "defaultMessage": "先解决最大的问题，再解决最容易修复的问题。"
   },
@@ -50095,6 +51811,9 @@
   },
   "gjfzl1xyEX": {
     "defaultMessage": "无法定位该图像。你的指示仍在这里。请重试。"
+  },
+  "gjgQWM8bAZ": {
+    "defaultMessage": "删除评论"
   },
   "gjk3F+QuiS": {
     "defaultMessage": "营销活动和模板"
@@ -50176,6 +51895,9 @@
   },
   "gpGpW+FPNl": {
     "defaultMessage": "显示 {name} 的词汇表顺序"
+  },
+  "gphyIWS2e9": {
+    "defaultMessage": "“未找到”不等于“否”"
   },
   "gplX2lSpkK": {
     "defaultMessage": "这适用于 GitHub 吗？"
@@ -50432,6 +52154,9 @@
   "h1hScUfLYO": {
     "defaultMessage": "没有项目"
   },
+  "h2NVsVtMhn": {
+    "defaultMessage": "适用于所有市场的字幕"
+  },
   "h2j+5HV4P4": {
     "defaultMessage": "语言"
   },
@@ -50494,6 +52219,9 @@
   },
   "h6eJ5/TO6M": {
     "defaultMessage": "当前文件夹"
+  },
+  "h6wnWeJEzO": {
+    "defaultMessage": "替换截图，并让仍然适用的字符串在截图中保持原位。"
   },
   "h7YN2sTjNN": {
     "defaultMessage": "权衡重要因素"
@@ -50644,6 +52372,9 @@
   },
   "hECbbTkqhV": {
     "defaultMessage": "任务已逾期：{title}"
+  },
+  "hEJG269H5X": {
+    "defaultMessage": "功能请求"
   },
   "hEZ5a5ZO9w": {
     "defaultMessage": "使用第 1–3 条翻译记忆匹配项"
@@ -50804,6 +52535,9 @@
   "hOWfLNcqMF": {
     "defaultMessage": "正在加载翻译记忆库……"
   },
+  "hOv1tE3gID": {
+    "defaultMessage": "发布一个版本，看看它会带来哪些变化，然后应用就会加载它。今天就用 JavaScript。"
+  },
   "hOzGfyBVYH": {
     "defaultMessage": "Text"
   },
@@ -50906,6 +52640,9 @@
   "hUIrQOTphU": {
     "defaultMessage": "移除 Mailchimp"
   },
+  "hUV3bgwiT/": {
+    "defaultMessage": "查看隐藏字符"
+  },
   "hUfjY7y88N": {
     "defaultMessage": "正在启动代理任务"
   },
@@ -50918,8 +52655,14 @@
   "hVJSeRbcfp": {
     "defaultMessage": "多语言内容运营工作流 | Hyperlocalise"
   },
+  "hVRu51E4fi": {
+    "defaultMessage": "Canva"
+  },
   "hVUJVF+t4e": {
     "defaultMessage": "负责人"
+  },
+  "hVq9DJ28lX": {
+    "defaultMessage": "今天没有连接器。"
   },
   "hW2iQRwoun": {
     "defaultMessage": "为每个版本设置"
@@ -51200,6 +52943,9 @@
   "hlh/jyuzAe": {
     "defaultMessage": "将 {language} 保存为"
   },
+  "hlslCWCbjP": {
+    "defaultMessage": "字符串部分的匹配项"
+  },
   "hm/lTvfP8I": {
     "defaultMessage": "AI 翻译了旧版源文本"
   },
@@ -51229,6 +52975,9 @@
   },
   "hnmbU2eEKI": {
     "defaultMessage": "{count, plural, one {检查 # 个术语} other {检查 # 个术语}}"
+  },
+  "hnv9YXVuSs": {
+    "defaultMessage": "HubSpot 邮件"
   },
   "hnvuuY4irG": {
     "defaultMessage": "与相同的团队和人员共享副本"
@@ -51400,6 +53149,9 @@
   },
   "hz8O9/ilG1": {
     "defaultMessage": "使用您偏好的模型"
+  },
+  "hzC9vN6ExK": {
+    "defaultMessage": "Linear"
   },
   "hzJ6ykhB2e": {
     "defaultMessage": "由 {name} 上传"
@@ -51668,6 +53420,9 @@
   "iCP0T9Dybs": {
     "defaultMessage": "单位"
   },
+  "iCQlI3SKNr": {
+    "defaultMessage": "员工离职后，会通过 SCIM 自动失去访问权限。适用于企业版。"
+  },
   "iCTSYUShtQ": {
     "defaultMessage": "正在使用"
   },
@@ -51676,6 +53431,9 @@
   },
   "iCZtn2vyra": {
     "defaultMessage": "提及 KI 或 AI 的页面必须包含本政策中的欧盟人工智能法案披露内容。"
+  },
+  "iCbEKyuYwH": {
+    "defaultMessage": "根据你自己的指南进行检查。"
   },
   "iD0GLTqlIQ": {
     "defaultMessage": "正在加载…"
@@ -51715,6 +53473,9 @@
   },
   "iEfqVSf7s8": {
     "defaultMessage": "只需点击几下，即可连接 GitHub、您的 CMS 以及 Braze、HubSpot 和 Mailchimp 等营销工具。已经在使用其他 TMS？连接后，今天就开始吧。"
+  },
+  "iEgUhD3xkv": {
+    "defaultMessage": "Glossary"
   },
   "iEmEfUHzVe": {
     "defaultMessage": "翻译质量工具"
@@ -51908,6 +53669,9 @@
   "iOE8pG7TnR": {
     "defaultMessage": "每个符合您筛选条件的职位，均包含您当前看到的列"
   },
+  "iOEvWr75tI": {
+    "defaultMessage": "导入内容"
+  },
   "iOJxHuvYs1": {
     "defaultMessage": "自动处理繁琐工作"
   },
@@ -51976,6 +53740,9 @@
   },
   "iRPfOXpBlb": {
     "defaultMessage": "QA 审核"
+  },
+  "iRQt8hVfRJ": {
+    "defaultMessage": "{count, plural, one {# 种语言正在等待同一个答案} other {# 种语言正在等待同一个答案}}"
   },
   "iRSXECRcYZ": {
     "defaultMessage": "本地化经理负责项目，增长团队开拓新市场，开发人员交付代码。找到适合你工作的工作流程。"
@@ -52082,6 +53849,9 @@
   "iXDtj6vKPN": {
     "defaultMessage": "{count, plural, =0 {它还没有回复。该查询仍然保留。} one {它的回复也会被删除。该查询仍然保留。} other {它的 # 条回复也会被删除。该查询仍然保留。}}"
   },
+  "iXHZk45/uY": {
+    "defaultMessage": "AI、经人工编辑的 AI、记忆、人员或导入。"
+  },
   "iXKfcjFLs4": {
     "defaultMessage": "翻译已更新"
   },
@@ -52135,6 +53905,12 @@
   },
   "iaFi/aFdft": {
     "defaultMessage": "广告与创意本地化"
+  },
+  "iaLm7GBP33": {
+    "defaultMessage": "小公司的审核员"
+  },
+  "iaYAIolBWP": {
+    "defaultMessage": "通过网址检查任何网站"
   },
   "iagx5dCcQh": {
     "defaultMessage": "一幅视觉作品。  \n一个本地视角。"
@@ -52211,6 +53987,9 @@
   "igXJErVret": {
     "defaultMessage": "页面预览"
   },
+  "igfUMUFWYl": {
+    "defaultMessage": "日文文本"
+  },
   "igisWP9I+4": {
     "defaultMessage": "{confidence}% 置信度"
   },
@@ -52238,8 +54017,17 @@
   "ihyEeCEUTL": {
     "defaultMessage": "从“设置”→“API”中粘贴 Loops API 密钥以进行连接。"
   },
+  "ii+TBv7NHR": {
+    "defaultMessage": "应用户要求。"
+  },
+  "iiDeCVbEqI": {
+    "defaultMessage": "保存您的筛选条件，或将其作为链接分享"
+  },
   "iiK9l0iAPX": {
     "defaultMessage": "3.2 德国广告：不得使用最高级表述"
+  },
+  "iiPyKbl8so": {
+    "defaultMessage": "Website"
   },
   "iiSEGPR6U0": {
     "defaultMessage": "模型"
@@ -52250,8 +54038,14 @@
   "ijFxeRDSFN": {
     "defaultMessage": "例如 locales/en/。最多列出 100 个文件。"
   },
+  "ijI/QpnNML": {
+    "defaultMessage": "把工作分配给他人"
+  },
   "ijeBZJPxQs": {
     "defaultMessage": "Semrush"
+  },
+  "ik1BUu0P9n": {
+    "defaultMessage": "这是针对该市场的有意设计。"
   },
   "ikhorRsHZ2": {
     "defaultMessage": "折叠 {name}"
@@ -52337,8 +54131,17 @@
   "iplL7N7Khr": {
     "defaultMessage": "审核任务和角色。"
   },
+  "ipy/Vaw8Rf": {
+    "defaultMessage": "关注对话，但不在其中发言"
+  },
+  "iqFbdKfzB9": {
+    "defaultMessage": "人们本来就会去寻找你的地方"
+  },
   "iqYQM7AwRc": {
     "defaultMessage": "连接已移除。文件可能仍保留在 {bucket} 中。"
+  },
+  "iqiptWPVDF": {
+    "defaultMessage": "游戏公司的审核员"
   },
   "iqtybHn407": {
     "defaultMessage": "视频"
@@ -52414,6 +54217,9 @@
   },
   "iuMJwONuRd": {
     "defaultMessage": "自动"
+  },
+  "iup8Bib1dT": {
+    "defaultMessage": "一款可截屏的浏览器扩展程序"
   },
   "iuwXxpLVrz": {
     "defaultMessage": "语言"
@@ -52493,6 +54299,9 @@
   "izLEWYdYz4": {
     "defaultMessage": "{count, plural, one {# 个任务已完成，仍处于选中状态} other {# 个任务已完成，仍处于选中状态}}"
   },
+  "izWk/eQ7mi": {
+    "defaultMessage": "这是房子，还是应用的首页？"
+  },
   "izZh6/vvzr": {
     "defaultMessage": "上传文档、添加 Notion 页面或编写指南，然后选择其适用范围。"
   },
@@ -52513,6 +54322,9 @@
   },
   "j+ggKPYEzH": {
     "defaultMessage": "正在发布…"
+  },
+  "j+ni2Ko74a": {
+    "defaultMessage": "查看某个国家的人们会用自己的话搜索什么，以及你在相关搜索中的排名。可按需为每个工作区开启。"
   },
   "j//nasB+EA": {
     "defaultMessage": "我们需要 Statsig 或其他功能开关产品吗？"
@@ -52757,6 +54569,9 @@
   "jDmR8TUjMc": {
     "defaultMessage": "Activity"
   },
+  "jDsTkGm2pL": {
+    "defaultMessage": "Salesforce"
+  },
   "jDzOaWf1E5": {
     "defaultMessage": "以受控错误代码和安全消息停止。"
   },
@@ -52922,6 +54737,9 @@
   "jP0mfL7DgW": {
     "defaultMessage": "{planName}：每月 {priceLabel}"
   },
+  "jPGP3xFIVC": {
+    "defaultMessage": "队友在 HubSpot 中更改的文案会保持不变。"
+  },
   "jPLbJdtewx": {
     "defaultMessage": "Import"
   },
@@ -53084,6 +54902,9 @@
   "jYo8fGbHEe": {
     "defaultMessage": "新建任务"
   },
+  "jYs7+CQpYl": {
+    "defaultMessage": "经批准的英文版本可作为后续语言的源文本。"
+  },
   "jZ//cDcZ51": {
     "defaultMessage": "对话消息将显示在这里。"
   },
@@ -53110,6 +54931,9 @@
   },
   "jaLdytkFWV": {
     "defaultMessage": "工作区设置"
+  },
+  "jaPPfpSggc": {
+    "defaultMessage": "你们的名字不是拼写错误。"
   },
   "jaWKEpcRty": {
     "defaultMessage": "此工作区中尚无翻译记忆。"
@@ -53140,6 +54964,9 @@
   },
   "jbahEZlTy/": {
     "defaultMessage": "字符串"
+  },
+  "jbdEj0mJeQ": {
+    "defaultMessage": "看 Mai 打字"
   },
   "jbhJ/zSXbe": {
     "defaultMessage": "决定截止时间：{value}"
@@ -53213,6 +55040,9 @@
   "jedopOs8KJ": {
     "defaultMessage": "来源"
   },
+  "jf4O8uDvfB": {
+    "defaultMessage": "Drupal"
+  },
   "jfJjT/0TJS": {
     "defaultMessage": "按 Ctrl 或 ⌘ + Enter 创建，按 Esc 取消。"
   },
@@ -53267,6 +55097,9 @@
   "jhlOORJpjA": {
     "defaultMessage": "正在验证…"
   },
+  "jhlq/EywAS": {
+    "defaultMessage": "询问"
+  },
   "jhmOPQiMhq": {
     "defaultMessage": "没有匹配的字符串。"
   },
@@ -53305,6 +55138,9 @@
   },
   "jjj3YafK7H": {
     "defaultMessage": "您只需要音频内容，例如播客、有声书或配音音轨。"
+  },
+  "jjuDxdR43S": {
+    "defaultMessage": "大家可以在评论和问题中交流，整个团队都能看到。"
   },
   "jk9Ijc11yr": {
     "defaultMessage": "首个 Orchestrator 流程已替换"
@@ -53507,6 +55343,9 @@
   "jwJxvtEYDr": {
     "defaultMessage": "点击卡片以选择市场赢家。"
   },
+  "jwRHRouZbT": {
+    "defaultMessage": "GitHub、GitLab 和 Bitbucket 均可使用。"
+  },
   "jwvaN+rvNl": {
     "defaultMessage": "重新绘制每个变体"
   },
@@ -53528,6 +55367,9 @@
   "jyBKcmaw9B": {
     "defaultMessage": "Integrations"
   },
+  "jyDSYp6+a4": {
+    "defaultMessage": "将文件和语言分配给某人，并设置截止日期。对方会收到通知，任务会显示在其列表中。"
+  },
   "jyIUsQefkI": {
     "defaultMessage": "编辑描述"
   },
@@ -53542,6 +55384,9 @@
   },
   "jyn3aiqbMx": {
     "defaultMessage": "是的。在 Ahrefs 中调研，在 Contentful 中撰写，在 Hyperlocalise 中审核，是典型的营销流程。"
+  },
+  "jyzhD3RjGk": {
+    "defaultMessage": "合并两条记忆"
   },
   "jz4GTlYvSI": {
     "defaultMessage": "示例"
@@ -53566,6 +55411,9 @@
   },
   "jzgZ33edcY": {
     "defaultMessage": "集成"
+  },
+  "jzjG3X0/Se": {
+    "defaultMessage": "试试其他词，或者问问构建它的人。"
   },
   "jznR5bfb88": {
     "defaultMessage": "之前"
@@ -53602,6 +55450,9 @@
   },
   "k/VsWigM5y": {
     "defaultMessage": "无法加载内容编辑器"
+  },
+  "k/XXxYNNlI": {
+    "defaultMessage": "Webflow"
   },
   "k/fYpNgsXA": {
     "defaultMessage": "Hyperlocalise 创业公司专属 | Growth 方案最高可享 8 折優惠"
@@ -53768,6 +55619,9 @@
   "k7+g8PCWr/": {
     "defaultMessage": "无法断开与 Bitbucket 的连接。请重试。"
   },
+  "k73K3RaxSM": {
+    "defaultMessage": "列表会显示字符串数和字数，这样你就知道这项工作需要多长时间。"
+  },
   "k76ZxU2DpO": {
     "defaultMessage": "每项实验都会跟踪您选择的目标（例如完成结账），分别统计原始版本和本地化变体的数据，并显示两者之间的差异以及结果的置信度。"
   },
@@ -53812,6 +55666,9 @@
   },
   "k9P5nokKmH": {
     "defaultMessage": "显示译文"
+  },
+  "k9QDuMdPH1": {
+    "defaultMessage": "抽查随机样本"
   },
   "k9TpnPA4pN": {
     "defaultMessage": "打开文件"
@@ -53927,6 +55784,9 @@
   "kFojz23qOr": {
     "defaultMessage": "已分配给"
   },
+  "kFowHQFlO3": {
+    "defaultMessage": "其他文字体系的字母，或模型留下的注释，都会被标记。"
+  },
   "kFw7vBBxbz": {
     "defaultMessage": "翻译失败"
   },
@@ -54023,6 +55883,9 @@
   "kL6jq++2uf": {
     "defaultMessage": "重试"
   },
+  "kLaXkKSnzr": {
+    "defaultMessage": "屏幕阅读器读出的文字也会被翻译。"
+  },
   "kLjTn4JPez": {
     "defaultMessage": "隐藏"
   },
@@ -54070,6 +55933,9 @@
   },
   "kNmR4YupCp": {
     "defaultMessage": "添加规则"
+  },
+  "kNoFYtT2Wx": {
+    "defaultMessage": "询问某个词出现在哪里。智能代理会阅读你的代码和指南，并在同一线程中回答。"
   },
   "kNppD3Ao1U": {
     "defaultMessage": "分支已创建"
@@ -54293,6 +56159,9 @@
   "kYKjDiCTuU": {
     "defaultMessage": "网络钩子"
   },
+  "kYzN6+45+L": {
+    "defaultMessage": "标签周围的空格"
+  },
   "kYzWp9FCSb": {
     "defaultMessage": "断开与 {name} 的连接"
   },
@@ -54319,6 +56188,9 @@
   },
   "kaJttCRhXy": {
     "defaultMessage": "隐藏令牌"
+  },
+  "kaKT7nOyvW": {
+    "defaultMessage": "使用贵公司的措辞，并注明字数和截止日期。"
   },
   "kaePoB/4LR": {
     "defaultMessage": "这里只显示与 Hyperlocalise 共享的数据库。在 Notion 中，将数据库作为页面打开，然后在“连接”下添加 Hyperlocalise。"
@@ -54413,6 +56285,9 @@
   "kf0aB8NC11": {
     "defaultMessage": "创建团队"
   },
+  "kfEPwgEMLN": {
+    "defaultMessage": "告诉我们你的变量是什么样的，它们就会在任何地方受到保护。"
+  },
   "kfFa2w5AUa": {
     "defaultMessage": "Hyperlocalise 是一款一体化产品。项目、编辑器、翻译记忆库、术语表、原生分支、MQM 质量评分、供应商访问权限、费率卡报告和可视化工作流，全部包含在同一个套餐中。译者可以向能够读取您代码仓库的 AI 提问，而拉取请求检查则会在发布前发现遗漏。已在 Phrase 上积累多年工作成果的团队可以将其接入，并继续在后台运行。"
   },
@@ -54487,6 +56362,9 @@
   },
   "kil6A974KX": {
     "defaultMessage": "客户互动"
+  },
+  "kiySdIJfr4": {
+    "defaultMessage": "草图"
   },
   "kj2WQoWU56": {
     "defaultMessage": "从 Iterable 导入"
@@ -54569,6 +56447,9 @@
   "ko4vQ1mNsT": {
     "defaultMessage": "搜索术语表"
   },
+  "koS2nn/JuM": {
+    "defaultMessage": "几个词"
+  },
   "kommxbXCMT": {
     "defaultMessage": "运行时间"
   },
@@ -54595,6 +56476,9 @@
   },
   "kqDNTw/sEr": {
     "defaultMessage": "比较方案"
+  },
+  "kqM2K74SkK": {
+    "defaultMessage": "网络钩子"
   },
   "kqb9ai3HLc": {
     "defaultMessage": "口述翻译"
@@ -54632,6 +56516,9 @@
   "ksr+QIEuT3": {
     "defaultMessage": "我选择的文件"
   },
+  "kt6HZd9fv0": {
+    "defaultMessage": "ServiceNow"
+  },
   "ktFDQa0aFA": {
     "defaultMessage": "明天"
   },
@@ -54667,6 +56554,9 @@
   },
   "kvZcTnKeS0": {
     "defaultMessage": "为多语言内容规划与优化提供 SEO 洞察。"
+  },
+  "kvdxa8JlZY": {
+    "defaultMessage": "职位评论通知"
   },
   "kvvnfTxT7q": {
     "defaultMessage": "正在加载故事"
@@ -54872,6 +56762,9 @@
   "l6P4u9Qhhk": {
     "defaultMessage": "已批准的翻译会同步到 TMS 和代码库。每周报告会自动发送给领导层。"
   },
+  "l6TqNkiFdo": {
+    "defaultMessage": "选择你想听到的内容"
+  },
   "l6VIMP822w": {
     "defaultMessage": "轻度编辑（95–99%）"
   },
@@ -54889,6 +56782,9 @@
   },
   "l7N1YR40jq": {
     "defaultMessage": "与该步骤处理的文件完全相同。"
+  },
+  "l7PM9wQc4E": {
+    "defaultMessage": "根据宽度限制文本"
   },
   "l7TGD9EfKf": {
     "defaultMessage": "编辑翻译记忆库"
@@ -55001,6 +56897,9 @@
   "lES6CzVw2i": {
     "defaultMessage": "产品概览"
   },
+  "lEW/JjDZ6T": {
+    "defaultMessage": "数字会被沿用并检查，但 1,000.5 不会自动变成 1.000,5。"
+  },
   "lEXKxwEywz": {
     "defaultMessage": "已将 {source} 连接到 {target}"
   },
@@ -55012,6 +56911,9 @@
   },
   "lF0AcMdvlI": {
     "defaultMessage": "TMS"
+  },
+  "lFGJSTlV91": {
+    "defaultMessage": "各种形式的术语"
   },
   "lFJ2eybWYz": {
     "defaultMessage": "语言"
@@ -55136,6 +57038,9 @@
   "lO+pomIx4z": {
     "defaultMessage": "模型按顺序读取的内容。每个输入都有一个名称，问题可以引用该名称。"
   },
+  "lOFlxJ4biM": {
+    "defaultMessage": "应该发生什么事情"
+  },
   "lOWAOZ54lw": {
     "defaultMessage": "自动化流程将无法再使用它创建广告。Zernio 中不会有任何变化。"
   },
@@ -55171,6 +57076,9 @@
   },
   "lPfrAUX2bp": {
     "defaultMessage": "API 密钥"
+  },
+  "lPgLtTHllR": {
+    "defaultMessage": "要么省略价格、百分比和时间，要么一次性全部处理。"
   },
   "lPoloUVpcJ": {
     "defaultMessage": "{name} · {time}"
@@ -55232,6 +57140,9 @@
   "lTLErStLe+": {
     "defaultMessage": "在 i18n.yml 中定义语言区域、文件和映射，并与代码一同进行版本控制。"
   },
+  "lTkKiX/jhI": {
+    "defaultMessage": "评论"
+  },
   "lTmoVvYCBr": {
     "defaultMessage": "覆盖 {alias} 的映射"
   },
@@ -55282,6 +57193,9 @@
   },
   "lViqKYn6sZ": {
     "defaultMessage": "重试"
+  },
+  "lW59HMJeX3": {
+    "defaultMessage": "发布内容可以上传到你自己的存储空间，但无法从那里导入文件。"
   },
   "lWPAx5YKVL": {
     "defaultMessage": "无法打开链接的字符串。"
@@ -55466,6 +57380,9 @@
   "leXkCFbwL/": {
     "defaultMessage": "自定义图案"
   },
+  "leepTuP5tw": {
+    "defaultMessage": "使用我们的插件翻译文章和页面。"
+  },
   "letKymRV9l": {
     "defaultMessage": "{name}（{roles}）"
   },
@@ -55619,6 +57536,9 @@
   "lmuK0F+Vbv": {
     "defaultMessage": "创建 Linear 或 Jira 工单"
   },
+  "lmyM/t0cvN": {
+    "defaultMessage": "它会参考你之前对类似文本的翻译。没有任何模型会使用你的数据进行训练。"
+  },
   "ln7JKojYPi": {
     "defaultMessage": "文本图层"
   },
@@ -55639,6 +57559,9 @@
   },
   "lo142sTjcF": {
     "defaultMessage": "查询"
+  },
+  "loCrG1+oyl": {
+    "defaultMessage": "忽略一项 QA 问题，并说明原因"
   },
   "loEDrbkn4I": {
     "defaultMessage": "下载"
@@ -55726,6 +57649,9 @@
   },
   "lsxAaZycti": {
     "defaultMessage": "GitHub"
+  },
+  "lsxApEU/xx": {
+    "defaultMessage": "两种表述可以分别放在两个分支上。一个字符串无法同时容纳多个可供选择的选项。"
   },
   "ltUMSD0wJw": {
     "defaultMessage": "All"
@@ -55823,6 +57749,9 @@
   "lyTyjNW7rc": {
     "defaultMessage": "内容"
   },
+  "lyVPvQYoe7": {
+    "defaultMessage": "“保存更改”是直接写在代码中的，因此在{count, plural, one {# 种语言} other {全部 # 种语言}}中会保持英文。"
+  },
   "lz3VP+m2X7": {
     "defaultMessage": "通过您自己的密钥计费"
   },
@@ -55897,6 +57826,9 @@
   },
   "m0gQ9lgLTM": {
     "defaultMessage": "聊天模型"
+  },
+  "m0zjjPCGh+": {
+    "defaultMessage": "在真实访客中测试两种文案"
   },
   "m19bKnw7GV": {
     "defaultMessage": "GitLab 连接"
@@ -55973,6 +57905,9 @@
   "m4Lk3mHNVe": {
     "defaultMessage": "可能造成伤害或法律风险，或导致文本无法使用。语言不符合要求。"
   },
+  "m4SxdlUali": {
+    "defaultMessage": "用文字描述你的选择，工作流就会按照描述执行。"
+  },
   "m4T5sYEFR7": {
     "defaultMessage": "Preparing"
   },
@@ -56002,6 +57937,9 @@
   },
   "m5Q0gqJRfX": {
     "defaultMessage": "显示"
+  },
+  "m5XOh9ohXa": {
+    "defaultMessage": "每个字符串所使用的术语、匹配项和上下文。"
   },
   "m5c1VuWYvz": {
     "defaultMessage": "撤销删除 {term}"
@@ -56141,6 +58079,9 @@
   "mBdTI9DGj+": {
     "defaultMessage": "已在 Notion 发布启动简报"
   },
+  "mBouR8p/fd": {
+    "defaultMessage": "一个答案即可触达所有参与该字符串工作的人员，并适用于所有语言。"
+  },
   "mBw2CfXGp9": {
     "defaultMessage": "{count, plural, one {已导出 # 条记录} other {已导出 # 条记录}}"
   },
@@ -56194,6 +58135,9 @@
   },
   "mEUAmmKoJX": {
     "defaultMessage": "{name} 移除了一个已标记的 QA 错误"
+  },
+  "mEixGrQWLD": {
+    "defaultMessage": "{actor} 评论了 {job}"
   },
   "mF/FxMOcA8": {
     "defaultMessage": "平板电脑预览"
@@ -56260,6 +58204,9 @@
   },
   "mJedwrmlUE": {
     "defaultMessage": "在内容编辑器中对照检查它们的译文"
+  },
+  "mJsp5F4XQm": {
+    "defaultMessage": "仅管理者可见的备注"
   },
   "mJu4OMDjxt": {
     "defaultMessage": "运行中"
@@ -56330,8 +58277,14 @@
   "mNP5HEKcOu": {
     "defaultMessage": "来自 GitHub 的 38 个新字符串"
   },
+  "mNSopqMbl4": {
+    "defaultMessage": "Zapier"
+  },
   "mNcYA/m9lV": {
     "defaultMessage": "Slack 未能发送我们的消息。请稍后一分钟再试。"
+  },
+  "mNdqJCgvNC": {
+    "defaultMessage": "无法删除评论"
   },
   "mNhlyTtN9u": {
     "defaultMessage": "文本 {index}，时间为 {time}"
@@ -56393,6 +58346,9 @@
   "mRI1HyUzI9": {
     "defaultMessage": "正在停止…"
   },
+  "mRJWdSptSr": {
+    "defaultMessage": "在你自己的工作中比较两个 AI 模型"
+  },
   "mRdtQn8m2l": {
     "defaultMessage": "刷新预览"
   },
@@ -56449,6 +58405,9 @@
   },
   "mU1vUaeGue": {
     "defaultMessage": "无上下文备注。"
+  },
+  "mU3rrd3nir": {
+    "defaultMessage": "显示哪些功能"
   },
   "mU9SGj4clP": {
     "defaultMessage": "{count, plural, one {其术语} other {其术语}} 在所有语言中也会从 {glossaryName} 中删除，使用此术语库的项目也将不再匹配这些术语。"
@@ -56987,6 +58946,9 @@
   "mz2vbNq+SX": {
     "defaultMessage": "已打开 · #1842"
   },
+  "mzB55fINw9": {
+    "defaultMessage": "你可以在文本旁边看到页面，但不会直接在网站上进行编辑。"
+  },
   "mzSNguvR65": {
     "defaultMessage": "分支和工作流数量取决于您的套餐。"
   },
@@ -57085,6 +59047,9 @@
   },
   "n2P9EORJgi": {
     "defaultMessage": "请选择至少一种目标语言。"
+  },
+  "n2ilwCAC2N": {
+    "defaultMessage": "错误的术语或单词将被替换为正确的术语或单词。"
   },
   "n2ruO1jmY0": {
     "defaultMessage": "无标题"
@@ -57350,6 +59315,9 @@
   "nGhHgq3gXR": {
     "defaultMessage": "留空可自动翻译。"
   },
+  "nGjOzdCAMn": {
+    "defaultMessage": "在同一市场向访客展示两个版本。结果会显示在你已使用的分析工具中。"
+  },
   "nGsxsoRcuD": {
     "defaultMessage": "另一个查询"
   },
@@ -57389,6 +59357,9 @@
   "nIU9FaUviZ": {
     "defaultMessage": "域名"
   },
+  "nIVKGDm4+4": {
+    "defaultMessage": "仅交付已审核的内容"
+  },
   "nIaVuEGMpF": {
     "defaultMessage": "选择你自己的 AI 模型，保留 TMX 和术语表，并添加品牌、创意和市场工具。"
   },
@@ -57415,6 +59386,9 @@
   },
   "nK8hDW3Eqt": {
     "defaultMessage": "源错误"
+  },
+  "nKGfG7SZPG": {
+    "defaultMessage": "随身带上你的记忆"
   },
   "nL2StHkpnv": {
     "defaultMessage": "项目会将其用作 {role}，设为只读且优先级最低。你可以在每个项目的设置中更改此项。"
@@ -57650,8 +59624,14 @@
   "nZSEzNGZY8": {
     "defaultMessage": "已扫描的字符串"
   },
+  "nZbbXRCW/x": {
+    "defaultMessage": "使分支保持最新状态"
+  },
   "nZcDgT9jw6": {
     "defaultMessage": "在 Hyperlocalise 上"
+  },
+  "nZq5CikuuX": {
+    "defaultMessage": "QA 问题"
   },
   "nZweXDCNR/": {
     "defaultMessage": "Save"
@@ -57682,6 +59662,9 @@
   },
   "nchVI6Jw3i": {
     "defaultMessage": "上期的期刊红黑大战"
+  },
+  "ncjDiW551a": {
+    "defaultMessage": "受信任的文本只有经过审核后才会到达主节点。"
   },
   "nclJzSwdH2": {
     "defaultMessage": "医疗、法律和金融预设会将剂量、条款和金额的变更视为严重问题，提高评分门槛，并将结果提交人工审核。"
@@ -57728,8 +59711,14 @@
   "nfT8bjMy/y": {
     "defaultMessage": "GitHub"
   },
+  "nfrpOeDWH1": {
+    "defaultMessage": "在另一个文件中再次打开同一视图，或将其发送给同事。"
+  },
   "ng6B9bcK4+": {
     "defaultMessage": "模板"
+  },
+  "ngBaktR9Qd": {
+    "defaultMessage": "完成"
   },
   "ngIYrv4Oy/": {
     "defaultMessage": "选择要运行此自动化的源文件"
@@ -57839,6 +59828,9 @@
   "nl4dJqunip": {
     "defaultMessage": "关键词"
   },
+  "nlEljCga+l": {
+    "defaultMessage": "上传你的风格指南、在应用中编写，或链接到 Notion 页面。AI 会遵循指南，大家也能在字符串旁边查看。"
+  },
   "nlK/tu0yaB": {
     "defaultMessage": "在真实浏览器中检查您的线上网站是否存在从右至左布局、CJK 排版、文本溢出、本地化格式和文化适配问题。"
   },
@@ -57893,6 +59885,9 @@
   "nncYBDQUwE": {
     "defaultMessage": "等待"
   },
+  "nnk8JDQUW6": {
+    "defaultMessage": "信赖每次交付的成果"
+  },
   "no9lD9eDrr": {
     "defaultMessage": "电影级短片，带声音"
   },
@@ -57916,6 +59911,9 @@
   },
   "npEvOvtUhf": {
     "defaultMessage": "保持最新状态。"
+  },
+  "npLyjWOQSn": {
+    "defaultMessage": "通过您自己的代码上传文件、开始工作并下载翻译。"
   },
   "npZ0SJKA7k": {
     "defaultMessage": "Statsig 连接器是否可用？"
@@ -57961,6 +59959,9 @@
   },
   "nsc/w284Ji": {
     "defaultMessage": "助您自信开拓市场所需的一切"
+  },
+  "nssBHszIdf": {
+    "defaultMessage": "目前还没有用于产品数据库的连接器。"
   },
   "ntLrh30Crw": {
     "defaultMessage": "Delete"
@@ -58066,6 +60067,9 @@
   },
   "nyshrvSiK1": {
     "defaultMessage": "导出所选内容"
+  },
+  "nyvBz25KBb": {
+    "defaultMessage": "更正一个拼写错误，并决定是否保留这些译文。"
   },
   "nyvZeX643R": {
     "defaultMessage": "尚未批准"
@@ -58211,6 +60215,9 @@
   "o4dO1MQn5L": {
     "defaultMessage": "已花费金额包括人工工作和按用量计费的 AI。"
   },
+  "o4i4Q4M/7D": {
+    "defaultMessage": "字符串旁边的参考文件"
+  },
   "o4talEzW4n": {
     "defaultMessage": "消息.*\n*.文本"
   },
@@ -58268,6 +60275,9 @@
   "o83uifr+5M": {
     "defaultMessage": "从一条命令到在编辑器中完成本地化"
   },
+  "o88bpQkuQk": {
+    "defaultMessage": "营销总监"
+  },
   "o8e4yWksmt": {
     "defaultMessage": "有人在你打开此翻译后更改了它。请检查新文本，如果仍需修改，请再次提交。"
   },
@@ -58301,6 +60311,9 @@
   "oA4zI8Nfve": {
     "defaultMessage": "按照 Crowdin 自己的示例，这个规模的项目适合使用 Pro 方案，年费约为 900 美元。多步骤工作流、供应商和自定义 QA 检查需要使用 Crowdin Enterprise；配音或 MQM 评分则来自市场应用，需另行付费。"
   },
+  "oALkL4iFtl": {
+    "defaultMessage": "让每个人都了解背景情况"
+  },
   "oAO9RBj3zN": {
     "defaultMessage": "仍然保存，尽管有 {count, plural, one {# 个问题} other {# 个问题}}"
   },
@@ -58318,6 +60331,9 @@
   },
   "oAtya67+Nu": {
     "defaultMessage": "选择一个 Phrase 术语库并直接复制。通过 TMX 或 API 导入翻译记忆。Phrase TBX 会按原样读取（包括禁用词），并与现有术语表合并。"
+  },
+  "oBChO5mmbq": {
+    "defaultMessage": "按词语、键、状态、评论等查找字符串。"
   },
   "oBCq+KypJw": {
     "defaultMessage": "请联系管理员或本地化经理更改此实验。"
@@ -58439,6 +60455,9 @@
   "oHRZikjyxW": {
     "defaultMessage": "已创建 {created, plural, one {# 个查询} other {# 个查询}} · 已关联 {linked}"
   },
+  "oHUFfG9FIP": {
+    "defaultMessage": "尚无人 大发快三计划"
+  },
   "oHfwjpu2Ru": {
     "defaultMessage": "更新了一个 OTA 分发"
   },
@@ -58508,6 +60527,9 @@
   "oKu5nXqxvd": {
     "defaultMessage": "没有参与前一步工作的任何人"
   },
+  "oLOeR1dBZk": {
+    "defaultMessage": "这意味着我们查阅了他们的文档，但没有找到相关内容。如果我们有所遗漏，请把页面发给我们，我们会予以更正。"
+  },
   "oLZRmhKHIV": {
     "defaultMessage": "德国结账行动号召审核"
   },
@@ -58516,6 +60538,9 @@
   },
   "oLjH7JbbpV": {
     "defaultMessage": "选择已保存的目标位置，或请工作区管理员连接另一个存储桶。"
+  },
+  "oLqG+v6vLT": {
+    "defaultMessage": "某人"
   },
   "oLwNToY1hg": {
     "defaultMessage": "Subject"
@@ -58583,6 +60608,9 @@
   "oOlG9zv9rU": {
     "defaultMessage": "无法保存你的文本。文本仍在输入框中，你可以在那里保存。"
   },
+  "oOxns/iYDB": {
+    "defaultMessage": "你在 Slack 中的通知"
+  },
   "oP2ND79bop": {
     "defaultMessage": "Hyperlocalise 将各个市场的背景融入工作中。Domains 会研究各市场的搜索词和排名。Audit 会检查你已上线的网站，找出布局和文化方面的疏漏。来自 Drive、Notion 或 SharePoint 的指南会影响每一份初稿，Iris 会调整广告并为视频配音，而 Hyperlab 会先在一个市场测试某项功能。"
   },
@@ -58621,6 +60649,9 @@
   },
   "oQUmHyP6AD": {
     "defaultMessage": "贡献者"
+  },
+  "oQWRzSoUlq": {
+    "defaultMessage": "95% 匹配内容的费用低于新词。"
   },
   "oQckCPSvLu": {
     "defaultMessage": "星期日"
@@ -58678,6 +60709,9 @@
   },
   "oTc8Bgkmoc": {
     "defaultMessage": "{count, plural, one {打开此字符串} other {打开 # 个字符串}}"
+  },
+  "oTccY8QUkn": {
+    "defaultMessage": "文章已更改"
   },
   "oTcmV3Ouno": {
     "defaultMessage": "可自我检查的指南"
@@ -58756,6 +60790,9 @@
   },
   "oX2cGAk4jU": {
     "defaultMessage": "一个项目中的多次仓库同步"
+  },
+  "oX3CSV81QZ": {
+    "defaultMessage": "在它完成之前"
   },
   "oX6io5JYh2": {
     "defaultMessage": "提及本地化机器人，询问项目状态、字符串上下文或审核队列。"
@@ -58874,6 +60911,9 @@
   "od4AanOJNW": {
     "defaultMessage": "内置"
   },
+  "odQ7KDac+s": {
+    "defaultMessage": "列表中每一行的上下文备注"
+  },
   "odj8/u+uCN": {
     "defaultMessage": "预测超出预算"
   },
@@ -58946,11 +60986,17 @@
   "ogrSf/4R6X": {
     "defaultMessage": "此指南尚无预览文本。"
   },
+  "ogv/vW8zo/": {
+    "defaultMessage": "时间不够无法全部检查时，抽查部分已完成的工作。"
+  },
   "oh23JqGlqV": {
     "defaultMessage": "再试一次。"
   },
   "oh7PtEZPgq": {
     "defaultMessage": "已分配给你"
+  },
+  "ohAlvmhe0v": {
+    "defaultMessage": "翻译时请参阅该文档"
   },
   "ohFSHTwja2": {
     "defaultMessage": "已更新"
@@ -58969,6 +61015,9 @@
   },
   "ohjI/3FKeG": {
     "defaultMessage": "翻译"
+  },
+  "ohxOp795OF": {
+    "defaultMessage": "使用你的译文训练引擎"
   },
   "oi4n72boVi": {
     "defaultMessage": "正在加载数据集…"
@@ -59159,6 +61208,9 @@
   "oqOWFkZcTt": {
     "defaultMessage": "在您上传的风格指南和品牌规则中查找相关段落。"
   },
+  "oqYS2mZKZy": {
+    "defaultMessage": "字符串"
+  },
   "oqYxa7H8HM": {
     "defaultMessage": "示例工作流"
   },
@@ -59231,6 +61283,9 @@
   "otcEaFDo0z": {
     "defaultMessage": "撤销对 {name} 的取消分配"
   },
+  "otpKCA9doF": {
+    "defaultMessage": "拉取请求：新账单页面"
+  },
   "otxmjBpacg": {
     "defaultMessage": "集成"
   },
@@ -59290,6 +61345,9 @@
   },
   "oxzB/oMCuE": {
     "defaultMessage": "选择一个项目"
+  },
+  "oy2jZzdZ2K": {
+    "defaultMessage": "发送一份设计稿，并将译文放回其中。"
   },
   "oy2oRlNL7j": {
     "defaultMessage": "创建存储文件"
@@ -59438,6 +61496,9 @@
   "p4xn4xebBS": {
     "defaultMessage": "{count, plural, =0 {添加页面} one {添加 # 页} other {添加 # 页}}"
   },
+  "p4y2AH9C3h": {
+    "defaultMessage": "目前还没有人"
+  },
   "p5EM7xOnW0": {
     "defaultMessage": "{count, plural, one {# 次运行} other {# 次运行}}"
   },
@@ -59545,6 +61606,9 @@
   },
   "pCkf564Xpb": {
     "defaultMessage": "让您的脚本持续运行"
+  },
+  "pCo7GsadGc": {
+    "defaultMessage": "没有允许的地址列表。"
   },
   "pCwlsos9AL": {
     "defaultMessage": "为每周计划选择一个星期几。"
@@ -59663,6 +61727,9 @@
   "pJ6fZYMSIA": {
     "defaultMessage": "下载导出文件"
   },
+  "pJYjXBSe+g": {
+    "defaultMessage": "您已在使用的文件格式"
+  },
   "pJZlD9A8hJ": {
     "defaultMessage": "选择所有未关闭问题（{count}）"
   },
@@ -59674,6 +61741,9 @@
   },
   "pJr0RF7r05": {
     "defaultMessage": "选择一个版本作为对照版本。"
+  },
+  "pK9XYK1J0P": {
+    "defaultMessage": "导入文件，并将翻译保存回去。"
   },
   "pKVtrXEpEI": {
     "defaultMessage": "从未"
@@ -59698,6 +61768,9 @@
   },
   "pLrklV0Ufs": {
     "defaultMessage": "按作业步骤"
+  },
+  "pM2wwJvQvF": {
+    "defaultMessage": "当翻译缺失时，停止发布"
   },
   "pMBBmTFB91": {
     "defaultMessage": "{from}–{to}%"
@@ -59822,6 +61895,9 @@
   "pS4CYtUU3j": {
     "defaultMessage": "你可能会问的几个问题。"
   },
+  "pS6XwkEg5o": {
+    "defaultMessage": "降低旧记忆或借来记忆的评分。"
+  },
   "pSKdUu/J4G": {
     "defaultMessage": "Review"
   },
@@ -59849,11 +61925,20 @@
   "pT3N2TGbMH": {
     "defaultMessage": "移除版本"
   },
+  "pT4pM6gDe6": {
+    "defaultMessage": "日本"
+  },
   "pTIEJcqBFe": {
     "defaultMessage": "停止合并相同字符串？"
   },
+  "pTLwmRiJNm": {
+    "defaultMessage": "应用的第一页。它是一个菜单项，位于此处："
+  },
   "pTmgy2ktXp": {
     "defaultMessage": "单看翻译，通常是的，因为它能完成更多工作。Hyperlocalise 套餐包含 AI 积分和智能体运行次数，详情请见我们的定价页面。您可以将其与团队在翻译后进行文化审查、法律检查和创意返工所花费的时间进行比较。"
+  },
+  "pTpJG7wFEb": {
+    "defaultMessage": "无需逐个打开项目中的文件，即可筛选并批准所有文件。"
   },
   "pURL0GSX3a": {
     "defaultMessage": "这些项目中的翻译保持原样。"
@@ -60197,6 +62282,9 @@
   "pkvMZkaeip": {
     "defaultMessage": "搜索文档类型…"
   },
+  "pl1zwZLazT": {
+    "defaultMessage": "只能看到自己项目的团队"
+  },
   "plpLtpU8vJ": {
     "defaultMessage": "此任务面向的人员和团队。某一行可能来自前面的步骤，例如“选择负责人”。"
   },
@@ -60239,6 +62327,9 @@
   "pnI3XbgUcK": {
     "defaultMessage": "移除"
   },
+  "pnd3i3DaB4": {
+    "defaultMessage": "应用字符串、目录和文档，例如 JSON、XLIFF 和 Word。每项都会以其自身的格式返回。"
+  },
   "pnh890ym2u": {
     "defaultMessage": "更新了 CDN 目标"
   },
@@ -60250,6 +62341,9 @@
   },
   "poLxV0+BEN": {
     "defaultMessage": "搜索文件…"
+  },
+  "poas1lp2Bf": {
+    "defaultMessage": "将文件下载为 XLIFF 格式，在其他地方处理，然后再导入。"
   },
   "pomIVqCP7U": {
     "defaultMessage": "{count, plural, one {未能保存 # 行，这些行未通过项目要求修复的 QA 检查：{keys}。} other {未能保存 # 行，这些行未通过项目要求修复的 QA 检查：{keys}。}}"
@@ -60617,6 +62711,9 @@
   "q6THw9gW0+": {
     "defaultMessage": "{count, plural, one {# 次尝试} other {# 次尝试}}"
   },
+  "q6V2d3OXbk": {
+    "defaultMessage": "选择一行作为证据"
+  },
   "q6qq+eJm6l": {
     "defaultMessage": "免费本地化审计"
   },
@@ -60625,6 +62722,9 @@
   },
   "q6yNOB5/af": {
     "defaultMessage": "参考文件"
+  },
+  "q7GL72X/IE": {
+    "defaultMessage": "仅数字不同的匹配项"
   },
   "q7SCM1n6xp": {
     "defaultMessage": "文档源码"
@@ -60640,6 +62740,9 @@
   },
   "q7oSHUgy5r": {
     "defaultMessage": "{total, plural, one {# 个匹配条目} other {# 个匹配条目}}"
+  },
+  "q821DDEcQk": {
+    "defaultMessage": "在你的文件中查找术语"
   },
   "q82hDvskBV": {
     "defaultMessage": "域名"
@@ -60667,6 +62770,9 @@
   },
   "q9d2cxIVou": {
     "defaultMessage": "无法加载已关联的域名。"
+  },
+  "q9n4/W0+rI": {
+    "defaultMessage": "在不改动代码的情况下翻译网站"
   },
   "qA2iQ7maZf": {
     "defaultMessage": "{count} 个待审核"
@@ -60700,6 +62806,9 @@
   },
   "qBHY8te/JC": {
     "defaultMessage": "赢得竞争的公司，能在几天内，而不是经历漫长的准备周期后，迅速在新市场推出产品并开展营销。当机会就在眼前时，速度至关重要。"
+  },
+  "qBXxPcR2Fv": {
+    "defaultMessage": "按文本中的标签筛选和排序"
   },
   "qBbRqR/lJ6": {
     "defaultMessage": "空"
@@ -60820,6 +62929,12 @@
   },
   "qHzEmqCpId": {
     "defaultMessage": "Actions"
+  },
+  "qI6LKLMIfe": {
+    "defaultMessage": "准备好完成了吗？"
+  },
+  "qIAnKiX64X": {
+    "defaultMessage": "整个工作区中，谁在何时做了什么。"
   },
   "qIC08sXsoR": {
     "defaultMessage": "来源"
@@ -60968,6 +63083,9 @@
   "qR/6+TnO+C": {
     "defaultMessage": "复制我的文本"
   },
+  "qR9ckoSdrc": {
+    "defaultMessage": "产品更名时，也要同步更新记忆中的名称。"
+  },
   "qRVA5sizhD": {
     "defaultMessage": "今天即可评估 Hyperlocalise 的简洁方案。"
   },
@@ -60992,6 +63110,9 @@
   "qSH0vWKsTL": {
     "defaultMessage": "筛选队列"
   },
+  "qSS70AFX0v": {
+    "defaultMessage": "仅在此处找到"
+  },
   "qSXWDhW1/B": {
     "defaultMessage": "JSON、JSONC、FormatJS 和 React Intl、ARB、XLIFF、gettext PO、Apple .strings 和 .stringsdict、CSV、HTML、Markdown 和 MDX。通过 CLI 或 GitHub Action 从您的代码仓库同步这些文件。"
   },
@@ -61004,11 +63125,17 @@
   "qT34E0v1L0": {
     "defaultMessage": "创建任务前，请先在项目设置中添加目标语言。"
   },
+  "qTDVvnLF8Y": {
+    "defaultMessage": "用户提出，2025年7月。"
+  },
   "qTGM+ILUPJ": {
     "defaultMessage": "本周解决了 {count} 个"
   },
   "qTX2yliqia": {
     "defaultMessage": "下载{period}"
+  },
+  "qTohD215d/": {
+    "defaultMessage": "与…比较"
   },
   "qTqRADscBS": {
     "defaultMessage": "图片"
@@ -61081,6 +63208,9 @@
   },
   "qY3Pg1S0PG": {
     "defaultMessage": "没有项目"
+  },
+  "qY4tI2jb8T": {
+    "defaultMessage": "互联网"
   },
   "qYH/VTnW7r": {
     "defaultMessage": "收件箱"
@@ -61157,6 +63287,9 @@
   "qdB88ZlzZj": {
     "defaultMessage": "对每个模板和每种语言进行深入审计，检查 hreflang、语言标签、翻译覆盖率和布局。"
   },
+  "qdfmIYPDir": {
+    "defaultMessage": "查看是谁更改了某个术语，并撤销更改"
+  },
   "qe1BXDJ/y3": {
     "defaultMessage": "无法加载此报告。"
   },
@@ -61165,6 +63298,9 @@
   },
   "qeJCF8FVfy": {
     "defaultMessage": "OAuth 客户端密钥"
+  },
+  "qeYakO/zVF": {
+    "defaultMessage": "字符限制"
   },
   "qecL6uCFgA": {
     "defaultMessage": "需要审核"
@@ -61198,6 +63334,9 @@
   },
   "qgPZEG4m53": {
     "defaultMessage": "将流量数据与审计发现结合起来，优先修复有实际访问量的问题页面，而不是页脚链接。"
+  },
+  "qgwbyZK5+f": {
+    "defaultMessage": "使用正则表达式搜索"
   },
   "qgyuMtYILW": {
     "defaultMessage": "所有活动"
@@ -61255,6 +63394,9 @@
   },
   "qimDxzAzt+": {
     "defaultMessage": "有人要求制定一个更大的计划。"
+  },
+  "qjHiSsyzcp": {
+    "defaultMessage": "首选和禁用术语"
   },
   "qjIfzjBgLQ": {
     "defaultMessage": "上下文信号"
@@ -61375,6 +63517,9 @@
   },
   "qoKQfRLzE9": {
     "defaultMessage": "正在抽样检查公开页面和语言环境根目录。"
+  },
+  "qoL7mOyTid": {
+    "defaultMessage": "Notion 页面和数据库"
   },
   "qodhPbECWl": {
     "defaultMessage": "{count, plural, one {# 种语言} other {# 种语言}} 低于阈值 {threshold}"
@@ -61595,6 +63740,9 @@
   "qyZrOErbfK": {
     "defaultMessage": "不计分：改为显示为已完成。"
   },
+  "qycPDrRUum": {
+    "defaultMessage": "Storyblok"
+  },
   "qyf/aHIt6I": {
     "defaultMessage": "要重新连接，你需要 API 密钥。"
   },
@@ -61646,6 +63794,9 @@
   "r/zdhHnzwh": {
     "defaultMessage": "实际运行"
   },
+  "r04ubbndr3": {
+    "defaultMessage": "向团队提问"
+  },
   "r0AS+Z2uKo": {
     "defaultMessage": "读取这些分发内容的每个应用和实验都需要使用新的 URL。我们会在保存前检查该 URL 是否能为每个在线发布版本提供服务。保存前请检查您的应用。"
   },
@@ -61690,6 +63841,9 @@
   },
   "r2Aqo0AVfk": {
     "defaultMessage": "无法加载 Zendesk 连接。"
+  },
+  "r2Cufpgm8r": {
+    "defaultMessage": "您的翻译记忆会先填入已知内容，然后由 AI 翻译其余部分。"
   },
   "r2HslEfVBx": {
     "defaultMessage": "Iris 会标出超出屏幕范围的字幕和不支持该文字系统的字体，并展示画面最繁忙的帧，方便审核人员在导出前确认。"
@@ -61786,6 +63940,9 @@
   },
   "r7fwBH5jna": {
     "defaultMessage": "分配给你"
+  },
+  "r7gQADz5wB": {
+    "defaultMessage": "已翻译页面的地址和语言标签"
   },
   "r7kNOSpayI": {
     "defaultMessage": "AI 会参考翻译记忆中最多三条相似字符串的已批准译文。"
@@ -61936,6 +64093,9 @@
   },
   "rFpmgAtRSn": {
     "defaultMessage": "在 Customer.io 中为消息添加每种目标语言，并确保与项目中的区域设置键匹配。"
+  },
+  "rFxtT+0csj": {
+    "defaultMessage": "文档中的所有文本都会被导入。"
   },
   "rGLAOwkIrN": {
     "defaultMessage": "未保存的更改"
@@ -62153,6 +64313,9 @@
   "rQ90IMkZNy": {
     "defaultMessage": "无法检查此 URL。"
   },
+  "rQPkC85k4X": {
+    "defaultMessage": "Word 和 PowerPoint 中的图片描述"
+  },
   "rQQ1b1ARBO": {
     "defaultMessage": "以说话者本人的声音为视频配音"
   },
@@ -62183,6 +64346,12 @@
   "rRmPYSuRjD": {
     "defaultMessage": "负面"
   },
+  "rSUqjMKinS": {
+    "defaultMessage": "适应"
+  },
+  "rSif7W/5gF": {
+    "defaultMessage": "连接你自己的账户，使用 OpenAI、Anthropic、Google Gemini、DeepL 或 Google 翻译。"
+  },
   "rSkJ/W43l6": {
     "defaultMessage": "请联系工作区管理员获取访问权限，或选择其他 TM。"
   },
@@ -62197,6 +64366,9 @@
   },
   "rTRDkYcbf4": {
     "defaultMessage": "打开 Webhooks"
+  },
+  "rU+GfEcQUP": {
+    "defaultMessage": "要删除 {author} 的评论吗？"
   },
   "rUDaW4InFY": {
     "defaultMessage": "打开此运行"
@@ -62486,6 +64658,9 @@
   "rjVZLrU4lB": {
     "defaultMessage": "负责团队"
   },
+  "rjrLJVfcoi": {
+    "defaultMessage": "评论中的图片"
+  },
   "rjsQdrxRfX": {
     "defaultMessage": "没有匹配的 REST 集群。"
   },
@@ -62624,6 +64799,9 @@
   "rrcSt6OXke": {
     "defaultMessage": "指令已清空"
   },
+  "rrddvwx615": {
+    "defaultMessage": "已为所有人保存。"
+  },
   "rrnNzFWeaq": {
     "defaultMessage": "由以下项目使用"
   },
@@ -62648,11 +64826,11 @@
   "rt5Qs8Mzy2": {
     "defaultMessage": "询问客服"
   },
-  "rtJ09Cuqk2": {
-    "defaultMessage": "每项比较涵盖的内容"
-  },
   "rtW/kASIAA": {
     "defaultMessage": "包含“{text}”"
+  },
+  "rtoVq8Hdlt": {
+    "defaultMessage": "发布新页面时，先用日语起草，按照我们的指南检查，并请 Mai 审阅。"
   },
   "ru7Wge58fC": {
     "defaultMessage": "显示字符串"
@@ -62707,6 +64885,9 @@
   },
   "rwrDndqBDM": {
     "defaultMessage": "Iris 是我们的 AI 多语言本地化引擎，可对广告创意、图片和视频进行创译。它会改写屏幕文案、添加字幕和配音，并检查每种语言下的版式。Iris 运行于我们的 Mac 桌面应用 Hyperlocalise for Mac。"
+  },
+  "rwvdv8vB39": {
+    "defaultMessage": "本地化图片和视频"
   },
   "rx7VS/D6FI": {
     "defaultMessage": "已连接"
@@ -62861,6 +65042,9 @@
   "s3o6M+OdZX": {
     "defaultMessage": "删除"
   },
+  "s3tM9/mY9c": {
+    "defaultMessage": "匹配任意项"
+  },
   "s3w5x5ZggY": {
     "defaultMessage": "{actor} · {date}"
   },
@@ -62951,6 +65135,9 @@
   "sA9vhCdykI": {
     "defaultMessage": "无语言"
   },
+  "sADMGqEo1Z": {
+    "defaultMessage": "两个人同时处理同一文件时，可以看到彼此的位置，输入的文字会实时显示。"
+  },
   "sAOynMMuiJ": {
     "defaultMessage": "重试"
   },
@@ -63004,6 +65191,9 @@
   },
   "sDAG01MYru": {
     "defaultMessage": "Hyperlab"
+  },
+  "sDX6KjsuVk": {
+    "defaultMessage": "需要一个人"
   },
   "sDe98niZmR": {
     "defaultMessage": "打开职位"
@@ -63200,6 +65390,12 @@
   "sP/9I/1HvH": {
     "defaultMessage": "状态"
   },
+  "sP5eaxahml": {
+    "defaultMessage": "不会被遗漏的问题"
+  },
+  "sPAFW8gCkD": {
+    "defaultMessage": "看看哪些单词与图片不符"
+  },
   "sPCflHyJu8": {
     "defaultMessage": "{count, plural, one {# 个字符串未作更改} other {# 个字符串未作更改}}"
   },
@@ -63284,6 +65480,9 @@
   "sTJktQqm1R": {
     "defaultMessage": "相等"
   },
+  "sTRUOMm9pB": {
+    "defaultMessage": "一次性查找所有项目中的文本。"
+  },
   "sTY0HjJCgH": {
     "defaultMessage": "Permission"
   },
@@ -63331,6 +65530,9 @@
   },
   "sW4ohDVwKR": {
     "defaultMessage": "其字符串无法准备。"
+  },
+  "sWA1MVL1Oq": {
+    "defaultMessage": "全价"
   },
   "sWAie/7Lzz": {
     "defaultMessage": "保留上次推送后有人编辑过的 Loops 本地化版本。"
@@ -63437,6 +65639,9 @@
   "scjKnowuFr": {
     "defaultMessage": "关联域名"
   },
+  "scqDqwxPtN": {
+    "defaultMessage": "在应用中编辑源代码"
+  },
   "sd0MzVsa4K": {
     "defaultMessage": "新实验"
   },
@@ -63451,6 +65656,9 @@
   },
   "sdnFvOFw9n": {
     "defaultMessage": "这段文字属于录音内容。除非有人重新录制，否则翻译不会改变它。"
+  },
+  "sdovYcfTZd": {
+    "defaultMessage": "他们留在 Hyperlocalise 中。"
   },
   "se+wYPhHUq": {
     "defaultMessage": "添加概念"
@@ -63680,6 +65888,9 @@
   "srdWywiokl": {
     "defaultMessage": "正则表达式"
   },
+  "srx8Izdum2": {
+    "defaultMessage": "每项更改都会保留，并注明作者。"
+  },
   "ssXzG/Nyb9": {
     "defaultMessage": "目前还没有可供应用读取的内容。首次发布后，清单 URL 和代码示例会显示在这里。"
   },
@@ -63695,8 +65906,14 @@
   "stUnm5XNi2": {
     "defaultMessage": "导入者"
   },
+  "stjMhUFFok": {
+    "defaultMessage": "没有任何字符串符合所有这些条件。"
+  },
   "su1NoayBB1": {
     "defaultMessage": "作业失败：{title}"
+  },
+  "suG1uQ0M/1": {
+    "defaultMessage": "需要更改多少内容？"
   },
   "suIWiQzEFj": {
     "defaultMessage": "在编辑器中查看"
@@ -63727,6 +65944,9 @@
   },
   "svxgBhLpnH": {
     "defaultMessage": "查询 · acme 工作区"
+  },
+  "sw/JvqwWu3": {
+    "defaultMessage": "数字和日期采用本地格式"
   },
   "sw4R7jFBTq": {
     "defaultMessage": "无法加载此任务可以分配给谁。"
@@ -63857,6 +66077,9 @@
   "t0biooOCbM": {
     "defaultMessage": "法语页面缺少语言链接"
   },
+  "t0qDRTu+Ct": {
+    "defaultMessage": "已连接。"
+  },
   "t11/mMIbiZ": {
     "defaultMessage": "翻译检测到的 Contentful 字段，执行 QA 检查，并将草稿写回以供审核。"
   },
@@ -63886,6 +66109,9 @@
   },
   "t29gYJn1V3": {
     "defaultMessage": "市场，而不只是语言"
+  },
+  "t2HGQvl2PW": {
+    "defaultMessage": "和 GitHub 一样，支持合并请求。"
   },
   "t2I2Yj3t0M": {
     "defaultMessage": "通知 Slack"
@@ -63986,6 +66212,9 @@
   "t7gX1xbRM3": {
     "defaultMessage": "获批内容会发布到您的 CMS、电子邮件工具和设计文件中，因此所有市场都能在同一天上线。"
   },
+  "t7tUwLME5O": {
+    "defaultMessage": "面向客户的门户网站"
+  },
   "t8GcWVA/kY": {
     "defaultMessage": "仅指定语言（如 fr）也会涵盖其对应的地区。"
   },
@@ -64051,6 +66280,9 @@
   },
   "tBPTmooGs3": {
     "defaultMessage": "与 XLIFF 相同，适用于需要 .xlf 扩展名的工具"
+  },
+  "tBSHecESkC": {
+    "defaultMessage": "翻译前测试布局。"
   },
   "tBoQNx/Wts": {
     "defaultMessage": "Hyperlocalise 会在 GitHub 拉取请求中发表评论吗？"
@@ -64157,6 +66389,12 @@
   "tGPiw75ViN": {
     "defaultMessage": "在线程中分配的负责人"
   },
+  "tGhjqsTh3I": {
+    "defaultMessage": "帮助中心更新"
+  },
+  "tGld6/UKbi": {
+    "defaultMessage": "开始了"
+  },
   "tGpj/Eb7w4": {
     "defaultMessage": "文本变长时，布局、字体和图像还能正常显示吗？"
   },
@@ -64241,6 +66479,9 @@
   "tKdwJD/VUy": {
     "defaultMessage": "词语"
   },
+  "tKn+Q4z9wl": {
+    "defaultMessage": "从旧文件中创建记忆"
+  },
   "tL1Zyn817P": {
     "defaultMessage": "未找到发行版"
   },
@@ -64252,6 +66493,9 @@
   },
   "tLQlWNyPpn": {
     "defaultMessage": "{provider} 不再接受此工作区的登录方式。"
+  },
+  "tLRJ6zMpH3": {
+    "defaultMessage": "只有发生变化的内容才会重新翻译。"
   },
   "tLThxyOpTE": {
     "defaultMessage": "无法加载此页面"
@@ -64267,6 +66511,9 @@
   },
   "tLtws7VYPQ": {
     "defaultMessage": "All"
+  },
+  "tM/Ck8D79T": {
+    "defaultMessage": "仅通过贵公司的自有登录服务。"
   },
   "tM1DkMXIgD": {
     "defaultMessage": "Google 云端硬盘"
@@ -64310,6 +66557,9 @@
   "tOAFgS8YTm": {
     "defaultMessage": "选择 TBX、XLSX 或 CSV 文件"
   },
+  "tOE2TGAnNS": {
+    "defaultMessage": "Hyperlocalise 及其他产品的功能"
+  },
   "tOii2mJ8OS": {
     "defaultMessage": "已请求可视化工作流审批"
   },
@@ -64345,6 +66595,9 @@
   },
   "tQai2/9OlS": {
     "defaultMessage": "在一个版本表现更好的字符串中，它赢得了 {rate}。需要达到 {passMark}，才能确定这不是运气。"
+  },
+  "tQjqhHRh/o": {
+    "defaultMessage": "Translate"
   },
   "tQl71tcKLD": {
     "defaultMessage": "按模型费率计算的每月额度"
@@ -64478,11 +66731,17 @@
   "tWlOc1XMhX": {
     "defaultMessage": "无描述"
   },
+  "tXI8jiKG6G": {
+    "defaultMessage": "在跟踪器中关闭它，这里也会随之关闭。"
+  },
   "tXN2Py+LBc": {
     "defaultMessage": "无法加载更多条目"
   },
   "tXZ8YklgV8": {
     "defaultMessage": "您将获得的内容"
+  },
+  "tXnsf9KCrE": {
+    "defaultMessage": "已发布的条目会生成一个翻译草稿。"
   },
   "tY++AbaUwd": {
     "defaultMessage": "翻译条目"
@@ -64501,6 +66760,9 @@
   },
   "tYF4CBzUcj": {
     "defaultMessage": "选择存储库和分支"
+  },
+  "tYLedLvpdE": {
+    "defaultMessage": "阅读扫描版 PDF"
   },
   "tYOMsXetbJ": {
     "defaultMessage": "也翻译你的 Notion 页面和数据库。经批准的译文会作为独立页面添加到 Notion 中，源页面绝不会被更改。"
@@ -64550,11 +66812,17 @@
   "tb8t6nlb9N": {
     "defaultMessage": "{count, plural, =0 {没有问题} one {# 个问题} other {# 个问题}}"
   },
+  "tbDvTX/fZ/": {
+    "defaultMessage": "你的排名"
+  },
   "tbEhbMfWzX": {
     "defaultMessage": "设置未作任何更改。"
   },
   "tbFXwotgbB": {
     "defaultMessage": "人员"
+  },
+  "tbcsuwwfEr": {
+    "defaultMessage": "跟进报价单，直至付款完成"
   },
   "tbvTBs/44L": {
     "defaultMessage": "未找到域名"
@@ -64733,11 +67001,17 @@
   "tkvPfaR9Sq": {
     "defaultMessage": "扫描和编辑器使用相同的格式、占位符、ICU、长度、拼写、术语表和指南检查。警告会标记问题；错误还会阻止在编辑器中保存和批准。"
   },
+  "tlbFdxQjBW": {
+    "defaultMessage": "发出警告、在保存前询问，或在问题修复前拒绝。"
+  },
   "tlfeFkqvA8": {
     "defaultMessage": "All"
   },
   "tlhF4FQ2PT": {
     "defaultMessage": "选择文件，或撰写指南。"
+  },
+  "tlkVVL9Ozc": {
+    "defaultMessage": "在源文本、译文、键和备注中查找某种模式，例如一个词的两种拼写形式。"
   },
   "tlq01wvccV": {
     "defaultMessage": "请先修复这些问题，然后才能运行。"
@@ -64745,8 +67019,14 @@
   "tlyLp2aiMc": {
     "defaultMessage": "正在搜索…"
   },
+  "tm7yXV+g0f": {
+    "defaultMessage": "采购订单"
+  },
   "tm8c+wYCsf": {
     "defaultMessage": "{count, plural, one {# 个单词} other {# 个单词}}"
+  },
+  "tmWN+mTiHD": {
+    "defaultMessage": "字写错了。在日语中，“saved”写作“保存”。“保損”是输入错误。"
   },
   "tmfZmWyVtO": {
     "defaultMessage": "源文件"
@@ -64808,6 +67088,9 @@
   "trdOLZ16sx": {
     "defaultMessage": "标记检查遗漏的错误。该错误会计入最新扫描的得分。"
   },
+  "trdOlru3po": {
+    "defaultMessage": "GitHub 同步"
+  },
   "trfEkJX1W1": {
     "defaultMessage": "导入你的指南"
   },
@@ -64831,6 +67114,9 @@
   },
   "tsVkxJJqXy": {
     "defaultMessage": "引用"
+  },
+  "tsZ+DzCAoC": {
+    "defaultMessage": "无法加载评论"
   },
   "tsmydNZ+N6": {
     "defaultMessage": "发现于此处"
@@ -64970,6 +67256,9 @@
   "u+ukljQwsW": {
     "defaultMessage": "按市场分别撰写文案"
   },
+  "u/CQlH10+R": {
+    "defaultMessage": "你自己的翻译状态"
+  },
   "u/XC3md7V9": {
     "defaultMessage": "Branches"
   },
@@ -65092,6 +67381,9 @@
   },
   "u5hy7XQ9he": {
     "defaultMessage": "此空间中未找到内容类型。"
+  },
+  "u5kvVKF0wE": {
+    "defaultMessage": "今天没有连接器。"
   },
   "u5m/lFjNPm": {
     "defaultMessage": "全部插入"
@@ -65306,6 +67598,9 @@
   "uL6u3C8qUc": {
     "defaultMessage": "图片已替换。标签保留在原位；请检查它们是否仍然合适。"
   },
+  "uLDR0NVcsG": {
+    "defaultMessage": "上传 PDF 或 PowerPoint 文件"
+  },
   "uLZ8oxnX9v": {
     "defaultMessage": "语言地区"
   },
@@ -65432,6 +67727,9 @@
   "uSB+K2IWlW": {
     "defaultMessage": "使用您自己的 AI 提供商"
   },
+  "uSC6oKKFz5": {
+    "defaultMessage": "尚未"
+  },
   "uSJGr5wbHz": {
     "defaultMessage": "{held, plural, one {# 个已翻译字段会等待，直到其中的每个字符串都获批} other {# 个已翻译字段会等待，直到其中的每个字符串都获批}}"
   },
@@ -65452,6 +67750,9 @@
   },
   "uSt5V3Uke0": {
     "defaultMessage": "Branch"
+  },
+  "uT0tdEVWqL": {
+    "defaultMessage": "来自 Trados 和 memoQ 的文件"
   },
   "uTc9kyWp/L": {
     "defaultMessage": "他们将离开工作区，之后无法继续处理分配给他们的任务。已完成的工作会保留。尚未接受的邀请将被取消。"
@@ -65482,6 +67783,9 @@
   },
   "uUqqDnF4Ql": {
     "defaultMessage": "字符串 ID"
+  },
+  "uV0uGPNcfm": {
+    "defaultMessage": "撤销整个 AI 任务"
   },
   "uVBHlI1Rb6": {
     "defaultMessage": "下一个字符串"
@@ -65693,6 +67997,9 @@
   "ufk7PoWXAY": {
     "defaultMessage": "已存在同名群组。"
   },
+  "ufrOMUisEg": {
+    "defaultMessage": "未审核"
+  },
   "ufywqQTZ5p": {
     "defaultMessage": "历史"
   },
@@ -65890,6 +68197,9 @@
   },
   "upuBNzn91D": {
     "defaultMessage": "已推送到 Crowdin 的字符串"
+  },
+  "upvCjSDPq2": {
+    "defaultMessage": "先通过另一种语言进行翻译。"
   },
   "uq9xFpQ4IJ": {
     "defaultMessage": "{area}（{name}）"
@@ -66131,6 +68441,9 @@
   "v1wX0MPcXM": {
     "defaultMessage": "检查 {fields}。"
   },
+  "v2S4gzN8Ok": {
+    "defaultMessage": "查找“cat”，但不要找到“catalog”。"
+  },
   "v2wp+hDoRe": {
     "defaultMessage": "应用 Storyblok 模板，关联项目，并按计划导入。"
   },
@@ -66287,6 +68600,9 @@
   "vDgenQnoG2": {
     "defaultMessage": "AI 翻译"
   },
+  "vDgwi07nA9": {
+    "defaultMessage": "{count, plural, one {# 种语言} other {# 种语言}}"
+  },
   "vDhrUq0hWX": {
     "defaultMessage": "{card} · 翻译与审校"
   },
@@ -66298,6 +68614,9 @@
   },
   "vEN33sf28V": {
     "defaultMessage": "结束"
+  },
+  "vENKL1iqtl": {
+    "defaultMessage": "工作会找到合适的人"
   },
   "vEQ9DrE0lq": {
     "defaultMessage": "由 AI 评估，不计分"
@@ -66341,6 +68660,9 @@
   "vG3B5MYPgU": {
     "defaultMessage": "文章一经更新，变更就会立即生效。"
   },
+  "vGK8MFVtpz": {
+    "defaultMessage": "在它被合并之前，而不是等客户发现后。"
+  },
   "vGQC+xjlop": {
     "defaultMessage": "我们如何评估本地化审核"
   },
@@ -66367,6 +68689,9 @@
   },
   "vHkxPSpcpO": {
     "defaultMessage": "{locales} · 已分配给 {assignee}"
+  },
+  "vHpnC2ynZ+": {
+    "defaultMessage": "询问我们是否要做这件事"
   },
   "vHvT00sXqD": {
     "defaultMessage": "Sending…"
@@ -66464,6 +68789,9 @@
   "vMsrvarQKp": {
     "defaultMessage": "选择特定语言作为重点关注对象"
   },
+  "vMvtj2dgf3": {
+    "defaultMessage": "InDesign 中的插件"
+  },
   "vN4rmBmPgn": {
     "defaultMessage": "Edit"
   },
@@ -66475,6 +68803,9 @@
   },
   "vO1txGjnzc": {
     "defaultMessage": "该字段来自每个工作和项目。它们目前都没有值。"
+  },
+  "vOOupPUoj7": {
+    "defaultMessage": "将你的步骤保存为模板"
   },
   "vOSOBRgkFg": {
     "defaultMessage": "重试"
@@ -66664,6 +68995,9 @@
   },
   "vY62v7aSNI": {
     "defaultMessage": "Jobs"
+  },
+  "vYIKvLPqRr": {
+    "defaultMessage": "全新的声音，口型也会随之变化。就在 Mac 应用中。"
   },
   "vYfZX0SarA": {
     "defaultMessage": "打开账单"
@@ -66920,6 +69254,9 @@
   "vkKPhM0fii": {
     "defaultMessage": "面向国际增长团队"
   },
+  "vklYSCpohO": {
+    "defaultMessage": "阅读字符串的所有语言，并将它们并排输入。"
+  },
   "vkwrLmctEq": {
     "defaultMessage": "无法加载人员和团队"
   },
@@ -67025,6 +69362,9 @@
   "vsGtnGOHlx": {
     "defaultMessage": "不推荐 · 使用已批准的市场用语"
   },
+  "vsM2LKFi1g": {
+    "defaultMessage": "市场"
+  },
   "vsawTZQjxm": {
     "defaultMessage": "您撰写的内容尚未保存。"
   },
@@ -67033,6 +69373,9 @@
   },
   "vsvZiPc8Wx": {
     "defaultMessage": "所选行中没有任何字符串可以携带标签。"
+  },
+  "vsyZY9u654": {
+    "defaultMessage": "无需手动复制，也无需使用鼠标。"
   },
   "vtHGSYCgki": {
     "defaultMessage": "Delete"
@@ -67213,6 +69556,9 @@
   },
   "w1ApQkzLZc": {
     "defaultMessage": "你在 Phrase 中创建的一切，都会随你而来。"
+  },
+  "w1CIReHPMr": {
+    "defaultMessage": "访客在您的网站上发表评论"
   },
   "w1QEv9p0bB": {
     "defaultMessage": "术语表条目"
@@ -67415,6 +69761,9 @@
   "wBjdN5R8Yg": {
     "defaultMessage": "Hyperlocalise 是由您自己的团队运行的软件。Iris 使用说话者本人的声音为视频配音并实现口型同步，调整字幕时间，翻译屏幕文字和图片广告，并根据您的术语表检查各市场的版式。每个市场的内容都由您的审核人员在导出前签核，您可以在完整的 TMS 中完成这一流程，也可以将其叠加到您现有的 TMS 上。"
   },
+  "wBoV2n+nBg": {
+    "defaultMessage": "必须修复的 QA 问题"
+  },
   "wBokkssfh4": {
     "defaultMessage": "连接 Intercom"
   },
@@ -67438,6 +69787,9 @@
   },
   "wDWWJyXaEz": {
     "defaultMessage": "标记为紧急：{file}"
+  },
+  "wDZTetvmtg": {
+    "defaultMessage": "将发行版本保存在您自己的存储空间中。"
   },
   "wDaeP75mYk": {
     "defaultMessage": "无法搜索术语表和翻译记忆库。"
@@ -67487,6 +69839,9 @@
   "wGrmp706Uc": {
     "defaultMessage": "此项以下没有未翻译的字符串。"
   },
+  "wH+241LZyV": {
+    "defaultMessage": "看看所有东西都离得有多远。"
+  },
   "wHFmp4/+wj": {
     "defaultMessage": "源文件"
   },
@@ -67501,6 +69856,9 @@
   },
   "wI7t6e90fP": {
     "defaultMessage": "项目"
+  },
+  "wIIndLksE4": {
+    "defaultMessage": "日语新页面"
   },
   "wIMsvEhHGe": {
     "defaultMessage": "无法删除评论。"
@@ -67627,6 +69985,9 @@
   },
   "wQuUUrsgYS": {
     "defaultMessage": "按国家、语言或两者进行定向，并使用团队看得懂的规则。您可以从一个市场开始，再根据结果逐步增加。"
+  },
+  "wR/1KzEP1f": {
+    "defaultMessage": "发布吧"
   },
   "wRbiydtdN8": {
     "defaultMessage": "已创建翻译记忆库"
@@ -67772,6 +70133,9 @@
   "wYgEThhuzr": {
     "defaultMessage": "Workflow"
   },
+  "wZ2EP15Pub": {
+    "defaultMessage": "忽略…"
+  },
   "wZNFrxKqMw": {
     "defaultMessage": "已决定 {done, number} 项，共 {total, number} 项"
   },
@@ -67793,6 +70157,9 @@
   "waQdVj1N2F": {
     "defaultMessage": "按作业记录的时间"
   },
+  "waQuHU/T6t": {
+    "defaultMessage": "先写点什么。"
+  },
   "waagTqlJ5r": {
     "defaultMessage": "管理成员…"
   },
@@ -67801,6 +70168,9 @@
   },
   "wbYMxTlYC/": {
     "defaultMessage": "正在完成"
+  },
+  "wba71nwLKc": {
+    "defaultMessage": "AI 会建议适合添加到术语表中的词语。"
   },
   "wbhm/ZyVep": {
     "defaultMessage": "加泰罗尼亚语"
@@ -67840,6 +70210,9 @@
   },
   "wdSsaQCBt9": {
     "defaultMessage": "请输入标题。"
+  },
+  "wdbfBCvJ35": {
+    "defaultMessage": "通过其商店中的应用。"
   },
   "we+P5cHH+C": {
     "defaultMessage": "在所有步骤中使用测试数据"
@@ -67934,6 +70307,9 @@
   "wiIJ9SjGaR": {
     "defaultMessage": "该操作未能完成。"
   },
+  "wjUsuOMaLW": {
+    "defaultMessage": "用你自己的颜色标记文本"
+  },
   "wjkf38j8BS": {
     "defaultMessage": "重试"
   },
@@ -67948,6 +70324,9 @@
   },
   "wkXL+SvV0U": {
     "defaultMessage": "已上传的样式指南"
+  },
+  "wkdODmKrRn": {
+    "defaultMessage": "跳转到字符串出现的时间点。"
   },
   "wknm0s83kK": {
     "defaultMessage": "正在显示 {shown, number} / {total, number}"
@@ -68012,6 +70391,9 @@
   "woA2AERYJJ": {
     "defaultMessage": "不在测试中"
   },
+  "woBz514Z6m": {
+    "defaultMessage": "InDesign 文件"
+  },
   "woD3t/Cq/W": {
     "defaultMessage": "未找到任何代码仓库"
   },
@@ -68068,6 +70450,9 @@
   },
   "wqYB19Krt2": {
     "defaultMessage": "输入开始时间。"
+  },
+  "wqfNX+oBEx": {
+    "defaultMessage": "带上你的术语表"
   },
   "wqyL+3tud3": {
     "defaultMessage": "Hyperlocalise 与 {competitor} 对比：语言、文化与法规 | Hyperlocalise"
@@ -68155,6 +70540,9 @@
   },
   "wvDy49rzMO": {
     "defaultMessage": "无法加载作业模板。"
+  },
+  "wvODKwmyqT": {
+    "defaultMessage": "准确下载筛选出的内容"
   },
   "wvOifINuuu": {
     "defaultMessage": "Uploading…"
@@ -68315,11 +70703,17 @@
   "x0RZIzLSzE": {
     "defaultMessage": "如果搜索引擎无法读取它，就没有人会点击它。"
   },
+  "x0pH+exWtL": {
+    "defaultMessage": "您支付"
+  },
   "x11kuSda3f": {
     "defaultMessage": "这里也是：{names}"
   },
   "x1BRk3XMW9": {
     "defaultMessage": "链接"
+  },
+  "x1D9a9yz4n": {
+    "defaultMessage": "同步会将其拉取请求发送到它所设置的分支。"
   },
   "x1iWONjnW2": {
     "defaultMessage": "在 Excel 中打开。超过 32,767 个字符的条目需要使用其他格式。"
@@ -68632,6 +71026,9 @@
   },
   "xKwZ2pAgV3": {
     "defaultMessage": "自动化将停止翻译 {name} 的条目，并从 Contentful 中移除其 webhook。Contentful 中的翻译会保留。"
+  },
+  "xL9ZZUvFIB": {
+    "defaultMessage": "拉取请求中的一项检查会告诉你具体是哪些。"
   },
   "xLhyWnJ7dV": {
     "defaultMessage": "第二次审核"
@@ -68966,6 +71363,9 @@
   "xevs+G7G2z": {
     "defaultMessage": "已准备好复制"
   },
+  "xf+7bQuMmG": {
+    "defaultMessage": "每条翻译都是一个关联的草稿，并且有一个 Studio 插件。"
+  },
   "xf6uu0Qlia": {
     "defaultMessage": "无法加载人员"
   },
@@ -69035,6 +71435,9 @@
   "xiUq3JN/5o": {
     "defaultMessage": "错误"
   },
+  "xiVjFSYRM0": {
+    "defaultMessage": "按翻译记忆匹配统计的词数"
+  },
   "xibpKiI0vT": {
     "defaultMessage": "已在 Jobs 中翻译并审核"
   },
@@ -69071,6 +71474,9 @@
   "xkaxWecWeC": {
     "defaultMessage": "无法加载情报面板"
   },
+  "xkjW3ovECX": {
+    "defaultMessage": "将您的翻译记忆导入和导出为 TMX 文件，让它不再受限于单一平台。"
+  },
   "xkthiVH+yt": {
     "defaultMessage": "Manual"
   },
@@ -69082,6 +71488,9 @@
   },
   "xlIeJs7HsM": {
     "defaultMessage": "启动此次运行的文件"
+  },
+  "xlXDVsYcPa": {
+    "defaultMessage": "{role}，关于 {platform}"
   },
   "xlfYdYvcmg": {
     "defaultMessage": "Created"
@@ -69113,6 +71522,9 @@
   "xnHZExO65i": {
     "defaultMessage": "完成翻译和审核后，自动化流程可以调用 Zernio，这样您就不必针对每个市场手动重新创建营销活动。"
   },
+  "xnPXJDuado": {
+    "defaultMessage": "在团队已批准的文本上测试它们。"
+  },
   "xnZXx4+2a0": {
     "defaultMessage": "有一个术语被标记了"
   },
@@ -69139,6 +71551,9 @@
   },
   "xp0uIyHTq6": {
     "defaultMessage": "当您需要自定义限制、单点登录（SSO）、服务级别协议、专属支持或安全审查方面的帮助时，请选择企业版。预约演示，我们将与您一起确定工作区的具体配置。"
+  },
+  "xp5+HFnqC2": {
+    "defaultMessage": "所有主题"
   },
   "xp7a595BAV": {
     "defaultMessage": "内容工作室编写版本。Domains 发布这些版本。Hyperlab 告诉你应保留哪个市场版本。"
@@ -69185,6 +71600,9 @@
   "xsPz0jjx3+": {
     "defaultMessage": "实际运行"
   },
+  "xsSIPxeNoO": {
+    "defaultMessage": "使用你自己的 AI 服务提供商密钥运行命令行。"
+  },
   "xsZbCQ/A1V": {
     "defaultMessage": "已包含"
   },
@@ -69199,6 +71617,9 @@
   },
   "xtCQm9yRwC": {
     "defaultMessage": "当前"
+  },
+  "xtUo4lbkPk": {
+    "defaultMessage": "这句台词经过改写，让它听起来更自然。画面保持不变。"
   },
   "xtezCkQSVk": {
     "defaultMessage": "我们负责存储和提供这些文件。无需进行任何设置。"
@@ -69415,6 +71836,9 @@
   },
   "y2FTyanpnN": {
     "defaultMessage": "开发者体验"
+  },
+  "y2hAXIFmuk": {
+    "defaultMessage": "将各步骤放到画布上：翻译、检查、请人帮忙、决定并交付。"
   },
   "y2u7doaXXd": {
     "defaultMessage": "质量评分"
@@ -69908,6 +72332,9 @@
   "yWn40N8bPb": {
     "defaultMessage": "{actor} 将此标记为被 {relatedIssue} 阻塞"
   },
+  "yX8IqA98SH": {
+    "defaultMessage": "筛选器"
+  },
   "yXJnYtn5Uj": {
     "defaultMessage": "不只是翻译 → 做好市场准备"
   },
@@ -70073,6 +72500,9 @@
   "yfyxggCpJF": {
     "defaultMessage": "在一个多语言工作区中创建和改编文本、文档、幻灯片、图像和视频，共享上下文并进行人工审核。"
   },
+  "yg+MB/c9IL": {
+    "defaultMessage": "哪些准时，哪些迟到"
+  },
   "yg2VtqjypI": {
     "defaultMessage": "通过 Statsig 功能开关发布本地化文案"
   },
@@ -70132,6 +72562,9 @@
   },
   "yid8b+P/VX": {
     "defaultMessage": "产品文案 · 应用和 CMS 字符串"
+  },
+  "yiqSYY0yXv": {
+    "defaultMessage": "人们需要一个账户才能查看工作进度。"
   },
   "yj45iB+pXu": {
     "defaultMessage": "{value} 不是语言代码。"
@@ -70343,6 +72776,9 @@
   "yxIIK4bgne": {
     "defaultMessage": "没有需要审核的自动匹配项。"
   },
+  "yxK8tZ2Vzi": {
+    "defaultMessage": "新截图，同样的地点"
+  },
   "yxL+MQb64u": {
     "defaultMessage": "这些条目所来自的文本已不存在，但译者仍会从 {memory} 中收到这些条目作为建议。"
   },
@@ -70387,6 +72823,9 @@
   },
   "yzstRYXk4Q": {
     "defaultMessage": "{count, plural, one {已更改 # 个条目。现在它是草稿。} other {已更改 # 个条目。现在它们都是草稿。}}"
+  },
+  "z+cL6Vs0zj": {
+    "defaultMessage": "一次一个平台。"
   },
   "z+cw+XR/SP": {
     "defaultMessage": "帮助中心新鲜度"
@@ -70495,6 +72934,9 @@
   },
   "z4aZ9NML7C": {
     "defaultMessage": "本地化文案已刷新"
+  },
+  "z4hxeGmwKI": {
+    "defaultMessage": "询问代理"
   },
   "z4kTCke007": {
     "defaultMessage": "术语已同步至 Hyperlocalise"
@@ -70621,6 +73063,9 @@
   },
   "zAXTnR3yOK": {
     "defaultMessage": "工作类型"
+  },
+  "zAXnBU6ZTZ": {
+    "defaultMessage": "可在你的 AI 助手 (MCP) 中使用"
   },
   "zB4jW+ECjI": {
     "defaultMessage": "在真实的本地化工作流中亲自体验一下"
@@ -70871,6 +73316,9 @@
   "zRQXDXFdVU": {
     "defaultMessage": "Lokalise 已连接"
   },
+  "zRm+kbkMET": {
+    "defaultMessage": "请提供原文及其译文，并将句子逐一配对。"
+  },
   "zRn5vlhzuC": {
     "defaultMessage": "源语言：{language}"
   },
@@ -70897,6 +73345,9 @@
   },
   "zTBpH29pk9": {
     "defaultMessage": "CAT 工具、翻译记忆库和术语库。Core 套餐会保留记忆 180 天。"
+  },
+  "zTVsReb4OD": {
+    "defaultMessage": "Braze"
   },
   "zTWXM5pXic": {
     "defaultMessage": "将文件拖到此处"
@@ -70970,6 +73421,9 @@
   "zXoINirB2j": {
     "defaultMessage": "自动充值已达到每月限额，因此暂时不会再购买 AI 额度。额度用完后，AI 功能将停止。你可以在“账单”中提高限额。"
   },
+  "zXqwn1dbCz": {
+    "defaultMessage": "{count, plural, =0 {没有回复。任务保留。} one {它的回复也会被删除。任务保留。} other {它的 # 条回复也会被删除。任务保留。}}"
+  },
   "zXwfng7DaZ": {
     "defaultMessage": "无法删除该关系。"
   },
@@ -71041,6 +73495,9 @@
   },
   "zc/Pbrf2TN": {
     "defaultMessage": "输入文本可以包含的字符数。"
+  },
+  "zc2k8PEx0z": {
+    "defaultMessage": "主题"
   },
   "zcAFBtiKdi": {
     "defaultMessage": "翻译已清除。"
@@ -71183,6 +73640,9 @@
   "zizlseLf1J": {
     "defaultMessage": "服务条款"
   },
+  "zj/lph/ohD": {
+    "defaultMessage": "人们因你的目录而来来往往"
+  },
   "zjAvsoeLQR": {
     "defaultMessage": "使用有权访问 {model} 的密钥进行验证。"
   },
@@ -71263,6 +73723,9 @@
   },
   "zmzDisxxpw": {
     "defaultMessage": "这是一个供应商团队。此人只能看到分配给他们的工作；如果他们是该团队的经理，也可以看到团队的工作，并且会被从其他团队中移除。"
+  },
+  "zn0aL47I0y": {
+    "defaultMessage": "电子邮件、内容块、营销活动和画布。"
   },
   "zn25pauhi1": {
     "defaultMessage": "2 种尺寸"
@@ -71410,6 +73873,9 @@
   },
   "zv92q3x9oQ": {
     "defaultMessage": "时间格式"
+  },
+  "zvJYOjBsJ5": {
+    "defaultMessage": "一个公开的应用商店"
   },
   "zvLlcHy4sz": {
     "defaultMessage": "Order"
