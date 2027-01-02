@@ -190,6 +190,17 @@ database secret variables, the Lambda reads `OBJECT_STORAGE_S3_FILES_BUCKET`,
 `OBJECT_STORAGE_S3_FILES_REGION`, optional `OBJECT_STORAGE_S3_FILES_ENDPOINT`,
 `OBJECT_STORAGE_DEFAULT_LOCATION`, and optional `TEXTRACT_REGION`. Its role
 needs `s3:GetObject` on the files bucket and `textract:DetectDocumentText`.
+
+Matches the OCR scores cannot settle (a best score between 0.75 and 0.92, or
+two keys within 0.05 on one region) go to a decision model when
+`AI_GATEWAY_ARN` and `AI_GATEWAY_KEY` point at the AI Gateway key secret (the
+role then also needs `secretsmanager:GetSecretValue` on it). The model sees a
+crop of each region and picks one candidate string or none; a string binds at
+probability 0.7 or more. `VISUAL_CONTEXT_MATCH_DECISION_MODEL` overrides the
+default `google/gemini-decision-1`. Without the secret, or when a call fails,
+those regions keep the edit-distance thresholds. Each run logs
+`visual_context_match_ambiguous_region` per region and the decision token
+counts on `visual_context_match_completed`.
 Use a function timeout of at least 3 minutes and a queue visibility timeout
 above it.
 
