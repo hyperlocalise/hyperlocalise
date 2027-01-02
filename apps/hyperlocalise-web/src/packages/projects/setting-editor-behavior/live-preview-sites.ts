@@ -16,6 +16,8 @@ export const MAX_LIVE_PREVIEW_SITES = 10;
 const MAX_SITE_LENGTH = 2_048;
 /** Where the target language goes in an address. */
 const LOCALE_PLACEHOLDER = "{locale}";
+/** A host as `URL` gives it, so an internationalised one is already punycode. */
+const ALLOWED_HOST = /^([a-z0-9]([a-z0-9.-]*[a-z0-9])?|\[[0-9a-f:]+\])$/;
 
 export function livePreviewNamesLocale(site: string) {
   return site.includes(LOCALE_PLACEHOLDER);
@@ -34,6 +36,7 @@ export function livePreviewUrl(site: string, locale: string): URL | null {
 function isAllowedSite(site: string) {
   const url = livePreviewUrl(site, "en");
   if (!url || site.length > MAX_SITE_LENGTH || url.username || url.password) return false;
+  if (!ALLOWED_HOST.test(url.hostname)) return false;
   // The language may not choose the website, only a page on it.
   if (url.origin !== livePreviewUrl(site, "fr")?.origin) return false;
   return url.protocol === "https:" || /^(localhost|127(\.\d+){3}|\[::1\])$/.test(url.hostname);

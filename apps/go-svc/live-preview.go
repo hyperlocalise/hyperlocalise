@@ -17,6 +17,7 @@ import (
 	"time"
 
 	"github.com/hyperlocalise/hyperlocalise/internal/browserorigin"
+	"golang.org/x/net/idna"
 )
 
 // Live website previews: a project lists the staging pages that may show its drafts, and the
@@ -44,10 +45,15 @@ var (
 	errLivePreviewNotConfigured = errors.New("live preview signing is not configured")
 
 	livePreviewHost = regexp.MustCompile(`^[a-z0-9]([a-z0-9.-]*[a-z0-9])?$`)
+	// livePreviewIDNA turns an internationalised host into punycode the way browsers do. Unlike
+	// idna.Lookup, it keeps names such as ab--cd.example, which browsers open.
+	livePreviewIDNA = idna.New(idna.MapForLookup(), idna.Transitional(false), idna.BidiRule(),
+		idna.CheckHyphens(false), idna.StrictDomainName(false))
 )
 
 // livePreviewOrigin is the origin of one address on a project's list. An address is https, or http
-// on the reader's own computer, and may hold {locale} in its path or query but not in its host.
+// on the reader's own computer, and may hold {locale} in its path or query but not in its host. An
+// internationalised host comes back as punycode, as in the browser's Origin.
 func livePreviewOrigin(raw string) (string, error) {
 	if len(raw) > livePreviewMaxURLLength {
 		return "", errLivePreviewURL
@@ -58,11 +64,19 @@ func livePreviewOrigin(raw string) (string, error) {
 	}
 	hostname := strings.ToLower(parsed.Hostname())
 	ip := net.ParseIP(hostname)
+	if ip == nil {
+		hostname, err = livePreviewIDNA.ToASCII(hostname)
+		if err != nil || !livePreviewHost.MatchString(hostname) {
+			return "", errLivePreviewURL
+		}
+		port := parsed.Port()
+		parsed.Host = hostname
+		if port != "" {
+			parsed.Host = net.JoinHostPort(hostname, port)
+		}
+	}
 	loopback := hostname == "localhost" || (ip != nil && ip.IsLoopback())
 	if parsed.Scheme != "https" && (parsed.Scheme != "http" || !loopback) {
-		return "", errLivePreviewURL
-	}
-	if ip == nil && !livePreviewHost.MatchString(hostname) {
 		return "", errLivePreviewURL
 	}
 	return browserorigin.Canonical(parsed), nil

@@ -22,6 +22,12 @@ func TestLivePreviewOrigin(t *testing.T) {
 		"http://localhost:3000/":                            "http://localhost:3000",
 		"http://127.0.0.1:3000/":                            "http://127.0.0.1:3000",
 		"http://[::1]:3000/":                                "http://[::1]:3000",
+		"https://München-staging.example/{locale}":          "https://xn--mnchen-staging-gsb.example",
+		"https://münchen.example:8443/":                     "https://xn--mnchen-3ya.example:8443",
+		"https://xn--mnchen-3ya.example":                    "https://xn--mnchen-3ya.example",
+		"https://straße.example":                            "https://xn--strae-oqa.example",
+		"https://例え.テスト/":                                   "https://xn--r8jz45g.xn--zckzah",
+		"https://ab--cd.example":                            "https://ab--cd.example",
 	} {
 		got, err := livePreviewOrigin(raw)
 		require.NoError(t, err, raw)
@@ -30,7 +36,7 @@ func TestLivePreviewOrigin(t *testing.T) {
 	for _, raw := range []string{
 		"", "staging.example.com", "/shop", "http://staging.example.com", "ftp://staging.example.com",
 		"javascript:alert(1)", "https://user:secret@staging.example.com", "https://*.example.com",
-		"https://{locale}.example.com", "https://münchen.example", `https://a.example\@b.example`,
+		"https://{locale}.example.com", "https://my_site.example", "https://xn--a.example", `https://a.example\@b.example`,
 		"https://", "https://staging.example.com/" + strings.Repeat("a", livePreviewMaxURLLength),
 	} {
 		_, err := livePreviewOrigin(raw)
@@ -161,6 +167,22 @@ func TestLivePreviewURLsSetting(t *testing.T) {
 		f.api.membership = f.scope.Membership(role)
 		require.Equal(t, http.StatusForbidden, f.save([]string{}).Code, role)
 	}
+}
+
+func TestLivePreviewInternationalisedHost(t *testing.T) {
+	f := newLivePreviewFixture(t, "https://münchen-staging.example/{locale}")
+	// The browser names the website in punycode, in the editor and in the page's Origin.
+	const origin = "https://xn--mnchen-staging-gsb.example"
+	rec := f.session(origin)
+	require.Equal(t, http.StatusCreated, rec.Code, rec.Body.String())
+	var body struct {
+		LivePreviewSession struct {
+			Token string `json:"token"`
+		} `json:"livePreviewSession"`
+	}
+	require.NoError(t, json.Unmarshal(rec.Body.Bytes(), &body))
+	rec = f.verify(t, origin, body.LivePreviewSession.Token)
+	require.Equal(t, http.StatusOK, rec.Code, rec.Body.String())
 }
 
 func TestLivePreviewSessionOnlyForListedOrigins(t *testing.T) {
