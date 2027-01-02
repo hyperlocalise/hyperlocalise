@@ -38,9 +38,25 @@ describe("readLivePreviewSites", () => {
   });
 
   it.each([
+    "https://münchen-staging.example/{locale}",
+    "https://例え.テスト",
+    "https://ab--cd.example",
+    "https://[2001:db8::1]:8443",
+    "http://[::1]:3000",
+  ])("allows %s", (site) => {
+    expect(readLivePreviewSites(site)).toEqual({
+      sites: [site],
+      invalidLines: [],
+      tooMany: false,
+    });
+  });
+
+  it.each([
     "staging.example.com",
     "http://staging.example.com",
     "https://{locale}.example.com",
+    "https://*.example.com",
+    "https://my_site.example",
     "https://user:secret@staging.example.com",
     "javascript:alert(1)",
   ])("points at the line with %s", (site) => {
