@@ -607,6 +607,7 @@ function buildLiveProviderProject(input: {
     automaticallyGroupIdenticalStrings: false,
     approvedTranslationsOnSourceChange: "stay_approved",
     deliveryRequirement: "any",
+    livePreviewUrls: [],
     sourceTextEditable: false,
     sourceReviewRequired: false,
     pretranslationMemoryThreshold: DEFAULT_PRETRANSLATION_POLICY.memoryThreshold,

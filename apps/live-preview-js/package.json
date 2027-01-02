@@ -1,0 +1,66 @@
+{
+  "name": "@hyperlocalise/live-preview",
+  "version": "0.1.0",
+  "description": "Show unsaved Hyperlocalise translations on your staging website while reviewers type",
+  "keywords": [
+    "hyperlocalise",
+    "i18n",
+    "in-context",
+    "localization",
+    "preview",
+    "translations"
+  ],
+  "homepage": "https://hyperlocalise.dev/platform/developers/live-preview-sdk",
+  "bugs": {
+    "url": "https://github.com/hyperlocalise/hyperlocalise/issues"
+  },
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/hyperlocalise/hyperlocalise.git",
+    "directory": "apps/live-preview-js"
+  },
+  "files": [
+    "dist",
+    "README.md",
+    "LICENSE"
+  ],
+  "type": "module",
+  "sideEffects": false,
+  "main": "./dist/index.cjs",
+  "module": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": {
+      "import": {
+        "types": "./dist/index.d.ts",
+        "default": "./dist/index.js"
+      },
+      "require": {
+        "types": "./dist/index.d.cts",
+        "default": "./dist/index.cjs"
+      }
+    },
+    "./package.json": "./package.json"
+  },
+  "publishConfig": {
+    "access": "public",
+    "provenance": true
+  },
+  "scripts": {
+    "build": "vp pack",
+    "check": "vp check",
+    "test": "vp test",
+    "verify:browser": "node scripts/verify-browser.mjs",
+    "prepublishOnly": "vp pack"
+  },
+  "devDependencies": {
+    "happy-dom": "^21.0.4",
+    "playwright": "1.66.1",
+    "typescript": "5.9.3",
+    "vite-plus": "catalog:"
+  },
+  "engines": {
+    "node": ">=18"
+  }
+}

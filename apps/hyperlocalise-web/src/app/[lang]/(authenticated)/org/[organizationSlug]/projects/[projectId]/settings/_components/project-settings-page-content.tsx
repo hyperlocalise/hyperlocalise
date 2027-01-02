@@ -56,6 +56,7 @@ import { ProjectTranslationMemoriesPanel } from "./project-translation-memories-
 import { ProjectNativeConnectCliPanel } from "@/packages/projects/editing-project-settings/project-native-connect-cli-panel";
 import { ProjectIssueColumnsSettings } from "./project-issue-columns-settings";
 import { ProjectContentEditorBehaviorSettings } from "./project-content-editor-behavior-settings";
+import { ProjectLivePreviewSettings } from "./project-live-preview-settings";
 import { ProjectPretranslationSettings } from "./project-pretranslation-settings";
 import { ProjectPlaceholderPatternsSettings } from "./project-placeholder-patterns-settings";
 import { ProjectDefaultJobTemplateSettings } from "./project-default-job-template-settings";
@@ -127,6 +128,7 @@ export function ProjectSettingsPageContent({
   const projectQuery = useProjectPageQuery(organizationSlug, projectId);
   const project = projectQuery.data;
   const [patternsDirty, setPatternsDirty] = useState(false);
+  const [livePreviewDirty, setLivePreviewDirty] = useState(false);
   const [repositoriesDirty, setRepositoriesDirty] = useState(false);
   const iconFailure = useFailureNotice();
 
@@ -188,7 +190,12 @@ export function ProjectSettingsPageContent({
   const generalDirty = name.isDirty || identifier.isDirty || description.isDirty;
   // One guard for the page: only one can be active at a time.
   const { leaveGuardDialog } = useUnsavedChangesLeaveGuard(
-    generalDirty || styleGuide.isDirty || locales.isDirty || patternsDirty || repositoriesDirty,
+    generalDirty ||
+      styleGuide.isDirty ||
+      locales.isDirty ||
+      patternsDirty ||
+      livePreviewDirty ||
+      repositoriesDirty,
   );
 
   if (projectQuery.isLoading) {
@@ -235,7 +242,7 @@ export function ProjectSettingsPageContent({
   if (generalDirty) dirtyNavItems.add("general");
   if (styleGuide.isDirty) dirtyNavItems.add("style-guide");
   if (locales.isDirty) dirtyNavItems.add("locales");
-  if (patternsDirty) dirtyNavItems.add("content-editor");
+  if (patternsDirty || livePreviewDirty) dirtyNavItems.add("content-editor");
   if (repositoriesDirty) dirtyNavItems.add("repositories");
   const activeNavItem = [...visibleNavItems].find((item) => item === requestedNavItem) ?? "general";
 
@@ -324,7 +331,7 @@ export function ProjectSettingsPageContent({
           ) : null}
 
           {/* A section with text that isn't saved stays, so that the text does too. */}
-          {activeNavItem === "content-editor" || patternsDirty ? (
+          {activeNavItem === "content-editor" || patternsDirty || livePreviewDirty ? (
             <Box hidden={activeNavItem !== "content-editor"}>
               <Rows spacing="4u">
                 <PageHeader
@@ -340,6 +347,12 @@ export function ProjectSettingsPageContent({
                   organizationSlug={organizationSlug}
                   projectId={projectId}
                   canManage={canManageCatBehavior}
+                />
+                <ProjectLivePreviewSettings
+                  organizationSlug={organizationSlug}
+                  projectId={projectId}
+                  canManage={canManageCatBehavior}
+                  onDirtyChange={setLivePreviewDirty}
                 />
                 {metadataEditable ? (
                   <ProjectPlaceholderPatternsSettings
