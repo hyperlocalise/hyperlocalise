@@ -464,7 +464,7 @@ export const ContentEditorMultilingualTable = observer(function ContentEditorMul
               role="columnheader"
               aria-colindex={1}
               className={cn(
-                "sticky start-0 z-30 flex h-full items-center border-e bg-background px-3 text-xs font-medium text-muted-foreground transition-shadow",
+                "sticky start-0 z-30 flex h-full items-center border-e bg-muted-opaque px-3 text-xs font-medium text-muted-foreground transition-shadow",
                 isScrolledX && KEY_COLUMN_SHADOW_CLASS_NAME,
               )}
               style={{ width: KEY_WIDTH }}
@@ -478,8 +478,12 @@ export const ContentEditorMultilingualTable = observer(function ContentEditorMul
                 key={column.key}
                 className={cn(
                   "absolute top-0 flex h-full items-center px-4 transition-colors",
-                  column.index === 0 && "border-e",
-                  hoveredColumn === column.key && "bg-muted-faint",
+                  column.index === 0
+                    ? cn(
+                        "border-e",
+                        hoveredColumn === column.key ? "bg-secondary-hover" : "bg-muted-opaque",
+                      )
+                    : hoveredColumn === column.key && "bg-muted-faint",
                 )}
                 style={{ insetInlineStart: column.start, width: column.size }}
                 onMouseEnter={() => setHoveredColumn(String(column.key))}
@@ -522,8 +526,11 @@ export const ContentEditorMultilingualTable = observer(function ContentEditorMul
                 className={cn(
                   // Over the cells, whose own backgrounds would hide an outline of the row.
                   "after:pointer-events-none after:absolute after:inset-0 after:z-20 after:-outline-offset-2 after:outline-primary/50 [[data-open]>&]:after:outline-2",
+                  // The key and the source, which people only read, show this. Translations are on white.
                   "group/row absolute start-0 grid grid-cols-1 grid-rows-[1fr_auto_1fr] border-b border-border-faint transition-colors",
-                  isSelected ? "bg-accent" : "hover:bg-accent-muted",
+                  isSelected
+                    ? "bg-primary-muted-hover"
+                    : "bg-muted-opaque hover:bg-secondary-hover",
                 )}
                 style={{ top: row.start, height: row.size, width }}
               >
@@ -533,22 +540,15 @@ export const ContentEditorMultilingualTable = observer(function ContentEditorMul
                   // In Select mode, named by the key alone, not the tick box's "Select …" label.
                   aria-labelledby={showSelection ? `${keyIdPrefix}-${row.index}` : undefined}
                   className={cn(
-                    "sticky start-0 z-10 col-start-1 row-span-full isolate flex h-full items-center gap-1.5 border-e bg-background px-3 font-mono text-xs transition-shadow",
+                    "sticky start-0 z-10 col-start-1 row-span-full flex h-full items-center gap-1.5 border-e px-3 font-mono text-xs transition-[background-color,box-shadow]",
+                    // Opaque, as the row's other cells scroll under it.
+                    isSelected
+                      ? "bg-primary-muted-hover"
+                      : "bg-muted-opaque group-hover/row:bg-secondary-hover",
                     isScrolledX && KEY_COLUMN_SHADOW_CLASS_NAME,
                   )}
                   style={{ width: KEY_WIDTH }}
                 >
-                  {/* Repeats the row tint, which the sticky cell's opaque background hides. */}
-                  <span
-                    aria-hidden
-                    className={cn(
-                      "pointer-events-none absolute inset-0 -z-10 transition-opacity",
-                      isSelected
-                        ? "bg-accent"
-                        : // oxlint-disable-next-line hyperlocalise/no-hover-only -- a tint under the pointer
-                          "bg-accent-muted opacity-0 group-hover/row:opacity-100",
-                    )}
-                  />
                   {showSelection && onToggleSegmentChecked ? (
                     <ContentEditorSegmentCheckbox
                       segmentId={segment.id}
@@ -591,12 +591,23 @@ export const ContentEditorMultilingualTable = observer(function ContentEditorMul
                     data-locale={column.index === 0 ? undefined : columns[column.index]}
                     className={cn(
                       "relative col-start-1 row-span-full grid grid-cols-1 grid-rows-subgrid transition-colors",
-                      column.index === 0 && "border-e",
-                      hoveredColumn === column.key && "bg-muted-faint",
+                      column.index === 0
+                        ? cn("border-e", hoveredColumn === column.key && "bg-muted-faint")
+                        : "bg-background",
                     )}
                     style={{ insetInlineStart: column.start, width: column.size }}
                     onMouseEnter={() => setHoveredColumn(String(column.key))}
                   >
+                    {column.index === 0 ? null : (
+                      // The pointer's row and column, over the white of the translation.
+                      <span
+                        aria-hidden
+                        className={cn(
+                          "pointer-events-none absolute inset-0 transition-colors group-hover/row:bg-muted-faint",
+                          hoveredColumn === column.key && "bg-muted-faint",
+                        )}
+                      />
+                    )}
                     {column.index === 0 && pluralForms ? (
                       <ContentEditorKeyPluralSourceForms
                         forms={pluralForms}

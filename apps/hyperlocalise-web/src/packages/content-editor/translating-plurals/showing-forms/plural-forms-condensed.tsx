@@ -24,6 +24,7 @@ import { cn } from "@/lib/primitives/cn";
 import { pluralFormStatus } from "@/packages/strings/showing-messages/plural-forms";
 import { List } from "@/components/ui/list";
 import { Row } from "@/components/ui/layout/row";
+import { Box } from "@/components/ui/layout/box";
 import { Text } from "@/components/ui/typography";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 
@@ -134,6 +135,17 @@ export function PluralFormCard({
     >
       {children}
     </li>
+  );
+}
+
+/** A form's source text in its card, on grey: only the field below it is white. */
+export function PluralFormSource({ lang, children }: { lang?: string; children: ReactNode }) {
+  return (
+    <Box background="mutedOpaque" borderRadius="medium" paddingX="1.5u" paddingY="1u">
+      <Text size="small" wrapStyle="pretty" tone="content" breakBehavior="anywhere" lang={lang}>
+        {children}
+      </Text>
+    </Box>
   );
 }
 

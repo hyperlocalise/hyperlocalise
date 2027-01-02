@@ -37,7 +37,7 @@ import {
 } from "./plural-forms-parts";
 import { insertTagsOnKey } from "@/packages/content-editor/writing-translations/insert-tags-textarea";
 import { switchLetterCaseOnKey } from "@/packages/content-editor/writing-translations/letter-case-textarea";
-import { PluralFormCard } from "./plural-forms-condensed";
+import { PluralFormCard, PluralFormSource } from "./plural-forms-condensed";
 import { PLURAL_FIELD_OVER_MARKS, PluralFormLimit } from "./plural-form-limit";
 import type { ContentEditorPluralFormsState } from "./plural-forms-state";
 
@@ -45,9 +45,13 @@ import type { ContentEditorPluralFormsState } from "./plural-forms-state";
  * Stacked plural editor for the Edit string panel and the Visual layout: every
  * form is a card, its source text above its field, so all forms stay in view.
  */
-/** What the text of a stacked form field looks like. */
-export const STACKED_FIELD_TEXT_CLASS_NAME =
-  "rounded-lg bg-muted-faint px-3 py-2 text-base [overflow-wrap:anywhere]";
+/** What a stacked form field looks like: white to write in, grey when nobody can change it. */
+export function stackedFieldClassName(disabled: boolean) {
+  return cn(
+    "rounded-lg border border-border px-3 py-2 text-base [overflow-wrap:anywhere]",
+    disabled ? "bg-muted-opaque" : "bg-background",
+  );
+}
 
 export function ContentEditorPluralFormsStacked({
   state,
@@ -111,20 +115,20 @@ function StackedForm({
           </Text>
         ) : null}
       </Row>
-      <Text size="small" wrapStyle="pretty" tone="subtle" breakBehavior="anywhere">
+      <PluralFormSource>
         <MessageText text={form.sourceText} />
         {form.sourceFromOther ? (
-          <Text tagName="span" size="xxsmall" tone="subtlest">
+          <Text tagName="span" size="xxsmall" tone="subtle">
             {" "}
             ({intl.formatMessage(messages.sourceFromOther, { form: form.key })})
           </Text>
         ) : null}
-      </Text>
+      </PluralFormSource>
       <PluralFormLimit
         locale={state.locale}
         value={value}
         maxLength={maxLength}
-        fieldClassName={STACKED_FIELD_TEXT_CLASS_NAME}
+        fieldClassName={stackedFieldClassName(disabled)}
       >
         <textarea
           id={fieldId}
@@ -145,7 +149,7 @@ function StackedForm({
             insertTagsOnKey(event, { sourceText: form.sourceText, isPluralForm: true });
           }}
           className={cn(
-            STACKED_FIELD_TEXT_CLASS_NAME,
+            stackedFieldClassName(disabled),
             "block field-sizing-content min-h-10 w-full resize-none outline-none placeholder:text-muted-foreground disabled:cursor-not-allowed",
             maxLength && PLURAL_FIELD_OVER_MARKS,
             status === "error" && value.trim().length === 0 && "bg-destructive-muted/40",

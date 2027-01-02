@@ -18,6 +18,7 @@ import { FormattedMessage } from "react-intl";
 import { ContentEditorSegmentKeyMeta } from "@/packages/strings/describing-strings/string-key";
 import { textHeadingsMessages } from "@/packages/content-editor/writing-translations/text-headings.messages";
 import { Title } from "@/components/ui/typography";
+import { Box } from "@/components/ui/layout/box";
 import { Rows } from "@/components/ui/layout/rows";
 import { Language } from "@/components/ui/language";
 
@@ -52,19 +53,28 @@ export function ContentEditorEditorSourceSection({
           />
         </Title>
       </Rows>
-      <p
-        dir="auto"
-        lang={contentLang(sourceLocale)}
-        className="text-pretty text-base leading-relaxed text-foreground lg:text-lg"
+      {/* On grey, as in the list of strings: the translation below is on white. */}
+      <Box
+        background="mutedOpaque"
+        border="standard"
+        borderRadius="medium"
+        paddingX="1.5u"
+        paddingY="1u"
       >
-        <ContentEditorMessagePreview
-          message={sourceText}
-          locale={sourceLocale}
-          companionMessage={targetText}
-          translations={translations}
-          placeholderPatterns={placeholderPatterns}
-        />
-      </p>
+        <p
+          dir="auto"
+          lang={contentLang(sourceLocale)}
+          className="text-pretty text-base leading-relaxed text-foreground lg:text-lg"
+        >
+          <ContentEditorMessagePreview
+            message={sourceText}
+            locale={sourceLocale}
+            companionMessage={targetText}
+            translations={translations}
+            placeholderPatterns={placeholderPatterns}
+          />
+        </p>
+      </Box>
     </Rows>
   );
 }
